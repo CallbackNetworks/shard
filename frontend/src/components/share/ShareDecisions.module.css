@@ -39,10 +39,17 @@
 }
 
 .groupLabel {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
   color: var(--kt-faint);
   font-size: 10px;
   font-weight: 900;
   text-transform: uppercase;
+}
+
+.groupLabel span {
+  color: rgba(var(--kt-ink-rgb), 0.3);
 }
 
 .row {
@@ -67,23 +74,32 @@
 
 .card {
   border: 1px solid var(--kt-line);
+  border-left: 3px solid var(--status, var(--kt-line));
   background: var(--kt-surface);
-  padding: 11px 13px;
+  padding: 9px 12px;
 }
 
 .retired {
-  opacity: 0.68;
+  opacity: 0.62;
 }
 
 .titleRow {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
 .name {
+  flex: 1;
+  min-width: 0;
   color: var(--kt-ink);
   font-size: 13px;
   font-weight: 700;
@@ -94,8 +110,17 @@
   opacity: 0.7;
 }
 
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--kt-faint);
+  font-size: 10px;
+  font-weight: 700;
+}
+
 .chip {
-  border: 1px solid currentColor;
+  flex: 0 0 auto;
   padding: 1px 6px;
   font-size: 9px;
   font-weight: 900;
@@ -103,12 +128,53 @@
   text-transform: uppercase;
 }
 
+.chevron {
+  width: 12px;
+  color: var(--kt-faint);
+  font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  text-align: center;
+}
+
+.summary {
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--kt-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .body {
   color: var(--kt-muted);
   font-size: 11.5px;
-  line-height: 1.75;
-  margin-top: 7px;
+  line-height: 1.65;
+  margin-top: 8px;
   white-space: pre-wrap;
+}
+
+.bodyHeading {
+  margin-top: 4px;
+  color: var(--kt-faint);
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bullet {
+  padding-left: 12px;
+  text-indent: -10px;
+}
+
+.bullet::before {
+  content: '– ';
+  color: var(--kt-faint);
+}
+
+.gap {
+  height: 4px;
 }
 
 .relations {
@@ -128,4 +194,195 @@
   padding: 2px 7px;
   font-size: 10px;
   font-weight: 700;
+}
+
+/* The ledger: the whole set before any card, in the decision room's terms. */
+.ledger {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.stat {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--kt-line);
+  background: rgba(var(--kt-ink-rgb), 0.03);
+  color: var(--kt-faint);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stat b {
+  color: var(--kt-ink);
+  font-family: var(--kt-display);
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 0.9;
+}
+
+.stat span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.stat i {
+  width: 6px;
+  height: 6px;
+}
+
+.stat:hover,
+.stat[aria-pressed='true'] {
+  border-color: rgba(var(--kt-ink-rgb), 0.45);
+  color: var(--kt-ink);
+}
+
+.rows {
+  display: grid;
+  border: 1px solid var(--kt-line);
+}
+
+.ledgerRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 8px 12px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(var(--kt-ink-rgb), 0.06);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ledgerRow:last-child {
+  border-bottom: 0;
+}
+
+.ledgerRow[aria-pressed='true'] {
+  background: rgba(var(--kt-ink-rgb), 0.07);
+  box-shadow: inset 3px 0 0 var(--kt-ink);
+}
+
+.ledgerRow:hover {
+  background: rgba(var(--kt-ink-rgb), 0.03);
+}
+
+.ledgerName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  color: var(--kt-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ledgerName i {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  background: var(--share-accent, var(--kt-hit));
+}
+
+.ledgerCount {
+  color: var(--kt-faint);
+  font-size: 10px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ledgerCount b {
+  color: var(--kt-ink);
+  font-family: var(--kt-display);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.line {
+  grid-column: 1 / -1;
+  display: flex;
+  height: 2px;
+  margin: 2px 0 8px;
+  background: rgba(var(--kt-ink-rgb), 0.08);
+}
+
+
+/* The relation graph: the owner's DecisionGraph, framed like the ledger above it. */
+.graph {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--kt-line);
+}
+
+.graphHead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--kt-muted);
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.graphHead b {
+  color: var(--kt-ink);
+  font-family: var(--kt-display);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.graphHead span {
+  color: var(--kt-faint);
+  font-weight: 700;
+}
+
+.selected {
+  padding-top: 4px;
+}
+
+.noRelations {
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border: 1px dashed var(--kt-line);
+  color: var(--kt-faint);
+  font-size: 11px;
+}
+
+.clearFocus {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--kt-line);
+  background: none;
+  color: var(--kt-muted);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.clearFocus:hover {
+  color: var(--kt-ink);
+  border-color: rgba(var(--kt-ink-rgb), 0.45);
 }

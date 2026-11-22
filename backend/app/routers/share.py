@@ -260,9 +260,18 @@ def _serialize_project(p: graph.ProjectView, db: Session, include_notes: bool):
             # name for the same field.
             "decision_status": d.decision_status,
             "description": d.description,
+            # So the page can say which record is the newest — a graph of twenty names
+            # otherwise has no way to show where the thinking currently stands.
+            "created_at": d.created_at.isoformat() if d.created_at else None,
             "supersedes": [{"id": n.id, "title": n.title} for n in d.supersedes],
             "superseded_by": [{"id": n.id, "title": n.title} for n in d.superseded_by],
-            "governs": [{"id": n.id, "title": n.title} for n in d.governs],
+            "governs": [{"id": n.id, "title": n.title, "type": n.type} for n in d.governs],
+            # ADR-0127's premise and conflict relations, so the page can draw the decision
+            # graph rather than a list. These two reach across projects on purpose, which
+            # is why `_build_payload` trims them to the decisions this share carries.
+            "requires": [{"id": n.id, "title": n.title} for n in d.requires],
+            "required_by": [{"id": n.id, "title": n.title} for n in d.required_by],
+            "conflicts_with": [{"id": n.id, "title": n.title} for n in d.conflicts_with],
         }
         for d in graph.decisions(db, project_id=p.id)
     ]
@@ -307,6 +316,14 @@ def _build_payload(
         project_ids.append(p.id)
         projects.append(_serialize_project(p, db, include_notes))
 
+    # A premise or a conflict may sit in a project this link does not share. Its far end
+    # is then somebody else's decision, and naming it here would publish its title.
+    shared_decisions = {d["id"] for p in projects for d in p["decisions"]}
+    for p in projects:
+        for d in p["decisions"]:
+            for rel in ("requires", "required_by", "conflicts_with"):
+                d[rel] = [n for n in d[rel] if n["id"] in shared_decisions]
+
     recent_activity = []
     if project_ids:
         logs = (
@@ -316,7 +333,9 @@ def _build_payload(
                 ActivityLog.action != "share.viewed",
             )
             .order_by(ActivityLog.created_at.desc())
-            .limit(15)
+            # Enough for the activity matrix to show a shape: at 15 the tail was often one
+            # afternoon of rule runs, and the chart had a single column.
+            .limit(40)
             .all()
         )
         for log in logs:

@@ -646,6 +646,7 @@ class TestASharedProjectSaysWhyTheWorkExists:
         project = body["projects"][0]
         assert [d["name"] for d in project["decisions"]] == ["Use PostgreSQL"]
         assert project["decisions"][0]["decision_status"] == "accepted"
+        assert project["decisions"][0]["created_at"]
         assert body["summary"]["total_decisions"] == 1
         assert body["summary"]["accepted_decisions"] == 1
 
@@ -676,3 +677,38 @@ class TestASharedProjectSaysWhyTheWorkExists:
 
         project = client.get(f"/share/node/{sample_project.share_token}").json()["projects"][0]
         assert [n["title"] for n in project["decisions"][0]["governs"]] == ["Migrate the schema"]
+
+    def test_premises_and_conflicts_travel_with_it(self, client, db, sample_project):
+        """The graph on the page needs ADR-0127's relations, not only supersession."""
+        base = self._decide(db, sample_project.id, "Store events append-only", decision_status="accepted")
+        top = self._decide(db, sample_project.id, "Rebuild state by replay", decision_status="proposed")
+        rival = self._decide(db, sample_project.id, "Store current state only", decision_status="proposed")
+        graph.add_edge(db, top.id, base.id, graph.REL_REQUIRES)
+        graph.add_edge(db, rival.id, base.id, graph.REL_CONFLICTS_WITH)
+        db.commit()
+
+        by_name = {
+            d["name"]: d
+            for d in client.get(f"/share/node/{sample_project.share_token}").json()["projects"][0]["decisions"]
+        }
+        assert [n["title"] for n in by_name["Rebuild state by replay"]["requires"]] == ["Store events append-only"]
+        assert [n["title"] for n in by_name["Store events append-only"]["required_by"]] == ["Rebuild state by replay"]
+        # Symmetric: both ends say it.
+        assert [n["title"] for n in by_name["Store events append-only"]["conflicts_with"]] == [
+            "Store current state only"
+        ]
+        assert [n["title"] for n in by_name["Store current state only"]["conflicts_with"]] == [
+            "Store events append-only"
+        ]
+
+    def test_a_premise_in_an_unshared_project_is_not_named(self, client, db, sample_project):
+        """`requires` reaches across projects; the far end may be somebody else's record."""
+        other = graph.create_node(db, graph.NODE_PROJECT, title="Private", status="active")
+        db.commit()
+        hidden = self._decide(db, other.id, "Secret premise", decision_status="accepted")
+        mine = self._decide(db, sample_project.id, "Public conclusion", decision_status="accepted")
+        graph.add_edge(db, mine.id, hidden.id, graph.REL_REQUIRES)
+        db.commit()
+
+        body = client.get(f"/share/node/{sample_project.share_token}").text
+        assert "Secret premise" not in body

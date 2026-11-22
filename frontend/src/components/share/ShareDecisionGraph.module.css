@@ -1,0 +1,198 @@
+/* The decision graph on the public page, drawn as text: no node boxes, lines that end
+   where the names do. Relations differ by stroke pattern; colour is status's (ADR-0088). */
+
+.root {
+  display: grid;
+  gap: 10px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--kt-faint);
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.canvas {
+  position: relative;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.line {
+  fill: none;
+  stroke: rgba(var(--kt-ink-rgb), 0.55);
+  stroke-width: 1.6;
+  transition: opacity 0.15s ease, stroke 0.15s ease;
+}
+
+.governs {
+  stroke: rgba(var(--kt-ink-rgb), 0.4);
+}
+
+.conflict {
+  stroke: var(--kt-status-failed);
+  stroke-width: 2.4;
+}
+
+.head {
+  fill: rgba(var(--kt-ink-rgb), 0.7);
+}
+
+.lit {
+  stroke: var(--kt-ink);
+}
+
+.lit.conflict {
+  stroke: var(--kt-status-failed);
+}
+
+.node {
+  position: absolute;
+  display: grid;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--kt-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.node:disabled {
+  cursor: default;
+}
+
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  padding-left: 13px;
+  text-indent: -13px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.nameText i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  vertical-align: 2px;
+}
+
+.node:hover .nameText,
+.selected .nameText {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.meta {
+  overflow: hidden;
+  padding-left: 13px;
+  color: var(--kt-faint);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.work .name {
+  padding-left: 0;
+  text-indent: 0;
+  color: var(--kt-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.work .meta {
+  padding-left: 0;
+}
+
+.dim {
+  opacity: 0.18;
+}
+
+.hint {
+  margin-left: auto;
+  color: rgba(var(--kt-ink-rgb), 0.3);
+  font-weight: 700;
+}
+
+.divider {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(var(--kt-ink-rgb), 0.07);
+}
+
+.divider em {
+  position: absolute;
+  top: 8px;
+  left: 28px;
+  color: rgba(var(--kt-ink-rgb), 0.36);
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.retired .nameText {
+  color: var(--kt-muted);
+  text-decoration: line-through;
+  text-decoration-color: rgba(var(--kt-ink-rgb), 0.35);
+}
+
+.current {
+  margin-right: 6px;
+  padding: 0 4px;
+  border: 1px solid rgba(var(--kt-ink-rgb), 0.6);
+  color: var(--kt-ink);
+  font-size: 8.5px;
+  font-weight: 900;
+}
+
+/* A neighbour from outside the focus: there so the edge has an end, quiet so it does not
+   compete with what is being looked at. */
+.outside {
+  opacity: 0.42;
+}
+
+.outside .name {
+  font-weight: 500;
+}
+
+.latest {
+  margin-right: 6px;
+  padding: 0 4px;
+  background: var(--kt-ink);
+  color: var(--kt-bg, #111);
+  font-size: 8.5px;
+  font-weight: 900;
+}

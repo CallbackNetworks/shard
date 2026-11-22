@@ -916,7 +916,6 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   font-size: 10px;
 }
 .kt-share-task-dot,
-.kt-share-activity-mark div,
 .kt-share-subtask > span {
   width: 7px;
   height: 7px;
@@ -1174,62 +1173,8 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   font-weight: 900;
   text-transform: uppercase;
 }
-.kt-share-activity {
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.42s ease, transform 0.42s ease;
-}
-.kt-share-activity.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
 .kt-share-section-label {
   margin: 0 0 10px 0;
-}
-.kt-share-activity-list {
-  border-top: 1px solid rgba(var(--kt-ink-rgb), 0.06);
-}
-.kt-share-activity-entry {
-  display: flex;
-  gap: 12px;
-  padding: 9px 0;
-  border-bottom: 1px solid rgba(var(--kt-ink-rgb), 0.04);
-  animation: slideInLeft 0.34s ease backwards;
-}
-.kt-share-activity-mark {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 12px;
-  padding-top: 4px;
-  flex: 0 0 auto;
-}
-.kt-share-activity-mark div {
-  background: var(--share-accent, var(--kt-hit));
-}
-.kt-share-activity-mark span {
-  width: 1px;
-  flex: 1;
-  margin-top: 4px;
-  background: rgba(var(--kt-ink-rgb), 0.08);
-}
-.kt-share-activity-copy {
-  min-width: 0;
-  flex: 1;
-}
-.kt-share-activity-detail {
-  overflow: hidden;
-  color: rgba(var(--kt-ink-rgb), 0.62);
-  font-size: 12px;
-  line-height: 1.4;
-  text-overflow: ellipsis;
-}
-.kt-share-activity-meta {
-  display: flex;
-  gap: 10px;
-  margin-top: 3px;
-  color: rgba(var(--kt-ink-rgb), 0.28);
-  font-size: 10px;
 }
 .kt-share-footer {
   display: flex;
@@ -4313,10 +4258,11 @@ body [class*="tabCount"] {
   border-color: color-mix(in srgb, var(--kt-hit) 36%, transparent) !important;
 }
 
+/* Not `rgba(52,211,153`: that is `STATUS_BG.done`'s own fallback, so matching it
+   bleached every token-driven "done"/"accepted" fill to grey (ADR-0088). */
 [style*="rgba(16,185,129"],
 [style*="rgba(30,215,96"],
 [style*="rgba(34,197,94"],
-[style*="rgba(52,211,153"],
 [style*="rgba(248,113,113"],
 [style*="rgba(243,114,127"] {
   background: color-mix(in srgb, var(--kt-hit) 12%, transparent) !important;

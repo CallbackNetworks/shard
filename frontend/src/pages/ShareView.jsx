@@ -199,7 +199,7 @@ export default function ShareView() {
 
         {/* Section: Activity */}
         <div id="share-section-activity" style={{ paddingTop: 24 }}>
-          <ShareActivityFeed activity={recentActivity} bp={bp} />
+          <ShareActivityFeed activity={recentActivity} projects={projects} />
         </div>
 
         {/* Footer */}
