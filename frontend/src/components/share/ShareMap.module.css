@@ -1,0 +1,41 @@
+/* The terrain and the structure as one section: a row of names says which distance
+   you are looking from, in the activity filters' language rather than as tabs. */
+
+.root {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+
+.label {
+  color: var(--kt-faint);
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.pick {
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  color: var(--kt-muted);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.pick:hover,
+.pick[aria-pressed='true'] {
+  border-bottom-color: var(--kt-ink);
+  color: var(--kt-ink);
+}

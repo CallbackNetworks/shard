@@ -9,7 +9,7 @@ import ShareStats from '../components/share/ShareStats'
 import ShareScrollNav, { SECTIONS } from '../components/share/ShareScrollNav'
 import ShareProjectCard from '../components/share/ShareProjectCard'
 import ShareDecisions from '../components/share/ShareDecisions'
-import ShareStructureMap from '../components/share/ShareStructureMap'
+import ShareMap, { hasMap } from '../components/share/ShareMap'
 import ShareActivityFeed from '../components/share/ShareActivityFeed'
 import SharePinGate from '../components/share/SharePinGate'
 import ShareChatWidget from '../components/share/ShareChatWidget'
@@ -80,14 +80,13 @@ export default function ShareView() {
   const analytics = effectiveData?.analytics
   const meta = effectiveData?.meta || {}
   const color = identity?.color || 'var(--kt-hit, #f5f6f7)'
-  // A nav entry whose section is not rendered is a button that does nothing when clicked.
-  // The structure section draws itself away when the payload holds no shape worth
-  // drawing, so the entry follows the same condition the component applies.
-  const hasGraph = projects.length > 0 && (projects.length > 1 || (projects[0]?.tasks?.length || 0) + (projects[0]?.decisions?.length || 0) > 0)
+  // A nav entry whose section is not rendered is a button that does nothing when clicked,
+  // so each entry follows the condition its section applies.
+  const hasGraph = hasMap(projects)
   const navSections = SECTIONS.filter(s => {
     if (s.key === 'decisions') return summary.total_decisions > 0
     if (s.key === 'graph') return hasGraph
-    if (s.key === 'analytics') return hasAnalytics(analytics, projects)
+    if (s.key === 'analytics') return hasAnalytics(analytics)
     return true
   })
 
@@ -159,10 +158,18 @@ export default function ShareView() {
           onAction={() => setAskOpen(true)}
         />
 
+        {/* Section: Map — the terrain as the overview, a summit opens that project's
+            structure (ADR-0157 drew the structure; ADR-0163 put the two in one place) */}
+        {hasGraph && (
+          <div id="share-section-graph" style={{ paddingTop: 8 }}>
+            <ShareMap payload={effectiveData} projects={projects} analytics={analytics} bp={bp} color={color} />
+          </div>
+        )}
+
         {/* Section: Analytics — the analytics page's charts, scoped to this share */}
-        {hasAnalytics(analytics, projects) && (
+        {hasAnalytics(analytics) && (
           <div id="share-section-analytics" style={{ paddingTop: 8 }}>
-            <ShareAnalytics analytics={analytics} projects={projects} bp={bp} />
+            <ShareAnalytics analytics={analytics} bp={bp} />
           </div>
         )}
 
@@ -182,13 +189,6 @@ export default function ShareView() {
             />
           ))}
         </div>
-
-        {/* Section: Structure (ADR-0157) — the relations the page already carried, drawn */}
-        {hasGraph && (
-          <div id="share-section-graph" style={{ paddingTop: 24 }}>
-            <ShareStructureMap payload={effectiveData} color={color} />
-          </div>
-        )}
 
         {/* Section: Decisions (ADR-0120) — the page carried the work and never said why */}
         {summary.total_decisions > 0 && (

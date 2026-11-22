@@ -1,13 +1,9 @@
-import TerrainChart from '../charts/TerrainChart'
-import ContourMap from '../charts/ContourMap'
 import ActivityStrip from '../charts/ActivityStrip'
 import StatusFlow from '../charts/StatusFlow'
 import BurndownChart from '../charts/BurndownChart'
 import VelocityChart from '../charts/VelocityChart'
 import now from './ShareNow.module.css'
 import s from './ShareAnalytics.module.css'
-
-const DAY = 86400000
 
 // A chart earns its panel by showing a change. A status trend whose 30 days are all
 // the same day, a burndown whose line never moved, a velocity of one cycle: each is
@@ -25,11 +21,10 @@ function charted(a) {
 
 // The section and its nav entry share one condition, so the entry never points at
 // nothing.
-export function hasAnalytics(a, projects = []) {
+export function hasAnalytics(a) {
   if (!a) return false
   const c = charted(a)
-  return projects.some(p => (p.tasks || []).length > 0) ||
-    c.heatmap.length > 0 || c.trend.length > 0 || c.burndown.length > 0 || c.velocity.length > 0
+  return c.heatmap.length > 0 || c.trend.length > 0 || c.burndown.length > 0 || c.velocity.length > 0
 }
 
 function Panel({ title, sub, wide, children }) {
@@ -43,48 +38,15 @@ function Panel({ title, sub, wide, children }) {
 
 // The analytics page's charts, drawn from the share payload rather than fetched:
 // a guest has no session, and the numbers come from the same service either way.
-export default function ShareAnalytics({ analytics, projects = [], bp }) {
+// The terrain is not here: it is the overview of the map section (ShareMap), where a
+// summit opens that project's structure.
+export default function ShareAnalytics({ analytics, bp }) {
   const mobile = bp === 'mobile'
-  const { by_project: byProject = [] } = analytics
   const { heatmap, trend, burndown, velocity } = charted(analytics)
   const yearTotal = heatmap.reduce((n, d) => n + d.count, 0)
 
-  // A mountain per project, from the per-project daily series: its brightness the
-  // last 30 days of activity, its position on the ground how long since the last.
-  const today = Date.now()
-  const seriesOf = id => (byProject.find(p => p.id === id)?.days || []).filter(d => d.count > 0)
-  const ageOf = d => Math.max(0, Math.floor((today - new Date(`${d.date}T12:00:00`).getTime()) / DAY))
-  const mountains = projects.map(p => {
-    const days = seriesOf(p.id)
-    return {
-      id: p.id,
-      name: p.name,
-      tasks: p.tasks || [],
-      heat: days.filter(d => ageOf(d) < 30).reduce((n, d) => n + d.count, 0),
-      lastActive: days.length ? Math.min(...days.map(ageOf)) : null,
-    }
-  })
-
-  // The ridgeline answers "when was each project busy" — a different question from
-  // the map's "where does the work stand now", so it is a view of the same panel
-  // rather than a panel of its own.
-  const timeline = byProject.length > 0 && {
-    key: 'timeline',
-    label: 'Timeline',
-    render: () => <TerrainChart series={byProject} weeks={mobile ? 13 : 26} width={mobile ? 380 : 720} />,
-  }
-
   return (
     <section className={s.grid} aria-label="Analytics">
-      <Panel title="Terrain · width = all tasks, height = open, brightness = last 30 days" wide>
-        <ContourMap
-          projects={mountains}
-          width={mobile ? 380 : 720}
-          height={mobile ? 340 : 420}
-          extraViews={timeline ? [timeline] : []}
-        />
-      </Panel>
-
       {heatmap.length > 0 && (
         <Panel title="Activity" sub={yearTotal} wide>
           <ActivityStrip data={heatmap} width={mobile ? 380 : 720} />

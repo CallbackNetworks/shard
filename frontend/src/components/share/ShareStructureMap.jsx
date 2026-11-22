@@ -45,7 +45,7 @@ const TASK_CAP = 30
 
 const nodeKey = (node) => (node ? `${node.type}:${node.id}` : null)
 
-export default function ShareStructureMap({ payload, color }) {
+export default function ShareStructureMap({ payload, color, title }) {
   const [ref, visible] = useScrollReveal(0.1)
   const [layoutStyle, setLayoutStyle] = useState('sankey')
   const [selected, setSelected] = useState(null)
@@ -127,7 +127,7 @@ export default function ShareStructureMap({ payload, color }) {
   return (
     <div ref={ref} className={visible ? `${s.wrap} ${s.visible}` : s.wrap} style={{ '--share-accent': color }}>
       <div className={s.head}>
-        <span className={s.title}>Structure</span>
+        <span className={s.title}>{title ? `Structure · ${title}` : 'Structure'}</span>
         <span className={s.count}>{layout.nodes.length}</span>
         <span className={s.spacer} />
         <div className="kt-map-segment" aria-label="Layout style">

@@ -216,4 +216,15 @@ describe('ContourMap', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Other' }))
     expect(screen.getByText('another view')).toBeTruthy()
   })
+
+  it('opens a project when its summit is clicked, if the caller has somewhere to take it', () => {
+    const opened = []
+    render(<ContourMap
+      projects={[{ id: 'p1', name: 'Alpha', heat: 5, lastActive: 0, tasks: [task('t1', 'todo')] }]}
+      onOpen={id => opened.push(id)}
+    />)
+    fireEvent.click(screen.getByText('ALPHA'))
+    expect(opened).toEqual(['p1'])
+    expect(screen.getByText(/click a summit to open its structure/)).toBeTruthy()
+  })
 })

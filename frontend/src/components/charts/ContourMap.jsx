@@ -639,7 +639,7 @@ export function foldFoothills(projects) {
  * where `heat` is a recent activity count and `lastActive` the days since the
  * project last changed (`null` when not within RECENCY_DAYS).
  */
-export default function ContourMap({ projects, width = 720, height = 420, emptyLabel = 'Nothing to map yet', initialView = 'relief', extraViews = [] }) {
+export default function ContourMap({ projects, width = 720, height = 420, emptyLabel = 'Nothing to map yet', initialView = 'relief', extraViews = [], onOpen }) {
   const [focus, setFocus] = useState(null) // { kind: 'task' | 'peak', ... }
   const [view, setView] = useState(initialView) // 'relief' (3D) | 'plan' (top-down) | an extra view's key
   // One camera per view, so switching between them keeps where each was looking.
@@ -871,7 +871,13 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
   // Another view of the same projects, offered beside the map rather than in its own panel.
   const extra = extraViews.find(v => v.key === view)
 
-  const pick = (kind, d) => ({ onMouseEnter: () => setFocus({ kind, ...d }), onClick: () => setFocus({ kind, ...d }) })
+  // A summit is a way in when the caller has somewhere to take it; the folded range is
+  // several projects at once, so it stays a readout.
+  const opens = (kind, d) => onOpen && kind === 'peak' && d.id !== 'foothills'
+  const pick = (kind, d) => ({
+    onMouseEnter: () => setFocus({ kind, ...d }),
+    onClick: () => (opens(kind, d) ? onOpen(d.id) : setFocus({ kind, ...d })),
+  })
   const lineOpacity = warmth => COLD + (HOT - COLD) * warmth
 
   return (
@@ -923,6 +929,7 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
             overdue
           </span>
           <span>· brighter and breathing = changed lately</span>
+          {onOpen && <span>· click a summit to open its structure</span>}
         </div>
 
         {focus && (
