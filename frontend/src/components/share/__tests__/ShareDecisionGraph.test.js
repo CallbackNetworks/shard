@@ -1,38 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { focusSubset, layoutLanes } from '../ShareDecisionGraph'
+import { layoutLanes } from '../ShareDecisionGraph'
 
 const ref = id => ({ id, title: id })
-const d = (id, project_id, rels = {}) => ({ id, name: id, project_id, decision_status: 'proposed', ...rels })
-
-describe('focusSubset', () => {
-  const all = [
-    d('a1', 'A', { requires: [ref('b1')], governs: [ref('t1')] }),
-    d('a2', 'A'),
-    d('b1', 'B', { required_by: [ref('a1')], conflicts_with: [ref('b2')], governs: [ref('t2')] }),
-    d('b2', 'B', { conflicts_with: [ref('b1')] }),
-    d('c1', 'C'),
-  ]
-
-  it('draws everything when nothing is focused', () => {
-    expect(focusSubset(all, null).shown).toHaveLength(5)
-  })
-
-  it('keeps the focus, fades its direct neighbours and counts what it leaves out', () => {
-    const { shown, outside, omitted } = focusSubset(all, 'A')
-    expect(shown.map(x => x.id).sort()).toEqual(['a1', 'a2', 'b1'])
-    expect([...outside]).toEqual(['b1'])
-    // b2 is linked, but only to b1 — a neighbour's own relations are not the focus.
-    expect(omitted).toBe(1)
-  })
-
-  it('strips a neighbour of every relation that does not touch the focus', () => {
-    const b1 = focusSubset(all, 'A').shown.find(x => x.id === 'b1')
-    expect(b1.conflicts_with).toEqual([])
-    expect(b1.governs).toEqual([])
-    expect(b1.required_by.map(r => r.id)).toEqual(['a1'])
-  })
-})
-
 describe('layoutLanes', () => {
   const at = day => `2026-11-${String(day).padStart(2, '0')}T10:00:00`
   const rec = (id, day, rels = {}, status = 'accepted') => ({ id, name: id, created_at: at(day), decision_status: status, ...rels })

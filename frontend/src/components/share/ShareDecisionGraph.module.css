@@ -3,6 +3,7 @@
 
 .root {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -176,16 +177,6 @@
   color: var(--kt-ink);
   font-size: 8.5px;
   font-weight: 900;
-}
-
-/* A neighbour from outside the focus: there so the edge has an end, quiet so it does not
-   compete with what is being looked at. */
-.outside {
-  opacity: 0.42;
-}
-
-.outside .name {
-  font-weight: 500;
 }
 
 .latest {

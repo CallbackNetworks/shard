@@ -24,38 +24,8 @@ export const RELATIONS = [
 ]
 const BY_REL = Object.fromEntries(RELATIONS.map(r => [r.rel, r]))
 
-const DECISION_RELS = ['supersedes', 'superseded_by', 'requires', 'required_by', 'conflicts_with']
 const RETIRED = new Set(['superseded', 'deprecated'])
 const time = d => (d.created_at ? new Date(d.created_at).getTime() : 0)
-
-/**
- * What a focus on one project draws: its own decisions in full, the decisions elsewhere
- * that they touch directly — kept, so a premise held by another project is not cut off,
- * but marked `outside` and stripped of every relation not touching the focus — and
- * nothing else. `omitted` counts the linked records left out, so absence is stated.
- */
-export function focusSubset(decisions, focusProjectId) {
-  if (!focusProjectId) return { shown: decisions, outside: new Set(), omitted: 0 }
-  const byId = new Map(decisions.map(d => [d.id, d]))
-  const inFocus = decisions.filter(d => d.project_id === focusProjectId)
-  const focusIds = new Set(inFocus.map(d => d.id))
-  const outside = new Set()
-  for (const d of inFocus) {
-    for (const rel of DECISION_RELS) {
-      for (const ref of d[rel] || []) if (byId.has(ref.id) && !focusIds.has(ref.id)) outside.add(ref.id)
-    }
-  }
-  const neighbours = [...outside].map(id => {
-    const d = byId.get(id)
-    const trimmed = Object.fromEntries(DECISION_RELS.map(rel => [rel, (d[rel] || []).filter(r => focusIds.has(r.id))]))
-    return { ...d, ...trimmed, governs: [] }
-  })
-  const shown = [...inFocus, ...neighbours]
-  const shownIds = new Set(shown.map(d => d.id))
-  const linked = d => DECISION_RELS.some(rel => (d[rel] || []).length) || (d.governs || []).length
-  const omitted = decisions.filter(d => !shownIds.has(d.id) && linked(d)).length
-  return { shown, outside, omitted }
-}
 
 /**
  * One lane per group of connected decisions. Production's decisions do not form one
@@ -257,7 +227,7 @@ function Swatch({ rel }) {
 }
 
 /** The decision graph as text: one lane per chain, names and the lines between them. */
-export default function ShareDecisionGraph({ decisions, projectMap = {}, selectedId, onSelect, outside = new Set(), focused = false }) {
+export default function ShareDecisionGraph({ decisions, selectedId, onSelect }) {
   const wrapRef = useRef(null)
   const nameRefs = useRef(new Map())
   const [width, setWidth] = useState(880)
@@ -290,10 +260,10 @@ export default function ShareDecisionGraph({ decisions, projectMap = {}, selecte
   }, [g.links, selectedId])
   const muted = id => !!touched && !touched.has(id)
   const present = new Set(g.links.map(l => l.rel))
-  // The newest record that still holds, among those the focus owns — where the thinking
-  // stands now. A record already replaced is never "latest", however recent.
+  // The newest record that still holds — where the thinking stands now. A record already
+  // replaced is never "latest", however recent.
   const latestId = g.nodes
-    .filter(n => n.kind === 'decision' && !outside.has(n.id) && !RETIRED.has(n.status))
+    .filter(n => n.kind === 'decision' && !RETIRED.has(n.status))
     .reduce((best, n) => (!best || time(n.decision) > time(best.decision) ? n : best), null)?.id
 
   return (
@@ -344,7 +314,6 @@ export default function ShareDecisionGraph({ decisions, projectMap = {}, selecte
                   s.node,
                   isDecision ? '' : s.work,
                   isDecision && RETIRED.has(n.status) ? s.retired : '',
-                  outside.has(n.id) ? s.outside : '',
                   muted(n.id) ? s.dim : '',
                   n.id === selectedId ? s.selected : '',
                 ].filter(Boolean).join(' ')}
@@ -362,11 +331,7 @@ export default function ShareDecisionGraph({ decisions, projectMap = {}, selecte
                   {n.id === latestId && <b className={s.latest}>Latest</b>}
                   {n.current && n.id !== latestId && <b className={s.current}>Current</b>}
                   {isDecision
-                    ? [
-                        n.status,
-                        relativeTime(n.decision.created_at),
-                        (!focused || outside.has(n.id)) && projectMap[n.decision.project_id],
-                      ].filter(Boolean).join(' · ')
+                    ? [n.status, relativeTime(n.decision.created_at)].filter(Boolean).join(' · ')
                     : n.type || 'work'}
                 </span>
               </button>

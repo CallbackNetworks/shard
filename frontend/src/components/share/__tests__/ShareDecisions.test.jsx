@@ -57,18 +57,15 @@ describe('ShareDecisions', () => {
     expect(screen.getByText(body)).toBeTruthy()
   })
 
-  it('groups by project only when there is more than one', () => {
-    const one = render(<ShareDecisions projects={projects([{ id: 'd1', name: 'A', decision_status: 'accepted' }])} />)
-    expect(one.queryByText('Shard')).toBeNull()
-    one.unmount()
-
+  it('does not draw projects: no per-project rows or headings', () => {
     render(<ShareDecisions projects={[
       { id: 'p1', name: 'Shard', decisions: [{ id: 'd1', name: 'A', decision_status: 'accepted' }] },
       { id: 'p2', name: 'Relay', decisions: [{ id: 'd2', name: 'B', decision_status: 'accepted' }] },
     ]} />)
-    // Once in the ledger row, once as the group heading.
-    expect(screen.getAllByText('Shard', { exact: false }).length).toBe(2)
-    expect(screen.getAllByText('Relay', { exact: false }).length).toBe(2)
+    expect(screen.queryByText('Shard', { exact: false })).toBeNull()
+    expect(screen.queryByText('Relay', { exact: false })).toBeNull()
+    expect(screen.getByText('A')).toBeTruthy()
+    expect(screen.getByText('B')).toBeTruthy()
   })
 
   it('shows a one-line summary, skipping Markdown headings, until opened', () => {
@@ -108,42 +105,5 @@ describe('ShareDecisions', () => {
   it('says so when nothing is linked rather than drawing an empty canvas', () => {
     render(<ShareDecisions projects={projects([{ id: 'a', name: 'Alone', decision_status: 'accepted' }])} />)
     expect(screen.getByText(/None of these 1 decisions is linked yet/)).toBeTruthy()
-  })
-
-  it('narrows the graph and the list to a project picked in the ledger', () => {
-    const { container } = render(<ShareDecisions projects={[
-      { id: 'p1', name: 'Shard', decisions: [
-        { id: 'a', name: 'Premise', decision_status: 'accepted', required_by: [ref('b', 'Conclusion')] },
-      ] },
-      { id: 'p2', name: 'Relay', decisions: [
-        { id: 'b', name: 'Conclusion', decision_status: 'proposed', requires: [ref('a', 'Premise')] },
-        { id: 'c', name: 'Unrelated', decision_status: 'proposed' },
-      ] },
-    ]} />)
-    fireEvent.click(screen.getByRole('button', { name: /^Relay/ }))
-    // The premise lives in another project: still drawn, so the edge has an end.
-    const nodes = [...container.querySelectorAll('button[title]')].map(b => b.getAttribute('title'))
-    expect(nodes).toEqual(expect.arrayContaining(['Premise', 'Conclusion']))
-    expect(screen.getByText(/1 from other projects shown faded/)).toBeTruthy()
-    // The list follows the focus.
-    expect(container.querySelector('#share-decision-a')).toBeNull()
-    expect(container.querySelector('#share-decision-c')).toBeTruthy()
-    fireEvent.click(screen.getByText('Show all'))
-    expect(container.querySelector('#share-decision-a')).toBeTruthy()
-  })
-
-  it('opens a crowded graph on the project whose decisions moved most recently', () => {
-    const chain = (prefix, n, day) => Array.from({ length: n }, (_, i) => ({
-      id: `${prefix}${i}`, name: `${prefix}${i}`, decision_status: 'accepted', created_at: `2026-11-${day}T10:0${i % 10}:00`,
-      ...(i > 0 ? { supersedes: [ref(`${prefix}${i - 1}`, '')] } : {}),
-      ...(i < n - 1 ? { superseded_by: [ref(`${prefix}${i + 1}`, '')] } : {}),
-    }))
-    render(<ShareDecisions projects={[
-      { id: 'p1', name: 'Old', decisions: chain('o', 10, '01') },
-      { id: 'p2', name: 'Fresh', decisions: chain('f', 10, '20') },
-    ]} />)
-    expect(screen.getByText(/of 10 in Fresh are linked · opened on the most recent activity/)).toBeTruthy()
-    fireEvent.click(screen.getByText('Show all'))
-    expect(screen.getByText(/of 20 decisions are linked/)).toBeTruthy()
   })
 })

@@ -573,7 +573,6 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--kt-hit) 8%, transparent), transparent 34%),
     rgba(31,31,31,0.94);
-  box-shadow: 8px 8px 0 rgba(0,0,0,0.22);
 }
 .kt-share-empty-block {
   z-index: 1;
