@@ -35,8 +35,24 @@ describe('layoutLanes', () => {
   })
 
   it('hangs the work a decision governs in its lane and leaves unlinked records out, counted', () => {
-    expect(node('work:t1').y).toBeGreaterThan(node('new1').y)
+    const work = g.nodes.find(n => n.kind === 'work' && n.name === 't1')
+    expect(work.y).toBeGreaterThan(node('new1').y + node('new1').h)
     expect(node('alone')).toBeUndefined()
     expect(g.unlinked).toBe(1)
+  })
+
+  it('draws shared work under each lane that governs it, so no line crosses another lane', () => {
+    const shared = layoutLanes([
+      rec('a0', 1, { superseded_by: [ref('a1')] }, 'superseded'),
+      rec('a1', 2, { supersedes: [ref('a0')], governs: [ref('repo')] }),
+      rec('b0', 3, { superseded_by: [ref('b1')] }, 'superseded'),
+      rec('b1', 4, { supersedes: [ref('b0')], governs: [ref('repo')] }),
+    ], 900)
+    const repos = shared.nodes.filter(n => n.kind === 'work')
+    expect(repos).toHaveLength(2)
+    for (const l of shared.links.filter(l => l.rel === 'governs')) {
+      // Each line ends just below its own decision, never in the other lane.
+      expect(l.target.y - l.source.y).toBeLessThan(120)
+    }
   })
 })

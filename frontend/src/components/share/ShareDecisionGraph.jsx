@@ -6,10 +6,10 @@ import s from './ShareDecisionGraph.module.css'
 const MIN_COL = 170
 const SINGLE_W = 270
 const MAX_COL = 320
-const ROW_H = 58
+const ROW_H = 64
 const PAD_X = 28
 const LANE_PAD = 16
-const WORK_H = 40
+const WORK_H = 52
 const WORK_W = 200
 
 // Every arrow points the way time and reasoning run — left to right, from what came
@@ -103,15 +103,22 @@ export function layoutLanes(decisions, width) {
   // Work a decision governs, hung under it from `startY` — side by side in a chain's
   // lane, where `cursor.x` keeps one owner's work from landing on the next one's, or
   // stacked in a single decision's cell. Returns the height used.
-  const hangWork = (owner, startY, cursor = null) => {
-    const work = edges.filter(e => e.rel === 'governs' && e.from === owner.id)
-    work.forEach((e, i) => {
+  //
+  // A work node belongs to its lane, not to the page: one repository governed by a
+  // dozen decisions is drawn under each lane that governs it. Drawn once, every other
+  // lane's line ran across the whole canvas to reach it.
+  const hangWork = (owner, startY, lane, cursor = null) => {
+    let placed = 0
+    for (const e of edges.filter(e => e.rel === 'governs' && e.from === owner.id)) {
+      e.to = `work:${lane}:${e.ref.id}`
+      if (nodes.some(n => n.id === e.to)) continue
       const x = cursor ? Math.max(cursor.x, owner.x + 14) : owner.x + 14
-      const y = cursor ? startY : startY + i * WORK_H
+      const y = cursor ? startY : startY + placed * WORK_H
       nodes.push({ id: e.to, kind: 'work', name: e.ref.title, type: e.ref.type, x, y, w: WORK_W - 16, h: WORK_H - 8 })
       if (cursor) cursor.x = x + WORK_W
-    })
-    return work.length ? (cursor ? 1 : work.length) * WORK_H : 0
+      placed += 1
+    }
+    return placed ? (cursor ? 1 : placed) * WORK_H : 0
   }
 
   for (const lane of chains) {
@@ -143,10 +150,11 @@ export function layoutLanes(decisions, width) {
     for (const n of laneNodes) n.current = n.x === lastCol && !RETIRED.has(n.status)
     nodes.push(...laneNodes)
 
-    const workTop = laneTop + tallest * ROW_H + 6
+    // Clear of the last row's two-line name and its meta line.
+    const workTop = laneTop + tallest * ROW_H + 12
     let workH = 0
     const cursor = { x: -Infinity }
-    for (const n of [...laneNodes].sort((a, b) => a.x - b.x)) workH = Math.max(workH, hangWork(n, workTop, cursor))
+    for (const n of [...laneNodes].sort((a, b) => a.x - b.x)) workH = Math.max(workH, hangWork(n, workTop, `c${chains.indexOf(lane)}`, cursor))
     top = (workH ? workTop + workH : laneTop + tallest * ROW_H - 6) + LANE_PAD
     dividers.push({ y: top })
   }
@@ -169,7 +177,7 @@ export function layoutLanes(decisions, width) {
           x: PAD_X + j * cellW, y: rowTop, w: cellW - 40, h: ROW_H - 14,
         }
         nodes.push(n)
-        rowH = Math.max(rowH, ROW_H - 8 + hangWork(n, rowTop + ROW_H - 8))
+        rowH = Math.max(rowH, ROW_H + 8 + hangWork(n, rowTop + ROW_H + 8, `s${i + j}`))
       })
       top = rowTop + rowH
     }
