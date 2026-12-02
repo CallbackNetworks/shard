@@ -10,13 +10,14 @@ import ShareScrollNav, { SECTIONS } from '../components/share/ShareScrollNav'
 import ShareProjectCard from '../components/share/ShareProjectCard'
 import ShareDecisions from '../components/share/ShareDecisions'
 import ShareMap, { hasMap } from '../components/share/ShareMap'
-import ShareActivityFeed from '../components/share/ShareActivityFeed'
+import ShareActivityFeed, { publicActivity } from '../components/share/ShareActivityFeed'
 import SharePinGate from '../components/share/SharePinGate'
 import ShareChatWidget from '../components/share/ShareChatWidget'
 import ShareFooter from '../components/share/ShareFooter'
 import ShareMarquee from '../components/share/ShareMarquee'
 import ShareNow from '../components/share/ShareNow'
 import ShareAnalytics, { hasAnalytics } from '../components/share/ShareAnalytics'
+import ShareSection from '../components/share/ShareSection'
 import useBreakpoint from '../components/share/useBreakpoint'
 import EmptyState from '../components/shared/EmptyState'
 
@@ -161,20 +162,20 @@ export default function ShareView() {
         {/* Section: Map — the terrain as the overview, a summit opens that project's
             structure (ADR-0157 drew the structure; ADR-0163 put the two in one place) */}
         {hasGraph && (
-          <div id="share-section-graph" style={{ paddingTop: 8 }}>
+          <ShareSection id="graph" title="Map" blurb="Where the work stands. Open a project to see what holds what.">
             <ShareMap payload={effectiveData} projects={projects} analytics={analytics} bp={bp} color={color} />
-          </div>
+          </ShareSection>
         )}
 
         {/* Section: Analytics — the analytics page's charts, scoped to this share */}
         {hasAnalytics(analytics) && (
-          <div id="share-section-analytics" style={{ paddingTop: 8 }}>
+          <ShareSection id="analytics" title="Analytics" blurb="How the work has moved over time.">
             <ShareAnalytics analytics={analytics} bp={bp} />
-          </div>
+          </ShareSection>
         )}
 
         {/* Section: Projects */}
-        <div id="share-section-projects" style={{ paddingTop: 8 }}>
+        <ShareSection id="projects" title="Projects" count={projects.length} blurb="Each project's progress and the work inside it.">
           {projects.length === 0 && (
             <EmptyState message="No active projects" />
           )}
@@ -188,19 +189,21 @@ export default function ShareView() {
               guestNotesEnabled={meta.guest_notes_enabled === true}
             />
           ))}
-        </div>
+        </ShareSection>
 
         {/* Section: Decisions (ADR-0120) — the page carried the work and never said why */}
         {summary.total_decisions > 0 && (
-          <div id="share-section-decisions" style={{ paddingTop: 24 }}>
+          <ShareSection id="decisions" title="Decisions" count={summary.total_decisions} blurb="Why the work is shaped the way it is.">
             <ShareDecisions projects={projects} />
-          </div>
+          </ShareSection>
         )}
 
         {/* Section: Activity */}
-        <div id="share-section-activity" style={{ paddingTop: 24 }}>
-          <ShareActivityFeed activity={recentActivity} projects={projects} />
-        </div>
+        {publicActivity(recentActivity).length > 0 && (
+          <ShareSection id="activity" title="Activity" blurb="What changed lately, newest first.">
+            <ShareActivityFeed activity={recentActivity} projects={projects} />
+          </ShareSection>
+        )}
 
         {/* Footer */}
         <ShareFooter generatedAt={meta.generated_at} />

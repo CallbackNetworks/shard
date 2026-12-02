@@ -582,8 +582,8 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 }
 .kt-share-muted,
 .kt-share-loading {
-  color: rgba(var(--kt-ink-rgb), 0.42);
-  font-size: 12px;
+  color: rgba(var(--kt-ink-rgb), 0.55);
+  font-size: 13px;
 }
 .kt-share-loading {
   z-index: 1;
@@ -636,14 +636,13 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   text-transform: uppercase;
 }
 .kt-share-kicker,
-.kt-share-pin-kicker,
-.kt-share-section-label {
+.kt-share-pin-kicker {
   display: flex;
   align-items: center;
   gap: 9px;
   margin-bottom: 6px;
   color: var(--kt-muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
 }
@@ -678,12 +677,12 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   border: 1px solid color-mix(in srgb, var(--kt-hit) 35%, transparent);
   background: color-mix(in srgb, var(--kt-hit) 10%, transparent);
   color: var(--kt-hit);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
 }
 .kt-share-time {
-  color: rgba(var(--kt-ink-rgb), 0.36);
-  font-size: 11px;
+  color: rgba(var(--kt-ink-rgb), 0.55);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .kt-share-global-progress {
@@ -717,7 +716,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .kt-share-stat-label {
   margin-bottom: 6px;
   color: var(--kt-muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
 }
 .kt-share-stat-value {
@@ -728,13 +727,13 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 }
 .kt-share-stat-value span {
   margin-left: 2px;
-  color: rgba(var(--kt-ink-rgb), 0.42);
+  color: rgba(var(--kt-ink-rgb), 0.55);
   font-size: 16px;
 }
 .kt-share-stat-sub {
   margin-top: 5px;
-  color: rgba(var(--kt-ink-rgb), 0.34);
-  font-size: 11px;
+  color: rgba(var(--kt-ink-rgb), 0.55);
+  font-size: 12px;
 }
 .kt-share-nav-sentinel { height: 1px; }
 .kt-share-nav {
@@ -763,7 +762,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   background: rgba(var(--kt-ink-rgb), 0.048);
   color: var(--kt-muted);
   cursor: pointer;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
 }
@@ -824,20 +823,20 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   line-height: 0.9;
 }
 .kt-share-project-score b {
-  color: rgba(var(--kt-ink-rgb), 0.42);
+  color: rgba(var(--kt-ink-rgb), 0.55);
   font-family: var(--kt-body);
-  font-size: 12px;
+  font-size: 13px;
 }
 .kt-share-project-score em {
   color: var(--kt-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
 }
 .kt-share-project-description {
   max-width: 680px;
   margin-bottom: 10px;
   color: rgba(var(--kt-ink-rgb), 0.5);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 }
 .kt-share-project-counts,
@@ -855,7 +854,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 }
 .kt-share-project-counts span,
 .kt-share-task-meta span {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
 }
@@ -872,13 +871,13 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   border: 1px solid color-mix(in srgb, var(--label-color, var(--kt-hit)) 35%, transparent);
   background: color-mix(in srgb, var(--label-color, var(--kt-hit)) 13%, transparent);
   color: var(--label-color, var(--kt-hit));
-  font-size: 9px;
+  font-size: 10.5px;
   font-weight: 900;
   text-transform: uppercase;
 }
 .kt-share-repo a {
-  color: rgba(var(--kt-ink-rgb), 0.38);
-  font-size: 10px;
+  color: rgba(var(--kt-ink-rgb), 0.55);
+  font-size: 11px;
   text-decoration: none;
 }
 .kt-share-repo a:hover {
@@ -912,7 +911,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .kt-share-task-chevron {
   width: 10px;
   color: var(--kt-muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 .kt-share-task-dot,
 .kt-share-subtask > span {
@@ -926,13 +925,13 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   flex: 1;
   overflow: hidden;
   color: rgba(var(--kt-ink-rgb), 0.68);
-  font-size: 12px;
+  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .kt-share-task-title.is-done,
 .kt-share-subtask .is-done {
-  color: rgba(var(--kt-ink-rgb), 0.24);
+  color: rgba(var(--kt-ink-rgb), 0.4);
   text-decoration: line-through;
 }
 .kt-share-task-meta {
@@ -940,7 +939,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   justify-content: flex-end;
 }
 .kt-share-task-meta span {
-  color: rgba(var(--kt-ink-rgb), 0.36);
+  color: rgba(var(--kt-ink-rgb), 0.55);
   font-variant-numeric: tabular-nums;
 }
 .kt-share-task-meta .is-overdue,
@@ -960,13 +959,13 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .kt-share-task-description {
   margin-bottom: 8px;
   color: rgba(var(--kt-ink-rgb), 0.5);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 }
 .kt-share-task-detail-grid {
   margin-bottom: 8px;
-  color: rgba(var(--kt-ink-rgb), 0.36);
-  font-size: 11px;
+  color: rgba(var(--kt-ink-rgb), 0.55);
+  font-size: 12px;
 }
 .kt-share-task-detail-grid b {
   color: rgba(var(--kt-ink-rgb), 0.66);
@@ -983,7 +982,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .kt-share-mini-label {
   margin-bottom: 4px;
   color: var(--kt-muted);
-  font-size: 9px;
+  font-size: 10.5px;
   font-weight: 900;
   text-transform: uppercase;
 }
@@ -1001,21 +1000,21 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   flex: 1;
   overflow: hidden;
   color: rgba(var(--kt-ink-rgb), 0.5);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .kt-share-subtask em {
   color: var(--task-color, var(--kt-hit));
-  font-size: 9px;
+  font-size: 10.5px;
   font-style: normal;
   font-weight: 900;
   text-transform: uppercase;
 }
 .kt-share-dependencies {
   color: var(--kt-hit);
-  font-size: 11px;
+  font-size: 12px;
 }
 .kt-share-dependencies .is-info {
   color: #38bdf8;
@@ -1043,7 +1042,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   align-items: baseline;
   gap: 6px;
   margin-bottom: 2px;
-  font-size: 10px;
+  font-size: 11px;
 }
 .kt-share-note-head b {
   color: rgba(var(--kt-ink-rgb), 0.66);
@@ -1056,12 +1055,12 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   font-weight: 900;
 }
 .kt-share-note-head span {
-  color: rgba(var(--kt-ink-rgb), 0.28);
+  color: rgba(var(--kt-ink-rgb), 0.55);
 }
 .kt-share-note-body {
   overflow-wrap: anywhere;
   color: rgba(var(--kt-ink-rgb), 0.5);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   white-space: pre-wrap;
 }
@@ -1076,7 +1075,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   border: 1px solid rgba(var(--kt-ink-rgb), 0.08);
   background: rgba(var(--kt-ink-rgb), 0.057);
   color: rgba(var(--kt-ink-rgb), 0.75);
-  font-size: 12px;
+  font-size: 13px;
 }
 .kt-share-note-form input:first-child {
   flex: none;
@@ -1091,7 +1090,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   background: rgba(var(--kt-ink-rgb), 0.095);
   color: rgba(var(--kt-ink-rgb), 0.6);
   cursor: pointer;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
 }
 .kt-share-note-form button:disabled {
@@ -1101,7 +1100,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .kt-share-note-error {
   margin-top: 4px;
   color: var(--kt-hit);
-  font-size: 11px;
+  font-size: 12px;
 }
 .kt-share-chat-list {
   display: flex;
@@ -1118,7 +1117,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   border-left: 2px solid rgba(var(--kt-ink-rgb), 0.12);
   background: rgba(var(--kt-ink-rgb), 0.038);
   color: rgba(var(--kt-ink-rgb), 0.65);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1131,7 +1130,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   color: rgba(var(--kt-ink-rgb), 0.8);
 }
 .kt-share-chat-msg.is-pending {
-  color: rgba(var(--kt-ink-rgb), 0.4);
+  color: rgba(var(--kt-ink-rgb), 0.55);
   font-style: italic;
 }
 .kt-share-chat-form {
@@ -1145,7 +1144,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   border: 1px solid rgba(var(--kt-ink-rgb), 0.08);
   background: rgba(var(--kt-ink-rgb), 0.057);
   color: rgba(var(--kt-ink-rgb), 0.75);
-  font-size: 12px;
+  font-size: 13px;
 }
 .kt-share-chat-form button {
   padding: 5px 12px;
@@ -1153,7 +1152,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   background: rgba(var(--kt-ink-rgb), 0.095);
   color: rgba(var(--kt-ink-rgb), 0.6);
   cursor: pointer;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
 }
 .kt-share-chat-form button:disabled {
@@ -1168,12 +1167,41 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   background: rgba(var(--kt-ink-rgb), 0.034);
   color: var(--kt-muted);
   cursor: pointer;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
 }
-.kt-share-section-label {
-  margin: 0 0 10px 0;
+.kt-share-section {
+  padding-top: 44px;
+}
+.kt-share-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--kt-line);
+}
+.kt-share-section-head h2 {
+  margin: 0;
+  color: var(--kt-ink);
+  font-family: var(--kt-display);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.kt-share-section-head > span {
+  color: var(--kt-faint);
+  font-family: var(--kt-display);
+  font-size: 18px;
+}
+.kt-share-section-head p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--kt-muted);
+  font-size: 13px;
 }
 .kt-share-footer {
   display: flex;
@@ -1183,13 +1211,13 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   flex-wrap: wrap;
   padding: 28px 0 42px;
   border-top: 1px solid rgba(var(--kt-ink-rgb), 0.06);
-  color: rgba(var(--kt-ink-rgb), 0.28);
+  color: rgba(var(--kt-ink-rgb), 0.55);
 }
 .kt-share-live {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
 }
 .kt-share-live > span:first-child {
@@ -1198,7 +1226,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   background: var(--kt-hit);
 }
 .kt-share-footer-time {
-  font-size: 10px;
+  font-size: 11px;
 }
 .kt-share-pin {
   z-index: 1;
@@ -1230,8 +1258,8 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 }
 .kt-share-pin-hint {
   margin-bottom: 14px;
-  color: rgba(var(--kt-ink-rgb), 0.42);
-  font-size: 11px;
+  color: rgba(var(--kt-ink-rgb), 0.55);
+  font-size: 12px;
 }
 .kt-share-pin-input {
   width: 100%;
@@ -1254,7 +1282,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .kt-share-pin-error {
   margin-top: 8px;
   color: var(--kt-hit);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   text-align: center;
 }
@@ -1266,7 +1294,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   background: var(--share-accent, var(--kt-hit));
   color: var(--kt-bg);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   text-transform: uppercase;
 }

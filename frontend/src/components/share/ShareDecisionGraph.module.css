@@ -12,7 +12,7 @@
   flex-wrap: wrap;
   gap: 4px 18px;
   color: var(--kt-faint);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
 }
@@ -140,7 +140,7 @@
 
 .hint {
   margin-left: auto;
-  color: rgba(var(--kt-ink-rgb), 0.3);
+  color: rgba(var(--kt-ink-rgb), 0.55);
   font-weight: 700;
 }
 
@@ -156,7 +156,7 @@
   position: absolute;
   top: 8px;
   left: 28px;
-  color: rgba(var(--kt-ink-rgb), 0.36);
+  color: rgba(var(--kt-ink-rgb), 0.55);
   font-size: 9px;
   font-style: normal;
   font-weight: 900;

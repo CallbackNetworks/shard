@@ -21,7 +21,7 @@
   backdrop-filter: blur(10px);
   color: var(--kt-ink);
   cursor: pointer;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   letter-spacing: 0.08em;
 }
@@ -36,7 +36,7 @@
   padding: 1px 4px;
   background: color-mix(in srgb, var(--share-accent, #facc15) 22%, transparent);
   color: var(--kt-ink);
-  font-size: 9px;
+  font-size: 10.5px;
 }
 
 .dock {
@@ -61,7 +61,7 @@
   align-items: center;
   gap: 7px;
   color: var(--kt-muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   letter-spacing: 0.1em;
 }
@@ -88,7 +88,7 @@
 
 .hint {
   color: var(--kt-faint);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 

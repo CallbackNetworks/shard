@@ -106,4 +106,12 @@ describe('ShareDecisions', () => {
     render(<ShareDecisions projects={projects([{ id: 'a', name: 'Alone', decision_status: 'accepted' }])} />)
     expect(screen.getByText(/None of these 1 decisions is linked yet/)).toBeTruthy()
   })
+
+  it('lists the first few records and keeps the rest behind show all', () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ id: `d${i}`, name: `Record ${i}`, decision_status: 'accepted' }))
+    const { container } = render(<ShareDecisions projects={projects(many)} />)
+    expect(container.querySelectorAll('[id^="share-decision-"]').length).toBe(8)
+    fireEvent.click(screen.getByText('SHOW ALL 12 DECISIONS'))
+    expect(container.querySelectorAll('[id^="share-decision-"]').length).toBe(12)
+  })
 })

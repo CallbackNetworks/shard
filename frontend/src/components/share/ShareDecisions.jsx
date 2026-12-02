@@ -10,6 +10,9 @@ const RETIRED = new Set(['deprecated', 'superseded'])
 // The order a reader wants them in: what holds, what is open, what no longer holds.
 const ORDER = ['accepted', 'proposed', 'deprecated', 'superseded']
 const SUMMARY = 140
+// Lineages listed before "show all": the graph above already draws every linked one,
+// so the list is for reading a record, not for taking in the whole set.
+const LIST_LIMIT = 8
 
 const statusOf = d => d.decision_status || 'proposed'
 const styleOf = status => STATUS_COLORS[status] || STATUS_COLORS.deprecated
@@ -99,11 +102,12 @@ function Ledger({ counts, filter, onFilter }) {
             key={k}
             type="button"
             className={s.stat}
+            style={{ '--status': styleOf(k).color }}
             aria-pressed={filter === k}
             onClick={() => onFilter(filter === k ? null : k)}
           >
             <b>{counts[k]}</b>
-            <span><i style={{ background: styleOf(k).color }} />{k}</span>
+            <span>{k}</span>
           </button>
         ))}
       </div>
@@ -117,6 +121,7 @@ export default function ShareDecisions({ projects = [] }) {
   const [filter, setFilter] = useState(null)
   const [openIds, setOpenIds] = useState(() => new Set())
   const [selectedId, setSelectedId] = useState(null)
+  const [showAll, setShowAll] = useState(false)
   const decisions = flatten(projects)
   if (decisions.length === 0) return null
 
@@ -143,12 +148,6 @@ export default function ShareDecisions({ projects = [] }) {
 
   return (
     <div className={s.wrap}>
-      <div className={s.head}>
-        <span className={s.title}>Decisions</span>
-        <span className={s.count}>{decisions.length}</span>
-      </div>
-      <div className={s.blurb}>Why the work is shaped the way it is.</div>
-
       <Ledger counts={counts} filter={filter} onFilter={setFilter} />
 
       {/* The owner's decision graph (ADR-0128), read-only and drawn as text: what rests
@@ -178,7 +177,7 @@ export default function ShareDecisions({ projects = [] }) {
 
       {lineages.length > 0 && (
         <div className={s.group}>
-          {lineages.map(lineage => (
+          {(showAll ? lineages : lineages.slice(0, LIST_LIMIT)).map(lineage => (
             <div key={lineage.id} className={s.group}>
               {lineage.chain.map(({ decision, depth }) => (
                 <div key={decision.id} className={s.row} data-depth={depth} style={{ '--depth': depth }}>
@@ -188,6 +187,11 @@ export default function ShareDecisions({ projects = [] }) {
               ))}
             </div>
           ))}
+          {lineages.length > LIST_LIMIT && (
+            <button type="button" className="kt-share-show-more" onClick={() => setShowAll(v => !v)}>
+              {showAll ? 'SHOW LESS' : `SHOW ALL ${lineages.length} DECISIONS`}
+            </button>
+          )}
         </div>
       )}
     </div>

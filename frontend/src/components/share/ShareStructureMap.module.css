@@ -32,7 +32,7 @@
 
 .count {
   color: var(--kt-faint);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
 }
 
@@ -45,13 +45,13 @@
 
 .blurb {
   color: var(--kt-faint);
-  font-size: 11px;
+  font-size: 12px;
   max-width: 62ch;
 }
 
 .selected {
   color: var(--kt-ink);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
 }

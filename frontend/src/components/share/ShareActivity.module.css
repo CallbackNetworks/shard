@@ -32,7 +32,7 @@
 }
 .total span {
   color: var(--kt-faint);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   line-height: 1.3;
   text-transform: uppercase;
@@ -50,7 +50,7 @@
   margin-top: 3px;
   color: var(--kt-faint);
   font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
-  font-size: 8.5px;
+  font-size: 10px;
 }
 
 .kinds {
@@ -69,7 +69,7 @@
   background: none;
   color: var(--kt-muted);
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
   cursor: pointer;
@@ -103,7 +103,7 @@
   gap: 10px;
   margin-bottom: 4px;
   color: var(--kt-faint);
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
 }
 .dayHead b {
@@ -124,7 +124,7 @@
   padding-top: 2px;
   color: var(--kt-faint);
   font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
-  font-size: 10px;
+  font-size: 11px;
 }
 .kind {
   font-weight: 900;
@@ -155,7 +155,7 @@
 }
 .detail {
   color: rgba(var(--kt-ink-rgb), 0.72);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
 }
 .times {
@@ -163,7 +163,7 @@
   padding: 0 5px;
   border: 1px solid rgba(var(--kt-ink-rgb), 0.25);
   color: var(--kt-ink);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
 }
 .meta {
@@ -172,8 +172,8 @@
   flex-wrap: wrap;
   gap: 4px 10px;
   margin-top: 3px;
-  color: rgba(var(--kt-ink-rgb), 0.32);
-  font-size: 10px;
+  color: rgba(var(--kt-ink-rgb), 0.55);
+  font-size: 11px;
 }
 .transition {
   display: inline-flex;
@@ -192,7 +192,7 @@
   background: none;
   color: var(--kt-faint);
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   cursor: pointer;
 }

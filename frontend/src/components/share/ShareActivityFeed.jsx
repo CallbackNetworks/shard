@@ -146,12 +146,16 @@ function Day({ day, entries, names, only }) {
   )
 }
 
+// What a visitor is shown: a share being viewed is not news to the person viewing it.
+export function publicActivity(activity) {
+  return (activity || []).filter(a => a.action !== 'share.viewed' && a.created_at)
+}
+
 export default function ShareActivityFeed({ activity, projects = [] }) {
   const [ref, visible] = useScrollReveal(0.1)
   const [only, setOnly] = useState(null)
 
-  // Filter out share.viewed entries for the public view
-  const filtered = (activity || []).filter(a => a.action !== 'share.viewed' && a.created_at)
+  const filtered = publicActivity(activity)
   if (filtered.length === 0) return null
 
   const names = projects.length > 1 ? new Map(projects.map(p => [p.id, p.name])) : new Map()
@@ -169,7 +173,6 @@ export default function ShareActivityFeed({ activity, projects = [] }) {
 
   return (
     <div ref={ref} className={visible ? `${s.wrap} ${s.visible}` : s.wrap}>
-      <div className="kt-share-section-label">RECENT ACTIVITY</div>
       <div className={s.head}>
         <div className={s.total}>
           <b>{filtered.length}</b>
