@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useLocation } from 'react-router'
 import { useTour } from './TourContext'
 import { stepKeys } from './tours'
+import { placeBubble, MARGIN } from './placeBubble'
 import s from './TourOverlay.module.css'
 
 // How long to keep looking for a step's anchor before deciding it is not there.
@@ -15,6 +16,8 @@ const POLL_MS = 80
 // Breathing room between the cut-out and the element inside it.
 const PAD = 6
 const BUBBLE_W = 320
+// Used only for the first frame, before the bubble has been measured.
+const BUBBLE_H_GUESS = 180
 const GAP = 14
 
 function rectOf(el) {
@@ -53,6 +56,8 @@ export default function TourOverlay() {
   // Which tour we have already navigated for. Without it the effect below fights
   // the user: they click a rail row mid-tour and are dragged back, every time.
   const routedFor = useRef(null)
+  const bubbleRef = useRef(null)
+  const [bubbleSize, setBubbleSize] = useState(null)
 
   // Get to the tour's page once, when it starts. A tour with no `route` (the project
   // one) is only ever offered from a page that already matches it.
@@ -132,34 +137,33 @@ export default function TourOverlay() {
     return () => window.removeEventListener('keydown', onKey)
   }, [active, onKey])
 
+  // Measure the bubble after every render and place it from the real size. The
+  // height depends on the step's copy and the language, so a constant was always
+  // going to be wrong for some step (see placeBubble.js). Layout effect, so the
+  // corrected position lands before paint.
+  useLayoutEffect(() => {
+    const el = bubbleRef.current
+    if (!el) return
+    const next = { width: el.offsetWidth, height: el.offsetHeight }
+    setBubbleSize(prev => (prev && prev.width === next.width && prev.height === next.height ? prev : next))
+  }, [active, step, rect, t])
+
   if (!active || !step || !rect) return null
 
   const { titleKey, bodyKey } = stepKeys(tour, step)
   const vw = window.innerWidth
   const vh = window.innerHeight
-  // The declared placement is a preference. A bubble that would sit off-screen is
-  // flipped rather than clamped against the edge, because clamping puts it on top
-  // of the thing it is pointing at.
-  let placement = step.placement || 'bottom'
-  if (placement === 'bottom' && rect.top + rect.height + GAP + 160 > vh) placement = 'top'
-  if (placement === 'top' && rect.top - GAP - 160 < 0) placement = 'bottom'
-  if (placement === 'right' && rect.left + rect.width + GAP + BUBBLE_W > vw) placement = 'left'
-  if (placement === 'left' && rect.left - GAP - BUBBLE_W < 0) placement = 'right'
-
-  const bubble = {}
-  if (placement === 'bottom') {
-    bubble.top = rect.top + rect.height + GAP
-    bubble.left = Math.min(Math.max(8, rect.left), vw - BUBBLE_W - 8)
-  } else if (placement === 'top') {
-    bubble.bottom = vh - rect.top + GAP
-    bubble.left = Math.min(Math.max(8, rect.left), vw - BUBBLE_W - 8)
-  } else if (placement === 'right') {
-    bubble.left = rect.left + rect.width + GAP
-    bubble.top = Math.min(Math.max(8, rect.top), vh - 200)
-  } else {
-    bubble.right = vw - rect.left + GAP
-    bubble.top = Math.min(Math.max(8, rect.top), vh - 200)
-  }
+  const width = Math.min(BUBBLE_W, vw - MARGIN * 2)
+  // The declared placement is a preference. A side without room is abandoned for
+  // one with room, and when no side has room the bubble stays on screen even if it
+  // covers part of the highlight — its buttons are the only way forward.
+  const bubble = placeBubble(
+    rect,
+    bubbleSize || { width, height: BUBBLE_H_GUESS },
+    { width: vw, height: vh },
+    step.placement || 'bottom',
+    GAP,
+  )
 
   const last = index === total - 1
 
@@ -177,7 +181,11 @@ export default function TourOverlay() {
       <div className={s.scrim} style={{ top: rect.top, left: rect.left + rect.width, right: 0, height: rect.height }} />
       <div className={s.ring} style={{ top: rect.top, left: rect.left, width: rect.width, height: rect.height }} />
 
-      <div className={s.bubble} style={{ ...bubble, width: BUBBLE_W }}>
+      <div
+        ref={bubbleRef}
+        className={s.bubble}
+        style={{ top: bubble.top, left: bubble.left, width, maxHeight: vh - MARGIN * 2 }}
+      >
         <div className={s.head}>
           <span className={s.tourName}>{t(tour.nameKey)}</span>
           <span className={s.count}>{t('tour.progress', { current: index + 1, total })}</span>

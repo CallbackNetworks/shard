@@ -34,6 +34,9 @@
   background: var(--kt-elev);
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
   padding: 16px;
+  /* The inline max-height keeps a long step inside the viewport; it scrolls
+     rather than pushing its buttons off the bottom edge. */
+  overflow-y: auto;
   /* No entrance animation. A transform on this element would make it the containing
      block for anything fixed inside it, and — more to the point here — a bubble that
      animates into place on every step reads as the page moving rather than the
