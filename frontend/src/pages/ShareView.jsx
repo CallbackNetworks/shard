@@ -179,16 +179,18 @@ export default function ShareView() {
           {projects.length === 0 && (
             <EmptyState message="No active projects" />
           )}
-          {projects.map((p, i) => (
-            <ShareProjectCard
-              key={p.id}
-              project={p}
-              index={i}
-              bp={bp}
-              token={token}
-              guestNotesEnabled={meta.guest_notes_enabled === true}
-            />
-          ))}
+          <div className="kt-share-projects">
+            {projects.map((p, i) => (
+              <ShareProjectCard
+                key={p.id}
+                project={p}
+                index={i}
+                bp={bp}
+                token={token}
+                guestNotesEnabled={meta.guest_notes_enabled === true}
+              />
+            ))}
+          </div>
         </ShareSection>
 
         {/* Section: Decisions (ADR-0120) — the page carried the work and never said why */}
