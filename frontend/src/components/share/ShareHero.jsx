@@ -1,5 +1,4 @@
 import { useCountUp } from '../OverviewViews'
-import { STATUS_COLOR } from '../../constants/theme'
 
 // The top of the page is one picture: the map on the right (handed in by the page, so
 // there is one terrain on it and not a decorative second), and on the left the name,
@@ -10,13 +9,6 @@ export default function ShareHero({ identity, summary, now, picture = null, foot
   const dateStr = now.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
   const pct = Math.round(summary.overall_progress)
   const shown = useCountUp(pct)
-  const { total_tasks: total, done_tasks: done, overdue_tasks: late } = summary
-  const togo = Math.max(0, total - done)
-  // One mark per task while they can be counted by eye; past that, the same three
-  // parts as one bar.
-  const marks = total <= 48
-    ? Array.from({ length: total }, (_, i) => (i < done ? 'done' : i < done + late ? 'late' : 'open'))
-    : null
   const ways = [
     ['projects', summary.total_projects, summary.total_projects === 1 ? 'project' : 'projects'],
     ...(summary.total_decisions > 0 ? [['decisions', summary.total_decisions, summary.total_decisions === 1 ? 'decision' : 'decisions']] : []),
@@ -50,26 +42,6 @@ export default function ShareHero({ identity, summary, now, picture = null, foot
                 <circle className="is-value" cx="18" cy="18" r="15.9" strokeDasharray={`${shown} 100`} transform="rotate(-90 18 18)" />
               </svg>
               <span className="kt-share-score-num" aria-hidden="true">{shown}<i>%</i></span>
-            </div>
-
-            {/* The work, counted where it can be seen: a mark per task, filled when done. */}
-            <div className="kt-share-tally">
-              <div
-                className={marks ? 'kt-share-marks' : 'kt-share-marks is-bar'}
-                role="img"
-                aria-label={`${done} of ${total} tasks done, ${late} overdue`}
-              >
-                {marks
-                  ? marks.map((kind, i) => <i key={i} className={`is-${kind}`} />)
-                  : [['done', done], ['late', late], ['open', togo - late]].map(([kind, n]) => n > 0 && (
-                    <i key={kind} className={`is-${kind}`} style={{ flexGrow: n }} />
-                  ))}
-              </div>
-              <p>
-                <b style={{ color: STATUS_COLOR.done }}>{done}</b> done
-                <b>{togo}</b> to go
-                <b style={late > 0 ? { color: STATUS_COLOR.failed } : undefined}>{late}</b> overdue
-              </p>
             </div>
 
             {/* The ways further in. A count with a section behind it is the way into that

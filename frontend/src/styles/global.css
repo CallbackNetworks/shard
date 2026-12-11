@@ -759,66 +759,16 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   font-style: normal;
   letter-spacing: 0;
 }
-/* Under the completion figure: the work counted as marks, then the ways further in.
-   The left column is everything said in words and numbers; the right is the picture
-   and nothing else, down to the bottom of the screen. */
-.kt-share-tally {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-  margin-top: 30px;
-}
-.kt-share-marks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.kt-share-marks i {
-  width: 7px;
-  height: 22px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.34);
-}
-.kt-share-marks i.is-done {
-  border-color: var(--kt-status-done);
-  background: var(--kt-status-done);
-}
-.kt-share-marks i.is-late {
-  border-color: var(--kt-status-failed);
-  background: var(--kt-status-failed);
-}
-.kt-share-marks.is-bar {
-  flex-wrap: nowrap;
-  gap: 2px;
-  width: min(420px, 100%);
-}
-.kt-share-marks.is-bar i {
-  width: auto;
-  height: 10px;
-}
-.kt-share-tally p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  margin: 0;
-  color: var(--kt-muted);
-  font-family: var(--share-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.kt-share-tally b {
-  margin-right: 6px;
-  color: var(--kt-ink);
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 0;
-}
+/* Under the completion figure: the ways further in. The left column is everything
+   said in words and numbers; the right is the picture and nothing else, down to the
+   bottom of the screen. The sentence above already says how much is done and whether
+   anything is late, so the work is not counted out a second time here. */
 .kt-share-ways {
   display: grid;
   justify-items: start;
   gap: 2px;
-  margin-top: 26px;
-  padding-top: 18px;
+  margin-top: 34px;
+  padding-top: 20px;
   border-top: 1px solid rgba(var(--kt-ink-rgb), 0.18);
 }
 .kt-share-ways button,
