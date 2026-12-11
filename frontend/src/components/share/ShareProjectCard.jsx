@@ -173,6 +173,9 @@ function TaskRow({ task, index, bp, share }) {
 
 export default function ShareProjectCard({ project, index: _index, bp, token, guestNotesEnabled }) {
   const [expanded, setExpanded] = useState(false)
+  // Pinned open by a click. Hovering only previews the same body (CSS), so a phone or a
+  // keyboard, which cannot hover, still reaches everything through the button.
+  const [open, setOpen] = useState(false)
   const [ref, visible] = useScrollReveal(0.1)
   const u = urgencyScore(project)
   const color = urgencyColor(u)
@@ -186,11 +189,12 @@ export default function ShareProjectCard({ project, index: _index, bp, token, gu
   const visibleTasks = expanded ? tasks : tasks.slice(0, 5)
   const hasMore = tasks.length > 5
   const isMobile = bp === 'mobile'
+  const hasBody = tasks.length > 0 || !!guestNotesEnabled
 
   return (
     <div
       ref={ref}
-      className={visible ? 'kt-share-project is-visible' : 'kt-share-project'}
+      className={['kt-share-project', visible && 'is-visible', open && 'is-open'].filter(Boolean).join(' ')}
       style={{ '--share-accent': color }}
     >
       <div className={isMobile ? 'kt-share-project-head is-mobile' : 'kt-share-project-head'}>
@@ -235,6 +239,17 @@ export default function ShareProjectCard({ project, index: _index, bp, token, gu
               {n} <b>{l}</b>
             </span>
           ))}
+          {hasBody && (
+            <button
+              type="button"
+              className="kt-share-project-toggle"
+              aria-expanded={open}
+              onClick={() => setOpen(o => !o)}
+            >
+              {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}
+              <i aria-hidden="true">{open ? '−' : '+'}</i>
+            </button>
+          )}
         </div>
 
         {project.labels?.length > 0 && (
@@ -260,28 +275,32 @@ export default function ShareProjectCard({ project, index: _index, bp, token, gu
         )}
       </div>
 
-      {visibleTasks.map((t, i) => (
-        <TaskRow
-          key={t.id}
-          task={t}
-          index={i}
-          bp={bp}
-          share={{ token, projectId: project.id, enabled: !!guestNotesEnabled }}
-        />
-      ))}
+      {hasBody && (
+        <div className="kt-share-project-body">
+        {visibleTasks.map((t, i) => (
+          <TaskRow
+            key={t.id}
+            task={t}
+            index={i}
+            bp={bp}
+            share={{ token, projectId: project.id, enabled: !!guestNotesEnabled }}
+          />
+        ))}
 
-      {hasMore && (
-        <button onClick={() => setExpanded(!expanded)} className="kt-share-show-more">
-          {expanded ? 'SHOW LESS' : `SHOW ALL ${tasks.length} TASKS`}
-        </button>
-      )}
+        {hasMore && (
+          <button onClick={() => setExpanded(!expanded)} className="kt-share-show-more">
+            {expanded ? 'SHOW LESS' : `SHOW ALL ${tasks.length} TASKS`}
+          </button>
+        )}
 
-      {guestNotesEnabled && (
-        <div className="kt-share-project-notes">
-          <div className="kt-share-mini-label">
-            PROJECT NOTES ({(project.notes || []).length})
+        {guestNotesEnabled && (
+          <div className="kt-share-project-notes">
+            <div className="kt-share-mini-label">
+              PROJECT NOTES ({(project.notes || []).length})
+            </div>
+            <GuestNotes token={token} projectId={project.id} notes={project.notes} />
           </div>
-          <GuestNotes token={token} projectId={project.id} notes={project.notes} />
+        )}
         </div>
       )}
     </div>
