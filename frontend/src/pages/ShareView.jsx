@@ -134,7 +134,19 @@ export default function ShareView() {
         {/* Section: Overview */}
         <div id="share-section-overview">
           {/* Hero */}
-          <ShareHero identity={identity} summary={summary} projects={projects} now={now} />
+          <ShareHero
+            identity={identity}
+            summary={summary}
+            now={now}
+            // The map is the header's picture: the terrain is the overview and a summit
+            // opens that project's structure (ADR-0163), now beside the name instead
+            // of a screen below it (ADR-0165). It keeps the section id the nav scrolls to.
+            picture={hasGraph && (
+              <div id="share-section-graph">
+                <ShareMap payload={effectiveData} projects={projects} analytics={analytics} bp={bp} color={color} frameless />
+              </div>
+            )}
+          />
 
           {/* What is moving right now, drawn: per-project status, the work in
               progress, and how busy the last two weeks were. */}
@@ -149,14 +161,6 @@ export default function ShareView() {
           sections={navSections}
           onAction={() => setAskOpen(true)}
         />
-
-        {/* Section: Map — the terrain as the overview, a summit opens that project's
-            structure (ADR-0157 drew the structure; ADR-0163 put the two in one place) */}
-        {hasGraph && (
-          <ShareSection id="graph" title="Map" blurb="Where the work stands. Open a project to see what holds what.">
-            <ShareMap payload={effectiveData} projects={projects} analytics={analytics} bp={bp} color={color} />
-          </ShareSection>
-        )}
 
         {/* Section: Analytics — the analytics page's charts, scoped to this share */}
         {hasAnalytics(analytics) && (

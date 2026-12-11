@@ -41,7 +41,7 @@ export function mountainsOf(projects, byProject, today = Date.now()) {
  * one project, chosen from the terrain, and the whole-share structure stays one click
  * away for an identity share.
  */
-export default function ShareMap({ payload, projects, analytics, bp, color }) {
+export default function ShareMap({ payload, projects, analytics, bp, color, frameless = false }) {
   const mobile = bp === 'mobile'
   const byProject = analytics?.by_project || []
   const mountains = mountainsOf(projects, byProject)
@@ -90,7 +90,7 @@ export default function ShareMap({ payload, projects, analytics, bp, color }) {
       </div>
 
       {shown == null ? (
-        <div className={now.panel}>
+        <div className={frameless ? s.bare : now.panel}>
           <div className={now.heading}>Terrain · width = all tasks, height = open, brightness = last 30 days</div>
           <ContourMap
             projects={mountains}

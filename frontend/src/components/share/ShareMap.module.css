@@ -39,3 +39,8 @@
   border-bottom-color: var(--kt-ink);
   color: var(--kt-ink);
 }
+
+/* In the page header the terrain is the picture, so it stands without a frame. */
+.bare {
+  min-width: 0;
+}

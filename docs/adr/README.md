@@ -166,3 +166,4 @@
 | [0162](0162-the-share-page-draws-the-analytics-it-already-had.md) | 分享頁畫出分析頁的圖，而且算的是同一份：分析計算三份收一份、地形圖、跑馬燈帶最新活動 | Accepted | 2026-11-19 |
 | [0163](0163-the-terrain-opens-onto-the-structure.md) | 地形圖是總覽，點一座山才打開那個專案的結構：兩張圖合成 MAP 一區，Structure 改成一次開一個專案 | Accepted | 2026-11-22 |
 | [0164](0164-the-share-page-has-one-look-of-its-own.md) | 分享頁有自己的一套外觀：地形當頁首主圖、讀數列、專案卡收合，token 在 `.kt-share-page` 上重設 | Accepted | 2026-12-11 |
+| [0165](0165-the-header-picture-is-the-map-itself.md) | 頁首的圖就是地圖本身：`ShareMap` 搬到標題右邊，裝飾用的第二張地形與 Map 區拿掉（取代 ADR-0164 第 3 點） | Accepted | 2026-12-11 |
