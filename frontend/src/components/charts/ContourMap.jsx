@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isOverdue } from '../../utils/overdue'
 
-const LEVELS = 20            // contour lines between sea level and the highest summit
+const LEVELS = 24            // contour lines between sea level and the highest summit
 const INDEX_EVERY = 4        // every fourth line is an index contour, drawn heavier
 const CELL = 5               // field resolution: fine enough that small hills draw round, not as diamonds
 const TILE = 300             // the endless terrain is computed and cached in tiles this many units square
@@ -11,8 +11,11 @@ const WORLD_MAX = 2.4        // the ground grows with the work up to this many f
 // A mountain's spread for a number of tasks: wide enough that its tasks, laid out
 // TASK_SPACING apart, fit inside its slopes, plus a floor so one task is still a hill.
 export const footprint = n => 26 + TASK_SPACING * 0.6 * Math.sqrt(n)
-const HOT = 1, COLD = 0.4 // line opacity at the hottest and the quietest mountain
-const FOOTHILL = 0.55        // line opacity on ground that belongs to no project, below any COLD line once dimmed
+const HOT = 1, COLD = 0.62 // line opacity at the hottest and the quietest mountain
+// Line opacity on ground that belongs to no project. Well under any mountain's: at 0.55
+// the plain's contours were as loud as the summits', and a visitor could not tell which
+// shapes were projects.
+const FOOTHILL = 0.18
 const TONE_STEPS = 24        // brightness steps between black and white: fine enough to read as a gradient
 
 // `r` is where on the slope a status sits (a fraction of the mountain's spread);
@@ -153,10 +156,12 @@ function ridged(x, y) {
 function grain(x, y, level) {
   const drift = smooth(x / 5 + level * 3.1, y / 5 - level * 1.7)
   const speck = hash(x * 3.3 + level, y * 2.9 - level)
-  const bucket = Math.min(GRAIN_BUCKETS - 1, Math.floor((0.15 + 0.85 * drift * (0.7 + 0.3 * speck)) * GRAIN_BUCKETS))
-  // Gaps are rare: the wear is in the opacity, and a line should still read as one.
-  const drop = speck < 0.015
-  const slip = hash(x + level * 7, y) < 0.03 ? (hash(y, x) - 0.5) * 2.4 : 0
+  // A slight drift in weight along a line, as ink has — but a contour is a closed,
+  // continuous line, and it is drawn as one: no gaps, and nothing knocked sideways.
+  // Worn down to 15% with pieces missing, a ring stopped reading as a ring.
+  const bucket = Math.min(GRAIN_BUCKETS - 1, Math.floor((0.74 + 0.26 * drift * (0.7 + 0.3 * speck)) * GRAIN_BUCKETS))
+  const drop = false
+  const slip = 0
   return { bucket, drop, slip }
 }
 
@@ -338,20 +343,15 @@ function Frame({ W, H, peaks, view }) {
 // Screen-space tears: a few thin horizontal bands of the picture are shifted
 // sideways, the way a signal drops a line. Chosen by band, so a tear cuts across
 // every contour it crosses at once.
-const TEAR_BAND = 7
-function tear(x, y) {
-  const band = Math.floor(y / TEAR_BAND)
-  const h = hash(band * 1.31, 9.7)
-  return h < 0.035 ? x + (hash(band, 3.3) - 0.5) * 10 : x
+function tear(x) {
+  // Off. On the share page the terrain is the picture a visitor reads the work from,
+  // drawn in clean continuous lines; a band of it knocked sideways read as a rendering
+  // fault, not as an effect.
+  return x
 }
 
-// Each stroke is drawn three times: the line, and a faint ghost a pixel and a half
-// either side — misregistration, in the line's own colour. Not red and cyan: on
-// this page red means failed and late (ADR-0088), and a fringe must not say so.
-const FRINGE = [
-  { dx: -1.6, color: 'var(--kt-ink, #f5f6f7)', share: 0.3, cls: 'kt-fringe-r' },
-  { dx: 1.6, color: 'var(--kt-ink, #f5f6f7)', share: 0.22, cls: 'kt-fringe-c' },
-]
+// Each stroke is drawn once. It used to carry a faint ghost a pixel and a half either
+// side, as misregistration; doubled, a thin contour read as out of focus.
 
 
 // Top-down: the contour lines themselves.
@@ -490,7 +490,7 @@ function ReliefCanvas({ map, cam, camKey, W, H, lift, moving, tile }) {
         for (const st of t[li].strokes) {
           // Heavy enough to read as a hill from across the page: at 0.55/0.3 the
           // terrain all but dissolved into a dark ground once it became a header picture.
-          const width = (index ? 0.95 : 0.5) * st.weight
+          const width = (index ? 1.2 : 0.55) * st.weight
           const alpha = Math.min(1, st.opacity * (index ? 1.2 : 0.85))
           const trace = dx => {
             ctx.beginPath()
@@ -502,9 +502,6 @@ function ReliefCanvas({ map, cam, camKey, W, H, lift, moving, tile }) {
           }
           ctx.strokeStyle = ink
           ctx.lineWidth = width
-          if (!moving) {
-            for (const fr of FRINGE) { ctx.globalAlpha = alpha * fr.share; trace(fr.dx) }
-          }
           ctx.globalAlpha = alpha
           trace(0)
         }
@@ -762,7 +759,10 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
           open,
           progress: done / p.tasks.length,
           // The folded range stays low whatever it holds: it is the rest, not a summit.
-          peak: p.id === 'foothills' ? Math.min(0.3, 0.12 + 0.88 * (open / maxOpen)) : 0.12 + 0.88 * (open / maxOpen),
+          // Open work makes a mountain tall, but every project is a mountain: one with
+          // nothing left to do still stands a third as high as the tallest, with rings of
+          // its own. At 0.12 a finished project was a mark on flat ground.
+          peak: p.id === 'foothills' ? Math.min(0.3, 0.12 + 0.88 * (open / maxOpen)) : 0.34 + 0.66 * (open / maxOpen),
           // Absolute, not relative to the largest: every task is given the same patch
           // of ground, so a project's footprint grows with its work and its tasks
           // never crowd however many there are.
@@ -821,7 +821,7 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
         // Highest at the summits it joins, lowest midway: a saddle.
         // Low enough that each summit still stands as its own mountain: at half the
         // summits' height the saddle filled the gap and two projects read as one lump.
-        const crest = (A.peak + (B.peak - A.peak) * t) * 0.22 * (1 - 0.45 * Math.sin(Math.PI * t))
+        const crest = (A.peak + (B.peak - A.peak) * t) * 0.14 * (1 - 0.45 * Math.sin(Math.PI * t))
         const h = crest * Math.exp(-((d / w) ** 2))
         sum += h
         share[A.k] += h * (1 - t)
@@ -837,7 +837,7 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
       const t = Math.max(0, Math.min(1, (ratio - 0.3) / 0.45))
       // Rock: ridged noise cut into the slopes.
       const rock = ridged(x / 46, y / 46) * 0.6 + ridged(x / 19 + 7, y / 19 - 3) * 0.3 + ridged(x / 8 - 2, y / 8 + 5) * 0.1
-      return [(sum + hills) * (0.93 + 0.12 * rock), sum > 0 ? mix / sum : 0, t * t * (3 - 2 * t)]
+      return [(sum + hills) * (0.97 + 0.05 * rock), sum > 0 ? mix / sum : 0, t * t * (3 - 2 * t)]
     }
     // Contour heights are fixed for the whole map, so tiles agree where they meet:
     // spaced up to the highest point near the mountains.

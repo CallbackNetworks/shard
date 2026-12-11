@@ -56,16 +56,15 @@ describe('buildTile', () => {
     .filter(([px]) => Math.abs(px - x) < 1e-6).map(([, py]) => py.toFixed(4)).sort()
 
   it('traces every contour level of the map', () => {
-    expect(buildTile(map, 0, 0)).toHaveLength(20)
+    // One entry per contour level (LEVELS in ContourMap).
+    expect(buildTile(map, 0, 0)).toHaveLength(24)
   })
 
   it('meets its neighbour at the seam, so contours run across unbroken', () => {
     const left = edgePoints(buildTile(map, 0, 0), 300)
     const right = new Set(edgePoints(buildTile(map, 1, 0), 300))
     expect(left.length).toBeGreaterThan(10)
-    // Not every one: the wear drops or slips a few pieces of line on purpose, and a
-    // piece lost on one side of the seam has no partner on the other. A broken seam
-    // would match almost none.
+    // A broken seam would match almost none.
     const matched = left.filter(y => right.has(y)).length
     expect(matched / left.length).toBeGreaterThan(0.9)
   })
