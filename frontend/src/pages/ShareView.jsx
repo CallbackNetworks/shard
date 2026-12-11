@@ -46,9 +46,9 @@ export default function ShareView() {
     return () => window.removeEventListener('keydown', onKey)
   }, [peek, panel])
   // Tall enough to hold the whole first screen without clipping the terrain.
-  const [tall, setTall] = useState(() => window.innerHeight >= 680)
+  const [tall, setTall] = useState(() => window.innerHeight >= 740)
   useEffect(() => {
-    const onResize = () => setTall(window.innerHeight >= 680)
+    const onResize = () => setTall(window.innerHeight >= 740)
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])

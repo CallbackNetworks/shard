@@ -638,7 +638,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
   align-items: center;
   gap: 24px 0;
-  padding: 12px 0 0;
+  padding: 12px 0 24px;
 }
 /* The terrain is the cover, not a figure in a column: it runs out to the right edge
    of the window and back under the copy, fading out before it reaches the text. */
@@ -759,22 +759,14 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   font-style: normal;
   letter-spacing: 0;
 }
-/* The bottom edge of the header: the work counted as marks on the left, the ways
-   further in on the right. No cells and no dividers — a row of equal boxes each
-   holding a label over a number is a table, and this is one line. */
-.kt-share-hero-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 18px 40px;
-  padding: 20px 0 24px;
-  border-top: 1px solid rgba(var(--kt-ink-rgb), 0.18);
-}
+/* Under the completion figure: the work counted as marks, then the ways further in.
+   The left column is everything said in words and numbers; the right is the picture
+   and nothing else, down to the bottom of the screen. */
 .kt-share-tally {
   display: grid;
   gap: 10px;
   min-width: 0;
+  margin-top: 30px;
 }
 .kt-share-marks {
   display: flex;
@@ -822,17 +814,19 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   letter-spacing: 0;
 }
 .kt-share-ways {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 34px;
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(var(--kt-ink-rgb), 0.18);
 }
 .kt-share-ways button,
 .kt-share-ways span {
   display: inline-flex;
   align-items: baseline;
   gap: 8px;
-  padding: 6px 0;
+  padding: 3px 0;
   border: 0;
   border-bottom: 1px solid transparent;
   background: none;
@@ -845,10 +839,17 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   transition: color var(--kt-dur-1) var(--kt-ease-out), border-color var(--kt-dur-1) var(--kt-ease-out);
 }
 .kt-share-ways b {
+  /* One column of figures, set right, so the nouns after them start on one line —
+     and a way in with no figure starts on that same line. */
+  min-width: 46px;
+  text-align: right;
   color: var(--kt-ink);
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+.kt-share-ways button:not(:has(b)) {
+  padding-left: 54px;
 }
 .kt-share-ways i {
   font-style: normal;
@@ -953,11 +954,6 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .kt-share-page.is-stage .kt-share-hero {
   height: 100%;
   border-bottom: 0;
-}
-/* The Ask dock sits in the bottom-right corner; the doors stop short of it, and it is
-   the door to the assistant, so there is no second one in the row. */
-.kt-share-page.is-stage .kt-share-hero-foot {
-  padding-right: 96px;
 }
 .kt-share-page.is-stage .kt-share-hero-in {
   display: flex;

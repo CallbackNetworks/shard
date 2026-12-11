@@ -51,46 +51,45 @@ export default function ShareHero({ identity, summary, now, picture = null, foot
               </svg>
               <span className="kt-share-score-num" aria-hidden="true">{shown}<i>%</i></span>
             </div>
+
+            {/* The work, counted where it can be seen: a mark per task, filled when done. */}
+            <div className="kt-share-tally">
+              <div
+                className={marks ? 'kt-share-marks' : 'kt-share-marks is-bar'}
+                role="img"
+                aria-label={`${done} of ${total} tasks done, ${late} overdue`}
+              >
+                {marks
+                  ? marks.map((kind, i) => <i key={i} className={`is-${kind}`} />)
+                  : [['done', done], ['late', late], ['open', togo - late]].map(([kind, n]) => n > 0 && (
+                    <i key={kind} className={`is-${kind}`} style={{ flexGrow: n }} />
+                  ))}
+              </div>
+              <p>
+                <b style={{ color: STATUS_COLOR.done }}>{done}</b> done
+                <b>{togo}</b> to go
+                <b style={late > 0 ? { color: STATUS_COLOR.failed } : undefined}>{late}</b> overdue
+              </p>
+            </div>
+
+            {/* The ways further in. A count with a section behind it is the way into that
+                section, so no figure is printed twice. */}
+            <nav className="kt-share-ways" aria-label="Sections">
+              {ways.map(([key, n, noun]) => (doors?.[key] ? (
+                <button key={key} type="button" aria-pressed={doors.pressed === key} onClick={doors[key]}>
+                  <b>{n}</b> {noun}<i aria-hidden="true">→</i>
+                </button>
+              ) : (
+                <span key={key}><b>{n}</b> {noun}</span>
+              )))}
+              {footer}
+            </nav>
           </div>
           {/* `plain`: what sits here is text, so it keeps to the column instead of
               bleeding out under the copy and fading the way the terrain does. */}
           {picture && <div className={plain ? 'kt-share-hero-picture is-plain' : 'kt-share-hero-picture'}>{picture}</div>}
         </div>
 
-        <div className="kt-share-hero-foot">
-          {/* The work, counted where it can be seen: a mark per task, filled when done. */}
-          <div className="kt-share-tally">
-            <div
-              className={marks ? 'kt-share-marks' : 'kt-share-marks is-bar'}
-              role="img"
-              aria-label={`${done} of ${total} tasks done, ${late} overdue`}
-            >
-              {marks
-                ? marks.map((kind, i) => <i key={i} className={`is-${kind}`} />)
-                : [['done', done], ['late', late], ['open', togo - late]].map(([kind, n]) => n > 0 && (
-                  <i key={kind} className={`is-${kind}`} style={{ flexGrow: n }} />
-                ))}
-            </div>
-            <p>
-              <b style={{ color: STATUS_COLOR.done }}>{done}</b> done
-              <b>{togo}</b> to go
-              <b style={late > 0 ? { color: STATUS_COLOR.failed } : undefined}>{late}</b> overdue
-            </p>
-          </div>
-
-          {/* The ways further in. A count with a section behind it is the way into that
-              section, so no figure is printed twice. */}
-          <nav className="kt-share-ways" aria-label="Sections">
-            {ways.map(([key, n, noun]) => (doors?.[key] ? (
-              <button key={key} type="button" aria-pressed={doors.pressed === key} onClick={doors[key]}>
-                <b>{n}</b> {noun}<i aria-hidden="true">→</i>
-              </button>
-            ) : (
-              <span key={key}><b>{n}</b> {noun}</span>
-            )))}
-            {footer}
-          </nav>
-        </div>
       </div>
     </header>
   )
