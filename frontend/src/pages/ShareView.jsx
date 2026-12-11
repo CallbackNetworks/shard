@@ -29,6 +29,26 @@ export default function ShareView() {
   const [activeSection, setActiveSection] = useState('overview')
   const [pinData, setPinData] = useState(null) // data from PIN verification
   const [askOpen, setAskOpen] = useState(false)
+  const [peek, setPeek] = useState(null)
+  const [panel, setPanel] = useState(null)
+  // One side panel at a time: a project (from a summit) or a section (from a door).
+  const openProject = id => { setPanel(null); setPeek(id) }
+  const openPanel = key => { setPeek(null); setPanel(p => (p === key ? null : key)) }
+  const closeSide = () => { setPeek(null); setPanel(null) }
+  useEffect(() => {
+    if (!peek && !panel) return undefined
+    const onKey = e => { if (e.key === 'Escape') closeSide() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [peek, panel])
+  // Tall enough to hold the whole first screen without clipping the terrain.
+  const [tall, setTall] = useState(() => window.innerHeight >= 680)
+  useEffect(() => {
+    const onResize = () => setTall(window.innerHeight >= 680)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  const stage = bp === 'desktop' && window.innerWidth >= 1100 && tall
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 60000)
@@ -83,6 +103,7 @@ export default function ShareView() {
   // A nav entry whose section is not rendered is a button that does nothing when clicked,
   // so each entry follows the condition its section applies.
   const hasGraph = hasMap(projects)
+  const peekProject = projects.find(p => p.id === peek) || null
   const navSections = SECTIONS.filter(s => {
     if (s.key === 'decisions') return summary.total_decisions > 0
     if (s.key === 'graph') return hasGraph
@@ -126,6 +147,98 @@ export default function ShareView() {
     )
   }
 
+  const guestNotes = meta.guest_notes_enabled === true
+  const map = hasGraph && (
+    // The map is the page's picture: the terrain is the overview and a summit opens
+    // that project (ADR-0163, ADR-0165). It keeps the section id the nav scrolls to.
+    <div id="share-section-graph">
+      <ShareMap payload={effectiveData} projects={projects} analytics={analytics} bp={bp} color={color} frameless onPeek={openProject} />
+    </div>
+  )
+  // Each section's body, once: the scrolling page lays them out one under another, the
+  // single screen opens them one at a time in a panel.
+  const bodies = {
+    analytics: hasAnalytics(analytics) && {
+      title: 'Analytics', blurb: 'How the work has moved over time.',
+      body: <ShareAnalytics analytics={analytics} bp={bp} />,
+    },
+    projects: {
+      title: 'Projects', count: projects.length, blurb: "Each project's progress and the work inside it.",
+      body: (
+        <>
+          {projects.length === 0 && <EmptyState message="No active projects" />}
+          <div className="kt-share-projects">
+            {projects.map((p, i) => (
+              <ShareProjectCard key={p.id} project={p} index={i} bp={bp} token={token} guestNotesEnabled={guestNotes} />
+            ))}
+          </div>
+        </>
+      ),
+    },
+    decisions: summary.total_decisions > 0 && {
+      title: 'Decisions', count: summary.total_decisions, blurb: 'Why the work is shaped the way it is.',
+      body: <ShareDecisions projects={projects} />,
+    },
+    activity: publicActivity(recentActivity).length > 0 && {
+      title: 'Activity', blurb: 'What changed lately, newest first.',
+      body: <ShareActivityFeed activity={recentActivity} projects={projects} />,
+    },
+  }
+  const order = ['analytics', 'projects', 'decisions', 'activity'].filter(k => bodies[k])
+  const opened = panel && bodies[panel]
+
+  const side = (peekProject || opened) && (
+    // Outside the shell on purpose: it is `position: fixed`, and the shell is the
+    // element the page's reveal transitions run on.
+    <aside
+      className={peekProject ? 'kt-share-peek' : 'kt-share-peek is-wide'}
+      role="dialog"
+      aria-label={peekProject ? peekProject.name : opened.title}
+    >
+      <button type="button" className="kt-share-peek-close" onClick={closeSide} autoFocus>
+        Close
+      </button>
+      {peekProject ? (
+        <ShareProjectCard key={peekProject.id} project={peekProject} index={0} bp="mobile" token={token} guestNotesEnabled={guestNotes} defaultOpen />
+      ) : (
+        <ShareSection id={panel} title={opened.title} count={opened.count} blurb={opened.blurb}>
+          {panel === 'projects' && <ShareNow projects={projects} />}
+          {opened.body}
+        </ShareSection>
+      )}
+    </aside>
+  )
+
+  // One screen, nothing to scroll: the name, where things stand, and the terrain. The
+  // rest of the page is a row of doors along the bottom edge, each opening a panel.
+  // Only where there is room for it — a phone or a short window gets the page below.
+  if (stage) {
+    return (
+      <div className="kt-share-page is-stage" style={{ '--share-accent': color }}>
+        <ShareMarquee activity={recentActivity} />
+        <div className="kt-share-shell">
+          <ShareHero
+            identity={identity}
+            summary={summary}
+            now={now}
+            picture={map}
+            footer={(
+              <nav className="kt-share-doors" aria-label="Sections">
+                {order.map(k => (
+                  <button key={k} type="button" aria-pressed={panel === k} onClick={() => openPanel(k)}>
+                    {bodies[k].title}{bodies[k].count != null && <i>{bodies[k].count}</i>}
+                  </button>
+                ))}
+              </nav>
+            )}
+          />
+        </div>
+        {side}
+        <ShareChatWidget token={token} open={askOpen} onOpenChange={setAskOpen} />
+      </div>
+    )
+  }
+
   return (
     <div className="kt-share-page" style={{ '--share-accent': color }}>
       <ShareMarquee activity={recentActivity} />
@@ -133,23 +246,9 @@ export default function ShareView() {
 
         {/* Section: Overview */}
         <div id="share-section-overview">
-          {/* Hero */}
-          <ShareHero
-            identity={identity}
-            summary={summary}
-            now={now}
-            // The map is the header's picture: the terrain is the overview and a summit
-            // opens that project's structure (ADR-0163), now beside the name instead
-            // of a screen below it (ADR-0165). It keeps the section id the nav scrolls to.
-            picture={hasGraph && (
-              <div id="share-section-graph">
-                <ShareMap payload={effectiveData} projects={projects} analytics={analytics} bp={bp} color={color} frameless />
-              </div>
-            )}
-          />
+          <ShareHero identity={identity} summary={summary} now={now} picture={map} />
 
-          {/* What is moving right now, drawn: per-project status, the work in
-              progress, and how busy the last two weeks were. */}
+          {/* What is moving right now, drawn: per-project status and the work in progress. */}
           <ShareNow projects={projects} />
         </div>
 
@@ -162,53 +261,18 @@ export default function ShareView() {
           onAction={() => setAskOpen(true)}
         />
 
-        {/* Section: Analytics — the analytics page's charts, scoped to this share */}
-        {hasAnalytics(analytics) && (
-          <ShareSection id="analytics" title="Analytics" blurb="How the work has moved over time.">
-            <ShareAnalytics analytics={analytics} bp={bp} />
+        {order.map(k => (
+          <ShareSection key={k} id={k} title={bodies[k].title} count={bodies[k].count} blurb={bodies[k].blurb}>
+            {bodies[k].body}
           </ShareSection>
-        )}
-
-        {/* Section: Projects */}
-        <ShareSection id="projects" title="Projects" count={projects.length} blurb="Each project's progress and the work inside it.">
-          {projects.length === 0 && (
-            <EmptyState message="No active projects" />
-          )}
-          <div className="kt-share-projects">
-            {projects.map((p, i) => (
-              <ShareProjectCard
-                key={p.id}
-                project={p}
-                index={i}
-                bp={bp}
-                token={token}
-                guestNotesEnabled={meta.guest_notes_enabled === true}
-              />
-            ))}
-          </div>
-        </ShareSection>
-
-        {/* Section: Decisions (ADR-0120) — the page carried the work and never said why */}
-        {summary.total_decisions > 0 && (
-          <ShareSection id="decisions" title="Decisions" count={summary.total_decisions} blurb="Why the work is shaped the way it is.">
-            <ShareDecisions projects={projects} />
-          </ShareSection>
-        )}
-
-        {/* Section: Activity */}
-        {publicActivity(recentActivity).length > 0 && (
-          <ShareSection id="activity" title="Activity" blurb="What changed lately, newest first.">
-            <ShareActivityFeed activity={recentActivity} projects={projects} />
-          </ShareSection>
-        )}
+        ))}
 
         {/* Footer */}
         <ShareFooter generatedAt={meta.generated_at} />
       </div>
 
-      {/* Ask (ADR-0098) docks rather than sitting in the flow (ADR-0157). Outside the
-          shell on purpose: it is `position: fixed`, and the shell is the element the
-          page's reveal transitions run on. */}
+      {side}
+      {/* Ask (ADR-0098) docks rather than sitting in the flow (ADR-0157). */}
       <ShareChatWidget token={token} open={askOpen} onOpenChange={setAskOpen} />
     </div>
   )

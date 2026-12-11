@@ -41,7 +41,7 @@ export function mountainsOf(projects, byProject, today = Date.now()) {
  * one project, chosen from the terrain, and the whole-share structure stays one click
  * away for an identity share.
  */
-export default function ShareMap({ payload, projects, analytics, bp, color, frameless = false }) {
+export default function ShareMap({ payload, projects, analytics, bp, color, frameless = false, onPeek = null }) {
   const mobile = bp === 'mobile'
   const byProject = analytics?.by_project || []
   const mountains = mountainsOf(projects, byProject)
@@ -101,17 +101,22 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
           {!frameless && <div className={now.heading}>{caption}</div>}
           <ContourMap
             projects={mountains}
-            width={mobile ? 380 : 720}
-            height={mobile ? 340 : 420}
+            width={mobile ? 380 : frameless ? 960 : 720}
+            height={mobile ? 340 : frameless ? 560 : 420}
             extraViews={timeline ? [timeline] : []}
             compact={frameless}
+            // As the page's picture the terrain is read from above: rings around each
+            // summit. The tilted view is one click away.
+            initialView={frameless ? 'plan' : 'relief'}
             caption={caption}
             actions={frameless && !picking && (
               <button type="button" className={s.pick} onClick={() => setPicking(true)}>
                 Open a structure
               </button>
             )}
-            onOpen={id => drawable.some(p => p.id === id) && setOpen(id)}
+            // Where the page has a panel for a project, a summit opens that: the figures
+            // and the task list first, and the structure one step further in.
+            onOpen={id => drawable.some(p => p.id === id) && (onPeek ? onPeek(id) : setOpen(id))}
           />
         </div>
       ) : (

@@ -171,11 +171,11 @@ function TaskRow({ task, index, bp, share }) {
   )
 }
 
-export default function ShareProjectCard({ project, index: _index, bp, token, guestNotesEnabled }) {
+export default function ShareProjectCard({ project, index: _index, bp, token, guestNotesEnabled, defaultOpen = false }) {
   const [expanded, setExpanded] = useState(false)
   // Pinned open by a click. Hovering only previews the same body (CSS), so a phone or a
   // keyboard, which cannot hover, still reaches everything through the button.
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   const [ref, visible] = useScrollReveal(0.1)
   const u = urgencyScore(project)
   const color = urgencyColor(u)

@@ -819,21 +819,25 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
         const d = Math.hypot(x - (A.x + ex * t), y - (A.y + ey * t))
         const w = (A.sigma + (B.sigma - A.sigma) * t) * 0.55
         // Highest at the summits it joins, lowest midway: a saddle.
-        const crest = (A.peak + (B.peak - A.peak) * t) * 0.5 * (1 - 0.45 * Math.sin(Math.PI * t))
+        // Low enough that each summit still stands as its own mountain: at half the
+        // summits' height the saddle filled the gap and two projects read as one lump.
+        const crest = (A.peak + (B.peak - A.peak) * t) * 0.22 * (1 - 0.45 * Math.sin(Math.PI * t))
         const h = crest * Math.exp(-((d / w) ** 2))
         sum += h
         share[A.k] += h * (1 - t)
         share[B.k] += h * t
       }
-      // Foothills and valleys, never a flat plain; they belong to no project.
-      const hills = highest * 0.36 * wilds(x, y)
+      // Foothills and valleys, never a flat plain; they belong to no project. Kept
+      // low: at a third of the tallest summit the plain was covered in contour islands
+      // as loud as the mountains, and the eye could not tell which shapes were projects.
+      const hills = highest * 0.11 * wilds(x, y)
       let mix = 0
       for (let k = 0; k < share.length; k++) mix += share[k] * peaks[k].warmth
       const ratio = sum / (sum + hills || 1)
       const t = Math.max(0, Math.min(1, (ratio - 0.3) / 0.45))
       // Rock: ridged noise cut into the slopes.
       const rock = ridged(x / 46, y / 46) * 0.6 + ridged(x / 19 + 7, y / 19 - 3) * 0.3 + ridged(x / 8 - 2, y / 8 + 5) * 0.1
-      return [(sum + hills) * (0.84 + 0.3 * rock), sum > 0 ? mix / sum : 0, t * t * (3 - 2 * t)]
+      return [(sum + hills) * (0.93 + 0.12 * rock), sum > 0 ? mix / sum : 0, t * t * (3 - 2 * t)]
     }
     // Contour heights are fixed for the whole map, so tiles agree where they meet:
     // spaced up to the highest point near the mountains.
@@ -892,7 +896,7 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
   return (
     <div style={{ position: 'relative' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 2, marginTop: compact ? 0 : -6, marginBottom: 4, paddingRight: compact ? 28 : 0 }}>
-        {actions && <div style={{ marginRight: 'auto' }}>{actions}</div>}
+        {actions && <div style={{ marginRight: 12 }}>{actions}</div>}
         {[['relief', '3D'], ['plan', 'Map'], ...extraViews.map(v => [v.key, v.label])].map(([key, label]) => (
           <button
             key={key}

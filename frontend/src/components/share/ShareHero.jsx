@@ -7,7 +7,7 @@ const pad = n => String(n).padStart(2, '0')
 // there is one terrain on it and not a decorative second), and on the left the name,
 // one sentence saying where things stand, and the completion figure. The smaller
 // figures are a single strip of readouts along the bottom edge.
-export default function ShareHero({ identity, summary, now, picture = null }) {
+export default function ShareHero({ identity, summary, now, picture = null, footer = null }) {
   const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   const dateStr = now.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
   const pct = Math.round(summary.overall_progress)
@@ -53,6 +53,7 @@ export default function ShareHero({ identity, summary, now, picture = null }) {
           {picture && <div className="kt-share-hero-picture">{picture}</div>}
         </div>
 
+        <div className="kt-share-hero-foot">
         <dl className="kt-share-readouts">
           {readouts.map(([label, value, tone]) => (
             <div key={label}>
@@ -61,6 +62,8 @@ export default function ShareHero({ identity, summary, now, picture = null }) {
             </div>
           ))}
         </dl>
+        {footer}
+        </div>
       </div>
     </header>
   )
