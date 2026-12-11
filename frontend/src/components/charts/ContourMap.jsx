@@ -244,7 +244,7 @@ const relativeDays = iso => {
   return d <= 0 ? 'today' : `${d}d ago`
 }
 
-const MONO = "'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace"
+const MONO = "'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace"
 
 // A summit: a crosshair on the peak, a leader line, and a two-line monospaced
 // readout — name, then open/total · progress · last activity.
@@ -255,10 +255,12 @@ function PeakLabel({ p, x, y, W, lineOpacity, pickProps }) {
   const data = `${String(p.open).padStart(2, '0')}/${String(p.tasks.length).padStart(2, '0')} OPEN · ${String(Math.round(p.progress * 100)).padStart(2, '0')}% DONE · ${last}`
   // A monospaced glyph is ~0.6em wide, so the readout's width is known before it
   // is drawn; one that would run off the right edge hangs to the left instead.
-  const wide = Math.max(name.length * 6, data.length * 5.1) + 18
-  const left = x + wide > W - 4
+  const wide = Math.max(name.length * 7.6, data.length * 6.1) + 18
+  // …unless the left has even less room, as on a phone, where it stays on the wider side.
+  const left = x + wide > W - 4 && x > W - x
   const dir = left ? -1 : 1
-  const lx = x + 14 * dir, ly = y - 16
+  const lx = x + 16 * dir, ly = y - 18
+  const signal = 'var(--share-signal, var(--kt-ink))'
   const anchor = left ? 'end' : 'start'
   const halo = { paintOrder: 'stroke', stroke: 'var(--kt-bg, #0b0c0e)', strokeWidth: 3 }
   return (
@@ -268,10 +270,14 @@ function PeakLabel({ p, x, y, W, lineOpacity, pickProps }) {
         <line x1={x} y1={y - 6} x2={x} y2={y - 2} /><line x1={x} y1={y + 2} x2={x} y2={y + 6} />
         <polyline points={`${x + 3 * dir},${y - 3} ${lx - 4 * dir},${ly + 4} ${lx + 2 * dir},${ly + 4}`} fill="none" strokeOpacity={0.45 * bright} />
       </g>
-      <text x={lx + 4 * dir} y={ly} textAnchor={anchor} fontSize={10} fontWeight={700} letterSpacing={0.4} fill="var(--kt-ink)" fillOpacity={bright} style={halo}>
+      {/* The summit's own mark, in the page's signal colour: the one thing on the map
+          that is not a contour line, so a summit can be found before its label is read. */}
+      <rect x={x - 3} y={y - 3} width={6} height={6} fill={signal} />
+      <line x1={x + 3 * dir} y1={y - 3} x2={lx - 4 * dir} y2={ly + 4} stroke={signal} strokeWidth={1} />
+      <text x={lx + 4 * dir} y={ly} textAnchor={anchor} fontSize={12} fontWeight={700} letterSpacing={0.6} fill="var(--kt-ink)" fillOpacity={Math.max(0.85, bright)} style={halo}>
         {name}
       </text>
-      <text x={lx + 4 * dir} y={ly + 11} textAnchor={anchor} fontSize={8.5} fill="var(--kt-ink)" fillOpacity={0.35 + 0.4 * p.warmth} style={halo}>
+      <text x={lx + 4 * dir} y={ly + 14} textAnchor={anchor} fontSize={10} fill="var(--kt-ink)" fillOpacity={0.6 + 0.3 * p.warmth} style={halo}>
         {data}
       </text>
     </g>
@@ -482,8 +488,10 @@ function ReliefCanvas({ map, cam, camKey, W, H, lift, moving, tile }) {
       }
       for (const t of tiles) {
         for (const st of t[li].strokes) {
-          const width = (index ? 0.55 : 0.3) * st.weight
-          const alpha = Math.min(1, st.opacity * (index ? 0.8 : 0.55))
+          // Heavy enough to read as a hill from across the page: at 0.55/0.3 the
+          // terrain all but dissolved into a dark ground once it became a header picture.
+          const width = (index ? 0.95 : 0.5) * st.weight
+          const alpha = Math.min(1, st.opacity * (index ? 1.2 : 0.85))
           const trace = dx => {
             ctx.beginPath()
             for (const [ax, ay, bx, by] of st.segs) {
@@ -639,7 +647,8 @@ export function foldFoothills(projects) {
  * where `heat` is a recent activity count and `lastActive` the days since the
  * project last changed (`null` when not within RECENCY_DAYS).
  */
-export default function ContourMap({ projects, width = 720, height = 420, emptyLabel = 'Nothing to map yet', initialView = 'relief', extraViews = [], onOpen }) {
+export default function ContourMap({ projects, width = 720, height = 420, emptyLabel = 'Nothing to map yet', initialView = 'relief', extraViews = [], onOpen, compact = false, caption = null, actions = null }) {
+  const [legendOpen, setLegendOpen] = useState(false)
   const [focus, setFocus] = useState(null) // { kind: 'task' | 'peak', ... }
   const [view, setView] = useState(initialView) // 'relief' (3D) | 'plan' (top-down) | an extra view's key
   // One camera per view, so switching between them keeps where each was looking.
@@ -882,7 +891,8 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
 
   return (
     <div style={{ position: 'relative' }}>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 2, marginTop: -6, marginBottom: 4 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 2, marginTop: compact ? 0 : -6, marginBottom: 4, paddingRight: compact ? 28 : 0 }}>
+        {actions && <div style={{ marginRight: 'auto' }}>{actions}</div>}
         {[['relief', '3D'], ['plan', 'Map'], ...extraViews.map(v => [v.key, v.label])].map(([key, label]) => (
           <button
             key={key}
@@ -917,7 +927,17 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
           <Frame W={W} H={H} peaks={map.peaks} view={view} />
         </svg>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 6, color: 'var(--kt-muted)', fontSize: 10, textTransform: 'uppercase' }}>
+        {/* The key to the map. Beside the map it is a strip under it; where the map is a
+            picture in a header it folds behind one control, so the reading aid does not
+            frame the thing it explains. Hover or focus previews it, a click pins it. */}
+        <div className={compact ? `kt-map-legend${legendOpen ? ' is-open' : ''}` : undefined}>
+          {compact && (
+            <button type="button" className="kt-map-legend-toggle" aria-expanded={legendOpen} aria-label="How to read this map" onClick={() => setLegendOpen(o => !o)}>
+              ?
+            </button>
+          )}
+          <div className={compact ? 'kt-map-legend-pop' : undefined} style={compact ? undefined : { display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 6, color: 'var(--kt-muted)', fontSize: 10, textTransform: 'uppercase' }}>
+            {compact && caption && <span>{caption}</span>}
           {[['in_progress', 'in progress · summit'], ['todo', 'todo'], ['failed', 'failed'], ['done', 'done · foot']].map(([k, label]) => (
             <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
               <svg width="8" height="8" aria-hidden="true"><rect x={4 - DOT[k].size / 2} y={4 - DOT[k].size / 2} width={DOT[k].size} height={DOT[k].size} fill={DOT[k].fill} stroke={DOT[k].stroke} strokeWidth={0.7} /></svg>
@@ -930,6 +950,7 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
           </span>
           <span>· brighter and breathing = changed lately</span>
           {onOpen && <span>· click a summit to open its structure</span>}
+                  </div>
         </div>
 
         {focus && (

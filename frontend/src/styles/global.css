@@ -777,6 +777,56 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   font-weight: 500;
   line-height: 1.1;
 }
+/* The map's key, folded behind one control (ContourMap `compact`). */
+.kt-map-legend {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.kt-map-legend-toggle {
+  width: 24px;
+  height: 22px;
+  border: 1px solid var(--kt-line);
+  background: none;
+  color: var(--kt-muted);
+  cursor: pointer;
+  font-family: var(--share-mono, monospace);
+  font-size: 11px;
+  font-weight: 700;
+}
+.kt-map-legend-pop {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 4px);
+  right: 0;
+  display: grid;
+  gap: 8px;
+  width: min(300px, 78vw);
+  padding: 12px 14px;
+  border: 1px solid var(--kt-line);
+  background: var(--kt-surface);
+  box-shadow: var(--kt-lift-2);
+  color: var(--kt-muted);
+  font-size: 11px;
+  line-height: 1.4;
+  text-transform: uppercase;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--kt-dur-2) var(--kt-ease-out), visibility 0s linear var(--kt-dur-2);
+}
+.kt-map-legend.is-open .kt-map-legend-pop,
+.kt-map-legend:focus-within .kt-map-legend-pop {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+@media (hover: hover) {
+  .kt-map-legend:hover .kt-map-legend-pop {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+}
 .kt-share-nav-sentinel { height: 1px; }
 .kt-share-nav {
   position: sticky;

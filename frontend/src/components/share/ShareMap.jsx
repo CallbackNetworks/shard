@@ -49,6 +49,10 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
   // Nothing has tasks, so there is no terrain to start on: start on the structure.
   const flat = !projects.some(p => (p.tasks || []).length > 0)
   const [open, setOpen] = useState(null)
+  // In the header the row of project names is one more thing above the picture, and a
+  // summit already opens its project. It stays one click away, because a project that
+  // holds only decisions has no summit to click.
+  const [picking, setPicking] = useState(false)
   const shown = open ?? (flat ? ALL : null)
 
   // The ridgeline answers "when was each project busy" — a different question from the
@@ -68,9 +72,12 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
     ? (drawable.length === 1 ? drawable[0].name : 'All projects')
     : drawable.find(p => p.id === shown)?.name
 
+  const caption = 'Terrain · width = all tasks, height = open, brightness = last 30 days'
+  const showPicker = !frameless || shown != null || picking
+
   return (
     <section className={s.root} aria-label="Map">
-      <div className={s.picker} aria-label="Open a project's structure">
+      {showPicker && <div className={s.picker} aria-label="Open a project's structure">
         {!flat && (
           <button type="button" className={s.pick} aria-pressed={shown == null} onClick={() => setOpen(null)}>
             {shown == null ? 'Terrain' : '← Terrain'}
@@ -87,16 +94,23 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
             All projects
           </button>
         )}
-      </div>
+      </div>}
 
       {shown == null ? (
         <div className={frameless ? s.bare : now.panel}>
-          <div className={now.heading}>Terrain · width = all tasks, height = open, brightness = last 30 days</div>
+          {!frameless && <div className={now.heading}>{caption}</div>}
           <ContourMap
             projects={mountains}
             width={mobile ? 380 : 720}
             height={mobile ? 340 : 420}
             extraViews={timeline ? [timeline] : []}
+            compact={frameless}
+            caption={caption}
+            actions={frameless && !picking && (
+              <button type="button" className={s.pick} onClick={() => setPicking(true)}>
+                Open a structure
+              </button>
+            )}
             onOpen={id => drawable.some(p => p.id === id) && setOpen(id)}
           />
         </div>
