@@ -480,13 +480,28 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   to   { opacity: 1; transform: translateX(0); }
 }
 
+/* The share page has one look of its own, whatever theme the app is in: a visitor
+   holding a link has no preferences here, and the page is built around one picture
+   (the terrain) that is drawn for a dark ground. It sets the app's own tokens for
+   its subtree, so every share component keeps reading `--kt-*` and none of them
+   needs a second palette. Three faces, each with one job: Space Grotesk says what a
+   thing is, Inter is for reading, JetBrains Mono is for readouts and labels. */
 .kt-share-page {
+  --kt-bg: #070b10;
+  --kt-bg-rgb: 7, 11, 16;
+  --kt-surface: #0b1118;
+  --kt-elev: #101923;
+  --kt-ink: #e4ecf4;
+  --kt-ink-rgb: 228, 236, 244;
+  --kt-muted: #8fa3b8;
+  --kt-faint: #7389a0;
+  --kt-line: #1c2733;
+  --kt-hit: #e4ecf4;
+  --kt-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --share-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --share-signal: #ffb224;
   min-height: 100vh;
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--kt-hit) 4%, transparent) 0 1px, transparent 1px 100%),
-    linear-gradient(180deg, rgba(var(--kt-ink-rgb), 0.028) 0 1px, transparent 1px 100%),
-    var(--kt-bg);
-  background-size: 72px 72px, 72px 72px, auto;
+  background: var(--kt-bg);
   color: var(--kt-ink);
   font-family: var(--kt-body);
 }
@@ -503,9 +518,10 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   overflow: hidden;
   border-bottom: 1px solid color-mix(in srgb, var(--kt-hit) 18%, transparent);
   background: rgba(var(--kt-bg-rgb), 0.96);
-  color: color-mix(in srgb, var(--kt-hit) 55%, transparent);
-  font-family: var(--kt-display);
-  font-size: 15px;
+  color: var(--kt-faint);
+  font-family: var(--share-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
   line-height: 28px;
   text-transform: uppercase;
   white-space: nowrap;
@@ -561,20 +577,15 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
      one column with a quarter of a desktop screen empty on each side. */
   width: min(100%, 1240px);
   margin: 0 auto;
-  padding: 56px 32px 64px;
+  padding: 28px 32px 64px;
 }
 .kt-share-empty-block,
 .kt-share-pin,
-.kt-share-hero,
-.kt-share-project-head,
-.kt-share-stat {
+.kt-share-project-head {
   position: relative;
   overflow: hidden;
   border: 1px solid var(--kt-line);
-  border-left: 4px solid var(--share-accent, var(--kt-hit));
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--kt-hit) 8%, transparent), transparent 34%),
-    rgba(31,31,31,0.94);
+  background: var(--kt-surface);
 }
 .kt-share-empty-block {
   z-index: 1;
@@ -595,14 +606,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   text-transform: uppercase;
   animation: kineticCutIn 0.34s ease both;
 }
-.kt-share-hero {
-  margin-bottom: 0;
-  padding: 20px 24px;
-  animation: kineticCutIn 0.38s ease both;
-}
-.kt-share-hero::after,
 .kt-share-project-head::after,
-.kt-share-stat::after,
 .kt-share-pin::after {
   content: '';
   position: absolute;
@@ -611,189 +615,236 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   transform: translateX(-110%);
   pointer-events: none;
 }
-.kt-share-hero:hover::after,
 .kt-share-project-head:hover::after,
-.kt-share-stat:hover::after,
 .kt-share-pin:hover::after {
   animation: kineticScan 0.78s ease both;
 }
-.kt-share-hero-grid {
+/* The top of the share page is one picture. The terrain sits behind everything and
+   bleeds out of the text column on both sides; a fade keeps the left third dark so
+   the copy never sits on a contour line. */
+.kt-share-hero {
   position: relative;
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
-  gap: 18px;
-  align-items: center;
+  min-height: 640px;
+  margin: 0 calc(50% - 50vw) 0;
+  overflow: hidden;
+  border-bottom: 1px solid var(--kt-line);
+  animation: kineticCutIn 0.38s ease both;
+}
+.kt-share-terrain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.kt-share-terrain path {
+  fill: none;
+  stroke: #bcd4ec;
+  stroke-width: 1;
+}
+.kt-share-terrain .kt-share-terrain-mark {
+  fill: var(--share-signal);
+  stroke: var(--share-signal);
+  stroke-width: 1;
+}
+.kt-share-terrain text {
+  fill: var(--kt-ink);
+  font-family: var(--share-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.kt-share-terrain .kt-share-terrain-sub {
+  fill: var(--kt-muted);
+}
+.kt-share-hero-fade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--kt-bg) 0, rgba(var(--kt-bg-rgb), 0.86) 30%, rgba(var(--kt-bg-rgb), 0) 60%),
+    linear-gradient(0deg, var(--kt-bg) 0, rgba(var(--kt-bg-rgb), 0) 26%);
+}
+.kt-share-hero-in {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 1240px);
+  min-height: 640px;
+  margin: 0 auto;
+  padding: 28px 32px 0;
+}
+.kt-share-kicker,
+.kt-share-pin-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  color: var(--kt-muted);
+  font-family: var(--share-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.kt-share-time {
+  font-variant-numeric: tabular-nums;
 }
 .kt-share-avatar {
   width: 52px;
   height: 52px;
   display: grid;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--kt-hit) 40%, transparent);
-  background: var(--share-accent, var(--kt-hit));
+  background: var(--share-signal);
   color: var(--kt-bg);
   font-family: var(--kt-display);
-  font-size: 30px;
+  font-size: 28px;
+  font-weight: 700;
   line-height: 1;
-  text-transform: uppercase;
-}
-.kt-share-kicker,
-.kt-share-pin-kicker {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-bottom: 6px;
-  color: var(--kt-muted);
-  font-size: 11px;
-  font-weight: 900;
   text-transform: uppercase;
 }
 .kt-share-signal-dot {
   width: 8px;
   height: 8px;
   flex: 0 0 auto;
-  background: var(--share-accent, var(--kt-hit));
+  background: var(--share-signal);
 }
 .kt-share-title {
-  margin: 0 0 6px;
-  color: #ffffff;
+  max-width: 640px;
+  margin: 84px 0 0;
+  color: var(--kt-ink);
   font-family: var(--kt-display);
-  /* A header line, not a poster: the title names the page and the numbers under it
-     are what a visitor came for. */
-  font-size: clamp(30px, 3.6vw, 48px);
-  font-weight: 400;
+  font-size: clamp(38px, 4.8vw, 68px);
+  font-weight: 700;
   line-height: 1;
+  letter-spacing: -0.03em;
+  text-transform: none;
+  text-wrap: balance;
+}
+.kt-share-lede {
+  max-width: 480px;
+  margin: 20px 0 0;
+  color: var(--kt-muted);
+  font-family: var(--kt-display);
+  font-size: 19px;
+  line-height: 1.45;
+}
+.kt-share-lede b {
+  color: var(--kt-ink);
+  font-weight: 500;
 }
 .kt-share-description {
-  max-width: 620px;
-  margin: 0;
-  color: rgba(var(--kt-ink-rgb), 0.58);
-  font-size: 13px;
+  max-width: 480px;
+  margin: 10px 0 0;
+  color: var(--kt-muted);
+  font-size: 14px;
   line-height: 1.5;
 }
-.kt-share-hero-meta {
-  display: grid;
-  justify-items: end;
-  gap: 8px;
+.kt-share-score {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin: 40px 0 44px;
 }
-.kt-share-badge {
-  padding: 4px 9px;
-  border: 1px solid color-mix(in srgb, var(--kt-hit) 35%, transparent);
-  background: color-mix(in srgb, var(--kt-hit) 10%, transparent);
-  color: var(--kt-hit);
-  font-size: 11px;
-  font-weight: 900;
+.kt-share-score svg {
+  width: 92px;
+  height: 92px;
+  flex: none;
 }
-.kt-share-time {
-  color: rgba(var(--kt-ink-rgb), 0.55);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+.kt-share-score circle {
+  fill: none;
+  stroke: var(--kt-line);
+  stroke-width: 2.6;
 }
-.kt-share-global-progress {
-  height: 5px;
-  margin-bottom: 0;
-  background: rgba(var(--kt-ink-rgb), 0.07);
-  overflow: hidden;
-  animation: kineticCutIn 0.38s ease 0.08s both;
+.kt-share-score circle.is-value {
+  stroke: var(--share-signal);
 }
-.kt-share-global-progress span {
-  display: block;
-  height: 100%;
-  background: var(--share-accent, var(--kt-hit));
-  transition: width 0.18s ease;
-}
-.kt-share-stats {
-  /* One strip, not four cards: the cells share their dividers, so the header, the
-     progress bar and the numbers read as a single block. The 1px gap shows the
-     container's line colour through as the divider. */
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  margin-bottom: 16px;
-  border: 1px solid var(--kt-line);
-  border-top: 0;
-  background: var(--kt-line);
-}
-.kt-share-stats .kt-share-stat {
-  border: 0;
-}
-.kt-share-stats.is-mobile,
-.kt-share-stats.is-tablet {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.kt-share-stat {
-  min-height: 84px;
-  padding: 16px 20px;
-  animation: kineticCutIn 0.42s ease backwards;
-}
-.kt-share-stat-label {
-  margin-bottom: 6px;
-  color: var(--kt-muted);
-  font-size: 11px;
-  font-weight: 900;
-}
-.kt-share-stat-value {
-  color: var(--share-accent, var(--kt-hit));
+.kt-share-score-num {
   font-family: var(--kt-display);
-  font-size: 36px;
-  line-height: 0.9;
+  font-size: 76px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
 }
-.kt-share-stat-value span {
-  margin-left: 2px;
-  color: rgba(var(--kt-ink-rgb), 0.55);
-  font-size: 16px;
+.kt-share-score-num i {
+  margin-left: 4px;
+  color: var(--kt-muted);
+  font-size: 0.4em;
+  font-style: normal;
+  letter-spacing: 0;
 }
-.kt-share-stat-sub {
-  margin-top: 5px;
-  color: rgba(var(--kt-ink-rgb), 0.55);
-  font-size: 12px;
+/* The smaller figures: one strip of readouts on the hero's bottom edge. */
+.kt-share-readouts {
+  display: flex;
+  flex-wrap: wrap;
+  margin: auto 0 0;
+  border-top: 1px solid rgba(var(--kt-ink-rgb), 0.18);
+}
+.kt-share-readouts > div {
+  padding: 16px 44px 22px 0;
+  margin-right: 44px;
+  border-right: 1px solid rgba(var(--kt-ink-rgb), 0.12);
+}
+.kt-share-readouts > div:last-child {
+  margin-right: 0;
+  border-right: 0;
+}
+.kt-share-readouts dt {
+  color: var(--kt-muted);
+  font-family: var(--share-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.kt-share-readouts dd {
+  margin: 2px 0 0;
+  color: var(--kt-ink);
+  font-family: var(--share-mono);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
 }
 .kt-share-nav-sentinel { height: 1px; }
 .kt-share-nav {
   position: sticky;
   top: 28px;
   z-index: 20;
-  display: grid;
-  /* Row count follows the item count. A fixed 3 already wrapped the fourth section onto
-     a row of its own; adding Decisions (ADR-0120) made it 3 + 2. */
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 4px;
-  margin: 0 0 12px;
-  padding: 6px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.08);
-  background: rgba(var(--kt-bg-rgb), 0.78);
+  /* One row at every width. As a grid of boxed buttons it stacked seven rows deep on
+     a phone and pushed the page's first section a full screen down. */
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 0 8px;
+  background: rgba(var(--kt-bg-rgb), 0.82);
   backdrop-filter: blur(10px);
   animation: kineticCutIn 0.38s ease 0.18s both;
 }
+.kt-share-nav::-webkit-scrollbar { display: none; }
 .kt-share-nav.is-stuck {
   background: rgba(var(--kt-bg-rgb), 0.96);
-  border-color: color-mix(in srgb, var(--kt-hit) 28%, transparent);
 }
 .kt-share-nav button {
-  min-height: 32px;
-  border: 1px solid transparent;
-  background: rgba(var(--kt-ink-rgb), 0.048);
+  flex: none;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  background: none;
   color: var(--kt-muted);
   cursor: pointer;
-  font-size: 11px;
-  font-weight: 900;
+  font-family: var(--share-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+.kt-share-nav button:first-child { padding-left: 0; }
 .kt-share-nav button.is-active {
-  border-color: color-mix(in srgb, var(--kt-hit) 42%, transparent);
-  background: color-mix(in srgb, var(--kt-hit) 14%, transparent);
-  color: #ffffff;
+  color: var(--share-signal);
 }
 .kt-share-projects {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 12px;
   align-items: start;
-}
-@media (min-width: 1100px) {
-  .kt-share-projects {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 .kt-share-project {
   margin-bottom: 0;
@@ -804,6 +855,72 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .kt-share-project.is-visible {
   opacity: 1;
   transform: translateY(0);
+}
+/* A project card shows its headline and keeps its task list folded away. Pointing
+   at the card previews the list as a layer over whatever is below, so nothing on
+   the page moves under the pointer — an in-flow expansion shifts the next card out
+   from under it and the two start trading places. A click pins the list open in
+   the flow, which is also the only path on a device that cannot hover. */
+.kt-share-project {
+  position: relative;
+}
+.kt-share-project-body {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  right: 0;
+  border: 1px solid var(--kt-line);
+  border-top: 0;
+  background: var(--kt-bg);
+  box-shadow: var(--kt-lift-2);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition:
+    opacity var(--kt-dur-2) var(--kt-ease-out),
+    transform var(--kt-dur-2) var(--kt-ease-out),
+    visibility 0s linear var(--kt-dur-2);
+}
+.kt-share-project.is-open .kt-share-project-body {
+  position: static;
+  box-shadow: none;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+@media (hover: hover) {
+  .kt-share-project:hover,
+  .kt-share-project:focus-within {
+    z-index: 6;
+  }
+  .kt-share-project:hover .kt-share-project-body,
+  .kt-share-project:focus-within .kt-share-project-body {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition-delay: 90ms, 90ms, 90ms;
+  }
+}
+.kt-share-project-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgba(var(--kt-ink-rgb), 0.16);
+  background: none;
+  color: var(--kt-ink);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.kt-share-project-toggle i {
+  font-style: normal;
+  font-size: 14px;
+  line-height: 1;
 }
 .kt-share-project-head {
   padding: 15px 18px;
@@ -823,11 +940,11 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   flex-wrap: wrap;
 }
 .kt-share-project-name {
-  color: #ffffff;
+  color: var(--kt-ink);
   font-family: var(--kt-display);
-  font-size: 25px;
-  line-height: 0.95;
-  text-transform: uppercase;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.25;
 }
 .kt-share-cycle-date {
   margin-left: 4px;
@@ -841,10 +958,11 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   flex: 0 0 auto;
 }
 .kt-share-project-score span {
-  color: var(--share-accent, var(--kt-hit));
-  font-family: var(--kt-display);
-  font-size: 36px;
-  line-height: 0.9;
+  color: var(--kt-ink);
+  font-family: var(--share-mono);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1;
 }
 .kt-share-project-score b {
   color: rgba(var(--kt-ink-rgb), 0.55);
@@ -1211,15 +1329,16 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   margin: 0;
   color: var(--kt-ink);
   font-family: var(--kt-display);
-  font-size: 30px;
-  font-weight: 400;
-  line-height: 1;
-  text-transform: uppercase;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-transform: none;
 }
 .kt-share-section-head > span {
   color: var(--kt-faint);
-  font-family: var(--kt-display);
-  font-size: 18px;
+  font-family: var(--share-mono);
+  font-size: 14px;
 }
 .kt-share-section-head p {
   flex-basis: 100%;
@@ -1336,36 +1455,39 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
     line-height: 24px;
   }
   .kt-share-shell {
-    padding: 42px 14px 48px;
+    padding: 24px 14px 48px;
   }
-  .kt-share-hero {
-    padding: 18px 16px;
+  .kt-share-hero,
+  .kt-share-hero-in {
+    min-height: 0;
   }
-  .kt-share-hero-grid {
-    grid-template-columns: 1fr;
-    gap: 14px;
-    justify-items: start;
+  .kt-share-hero-in {
+    padding: 22px 14px 0;
   }
-  .kt-share-hero-copy.is-mobile {
-    text-align: left;
+  /* On a phone the terrain is atmosphere only: its labels would be a few pixels tall,
+     and every figure they carry is in the cards below. */
+  .kt-share-terrain text,
+  .kt-share-terrain .kt-share-terrain-mark {
+    display: none;
   }
-  .kt-share-hero-meta {
-    justify-items: start;
-  }
-  .kt-share-avatar {
-    width: 44px;
-    height: 44px;
-    font-size: 26px;
+  .kt-share-hero-fade {
+    background: linear-gradient(0deg, var(--kt-bg) 0, rgba(var(--kt-bg-rgb), 0.72) 100%);
   }
   .kt-share-title {
-    font-size: clamp(28px, 9vw, 40px);
+    margin-top: 44px;
   }
-  .kt-share-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .kt-share-score {
+    margin: 28px 0 32px;
+  }
+  .kt-share-readouts > div {
+    padding: 12px 18px 16px 0;
+    margin-right: 18px;
+  }
+  .kt-share-readouts dd {
+    font-size: 24px;
   }
   .kt-share-nav {
     top: 24px;
-    grid-template-columns: 1fr;
   }
   .kt-share-project-topline,
   .kt-share-task-row,

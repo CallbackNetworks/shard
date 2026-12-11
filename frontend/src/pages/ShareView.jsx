@@ -5,7 +5,6 @@ import { getShareData } from '../api/client'
 import { qk } from '../api/queryKeys'
 
 import ShareHero from '../components/share/ShareHero'
-import ShareStats from '../components/share/ShareStats'
 import ShareScrollNav, { SECTIONS } from '../components/share/ShareScrollNav'
 import ShareProjectCard from '../components/share/ShareProjectCard'
 import ShareDecisions from '../components/share/ShareDecisions'
@@ -135,15 +134,7 @@ export default function ShareView() {
         {/* Section: Overview */}
         <div id="share-section-overview">
           {/* Hero */}
-          <ShareHero identity={identity} summary={summary} now={now} bp={bp} />
-
-          {/* Global progress bar */}
-          <div className="kt-share-global-progress" aria-label={`Overall progress ${Math.round(summary.overall_progress)}%`}>
-            <span style={{ width: `${Math.round(summary.overall_progress)}%` }} />
-          </div>
-
-          {/* Summary stats */}
-          <ShareStats summary={summary} color={color} bp={bp} />
+          <ShareHero identity={identity} summary={summary} projects={projects} now={now} />
 
           {/* What is moving right now, drawn: per-project status, the work in
               progress, and how busy the last two weeks were. */}

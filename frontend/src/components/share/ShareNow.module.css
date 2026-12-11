@@ -1,8 +1,8 @@
 .now {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 8px;
-  margin-bottom: 18px;
+  gap: 12px;
+  margin: 28px 0 18px;
 }
 .side {
   display: grid;
@@ -13,8 +13,7 @@
   min-width: 0;
   padding: 13px 14px;
   border: 1px solid var(--kt-line);
-  border-left: 4px solid var(--share-accent, var(--kt-hit));
-  background: rgba(31, 31, 31, 0.94);
+  background: var(--kt-surface);
 }
 .heading {
   display: flex;

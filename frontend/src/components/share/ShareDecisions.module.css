@@ -39,7 +39,7 @@
 .card {
   border: 1px solid var(--kt-line);
   border-left: 4px solid var(--status, var(--kt-line));
-  background: rgba(31, 31, 31, 0.94);
+  background: var(--kt-surface);
   padding: 9px 12px;
 }
 
@@ -181,7 +181,7 @@
   padding: 10px 12px;
   border: 1px solid var(--kt-line);
   border-left: 4px solid var(--status, var(--kt-line));
-  background: rgba(31, 31, 31, 0.94);
+  background: var(--kt-surface);
   color: var(--kt-faint);
   font: inherit;
   text-align: left;
@@ -222,8 +222,7 @@
   margin-bottom: 8px;
   padding: 12px 14px;
   border: 1px solid var(--kt-line);
-  border-left: 4px solid var(--share-accent, var(--kt-hit));
-  background: rgba(31, 31, 31, 0.94);
+  background: var(--kt-surface);
 }
 
 .graphHead {
