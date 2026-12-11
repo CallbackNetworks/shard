@@ -1,0 +1,111 @@
+import { useMemo } from 'react'
+import { DECISION_STATUS_COLORS as STATUS_COLORS } from '../../constants/theme'
+import { relativeTime } from './utils'
+import s from './ShareDecisionLog.module.css'
+
+const MAX_OPEN = 4
+const time = d => (d.created_at ? new Date(d.created_at).getTime() : 0)
+const RETIRED = new Set(['superseded', 'deprecated'])
+
+/**
+ * Decisions, read rather than drawn. A decision is a sentence, and almost all of them
+ * stand alone — so a picture of them is either empty or illegible, and four attempts
+ * at one were both. What a visitor wants is three things, and each is a short answer:
+ * what changed (a decision that replaced an earlier one, newest first, with what it
+ * replaced struck through beside it), what is still open (proposed, not yet accepted),
+ * and how much is simply settled (one mark per decision nobody has had to revisit).
+ */
+export function readDecisions(projects) {
+  const all = projects.flatMap(p => (p.decisions || []).map(d => ({ ...d, project: p.name })))
+  const byId = new Map(all.map(d => [d.id, d]))
+  const prior = d => (d.supersedes || []).map(r => byId.get(r.id)).filter(Boolean)
+  const history = (d, guard = new Set()) => {
+    if (guard.has(d.id)) return []
+    guard.add(d.id)
+    const longest = prior(d).map(p => [p, ...history(p, guard)]).sort((a, b) => b.length - a.length)[0] || []
+    guard.delete(d.id)
+    return longest
+  }
+  const replaced = new Set(all.flatMap(d => prior(d).map(p => p.id)))
+  const standing = all.filter(d => !replaced.has(d.id) && !RETIRED.has(d.decision_status))
+  const changes = standing
+    .filter(d => prior(d).length > 0)
+    .map(d => ({ d, was: history(d) }))
+    .sort((a, b) => time(b.d) - time(a.d))
+  const open = standing.filter(d => d.decision_status === 'proposed').sort((a, b) => time(b) - time(a))
+  const settled = standing.filter(d => prior(d).length === 0 && d.decision_status !== 'proposed')
+  return { total: all.length, changes, open, settled }
+}
+
+export default function ShareDecisionLog({ projects, onBack, onList }) {
+  const { total, changes, open, settled } = useMemo(() => readDecisions(projects), [projects])
+  // As many changes as the one screen holds without scrolling; the rest are a step away.
+  const MAX_CHANGES = window.innerHeight >= 880 ? 5 : window.innerHeight >= 820 ? 4 : 3
+
+  return (
+    <section className={s.root} aria-label="Decisions">
+      <header className={s.head}>
+        <div>
+          <h2>Decisions</h2>
+          <p>Why the work is shaped the way it is.</p>
+        </div>
+        <div className={s.actions}>
+          {onBack && <button type="button" onClick={onBack}>← Terrain</button>}
+          {onList && <button type="button" className={s.primary} onClick={onList}>Read all {total}</button>}
+        </div>
+      </header>
+
+      <div className={s.body}>
+        <div className={s.changes}>
+          <h3>What changed <span>{changes.length}</span></h3>
+          {changes.length === 0 && <p className={s.none}>Nothing has been replaced.</p>}
+          <ol>
+            {changes.slice(0, MAX_CHANGES).map(({ d, was }) => (
+              <li key={d.id}>
+                <time>{d.created_at ? relativeTime(d.created_at) : ''}</time>
+                <div>
+                  <b>{d.name}</b>
+                  <p>
+                    {was.map((w, n) => (
+                      <span key={w.id}>{n === 0 ? 'replaced ' : ', and before that '}<s>{w.name}</s></span>
+                    ))}
+                  </p>
+                  <small>
+                    {d.project}
+                    {(d.governs || []).length > 0 && ` · decides ${d.governs.map(g => g.title).join(', ')}`}
+                  </small>
+                </div>
+              </li>
+            ))}
+          </ol>
+          {changes.length > MAX_CHANGES && (
+            <button type="button" className={s.more} onClick={onList}>
+              and {changes.length - MAX_CHANGES} earlier changes
+            </button>
+          )}
+        </div>
+
+        <aside className={s.side}>
+          <div>
+            <h3>Still open <span>{open.length}</span></h3>
+            {open.length === 0 ? <p className={s.none}>Nothing is waiting on a decision.</p> : (
+              <ul>
+                {open.slice(0, MAX_OPEN).map(d => <li key={d.id}>{d.name}</li>)}
+                {open.length > MAX_OPEN && <li className={s.none}>and {open.length - MAX_OPEN} more</li>}
+              </ul>
+            )}
+          </div>
+          <div>
+            <h3>Settled <span>{settled.length}</span></h3>
+            <p className={s.none}>Made once and not revisited. One mark each.</p>
+            <div className={s.marks} role="img" aria-label={`${settled.length} decisions settled`}>
+              {settled.map(d => (
+                <i key={d.id} title={d.name} style={{ background: STATUS_COLORS[d.decision_status]?.color || 'var(--kt-muted)' }} />
+              ))}
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  )
+}

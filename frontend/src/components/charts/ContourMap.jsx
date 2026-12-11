@@ -934,13 +934,13 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
         {/* The key to the map. Beside the map it is a strip under it; where the map is a
             picture in a header it folds behind one control, so the reading aid does not
             frame the thing it explains. Hover or focus previews it, a click pins it. */}
-        <div className={compact ? `kt-map-legend${legendOpen ? ' is-open' : ''}` : undefined}>
+        <div className={compact ? `kt-terrain-key${legendOpen ? ' is-open' : ''}` : undefined}>
           {compact && (
-            <button type="button" className="kt-map-legend-toggle" aria-expanded={legendOpen} aria-label="How to read this map" onClick={() => setLegendOpen(o => !o)}>
+            <button type="button" className="kt-terrain-key-toggle" aria-expanded={legendOpen} aria-label="How to read this map" onClick={() => setLegendOpen(o => !o)}>
               ?
             </button>
           )}
-          <div className={compact ? 'kt-map-legend-pop' : undefined} style={compact ? undefined : { display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 6, color: 'var(--kt-muted)', fontSize: 10, textTransform: 'uppercase' }}>
+          <div className={compact ? 'kt-terrain-key-pop' : undefined} style={compact ? undefined : { display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 6, color: 'var(--kt-muted)', fontSize: 10, textTransform: 'uppercase' }}>
             {compact && caption && <span>{caption}</span>}
           {[['in_progress', 'in progress · summit'], ['todo', 'todo'], ['failed', 'failed'], ['done', 'done · foot']].map(([k, label]) => (
             <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>

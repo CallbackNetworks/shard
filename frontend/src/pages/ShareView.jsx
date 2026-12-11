@@ -8,6 +8,7 @@ import ShareHero from '../components/share/ShareHero'
 import ShareScrollNav, { SECTIONS } from '../components/share/ShareScrollNav'
 import ShareProjectCard from '../components/share/ShareProjectCard'
 import ShareDecisions from '../components/share/ShareDecisions'
+import ShareDecisionLog from '../components/share/ShareDecisionLog'
 import ShareMap, { hasMap } from '../components/share/ShareMap'
 import ShareActivityFeed, { publicActivity } from '../components/share/ShareActivityFeed'
 import SharePinGate from '../components/share/SharePinGate'
@@ -31,6 +32,9 @@ export default function ShareView() {
   const [askOpen, setAskOpen] = useState(false)
   const [peek, setPeek] = useState(null)
   const [panel, setPanel] = useState(null)
+  // What the right of the one screen is showing: the work (terrain) or why it is shaped
+  // the way it is (the decisions, to read).
+  const [picture, setPicture] = useState('terrain')
   // One side panel at a time: a project (from a summit) or a section (from a door).
   const openProject = id => { setPanel(null); setPeek(id) }
   const openPanel = key => { setPeek(null); setPanel(p => (p === key ? null : key)) }
@@ -221,16 +225,26 @@ export default function ShareView() {
             identity={identity}
             summary={summary}
             now={now}
-            picture={map}
-            footer={(
-              <nav className="kt-share-doors" aria-label="Sections">
-                {order.map(k => (
-                  <button key={k} type="button" aria-pressed={panel === k} onClick={() => openPanel(k)}>
-                    {bodies[k].title}{bodies[k].count != null && <i>{bodies[k].count}</i>}
-                  </button>
-                ))}
-              </nav>
-            )}
+            picture={picture === 'decisions' && bodies.decisions ? (
+              <ShareDecisionLog
+                projects={projects}
+                onBack={() => setPicture('terrain')}
+                onList={() => openPanel('decisions')}
+              />
+            ) : map}
+            plain={picture === 'decisions' && !!bodies.decisions}
+            // Projects and Decisions are opened from their own figures; the row beside
+            // them holds only the sections that have no figure to stand on.
+            doors={{
+              pressed: picture === 'decisions' ? 'decisions' : panel,
+              projects: () => openPanel('projects'),
+              decisions: bodies.decisions && (() => { closeSide(); setPicture(p => (p === 'decisions' ? 'terrain' : 'decisions')) }),
+            }}
+            footer={order.filter(k => k !== 'projects' && k !== 'decisions').map(k => (
+              <button key={k} type="button" aria-pressed={panel === k} onClick={() => openPanel(k)}>
+                {bodies[k].title}<i aria-hidden="true">→</i>
+              </button>
+            ))}
           />
         </div>
         {side}
