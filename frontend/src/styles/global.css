@@ -895,6 +895,16 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
     transition-delay: 0s;
   }
 }
+/* The radar's sweep (RadarMap): one slow turn, the only thing on the scope that moves. */
+.kt-radar-sweep {
+  animation: ktRadarSweep 7s linear infinite;
+}
+@keyframes ktRadarSweep {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kt-radar-sweep { animation: none; }
+}
 .kt-share-peek {
   position: fixed;
   z-index: 40;

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ContourMap from '../charts/ContourMap'
+import RadarMap from '../charts/RadarMap'
 import TerrainChart from '../charts/TerrainChart'
 import ShareStructureMap from './ShareStructureMap'
 import now from './ShareNow.module.css'
@@ -53,6 +54,8 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
   // summit already opens its project. It stays one click away, because a project that
   // holds only decisions has no summit to click.
   const [picking, setPicking] = useState(false)
+  const asked = new URLSearchParams(window.location.search).get('radar')
+  const radarLook = frameless && ['soft', 'scope', 'iso'].includes(asked) ? asked : null
   const shown = open ?? (flat ? ALL : null)
 
   // The ridgeline answers "when was each project busy" — a different question from the
@@ -99,25 +102,45 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
       {shown == null ? (
         <div className={frameless ? s.bare : now.panel}>
           {!frameless && <div className={now.heading}>{caption}</div>}
-          <ContourMap
-            projects={mountains}
-            width={mobile ? 380 : frameless ? 960 : 720}
-            height={mobile ? 340 : frameless ? 560 : 420}
-            extraViews={timeline ? [timeline] : []}
-            compact={frameless}
-            // As the page's picture the terrain is read from above: rings around each
-            // summit. The tilted view is one click away.
-            initialView={frameless ? 'plan' : 'relief'}
-            caption={caption}
-            actions={frameless && !picking && (
-              <button type="button" className={s.pick} onClick={() => setPicking(true)}>
-                Open a structure
-              </button>
-            )}
-            // Where the page has a panel for a project, a summit opens that: the figures
-            // and the task list first, and the structure one step further in.
-            onOpen={id => drawable.some(p => p.id === id) && (onPeek ? onPeek(id) : setOpen(id))}
-          />
+          {radarLook ? (
+            // Projects as weather cells on a radar scope. Being tried out: it appears only
+            // when the link asks for it with ?radar=soft|scope|iso, so a visitor holding
+            // an ordinary link still sees the terrain while one look is chosen.
+            <RadarMap
+              look={radarLook}
+              projects={mountains}
+              width={mobile ? 380 : 960}
+              height={mobile ? 340 : 560}
+              extraViews={timeline ? [timeline] : []}
+              caption="Radar · size = all tasks, intensity = how much is still open, range = how long since it moved"
+              actions={!picking && (
+                <button type="button" className={s.pick} onClick={() => setPicking(true)}>
+                  Open a structure
+                </button>
+              )}
+              onOpen={id => drawable.some(p => p.id === id) && (onPeek ? onPeek(id) : setOpen(id))}
+            />
+          ) : (
+            <ContourMap
+              projects={mountains}
+              width={mobile ? 380 : frameless ? 960 : 720}
+              height={mobile ? 340 : frameless ? 560 : 420}
+              extraViews={timeline ? [timeline] : []}
+              compact={frameless}
+              // As the page's picture the terrain is read from above: rings around each
+              // summit. The tilted view is one click away.
+              initialView={frameless ? 'plan' : 'relief'}
+              caption={caption}
+              actions={frameless && !picking && (
+                <button type="button" className={s.pick} onClick={() => setPicking(true)}>
+                  Open a structure
+                </button>
+              )}
+              // Where the page has a panel for a project, a summit opens that: the figures
+              // and the task list first, and the structure one step further in.
+              onOpen={id => drawable.some(p => p.id === id) && (onPeek ? onPeek(id) : setOpen(id))}
+            />
+          )}
         </div>
       ) : (
         <ShareStructureMap key={shown} payload={slice} color={color} title={openName} />
