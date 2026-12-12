@@ -171,3 +171,4 @@
 | [0167](0167-decisions-are-read-and-a-count-is-its-own-door.md) | 決策是用讀的（改了什麼／還沒定的／已定案的），在一屏模式取代地形的位置；一個數字只出現一次且本身就是入口；底邊改成記號列加文字入口 | Accepted | 2026-12-11 |
 | [0168](0168-ask-about-a-part-of-the-page.md) | 用框選來問頁面上的某一塊：送出的是框到的對象名稱而不是截圖，伺服器不變 | Accepted | 2026-12-12 |
 | [0169](0169-the-share-title-is-kinetic.md) | 分享頁標題改回 Anton 大寫，逐詞進場加游標（取代 ADR-0164 第 2 點的標題部分） | Accepted | 2026-12-12 |
+| [0170](0170-the-share-page-uses-the-apps-own-faces.md) | 分享頁拿掉 Space Grotesk，改用 app 自己的 Anton（標題與大數字）與 Inter（內文），加 JetBrains Mono（取代 ADR-0164 第 2 點） | Accepted | 2026-12-12 |

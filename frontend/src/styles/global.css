@@ -484,8 +484,10 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
    holding a link has no preferences here, and the page is built around one picture
    (the terrain) that is drawn for a dark ground. It sets the app's own tokens for
    its subtree, so every share component keeps reading `--kt-*` and none of them
-   needs a second palette. Three faces, each with one job: Space Grotesk says what a
-   thing is, Inter is for reading, JetBrains Mono is for readouts and labels. */
+   needs a second palette. Three faces, each with one job, and the first two are the
+   app's own: Anton for the title and the figures, Inter for everything read, JetBrains
+   Mono for readouts and labels. Space Grotesk stood where Inter does for a while; its
+   round, quirky letters read as soft beside square corners and a condensed title. */
 .kt-share-page {
   --kt-bg: #070b10;
   --kt-bg-rgb: 7, 11, 16;
@@ -497,7 +499,8 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   --kt-faint: #7389a0;
   --kt-line: #1c2733;
   --kt-hit: #e4ecf4;
-  --kt-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --kt-display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --share-figure: 'Anton', 'Bebas Neue', 'Impact', 'Arial Narrow', sans-serif;
   --share-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --share-signal: #ffb224;
   min-height: 100vh;
@@ -733,12 +736,12 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   margin: 20px 0 0;
   color: var(--kt-muted);
   font-family: var(--kt-display);
-  font-size: 19px;
-  line-height: 1.45;
+  font-size: 18px;
+  line-height: 1.5;
 }
 .kt-share-lede b {
   color: var(--kt-ink);
-  font-weight: 500;
+  font-weight: 600;
 }
 .kt-share-description {
   max-width: 480px;
@@ -767,11 +770,11 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   stroke: var(--share-signal);
 }
 .kt-share-score-num {
-  font-family: var(--kt-display);
-  font-size: 76px;
-  font-weight: 700;
+  font-family: var(--share-figure);
+  font-size: 88px;
+  font-weight: 400;
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: 0;
 }
 .kt-share-score-num i {
   margin-left: 4px;
@@ -815,9 +818,10 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   min-width: 46px;
   text-align: right;
   color: var(--kt-ink);
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--share-figure);
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
 }
 .kt-share-ways button:not(:has(b)) {
   padding-left: 54px;
@@ -1088,8 +1092,8 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .kt-share-project-name {
   color: var(--kt-ink);
   font-family: var(--kt-display);
-  font-size: 17px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 600;
   line-height: 1.25;
 }
 .kt-share-cycle-date {
@@ -1474,12 +1478,12 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .kt-share-section-head h2 {
   margin: 0;
   color: var(--kt-ink);
-  font-family: var(--kt-display);
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  text-transform: none;
+  font-family: var(--share-figure);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
 }
 .kt-share-section-head > span {
   color: var(--kt-faint);
