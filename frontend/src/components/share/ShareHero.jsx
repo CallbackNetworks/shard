@@ -8,6 +8,7 @@ export default function ShareHero({ identity, summary, now, picture = null, foot
   const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   const dateStr = now.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
   const pct = Math.round(summary.overall_progress)
+  const title = identity?.name || 'Loading...'
   const shown = useCountUp(pct)
   const ways = [
     ['projects', summary.total_projects, summary.total_projects === 1 ? 'project' : 'projects'],
@@ -24,8 +25,14 @@ export default function ShareHero({ identity, summary, now, picture = null, foot
 
         <div className={picture ? 'kt-share-hero-grid' : 'kt-share-hero-grid is-alone'}>
           <div className="kt-share-hero-copy">
-            <h1 className="kt-share-title">
-              {identity?.name || 'Loading...'}
+            {/* Kinetic: each word lands on its own beat, and a cursor holds the end of
+                the line the way the app's own page titles do. The words are spans for
+                the motion only — the heading is read as the one name it is. */}
+            <h1 className="kt-share-title" aria-label={title}>
+              {title.split(/\s+/).map((word, i) => (
+                <span key={`${word}${i}`} aria-hidden="true" style={{ animationDelay: `${0.12 + i * 0.09}s` }}>{word}</span>
+              ))}
+              <i className="kt-share-title-cursor" aria-hidden="true" />
             </h1>
             <p className="kt-share-lede">
               <b>{summary.done_tasks} of {summary.total_tasks} tasks done</b>
