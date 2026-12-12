@@ -59,6 +59,7 @@ export function cellsOf(projects, W, H) {
         sigma: Math.min(R * 0.36, footprint(p.tasks.length) * 0.8),
         // 1 (all done) up to 4 (all open); overdue work lifts the core into the last band.
         peak: late > 0 ? 5 : 1 + (open / p.tasks.length) * 3,
+        warmth: Math.min(1, (p.heat || 0) / 12),
         x: cx + Math.cos(bearing) * range,
         y: cy + Math.sin(bearing) * range * 0.86,
       }
@@ -77,6 +78,13 @@ export function cellsOf(projects, W, H) {
         B.x += (dx / d) * push; B.y += (dy / d) * push
       }
     }
+  }
+  // …and kept whole inside the frame: a cell pushed past the edge was cut flat.
+  for (const c of cells) {
+    // The ragged edge reaches about 1.9 widths out once the noise stretches it.
+    const m = c.sigma * 1.9
+    c.x = Math.max(m, Math.min(W - m, c.x))
+    c.y = Math.max(m, Math.min(H - m, c.y))
   }
   return cells
 }
@@ -97,13 +105,128 @@ export function levelAt(cells, x, y) {
   return top < 0.75 ? 0 : Math.min(BANDS.length, Math.floor(top))
 }
 
+
+// The precipitation treatment (look="cloud"), after earth.nullschool: a dark ground,
+// a field of thin streamlines drifting across all of it, and each project as a soft
+// translucent cloud — white where its work is light, blue to violet toward a core
+// with much still open, red only where some of it is overdue.
+// The ground and its streamlines fade out toward every edge: a weather map has no
+// frame, the weather simply goes on past the part you are shown.
+const CLOUD_FADE = 'radial-gradient(ellipse 62% 66% at 58% 50%, #000 52%, transparent 100%)'
+
+const CLOUD_RAMP = [
+  [0.9, [228, 236, 244]],
+  [2.2, [178, 196, 236]],
+  [3.4, [128, 140, 230]],
+  [4.6, [150, 104, 214]],
+  [5.2, [240, 70, 90]],
+]
+export const CLOUD_LEGEND = 'linear-gradient(90deg, rgba(228,236,244,0.35), #b2c4ec, #808ce6, #9668d6, #f0465a)'
+
+function cloudColour(v) {
+  let lo = CLOUD_RAMP[0], hi = CLOUD_RAMP[CLOUD_RAMP.length - 1]
+  for (let i = 0; i < CLOUD_RAMP.length - 1; i++) {
+    if (v >= CLOUD_RAMP[i][0] && v <= CLOUD_RAMP[i + 1][0]) { lo = CLOUD_RAMP[i]; hi = CLOUD_RAMP[i + 1]; break }
+  }
+  const t = hi[0] === lo[0] ? 0 : Math.max(0, Math.min(1, (v - lo[0]) / (hi[0] - lo[0])))
+  return lo[1].map((c, k) => Math.round(c + (hi[1][k] - c) * t))
+}
+
+// The flow at a point: a slow drift everywhere, turned into a swirl around each cell,
+// stronger around a cell that moved lately.
+function flowAt(cells, x, y) {
+  const a = noise(x / 260, y / 260) * Math.PI * 2.4
+  let vx = Math.cos(a) * 0.55 + 0.35, vy = Math.sin(a) * 0.45
+  for (const c of cells) {
+    const dx = x - c.x, dy = y - c.y
+    const d = Math.hypot(dx, dy) || 1
+    const pull = Math.exp(-d / (c.sigma * 1.6)) * (0.6 + 1.6 * (c.warmth || 0))
+    vx += (-dy / d) * pull; vy += (dx / d) * pull
+  }
+  return [vx, vy]
+}
+
+function paintGround(ctx, cells, W, H) {
+  // The ground: a little lighter than the page, with a faint graticule.
+  ctx.fillStyle = 'rgba(120, 150, 175, 0.05)'
+  ctx.fillRect(0, 0, W, H)
+  ctx.strokeStyle = 'rgba(190, 212, 236, 0.07)'
+  ctx.lineWidth = 1
+  for (let x = 0; x <= W; x += 80) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke() }
+  for (let y = 0; y <= H; y += 80) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke() }
+  // The clouds: drawn on a small grid, then softened once on the way across.
+  const scratch = document.createElement('canvas')
+  scratch.width = W; scratch.height = H
+  const sx = scratch.getContext('2d')
+  const step = 4
+  for (let y = 0; y < H; y += step) {
+    for (let x = 0; x < W; x += step) {
+      const v = valueAt(cells, x, y)
+      if (v < 0.55) continue
+      const [r, g, b] = cloudColour(v)
+      // Streaks of thicker and thinner cloud, so a cell reads as weather and not as a blot.
+      const wisp = 0.45 + 0.75 * noise(x / 34 + 3.1, y / 22 - 1.7) * (0.6 + 0.4 * noise(x / 11, y / 11))
+      sx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.85, (0.08 + 0.16 * v) * wisp).toFixed(3)})`
+      sx.fillRect(x, y, step, step)
+    }
+  }
+  ctx.filter = 'blur(3.5px)'
+  ctx.drawImage(scratch, 0, 0, W, H)
+  ctx.filter = 'none'
+}
+
+// Particles carried by the flow, each leaving a short fading trail — the streamlines.
+function useStreamlines(ref, cells, W, H, on) {
+  useEffect(() => {
+    const canvas = ref.current
+    const ctx = canvas?.getContext?.('2d')
+    if (!ctx || !on) return undefined
+    // One device pixel per unit: the trails are faint and thin, and this layer is
+    // redrawn every frame, so the sharper copy costs a frame rate it does not earn.
+    canvas.width = W; canvas.height = H
+    const N = 600
+    const seed = i => [hash(i, 1.7) * W, hash(i, 9.1) * H, Math.floor(hash(i, 4.3) * 60)]
+    const ps = Array.from({ length: N }, (_, i) => seed(i))
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const step = () => {
+      ctx.globalCompositeOperation = 'destination-in'
+      ctx.fillStyle = 'rgba(0,0,0,0.92)'
+      ctx.fillRect(0, 0, W, H)
+      ctx.globalCompositeOperation = 'source-over'
+      ctx.strokeStyle = 'rgba(214, 228, 244, 0.5)'
+      ctx.lineWidth = 0.7
+      ctx.beginPath()
+      for (let i = 0; i < N; i++) {
+        const p = ps[i]
+        const [vx, vy] = flowAt(cells, p[0], p[1])
+        const nx = p[0] + vx, ny = p[1] + vy
+        ctx.moveTo(p[0], p[1]); ctx.lineTo(nx, ny)
+        p[0] = nx; p[1] = ny; p[2] += 1
+        if (p[2] > 90 || nx < 0 || ny < 0 || nx > W || ny > H) {
+          const n = seed(i * 7 + p[2]); p[0] = n[0]; p[1] = n[1]; p[2] = 0
+        }
+      }
+      ctx.stroke()
+    }
+    if (still) { for (let k = 0; k < 40; k++) step(); return undefined }
+    let raf = 0, last = 0
+    // At most thirty steps a second: the drift reads as motion well below a display's rate.
+    const loop = t => { if (t - last >= 33) { last = t; step() } raf = requestAnimationFrame(loop) }
+    for (let k = 0; k < 30; k++) step()
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [ref, cells, W, H, on])
+}
+
 export default function RadarMap({ look = 'soft', projects, width = 960, height = 560, onOpen, actions = null, caption = null, extraViews = [], emptyLabel = 'Nothing on the radar yet' }) {
   const W = width, H = height
   const ref = useRef(null)
+  const flowRef = useRef(null)
   const [view, setView] = useState('radar')
   const [keyOpen, setKeyOpen] = useState(false)
   const cells = useMemo(() => cellsOf(projects, W, H), [projects, W, H])
   const extra = extraViews.find(v => v.key === view)
+  useStreamlines(flowRef, cells, W, H, look === 'cloud' && !extra && cells.length > 0)
 
   useEffect(() => {
     const canvas = ref.current
@@ -113,7 +236,9 @@ export default function RadarMap({ look = 'soft', projects, width = 960, height 
     canvas.width = W * scale; canvas.height = H * scale
     ctx.setTransform(scale, 0, 0, scale, 0, 0)
     ctx.clearRect(0, 0, W, H)
-    if (look === 'soft') {
+    if (look === 'cloud') {
+      paintGround(ctx, cells, W, H)
+    } else if (look === 'soft') {
       // Weather radar as it is printed: fine returns, translucent, each band a little
       // stronger than the one around it, softened so the steps read as a gradient.
       // Drawn sharp on a scratch canvas and blurred once on the way across: a filter
@@ -202,7 +327,10 @@ export default function RadarMap({ look = 'soft', projects, width = 960, height 
         <div style={{ padding: '80px 0', color: 'var(--kt-muted)', textAlign: 'center' }}>{emptyLabel}</div>
       ) : (
         <div style={{ position: 'relative' }}>
-          <canvas ref={ref} style={{ display: 'block', width: '100%', aspectRatio: `${W} / ${H}` }} aria-hidden="true" />
+          <canvas ref={ref} style={{ display: 'block', width: '100%', aspectRatio: `${W} / ${H}`, ...(look === 'cloud' ? { WebkitMaskImage: CLOUD_FADE, maskImage: CLOUD_FADE } : null) }} aria-hidden="true" />
+          {look === 'cloud' && (
+            <canvas ref={flowRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', WebkitMaskImage: CLOUD_FADE, maskImage: CLOUD_FADE }} aria-hidden="true" />
+          )}
           <svg
             viewBox={`0 0 ${W} ${H}`}
             width="100%"
@@ -211,7 +339,7 @@ export default function RadarMap({ look = 'soft', projects, width = 960, height 
             style={{ position: 'absolute', inset: 0, display: 'block', overflow: 'visible' }}
           >
             {/* The scope: range rings and a cross, drawn under the readouts. */}
-            <g fill="none" stroke="rgba(var(--kt-ink-rgb), 0.13)" strokeWidth="1">
+            <g fill="none" stroke={look === 'cloud' ? 'rgba(var(--kt-ink-rgb), 0.08)' : 'rgba(var(--kt-ink-rgb), 0.13)'} strokeWidth="1" strokeDasharray={look === 'cloud' ? '2 5' : undefined}>
               {rings.map(r => <ellipse key={r} cx={cx} cy={cy} rx={r} ry={r * 0.86} />)}
               <line x1={cx - far} y1={cy} x2={cx + far} y2={cy} />
               <line x1={cx} y1={cy - far * 0.86} x2={cx} y2={cy + far * 0.86} />
@@ -223,10 +351,10 @@ export default function RadarMap({ look = 'soft', projects, width = 960, height 
               ))}
             </g>
             {/* The sweep. */}
-            <g className="kt-radar-sweep" style={{ transformOrigin: `${cx}px ${cy}px` }}>
+            {look !== 'cloud' && <g className="kt-radar-sweep" style={{ transformOrigin: `${cx}px ${cy}px` }}>
               <path d={`M${cx},${cy} L${cx + far},${cy} A${far},${far} 0 0 0 ${cx + far * Math.cos(-0.5)},${cy + far * Math.sin(-0.5)} Z`} fill="var(--share-signal, #ffb224)" opacity="0.06" />
               <line x1={cx} y1={cy} x2={cx + far} y2={cy} stroke="var(--share-signal, #ffb224)" strokeWidth="1" opacity="0.55" />
-            </g>
+            </g>}
 
             {cells.map(c => {
               const name = (c.name.length > 24 ? `${c.name.slice(0, 23)}…` : c.name).toUpperCase()
@@ -259,7 +387,13 @@ export default function RadarMap({ look = 'soft', projects, width = 960, height 
         <button type="button" className="kt-terrain-key-toggle" aria-expanded={keyOpen} aria-label="How to read this map" onClick={() => setKeyOpen(o => !o)}>?</button>
         <div className="kt-terrain-key-pop">
           {caption && <span>{caption}</span>}
-          {BANDS.map(b => (
+          {look === 'cloud' ? (
+            <span style={{ display: 'grid', gap: 6 }}>
+              <i style={{ display: 'block', height: 8, background: CLOUD_LEGEND }} />
+              <span style={{ display: 'flex', justifyContent: 'space-between' }}><span>all done</span><span>mostly open</span><span>overdue</span></span>
+              <span>streamlines swirl around a project that moved lately</span>
+            </span>
+          ) : BANDS.map(b => (
             <span key={b.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
               <i style={{ width: 10, height: 10, background: b.fill, display: 'inline-block' }} />{b.label}
             </span>

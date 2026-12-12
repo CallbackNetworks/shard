@@ -55,7 +55,7 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
   // holds only decisions has no summit to click.
   const [picking, setPicking] = useState(false)
   const asked = new URLSearchParams(window.location.search).get('radar')
-  const radarLook = frameless && ['soft', 'scope', 'iso'].includes(asked) ? asked : null
+  const radarLook = frameless && ['cloud', 'soft', 'scope', 'iso'].includes(asked) ? asked : null
   const shown = open ?? (flat ? ALL : null)
 
   // The ridgeline answers "when was each project busy" — a different question from the
