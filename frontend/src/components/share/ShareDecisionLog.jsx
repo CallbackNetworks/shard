@@ -61,7 +61,7 @@ export default function ShareDecisionLog({ projects, onBack, onList }) {
           {changes.length === 0 && <p className={s.none}>Nothing has been replaced.</p>}
           <ol>
             {changes.slice(0, MAX_CHANGES).map(({ d, was }) => (
-              <li key={d.id}>
+              <li key={d.id} data-ask={`decision:${d.name}`}>
                 <time>{d.created_at ? relativeTime(d.created_at) : ''}</time>
                 <div>
                   <b>{d.name}</b>
@@ -90,7 +90,7 @@ export default function ShareDecisionLog({ projects, onBack, onList }) {
             <h3>Still open <span>{open.length}</span></h3>
             {open.length === 0 ? <p className={s.none}>Nothing is waiting on a decision.</p> : (
               <ul>
-                {open.slice(0, MAX_OPEN).map(d => <li key={d.id}>{d.name}</li>)}
+                {open.slice(0, MAX_OPEN).map(d => <li key={d.id} data-ask={`decision:${d.name}`}>{d.name}</li>)}
                 {open.length > MAX_OPEN && <li className={s.none}>and {open.length - MAX_OPEN} more</li>}
               </ul>
             )}
@@ -100,7 +100,7 @@ export default function ShareDecisionLog({ projects, onBack, onList }) {
             <p className={s.none}>Made once and not revisited. One mark each.</p>
             <div className={s.marks} role="img" aria-label={`${settled.length} decisions settled`}>
               {settled.map(d => (
-                <i key={d.id} title={d.name} style={{ background: STATUS_COLORS[d.decision_status]?.color || 'var(--kt-muted)' }} />
+                <i key={d.id} title={d.name} data-ask={`decision:${d.name}`} style={{ background: STATUS_COLORS[d.decision_status]?.color || 'var(--kt-muted)' }} />
               ))}
             </div>
           </div>

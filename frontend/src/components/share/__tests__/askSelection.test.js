@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+
+import { MAX_ABOUT, selectionOf, withAbout } from '../askSelection'
+
+const at = (ask, left, top, w = 40, h = 20) => ({ ask, rect: { left, top, right: left + w, bottom: top + h } })
+const box = (left, top, right, bottom) => ({ left, top, right, bottom })
+
+describe('selectionOf', () => {
+  it('collects what the box touches, in page order, and nothing outside it', () => {
+    const got = selectionOf(box(0, 0, 100, 100), [
+      at('project:Alpha', 10, 10),
+      at('task:Wire it up', 90, 90),
+      at('decision:Elsewhere', 300, 300),
+    ])
+    expect(got).toEqual([{ kind: 'project', name: 'Alpha' }, { kind: 'task', name: 'Wire it up' }])
+  })
+
+  it('names a thing once however many of its marks the box covers', () => {
+    const got = selectionOf(box(0, 0, 500, 500), [at('project:Alpha', 10, 10), at('project:Alpha', 200, 200)])
+    expect(got).toEqual([{ kind: 'project', name: 'Alpha' }])
+  })
+
+  it('keeps a colon that belongs to the name', () => {
+    expect(selectionOf(box(0, 0, 50, 50), [at('decision:Auth: per-user tokens', 5, 5)]))
+      .toEqual([{ kind: 'decision', name: 'Auth: per-user tokens' }])
+  })
+
+  it('stops at a number a question can still be about', () => {
+    const many = Array.from({ length: 40 }, (_, i) => at(`task:t${i}`, 5, 5))
+    expect(selectionOf(box(0, 0, 50, 50), many)).toHaveLength(MAX_ABOUT)
+  })
+})
+
+describe('withAbout', () => {
+  it('sends the question alone when nothing is selected', () => {
+    expect(withAbout([], 'How far along is it?')).toBe('How far along is it?')
+  })
+
+  it('names the selection ahead of the question', () => {
+    expect(withAbout([{ kind: 'project', name: 'Alpha' }], 'Is it late?')).toBe('About project "Alpha":\nIs it late?')
+  })
+
+  it('asks something sensible when only a selection was given', () => {
+    expect(withAbout([{ kind: 'task', name: 'Wire it up' }], '')).toContain('What should I know about this?')
+  })
+})

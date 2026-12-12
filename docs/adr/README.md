@@ -169,3 +169,4 @@
 | [0165](0165-the-header-picture-is-the-map-itself.md) | 頁首的圖就是地圖本身：`ShareMap` 搬到標題右邊，裝飾用的第二張地形與 Map 區拿掉（取代 ADR-0164 第 3 點） | Accepted | 2026-12-11 |
 | [0166](0166-the-share-page-is-one-screen.md) | 分享頁是一屏：名稱、現況、地形，其餘區段在底邊的門後面滑出面板；地形預設俯視並調平靜 | Accepted | 2026-12-11 |
 | [0167](0167-decisions-are-read-and-a-count-is-its-own-door.md) | 決策是用讀的（改了什麼／還沒定的／已定案的），在一屏模式取代地形的位置；一個數字只出現一次且本身就是入口；底邊改成記號列加文字入口 | Accepted | 2026-12-11 |
+| [0168](0168-ask-about-a-part-of-the-page.md) | 用框選來問頁面上的某一塊：送出的是框到的對象名稱而不是截圖，伺服器不變 | Accepted | 2026-12-12 |

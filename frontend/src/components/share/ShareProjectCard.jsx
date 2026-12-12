@@ -44,7 +44,7 @@ function TaskRow({ task, index, bp, share }) {
             </span>
           )}
           <span className="kt-share-task-dot" />
-          <span className={task.status === 'done' ? 'kt-share-task-title is-done' : 'kt-share-task-title'}>
+          <span className={task.status === 'done' ? 'kt-share-task-title is-done' : 'kt-share-task-title'} data-ask={`task:${task.title}`}>
             {task.title}
           </span>
         </div>
@@ -195,6 +195,7 @@ export default function ShareProjectCard({ project, index: _index, bp, token, gu
     <div
       ref={ref}
       className={['kt-share-project', visible && 'is-visible', open && 'is-open'].filter(Boolean).join(' ')}
+      data-ask={`project:${project.name}`}
       style={{ '--share-accent': color }}
     >
       <div className={isMobile ? 'kt-share-project-head is-mobile' : 'kt-share-project-head'}>

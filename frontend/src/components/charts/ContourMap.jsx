@@ -269,7 +269,7 @@ function PeakLabel({ p, x, y, W, lineOpacity, pickProps }) {
   const anchor = left ? 'end' : 'start'
   const halo = { paintOrder: 'stroke', stroke: 'var(--kt-bg, #0b0c0e)', strokeWidth: 3 }
   return (
-    <g style={{ cursor: 'pointer' }} {...pickProps} fontFamily={MONO}>
+    <g style={{ cursor: 'pointer' }} {...pickProps} fontFamily={MONO} data-ask={`project:${p.name}`}>
       <g stroke="var(--kt-ink)" strokeOpacity={lineOpacity(p.warmth)} strokeWidth={0.8}>
         <line x1={x - 6} y1={y} x2={x - 2} y2={y} /><line x1={x + 2} y1={y} x2={x + 6} y2={y} />
         <line x1={x} y1={y - 6} x2={x} y2={y - 2} /><line x1={x} y1={y + 2} x2={x} y2={y + 6} />

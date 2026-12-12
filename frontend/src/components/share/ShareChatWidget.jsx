@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { MessageSquare, X } from 'lucide-react'
+import { MessageSquare, SquareDashedMousePointer, X } from 'lucide-react'
 import { streamShareChatMessage } from '../../api/client'
+import { askCandidates, selectionOf, withAbout } from './askSelection'
 import s from './ShareChatWidget.module.css'
 
 /**
@@ -23,6 +24,11 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
   const [streamingText, setStreamingText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // What the next question is about, chosen by dragging a box over the page (ADR-0168).
+  const [about, setAbout] = useState([])
+  const [picking, setPicking] = useState(false)
+  const [box, setBox] = useState(null)
+  const [missed, setMissed] = useState(false)
   const listRef = useRef(null)
   const inputRef = useRef(null)
 
@@ -36,18 +42,41 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
 
   useEffect(() => {
     if (!open) return undefined
-    const onKey = (e) => { if (e.key === 'Escape') onOpenChange(false) }
+    // Escape leaves the nearest thing first: the selection mode, then the dock.
+    const onKey = (e) => { if (e.key === 'Escape') (picking ? setPicking(false) : onOpenChange(false)) }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onOpenChange])
+  }, [open, onOpenChange, picking])
+
+  const startBox = (e) => {
+    setBox({ x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY })
+  }
+  const moveBox = (e) => {
+    if (box) setBox({ ...box, x1: e.clientX, y1: e.clientY })
+  }
+  const endBox = () => {
+    if (!box) return
+    // A click without a drag is a box a few pixels wide around the point.
+    const rect = {
+      left: Math.min(box.x0, box.x1) - 3, right: Math.max(box.x0, box.x1) + 3,
+      top: Math.min(box.y0, box.y1) - 3, bottom: Math.max(box.y0, box.y1) + 3,
+    }
+    const found = selectionOf(rect, askCandidates())
+    setBox(null)
+    setPicking(false)
+    setMissed(found.length === 0)
+    if (found.length) setAbout(found)
+  }
 
   const send = async (e) => {
     e.preventDefault()
-    const content = input.trim()
+    const content = withAbout(about, input.trim())
     if (!content || busy) return
     const nextMessages = [...messages, { role: 'user', content }]
     setMessages(nextMessages)
     setInput('')
+    setAbout([])
+    setMissed(false)
     setBusy(true)
     setError('')
     let acc = ''
@@ -80,6 +109,21 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
     )
   }
 
+  if (picking) {
+    const r = box && { left: Math.min(box.x0, box.x1), top: Math.min(box.y0, box.y1), width: Math.abs(box.x1 - box.x0), height: Math.abs(box.y1 - box.y0) }
+    return (
+      // The whole window, above the page: the drag belongs to the selection and never
+      // reaches the map under it, which would otherwise pan.
+      <div className={s.picker} onMouseDown={startBox} onMouseMove={moveBox} onMouseUp={endBox} role="application" aria-label="Drag a box over what you want to ask about">
+        {r && <div className={s.box} style={r} />}
+        <div className={s.pickerHint}>
+          Drag a box over what you want to ask about
+          <button type="button" onMouseDown={e => e.stopPropagation()} onClick={() => setPicking(false)}>Cancel</button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className={s.dock} role="dialog" aria-label="Ask a question about this page" onClick={e => e.stopPropagation()}>
       <div className={s.head}>
@@ -102,17 +146,33 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
         </div>
       )}
       {error && <div className="kt-share-note-error">{error}</div>}
+      {about.length > 0 && (
+        <div className={s.about}>
+          <span>About</span>
+          {about.map(a => (
+            <b key={`${a.kind}:${a.name}`} title={a.name}>{a.name}</b>
+          ))}
+          <button type="button" onClick={() => setAbout([])} aria-label="Clear the selection"><X size={12} /></button>
+        </div>
+      )}
+      {missed && <div className={s.hint}>Nothing there to ask about. Try a project, a task or a decision.</div>}
       <form onSubmit={send} className="kt-share-chat-form">
         <input
           ref={inputRef}
           value={input}
           onChange={e => setInput(e.target.value)}
-          placeholder="Ask about this project..."
+          placeholder={about.length ? 'Ask about the selection...' : 'Ask about this project...'}
           maxLength={4000}
           aria-label="Ask a question"
           disabled={busy}
         />
-        <button type="submit" disabled={busy || !input.trim()}>
+        {/* Pointing needs a pointer and room to drag; a phone asks in words. */}
+        {window.innerWidth >= 800 && (
+          <button type="button" className={s.pick} onClick={() => { setMissed(false); setPicking(true) }} disabled={busy} aria-label="Select part of the page to ask about" title="Select part of the page">
+            <SquareDashedMousePointer size={14} />
+          </button>
+        )}
+        <button type="submit" disabled={busy || (!input.trim() && about.length === 0)}>
           {busy ? '...' : 'ASK'}
         </button>
       </form>
