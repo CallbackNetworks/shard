@@ -37,23 +37,26 @@ export function readDecisions(projects) {
   return { total: all.length, changes, open, settled }
 }
 
-export default function ShareDecisionLog({ projects, onBack, onList }) {
+export default function ShareDecisionLog({ projects, onBack, onList, bare = false, listOpen = false }) {
   const { total, changes, open, settled } = useMemo(() => readDecisions(projects), [projects])
   // As many changes as the one screen holds without scrolling; the rest are a step away.
   const MAX_CHANGES = window.innerHeight >= 880 ? 5 : window.innerHeight >= 820 ? 4 : 3
 
   return (
-    <section className={s.root} aria-label="Decisions">
-      <header className={s.head}>
-        <div>
-          <h2>Decisions</h2>
-          <p>Why the work is shaped the way it is.</p>
-        </div>
-        <div className={s.actions}>
-          {onBack && <button type="button" onClick={onBack}>← Terrain</button>}
-          {onList && <button type="button" className={s.primary} onClick={onList}>Read all {total}</button>}
-        </div>
-      </header>
+    <section className={bare ? `${s.root} ${s.bare}` : s.root} aria-label="Decisions">
+      {/* `bare`: the page section this sits in already has the heading. */}
+      {!bare && (
+        <header className={s.head}>
+          <div>
+            <h2>Decisions</h2>
+            <p>Why the work is shaped the way it is.</p>
+          </div>
+          <div className={s.actions}>
+            {onBack && <button type="button" onClick={onBack}>← Terrain</button>}
+            {onList && <button type="button" className={s.primary} onClick={onList}>Read all {total}</button>}
+          </div>
+        </header>
+      )}
 
       <div className={s.body}>
         <div className={s.changes}>
@@ -78,7 +81,7 @@ export default function ShareDecisionLog({ projects, onBack, onList }) {
               </li>
             ))}
           </ol>
-          {changes.length > MAX_CHANGES && (
+          {changes.length > MAX_CHANGES && !bare && (
             <button type="button" className={s.more} onClick={onList}>
               and {changes.length - MAX_CHANGES} earlier changes
             </button>
@@ -106,6 +109,11 @@ export default function ShareDecisionLog({ projects, onBack, onList }) {
           </div>
         </aside>
       </div>
+      {bare && onList && (
+        <button type="button" className={s.all} aria-expanded={listOpen} onClick={onList}>
+          {listOpen ? 'Hide the full list' : `Read all ${total}`}
+        </button>
+      )}
     </section>
   )
 }

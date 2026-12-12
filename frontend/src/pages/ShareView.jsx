@@ -32,6 +32,7 @@ export default function ShareView() {
   const [askOpen, setAskOpen] = useState(false)
   const [peek, setPeek] = useState(null)
   const [panel, setPanel] = useState(null)
+  const [allDecisions, setAllDecisions] = useState(false)
   // What the right of the one screen is showing: the work (terrain) or why it is shaped
   // the way it is (the decisions, to read).
   const [picture, setPicture] = useState('terrain')
@@ -182,6 +183,14 @@ export default function ShareView() {
     decisions: summary.total_decisions > 0 && {
       title: 'Decisions', count: summary.total_decisions, blurb: 'Why the work is shaped the way it is.',
       body: <ShareDecisions projects={projects} />,
+      // On the scrolling page the section opens on what to read, and the full list —
+      // every record, the relation graph — is folded under it.
+      page: (
+        <>
+          <ShareDecisionLog projects={projects} bare listOpen={allDecisions} onList={() => setAllDecisions(v => !v)} />
+          {allDecisions && <ShareDecisions projects={projects} />}
+        </>
+      ),
     },
     activity: publicActivity(recentActivity).length > 0 && {
       title: 'Activity', blurb: 'What changed lately, newest first.',
@@ -277,7 +286,7 @@ export default function ShareView() {
 
         {order.map(k => (
           <ShareSection key={k} id={k} title={bodies[k].title} count={bodies[k].count} blurb={bodies[k].blurb}>
-            {bodies[k].body}
+            {bodies[k].page ?? bodies[k].body}
           </ShareSection>
         ))}
 

@@ -199,3 +199,42 @@
   height: 8px;
   opacity: 0.85;
 }
+
+/* Inside a section of the scrolling page: no heading of its own, no inset. */
+.bare {
+  padding: 0;
+}
+.bare .body {
+  padding-top: 0;
+}
+.all {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 22px;
+  border: 1px solid var(--share-signal);
+  background: none;
+  color: var(--share-signal);
+  cursor: pointer;
+  font-family: var(--share-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+@media (max-width: 720px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px 0;
+  }
+  .side {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .changes li {
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 0 22px;
+  }
+  .changes li::before { left: 64px; }
+  .changes li::after { left: 60px; }
+  .changes b { font-size: 16px; }
+}
