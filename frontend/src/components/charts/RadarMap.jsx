@@ -112,7 +112,7 @@ export function levelAt(cells, x, y) {
 // with much still open, red only where some of it is overdue.
 // The ground and its streamlines fade out toward every edge: a weather map has no
 // frame, the weather simply goes on past the part you are shown.
-const CLOUD_FADE = 'radial-gradient(ellipse 62% 66% at 58% 50%, #000 52%, transparent 100%)'
+const CLOUD_FADE = 'radial-gradient(ellipse 60% 58% at 58% 50%, #000 45%, transparent 100%)'
 
 const CLOUD_RAMP = [
   [0.9, [228, 236, 244]],
@@ -146,31 +146,118 @@ function flowAt(cells, x, y) {
   return [vx, vy]
 }
 
+// Fractal noise: five octaves of the value noise above, each half the size and half
+// the weight of the one before. One octave gives a blob with a bumpy rim; five give
+// the lobes, holes and frayed edges that make a shape read as weather.
+function fbm(x, y) {
+  let sum = 0, amp = 0.5, f = 1
+  for (let o = 0; o < 5; o++) { sum += amp * noise(x * f, y * f); f *= 2.03; amp *= 0.5 }
+  return sum / 0.97
+}
+
+// A number from the projects on the page, so each share has its own coastline and
+// keeps it from one visit to the next.
+function seedOf(cells) {
+  let h = 7
+  for (const c of cells) for (let i = 0; i < c.name.length; i++) h = (h * 31 + c.name.charCodeAt(i)) % 9973
+  return h
+}
+
+// The land: a fractal field cut at a level, its edge drawn as a coastline. It is
+// ground for the weather to sit over, not data — the clouds are what is read.
+function paintLand(ctx, W, H, seed) {
+  const step = 3
+  const cols = Math.ceil(W / step) + 1, rows = Math.ceil(H / step) + 1
+  const ox = seed * 0.37, oy = seed * 0.61
+  const f = new Float32Array(cols * rows)
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const x = i * step, y = j * step
+      const wx = x / 300 + ox + 0.8 * fbm(x / 520 + oy, y / 520)
+      const wy = y / 300 + oy + 0.8 * fbm(x / 520 - ox, y / 520 + 5.2)
+      f[j * cols + i] = fbm(wx, wy)
+    }
+  }
+  const LEVEL = 0.53
+  ctx.fillStyle = 'rgba(150, 172, 196, 0.11)'
+  for (let j = 0; j < rows - 1; j++) {
+    for (let i = 0; i < cols - 1; i++) if (f[j * cols + i] > LEVEL) ctx.fillRect(i * step, j * step, step, step)
+  }
+  // Marching squares: each grid square the level crosses holds one or two segments,
+  // their ends placed along the edges by linear interpolation so the coast is smooth.
+  ctx.strokeStyle = 'rgba(206, 220, 238, 0.32)'
+  ctx.lineWidth = 0.8
+  ctx.beginPath()
+  const at = (a, b) => (LEVEL - a) / (b - a)
+  for (let j = 0; j < rows - 1; j++) {
+    for (let i = 0; i < cols - 1; i++) {
+      const a = f[j * cols + i], b = f[j * cols + i + 1], c = f[(j + 1) * cols + i + 1], d = f[(j + 1) * cols + i]
+      const k = (a > LEVEL ? 8 : 0) | (b > LEVEL ? 4 : 0) | (c > LEVEL ? 2 : 0) | (d > LEVEL ? 1 : 0)
+      if (k === 0 || k === 15) continue
+      const x = i * step, y = j * step
+      const T = [x + step * at(a, b), y], R = [x + step, y + step * at(b, c)]
+      const B = [x + step * at(d, c), y + step], L = [x, y + step * at(a, d)]
+      const seg = (p, q) => { ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]) }
+      switch (k) {
+        case 1: case 14: seg(L, B); break
+        case 2: case 13: seg(B, R); break
+        case 3: case 12: seg(L, R); break
+        case 4: case 11: seg(T, R); break
+        case 6: case 9: seg(T, B); break
+        case 7: case 8: seg(L, T); break
+        case 5: seg(L, T); seg(B, R); break
+        case 10: seg(T, R); seg(L, B); break
+        default: break
+      }
+    }
+  }
+  ctx.stroke()
+}
+
 function paintGround(ctx, cells, W, H) {
-  // The ground: a little lighter than the page, with a faint graticule.
+  // The ground: a little lighter than the page, with a faint graticule and the land.
   ctx.fillStyle = 'rgba(120, 150, 175, 0.05)'
   ctx.fillRect(0, 0, W, H)
-  ctx.strokeStyle = 'rgba(190, 212, 236, 0.07)'
+  ctx.strokeStyle = 'rgba(190, 212, 236, 0.06)'
   ctx.lineWidth = 1
   for (let x = 0; x <= W; x += 80) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke() }
   for (let y = 0; y <= H; y += 80) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke() }
-  // The clouds: drawn on a small grid, then softened once on the way across.
+  paintLand(ctx, W, H, seedOf(cells))
+
+  // The clouds. Each project sets an envelope — how far its weather reaches and how
+  // heavy it gets — and one shared fractal field decides where inside it there is
+  // actually cloud. Cut at a level and eased, that gives broken lobes, clear gaps and
+  // frayed edges instead of one soft lump. The field is warped and stretched along the
+  // drift, so the cloud streaks the way the streamlines run.
   const scratch = document.createElement('canvas')
   scratch.width = W; scratch.height = H
   const sx = scratch.getContext('2d')
-  const step = 4
+  const step = 2
+  const ca = Math.cos(-0.3), sa = Math.sin(-0.3)
   for (let y = 0; y < H; y += step) {
     for (let x = 0; x < W; x += step) {
-      const v = valueAt(cells, x, y)
-      if (v < 0.55) continue
-      const [r, g, b] = cloudColour(v)
-      // Streaks of thicker and thinner cloud, so a cell reads as weather and not as a blot.
-      const wisp = 0.45 + 0.75 * noise(x / 34 + 3.1, y / 22 - 1.7) * (0.6 + 0.4 * noise(x / 11, y / 11))
-      sx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.85, (0.08 + 0.16 * v) * wisp).toFixed(3)})`
+      let reach = 0, heavy = 0
+      for (const c of cells) {
+        const d = Math.hypot(x - c.x, y - c.y) / (c.sigma * 1.8)
+        const e = Math.exp(-(d * d))
+        if (e > reach) { reach = e; heavy = (c.peak + 0.6) * Math.exp(-((d * 1.25) ** 1.6)) }
+      }
+      if (reach < 0.04) continue
+      // Rotated into the drift and stretched along it.
+      const u = (x * ca - y * sa) / 70, v = (x * sa + y * ca) / 34
+      const wu = u + 1.1 * fbm(u * 0.5 + 9.3, v * 0.5), wv = v + 1.1 * fbm(u * 0.5, v * 0.5 + 4.1)
+      const n = fbm(wu, wv)
+      // Thin cloud only at the very rim; toward the core the field is nearly all cloud.
+      const density = n * (0.4 + 0.95 * reach) - (0.55 - 0.42 * reach)
+      if (density <= 0) continue
+      const t = Math.min(1, density / 0.32)
+      const alpha = t * t * (3 - 2 * t) * (0.25 + 0.6 * Math.min(1, heavy / 3))
+      const [r, g, b] = cloudColour(Math.max(0.9, heavy))
+      sx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.88, alpha).toFixed(3)})`
       sx.fillRect(x, y, step, step)
     }
   }
-  ctx.filter = 'blur(3.5px)'
+  ctx.filter = 'blur(1.6px)'
   ctx.drawImage(scratch, 0, 0, W, H)
   ctx.filter = 'none'
 }
