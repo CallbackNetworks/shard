@@ -132,17 +132,28 @@ function cloudColour(v) {
   return lo[1].map((c, k) => Math.round(c + (hi[1][k] - c) * t))
 }
 
-// The flow at a point: a slow drift everywhere, turned into a swirl around each cell,
-// stronger around a cell that moved lately.
+// Each system's own circulation: which way it turns and the heading of the drift past
+// it. One definition, read by both the clouds and the streamlines, so the wind drawn
+// over a cloud is the wind that shaped it.
+function systemOf(c, ci) {
+  const spin = hash(ci, c.sigma) > 0.5 ? 1 : -1
+  const head = -0.35 + (hash(c.sigma, ci + 2) - 0.5) * 0.9
+  return { spin, dx: Math.cos(head), dy: Math.sin(head), R: c.sigma * 1.2 }
+}
+
+// The flow at a point: a slow drift everywhere, turned into each system's circulation
+// near it — stronger around a cell that moved lately.
 function flowAt(cells, x, y) {
   const a = noise(x / 260, y / 260) * Math.PI * 2.4
-  let vx = Math.cos(a) * 0.55 + 0.35, vy = Math.sin(a) * 0.45
-  for (const c of cells) {
-    const dx = x - c.x, dy = y - c.y
-    const d = Math.hypot(dx, dy) || 1
-    const pull = Math.exp(-d / (c.sigma * 1.6)) * (0.6 + 1.6 * (c.warmth || 0))
-    vx += (-dy / d) * pull; vy += (dx / d) * pull
-  }
+  let vx = Math.cos(a) * 0.45 + 0.35, vy = Math.sin(a) * 0.35
+  cells.forEach((c, ci) => {
+    const { spin, R } = systemOf(c, ci)
+    const ex = x - c.x, ey = y - c.y
+    const d = Math.hypot(ex, ey) || 1
+    const near = Math.exp(-d / (R * 1.6)) * (1 + 0.8 * (c.warmth || 0))
+    vx += spin * (-ey / d) * 1.3 * near - (ex / d) * 0.38 * near
+    vy += spin * (ex / d) * 1.3 * near - (ey / d) * 0.38 * near
+  })
   return [vx, vy]
 }
 
@@ -166,7 +177,7 @@ function seedOf(cells) {
 // The land: a fractal field cut at a level, its edge drawn as a coastline. It is
 // ground for the weather to sit over, not data — the clouds are what is read.
 function paintLand(ctx, W, H, seed) {
-  const step = 3
+  const step = 2
   const cols = Math.ceil(W / step) + 1, rows = Math.ceil(H / step) + 1
   const ox = seed * 0.37, oy = seed * 0.61
   const f = new Float32Array(cols * rows)
@@ -179,14 +190,12 @@ function paintLand(ctx, W, H, seed) {
     }
   }
   const LEVEL = 0.53
-  ctx.fillStyle = 'rgba(150, 172, 196, 0.11)'
-  for (let j = 0; j < rows - 1; j++) {
-    for (let i = 0; i < cols - 1; i++) if (f[j * cols + i] > LEVEL) ctx.fillRect(i * step, j * step, step, step)
-  }
   // Marching squares: each grid square the level crosses holds one or two segments,
   // their ends placed along the edges by linear interpolation so the coast is smooth.
-  ctx.strokeStyle = 'rgba(206, 220, 238, 0.32)'
-  ctx.lineWidth = 0.8
+  // As on a weather map: the coast is a crisp light line and the land is not filled,
+  // so it reads as geography without competing with the weather over it.
+  ctx.strokeStyle = 'rgba(232, 240, 248, 0.5)'
+  ctx.lineWidth = 0.9
   ctx.beginPath()
   const at = (a, b) => (LEVEL - a) / (b - a)
   for (let j = 0; j < rows - 1; j++) {
@@ -215,73 +224,113 @@ function paintLand(ctx, W, H, seed) {
 }
 
 function paintGround(ctx, cells, W, H) {
-  // The ground: a little lighter than the page, with a faint graticule and the land.
-  ctx.fillStyle = 'rgba(120, 150, 175, 0.05)'
+  // The ground: a lit slate, as on a weather map, with a faint graticule and the coast.
+  ctx.fillStyle = 'rgba(78, 108, 120, 0.36)'
   ctx.fillRect(0, 0, W, H)
-  ctx.strokeStyle = 'rgba(190, 212, 236, 0.06)'
+  ctx.strokeStyle = 'rgba(214, 228, 240, 0.07)'
   ctx.lineWidth = 1
   for (let x = 0; x <= W; x += 80) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke() }
   for (let y = 0; y <= H; y += 80) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke() }
   paintLand(ctx, W, H, seedOf(cells))
 
-  // The clouds. There is weather everywhere — a thin, broken cover drifting over the
-  // whole map — and each project is a system that thickens out of it, so no cloud
-  // sits alone on an empty sea.
-  //
-  // Each project carries its own field: its own offset and its own heading, and a
-  // grain set by its work. A project mostly done is fair-weather cumulus — small,
-  // separate puffs with sky between them; one with much still open is a large, solid
-  // mass, stretched into a band. So two cells never come out the same shape, and the
-  // shape itself says something.
-  const systems = cells.map(c => {
-    let h = 0
-    for (let i = 0; i < c.name.length; i++) h = (h * 33 + c.name.charCodeAt(i)) % 10007
+  // The weather takes its shape from the wind, as real weather does. Each project
+  // releases air from its centre and the flow carries it: cloud piles up along the
+  // paths. A project with much still open releases a lot for a long time, and the
+  // swirl around it plus the drift past it draws a front — a long band curling into a
+  // comma at its head. A project mostly done releases little and briefly, which leaves
+  // a cluster of small separate cells. Two cells never match, because no two sit in
+  // the same flow, and the shape is a consequence of the same field the streamlines
+  // draw.
+  const G = 3
+  const cols = Math.ceil(W / G), rows = Math.ceil(H / G)
+  const dens = new Float32Array(cols * rows)
+  const tint = new Float32Array(cols * rows)
+  const own = new Float32Array(cols * rows)
+  const tmp = new Float32Array(cols * rows)
+  const blur1 = arr => {
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      let sum = 0, cnt = 0
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const ii = i + di, jj = j + dj
+        if (ii >= 0 && jj >= 0 && ii < cols && jj < rows) { sum += arr[jj * cols + ii]; cnt++ }
+      }
+      tmp[j * cols + i] = sum / cnt
+    }
+    arr.set(tmp)
+  }
+  cells.forEach((c, ci) => {
     const open = c.open / c.tasks.length
-    const turn = (hash(h, 2.3) - 0.5) * 2.2 - 0.3
-    const stretch = 1.1 + 1.4 * open + 0.4 * hash(h, 8.8)
-    const grain = 22 + 30 * open
-    return {
-      c, ox: hash(h, 1.1) * 90, oy: hash(h, 5.7) * 90,
-      ca: Math.cos(turn), sa: Math.sin(turn),
-      gu: grain * stretch, gv: grain / Math.sqrt(stretch),
-      // Lower is more cloud: a busy system fills in, a quiet one breaks up.
-      cut: 0.68 - 0.14 * open,
+    const { spin, dx: dx0, dy: dy0, R } = systemOf(c, ci)
+    const n = Math.round(60 + 160 * open + 1.2 * c.sigma)
+    const steps = Math.round(30 + 120 * open)
+    own.fill(0)
+    for (let k = 0; k < n; k++) {
+      let x, y
+      if (k % 2 === 0) {
+        // Half is fed in along a front trailing upstream; a busier system has a longer one.
+        const t = hash(k, ci + 0.5)
+        const len = R * (1 + 3.5 * open)
+        x = c.x - dx0 * len * t - dy0 * spin * R * 0.9 + (hash(k, 7) - 0.5) * R * 0.5
+        y = c.y - dy0 * len * t + dx0 * spin * R * 0.9 + (hash(7, k) - 0.5) * R * 0.5
+      } else {
+        // The rest is already turning around the centre.
+        const a = hash(ci + 3.3, k) * Math.PI * 2, r = R * (0.3 + 0.9 * hash(k, ci + 9))
+        x = c.x + Math.cos(a) * r; y = c.y + Math.sin(a) * r
+      }
+      for (let s = 0; s < steps; s++) {
+        const ex = x - c.x, ey = y - c.y
+        const d = Math.hypot(ex, ey) || 1
+        const near = Math.exp(-d / (R * 1.6))
+        // Turning round the centre, drawn slowly inward, and carried by the drift.
+        const vx = spin * (-ey / d) * (0.2 + 1.3 * near) - (ex / d) * 0.38 * near + dx0 * 0.55
+        const vy = spin * (ex / d) * (0.2 + 1.3 * near) - (ey / d) * 0.38 * near + dy0 * 0.55
+        const m = Math.hypot(vx, vy) || 1
+        x += (vx / m) * 1.5; y += (vy / m) * 1.5
+        const i = Math.floor(x / G), j = Math.floor(y / G)
+        if (i >= 0 && j >= 0 && i < cols && j < rows) own[j * cols + i] += 1
+      }
+    }
+    blur1(own)
+    let top = 0
+    for (let q = 0; q < own.length; q++) if (own[q] > top) top = own[q]
+    if (!top) return
+    // Normalised per system, on a soft curve, so a small system is still a visible
+    // thing and a large one keeps its streaks instead of filling solid.
+    for (let q = 0; q < own.length; q++) {
+      if (!own[q]) continue
+      const v = Math.sqrt(own[q] / top)
+      const j = Math.floor(q / cols), i = q % cols
+      const near = Math.exp(-Math.hypot(i * G - c.x, j * G - c.y) / (R * 1.3))
+      // A finished project is clear weather: its system is there, but thin.
+      const vv = v * (0.5 + 0.5 * open)
+      if (vv > dens[q]) { dens[q] = vv; tint[q] = (c.peak + 0.6) * near }
     }
   })
+
+  const smooth = t => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
   const scratch = document.createElement('canvas')
   scratch.width = W; scratch.height = H
   const sx = scratch.getContext('2d')
-  const step = 2
-  const ea = Math.cos(-0.3), eb = Math.sin(-0.3)
-  const smooth = t => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
-  for (let y = 0; y < H; y += step) {
-    for (let x = 0; x < W; x += step) {
-      // The background cover: large, thin and torn, the colour of light cloud.
-      const u0 = (x * ea - y * eb) / 150, v0 = (x * eb + y * ea) / 60
-      const amb = fbm(u0 + 0.9 * fbm(u0 * 0.4 + 3.3, v0 * 0.4), v0 + 0.9 * fbm(u0 * 0.4, v0 * 0.4 + 7.7))
-      let alpha = smooth((amb - 0.56) / 0.22) * 0.2, heavy = 0.9
-      for (const sy of systems) {
-        const { c } = sy
-        const d = Math.hypot(x - c.x, y - c.y) / (c.sigma * 1.8)
-        const reach = Math.exp(-(d * d))
-        if (reach < 0.04) continue
-        const u = (x * sy.ca - y * sy.sa) / sy.gu + sy.ox, v = (x * sy.sa + y * sy.ca) / sy.gv + sy.oy
-        const n = fbm(u + 1.1 * fbm(u * 0.5 + 9.3, v * 0.5), v + 1.1 * fbm(u * 0.5, v * 0.5 + 4.1))
-        // The background cover thickens near a system, so the two run into each other.
-        const density = (n + 0.15 * amb) * (0.35 + 0.9 * reach) - (sy.cut - 0.4 * reach)
-        if (density <= 0) continue
-        const w = (c.peak + 0.6) * Math.exp(-((d * 1.25) ** 1.6))
-        // Thicker and thinner inside the cloud too, so a body is never one flat tone.
-        const a = smooth(density / 0.3) * (0.25 + 0.6 * Math.min(1, w / 3)) * (0.45 + 0.75 * smooth((n - 0.38) / 0.36))
-        if (a > alpha) { alpha = a; heavy = Math.max(0.9, w) }
-      }
-      if (alpha < 0.01) continue
-      const [r, g, b] = cloudColour(heavy)
-      sx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.88, alpha).toFixed(3)})`
-      sx.fillRect(x, y, step, step)
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const x = i * G, y = j * G
+      const d = dens[j * cols + i]
+      // Mottled, as a satellite field is: thicker and thinner patches inside a body.
+      const mottle = 0.55 + 0.7 * fbm(x / 26 + 4.4, y / 26 - 2.1)
+      let alpha = smooth((d * mottle - 0.12) / 0.55) * 0.92
+      let heavy = tint[j * cols + i]
+      // Scattered fair-weather cells everywhere else, so the projects' systems are
+      // weather among weather and not the only things on the map.
+      const belt = smooth(1 - Math.abs((y / H - 0.82 - 0.07 * Math.sin(x / 140)) / 0.1))
+      const puff = belt > 0 ? smooth((fbm(x / 11 + 11, y / 11 - 3) - 0.62) / 0.14) * belt * 0.55 : 0
+      if (puff > alpha) { alpha = puff; heavy = 0.9 + 1.2 * puff }
+      if (alpha < 0.02) continue
+      const [r, g, b] = cloudColour(Math.max(0.9, heavy))
+      sx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(3)})`
+      sx.fillRect(x, y, G, G)
     }
   }
-  ctx.filter = 'blur(1.6px)'
+  ctx.filter = 'blur(1.2px)'
   ctx.drawImage(scratch, 0, 0, W, H)
   ctx.filter = 'none'
 }
@@ -295,17 +344,17 @@ function useStreamlines(ref, cells, W, H, on) {
     // One device pixel per unit: the trails are faint and thin, and this layer is
     // redrawn every frame, so the sharper copy costs a frame rate it does not earn.
     canvas.width = W; canvas.height = H
-    const N = 600
+    const N = 1800
     const seed = i => [hash(i, 1.7) * W, hash(i, 9.1) * H, Math.floor(hash(i, 4.3) * 60)]
     const ps = Array.from({ length: N }, (_, i) => seed(i))
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const step = () => {
       ctx.globalCompositeOperation = 'destination-in'
-      ctx.fillStyle = 'rgba(0,0,0,0.92)'
+      ctx.fillStyle = 'rgba(0,0,0,0.95)'
       ctx.fillRect(0, 0, W, H)
       ctx.globalCompositeOperation = 'source-over'
-      ctx.strokeStyle = 'rgba(214, 228, 244, 0.5)'
-      ctx.lineWidth = 0.7
+      ctx.strokeStyle = 'rgba(226, 236, 246, 0.32)'
+      ctx.lineWidth = 0.6
       ctx.beginPath()
       for (let i = 0; i < N; i++) {
         const p = ps[i]
@@ -313,7 +362,7 @@ function useStreamlines(ref, cells, W, H, on) {
         const nx = p[0] + vx, ny = p[1] + vy
         ctx.moveTo(p[0], p[1]); ctx.lineTo(nx, ny)
         p[0] = nx; p[1] = ny; p[2] += 1
-        if (p[2] > 90 || nx < 0 || ny < 0 || nx > W || ny > H) {
+        if (p[2] > 140 || nx < 0 || ny < 0 || nx > W || ny > H) {
           const n = seed(i * 7 + p[2]); p[0] = n[0]; p[1] = n[1]; p[2] = 0
         }
       }
