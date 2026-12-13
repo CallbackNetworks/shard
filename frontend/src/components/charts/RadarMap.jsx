@@ -224,35 +224,59 @@ function paintGround(ctx, cells, W, H) {
   for (let y = 0; y <= H; y += 80) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke() }
   paintLand(ctx, W, H, seedOf(cells))
 
-  // The clouds. Each project sets an envelope — how far its weather reaches and how
-  // heavy it gets — and one shared fractal field decides where inside it there is
-  // actually cloud. Cut at a level and eased, that gives broken lobes, clear gaps and
-  // frayed edges instead of one soft lump. The field is warped and stretched along the
-  // drift, so the cloud streaks the way the streamlines run.
+  // The clouds. There is weather everywhere — a thin, broken cover drifting over the
+  // whole map — and each project is a system that thickens out of it, so no cloud
+  // sits alone on an empty sea.
+  //
+  // Each project carries its own field: its own offset and its own heading, and a
+  // grain set by its work. A project mostly done is fair-weather cumulus — small,
+  // separate puffs with sky between them; one with much still open is a large, solid
+  // mass, stretched into a band. So two cells never come out the same shape, and the
+  // shape itself says something.
+  const systems = cells.map(c => {
+    let h = 0
+    for (let i = 0; i < c.name.length; i++) h = (h * 33 + c.name.charCodeAt(i)) % 10007
+    const open = c.open / c.tasks.length
+    const turn = (hash(h, 2.3) - 0.5) * 2.2 - 0.3
+    const stretch = 1.1 + 1.4 * open + 0.4 * hash(h, 8.8)
+    const grain = 22 + 30 * open
+    return {
+      c, ox: hash(h, 1.1) * 90, oy: hash(h, 5.7) * 90,
+      ca: Math.cos(turn), sa: Math.sin(turn),
+      gu: grain * stretch, gv: grain / Math.sqrt(stretch),
+      // Lower is more cloud: a busy system fills in, a quiet one breaks up.
+      cut: 0.68 - 0.14 * open,
+    }
+  })
   const scratch = document.createElement('canvas')
   scratch.width = W; scratch.height = H
   const sx = scratch.getContext('2d')
   const step = 2
-  const ca = Math.cos(-0.3), sa = Math.sin(-0.3)
+  const ea = Math.cos(-0.3), eb = Math.sin(-0.3)
+  const smooth = t => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
   for (let y = 0; y < H; y += step) {
     for (let x = 0; x < W; x += step) {
-      let reach = 0, heavy = 0
-      for (const c of cells) {
+      // The background cover: large, thin and torn, the colour of light cloud.
+      const u0 = (x * ea - y * eb) / 150, v0 = (x * eb + y * ea) / 60
+      const amb = fbm(u0 + 0.9 * fbm(u0 * 0.4 + 3.3, v0 * 0.4), v0 + 0.9 * fbm(u0 * 0.4, v0 * 0.4 + 7.7))
+      let alpha = smooth((amb - 0.56) / 0.22) * 0.2, heavy = 0.9
+      for (const sy of systems) {
+        const { c } = sy
         const d = Math.hypot(x - c.x, y - c.y) / (c.sigma * 1.8)
-        const e = Math.exp(-(d * d))
-        if (e > reach) { reach = e; heavy = (c.peak + 0.6) * Math.exp(-((d * 1.25) ** 1.6)) }
+        const reach = Math.exp(-(d * d))
+        if (reach < 0.04) continue
+        const u = (x * sy.ca - y * sy.sa) / sy.gu + sy.ox, v = (x * sy.sa + y * sy.ca) / sy.gv + sy.oy
+        const n = fbm(u + 1.1 * fbm(u * 0.5 + 9.3, v * 0.5), v + 1.1 * fbm(u * 0.5, v * 0.5 + 4.1))
+        // The background cover thickens near a system, so the two run into each other.
+        const density = (n + 0.15 * amb) * (0.35 + 0.9 * reach) - (sy.cut - 0.4 * reach)
+        if (density <= 0) continue
+        const w = (c.peak + 0.6) * Math.exp(-((d * 1.25) ** 1.6))
+        // Thicker and thinner inside the cloud too, so a body is never one flat tone.
+        const a = smooth(density / 0.3) * (0.25 + 0.6 * Math.min(1, w / 3)) * (0.45 + 0.75 * smooth((n - 0.38) / 0.36))
+        if (a > alpha) { alpha = a; heavy = Math.max(0.9, w) }
       }
-      if (reach < 0.04) continue
-      // Rotated into the drift and stretched along it.
-      const u = (x * ca - y * sa) / 70, v = (x * sa + y * ca) / 34
-      const wu = u + 1.1 * fbm(u * 0.5 + 9.3, v * 0.5), wv = v + 1.1 * fbm(u * 0.5, v * 0.5 + 4.1)
-      const n = fbm(wu, wv)
-      // Thin cloud only at the very rim; toward the core the field is nearly all cloud.
-      const density = n * (0.4 + 0.95 * reach) - (0.55 - 0.42 * reach)
-      if (density <= 0) continue
-      const t = Math.min(1, density / 0.32)
-      const alpha = t * t * (3 - 2 * t) * (0.25 + 0.6 * Math.min(1, heavy / 3))
-      const [r, g, b] = cloudColour(Math.max(0.9, heavy))
+      if (alpha < 0.01) continue
+      const [r, g, b] = cloudColour(heavy)
       sx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.88, alpha).toFixed(3)})`
       sx.fillRect(x, y, step, step)
     }
