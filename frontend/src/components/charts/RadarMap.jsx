@@ -106,51 +106,17 @@ export function levelAt(cells, x, y) {
 }
 
 
-// The globe treatment (look="cloud"), after earth.nullschool's wind view: the work is
-// a planet's weather, seen as a sphere floating on the dark. The whole surface is one
-// continuous field — calm water deep blue, rising through teal and green to yellow
-// where the wind is strongest — with white coastlines and fine streamlines over all
-// of it. Each project is a storm in that field: the more of its work is still open,
-// the harder it turns and the brighter its swirl; overdue work burns red at the eye.
-
-// The flat field (the same W×H plane the other treatments draw on) is wrapped onto the
-// front of a sphere: x spans LON radians of longitude, y LAT radians of latitude, seen
-// from slightly above the equator.
-const LON = 2.5, LAT = 1.9, LAT0 = 0.22
-const SIN0 = Math.sin(LAT0), COS0 = Math.cos(LAT0)
-
-export function globeOf(W, H) {
-  const { cx, cy } = scopeOf(W, H)
-  return { gx: cx, gy: cy, gr: Math.min(H * 0.45, W * 0.34) }
-}
-
-// Field point → screen point, and whether it faces us.
-function projector(W, H) {
-  const { gx, gy, gr } = globeOf(W, H)
-  return (x, y) => {
-    const lon = (x / W - 0.5) * LON, lat = (0.5 - y / H) * LAT
-    const cl = Math.cos(lat)
-    const X = cl * Math.sin(lon)
-    const Y = COS0 * Math.sin(lat) - SIN0 * cl * Math.cos(lon)
-    const Z = SIN0 * Math.sin(lat) + COS0 * cl * Math.cos(lon)
-    return [gx + gr * X, gy - gr * Y, Z > 0, Z]
-  }
-}
-
-// Screen point on the disc → field point (the inverse orthographic projection).
-function unprojector(W, H) {
-  const { gx, gy, gr } = globeOf(W, H)
-  return (sx, sy) => {
-    const X = (sx - gx) / gr, Y = (gy - sy) / gr
-    const rho = Math.hypot(X, Y)
-    if (rho > 1) return null
-    if (rho < 1e-6) return [W / 2, H / 2 - (LAT0 / LAT) * H, 1]
-    const c = Math.asin(rho), sc = Math.sin(c), cc = Math.cos(c)
-    const lat = Math.asin(cc * SIN0 + (Y * sc * COS0) / rho)
-    const lon = Math.atan2(X * sc, rho * cc * COS0 - Y * sc * SIN0)
-    return [(lon / LON + 0.5) * W, (0.5 - lat / LAT) * H, cc]
-  }
-}
+// The wind treatment (look="cloud"), after earth.nullschool: the work drawn as a flat
+// weather map. The whole surface is one continuous wind-speed field — calm deep blue,
+// rising through teal and green to yellow where the wind is strongest — with white
+// coastlines and fine streamlines over all of it. Each project is a storm in that
+// field: the more of its work is still open, the harder it turns; overdue work drives
+// it into the red.
+//
+// The flow is the curl of a stream function, as procedural weather usually is: that
+// keeps it free of sources and sinks, so it only ever turns and slides, and lets the
+// pieces simply add. Jet bands and eddies of every size make the background, so a
+// project's storm is one eddy among many rather than the only shape on an empty sea.
 
 // Wind speed, calm to violent. The last stop keeps the page's red for overdue.
 const WIND_RAMP = [
@@ -176,30 +142,24 @@ function windColour(v) {
 
 // Each storm's circulation. Which way it turns comes from the project, so a share keeps
 // its weather from one visit to the next; how hard it turns is how much of its work is
-// still open (peak 1–4), with overdue (peak 5) driving it into the red.
+// still open (peak 1–4), with overdue work driving it into the red.
 function stormOf(c, ci) {
-  return {
-    spin: hash(ci, c.sigma) > 0.5 ? 1 : -1,
-    R: c.sigma * 0.85,
-    force: 0.1 + 0.3 * c.peak + (c.late ? 0.9 : 0) + 0.2 * (c.warmth || 0),
-  }
-}
-
-// The flow at a field point: a slow drift everywhere, wound into each storm near it.
-function flowAt(cells, x, y) {
-  const a = noise(x / 240, y / 240) * Math.PI * 2.4
-  const g = 0.35 + 0.5 * noise(x / 120 + 7, y / 120 - 3)
-  let vx = Math.cos(a) * g + 0.18, vy = Math.sin(a) * g
-  cells.forEach((c, ci) => {
-    const { spin, R, force } = stormOf(c, ci)
-    const ex = x - c.x, ey = y - c.y
-    const d = Math.hypot(ex, ey) || 1
-    // Strongest in a ring around a calm eye, as a storm's wind is.
-    const ring = (d / R) * Math.exp(1 - d / R) * force
-    vx += spin * (-ey / d) * ring - (ex / d) * 0.25 * ring
-    vy += spin * (ex / d) * ring - (ey / d) * 0.25 * ring
+  const R = c.sigma * 0.95
+  const force = 0.3 + 0.35 * c.peak + (c.late ? 0.9 : 0) + 0.2 * (c.warmth || 0)
+  // A storm is not a disc: it is three lobes of the same turning, offset and of
+  // different sizes, stretched along a heading of its own — so it comes out lopsided,
+  // a comma or a kidney, and differently for every project.
+  const turn = hash(ci + 0.3, c.sigma) * Math.PI
+  const lobes = [0, 1, 2].map(k => {
+    const a = hash(ci, k + 4.2) * Math.PI * 2, r = k === 0 ? 0 : R * (0.35 + 0.35 * hash(k, ci + 1.9))
+    return { ox: Math.cos(a) * r, oy: Math.sin(a) * r, w: k === 0 ? 1 : 0.35 + 0.3 * hash(ci + k, 2.2), rr: R * (k === 0 ? 1 : 0.55 + 0.3 * hash(k + 3, ci)) }
   })
-  return [vx, vy]
+  const wsum = lobes.reduce((t, l) => t + l.w, 0)
+  // A Gaussian bump in the stream function peaks in speed 0.858·S/R out from the eye.
+  return {
+    spin: hash(ci, c.sigma) > 0.5 ? 1 : -1, R, S: (force * R) / 0.858 / Math.sqrt(wsum),
+    ca: Math.cos(turn), sa: Math.sin(turn), stretch: 1.25 + 0.5 * hash(ci + 6, 1.1), lobes,
+  }
 }
 
 // Fractal noise: five octaves of the value noise above.
@@ -216,12 +176,67 @@ function seedOf(cells) {
   return h
 }
 
+// Coarser fractal noise for the stream function: four octaves falling off faster, so
+// the small eddies texture the flow without shredding it.
+function fbm4(x, y) {
+  let sum = 0, amp = 0.5, f = 1
+  for (let o = 0; o < 4; o++) { sum += amp * noise(x * f, y * f); f *= 2.1; amp *= 0.42 }
+  return sum
+}
+
+function streamAt(cells, storms, H, x, y) {
+  // Jet bands: alternating streams across the map, gently meandering.
+  const LJ = H * 0.75
+  let psi = (0.55 * LJ / (2 * Math.PI)) * Math.sin((2 * Math.PI * y) / LJ + 0.7 * Math.sin(x / 260) + 0.4 * noise(x / 400, 3.3))
+  // Eddies of every size.
+  const wx = x + 60 * noise(x / 300 + 1.7, y / 300), wy = y + 60 * noise(x / 300, y / 300 + 8.1)
+  psi += 150 * fbm4(wx / 210, wy / 210)
+  // The storms, each with a ragged edge so it frays into the eddies round it.
+  for (let i = 0; i < cells.length; i++) {
+    const c = cells[i], st = storms[i]
+    const jag = st.R * 0.45
+    const ex = x - c.x + jag * (fbm4(x / 70 + i * 3.1, y / 70) - 0.45), ey = y - c.y + jag * (fbm4(x / 70, y / 70 + i * 3.1) - 0.45)
+    for (const l of st.lobes) {
+      const qx = ex - l.ox, qy = ey - l.oy
+      const u = (qx * st.ca + qy * st.sa) / st.stretch, v = -qx * st.sa + qy * st.ca
+      psi += st.spin * st.S * l.w * Math.exp(-(u * u + v * v) / (l.rr * l.rr))
+    }
+  }
+  return psi
+}
+
+// The whole flow, computed once on a grid: the painter reads it, and the streamlines
+// read it thirty times a second without recomputing a single noise sample.
+export function windField(cells, W, H) {
+  const storms = cells.map(stormOf)
+  const G = 3
+  const cols = Math.ceil(W / G) + 3, rows = Math.ceil(H / G) + 3
+  const psi = new Float32Array(cols * rows)
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) psi[j * cols + i] = streamAt(cells, storms, H, (i - 1) * G, (j - 1) * G)
+  const vx = new Float32Array(cols * rows), vy = new Float32Array(cols * rows)
+  for (let j = 1; j < rows - 1; j++) {
+    for (let i = 1; i < cols - 1; i++) {
+      const k = j * cols + i
+      vx[k] = (psi[k + cols] - psi[k - cols]) / (2 * G)
+      vy[k] = -(psi[k + 1] - psi[k - 1]) / (2 * G)
+    }
+  }
+  const at = (x, y) => {
+    const fx = Math.max(1, Math.min(cols - 2.001, x / G + 1)), fy = Math.max(1, Math.min(rows - 2.001, y / G + 1))
+    const i = Math.floor(fx), j = Math.floor(fy), tx = fx - i, ty = fy - j
+    const k = j * cols + i
+    const lerp = a => (a[k] * (1 - tx) + a[k + 1] * tx) * (1 - ty) + (a[k + cols] * (1 - tx) + a[k + cols + 1] * tx) * ty
+    return [lerp(vx), lerp(vy)]
+  }
+  return { at }
+}
+
 // Coastlines: a fractal field cut at a level, traced by marching squares over a domain
-// a little wider than the plane (the sphere's face reaches past it), then projected.
+// then drawn through `proj` (identity on the flat map).
 function paintCoast(ctx, W, H, seed, proj) {
   const step = 3
-  const x0 = -0.2 * W, y0 = -0.2 * H
-  const cols = Math.ceil((1.4 * W) / step) + 1, rows = Math.ceil((1.4 * H) / step) + 1
+  const x0 = 0, y0 = 0
+  const cols = Math.ceil(W / step) + 1, rows = Math.ceil(H / step) + 1
   const ox = seed * 0.37, oy = seed * 0.61
   const f = new Float32Array(cols * rows)
   for (let j = 0; j < rows; j++) {
@@ -266,32 +281,22 @@ function paintCoast(ctx, W, H, seed, proj) {
   ctx.stroke()
 }
 
-function paintGlobe(ctx, cells, W, H) {
-  const { gx, gy, gr } = globeOf(W, H)
-  const proj = projector(W, H), unproj = unprojector(W, H)
-  // The surface: wind speed everywhere, with a fine grain so the field reads as
-  // measured, not as a gradient.
+function paintWind(ctx, cells, field, W, H) {
+  // The surface: wind speed everywhere, its grain streaked along the flow so fast air
+  // shows as bands rather than as a glow.
   const step = 2
-  const img = ctx.createImageData(W, H)
-  for (let sy = Math.max(0, Math.floor(gy - gr)); sy < Math.min(H, gy + gr); sy += step) {
-    for (let sx = Math.max(0, Math.floor(gx - gr)); sx < Math.min(W, gx + gr); sx += step) {
-      const p = unproj(sx + 1, sy + 1)
-      if (!p) continue
-      const [vx, vy] = flowAt(cells, p[0], p[1])
-      // Streaked along the wind, as a measured field is: the grain is stretched in the
-      // direction of the flow, so fast air shows as bands rather than as a glow.
-      const sp = Math.hypot(vx, vy) || 1
+  const img = new ImageData(W, H)
+  for (let sy = 0; sy < H; sy += step) {
+    for (let sx = 0; sx < W; sx += step) {
+      const [vx, vy] = field.at(sx + 1, sy + 1)
+      const sp = Math.hypot(vx, vy) || 1e-6
       const ux = vx / sp, uy = vy / sp
-      const along = (p[0] * ux + p[1] * uy) / 40, across = (p[1] * ux - p[0] * uy) / 6
-      const grain = 0.7 + 0.6 * fbm(along, across)
+      const along = ((sx * ux + sy * uy) / 40), across = ((sy * ux - sx * uy) / 6)
+      const grain = 0.78 + 0.44 * fbm(along, across)
       const [r, g, b] = windColour(sp * grain)
-      // Darkened a little toward the limb, so it reads as a ball.
-      const shade = 0.62 + 0.38 * Math.sqrt(p[2])
-      for (let dy = 0; dy < step; dy++) for (let dx = 0; dx < step; dx++) {
-        const X = sx + dx, Y = sy + dy
-        if (X >= W || Y >= H || Math.hypot(X - gx, Y - gy) > gr) continue
-        const o = (Y * W + X) * 4
-        img.data[o] = r * shade; img.data[o + 1] = g * shade; img.data[o + 2] = b * shade; img.data[o + 3] = 255
+      for (let dy = 0; dy < step && sy + dy < H; dy++) for (let dx = 0; dx < step && sx + dx < W; dx++) {
+        const o = ((sy + dy) * W + sx + dx) * 4
+        img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255
       }
     }
   }
@@ -301,54 +306,29 @@ function paintGlobe(ctx, cells, W, H) {
   flat.width = W; flat.height = H
   flat.getContext('2d').putImageData(img, 0, 0)
   ctx.drawImage(flat, 0, 0, W, H)
-
-  // The graticule, every fifteen degrees.
-  ctx.strokeStyle = 'rgba(220, 232, 246, 0.14)'
+  // A faint graticule.
+  ctx.strokeStyle = 'rgba(220, 232, 246, 0.1)'
   ctx.lineWidth = 0.7
   ctx.beginPath()
-  const deg = Math.PI / 180
-  const line = pts => {
-    let pen = false
-    for (const [lon, lat] of pts) {
-      const cl = Math.cos(lat)
-      const X = cl * Math.sin(lon), Y = COS0 * Math.sin(lat) - SIN0 * cl * Math.cos(lon)
-      const Z = SIN0 * Math.sin(lat) + COS0 * cl * Math.cos(lon)
-      if (Z <= 0) { pen = false; continue }
-      const px = gx + gr * X, py = gy - gr * Y
-      if (pen) ctx.lineTo(px, py); else ctx.moveTo(px, py)
-      pen = true
-    }
-  }
-  for (let lon = -90; lon <= 90; lon += 15) line(Array.from({ length: 61 }, (_, k) => [lon * deg, (-90 + k * 3) * deg]))
-  for (let lat = -75; lat <= 75; lat += 15) line(Array.from({ length: 61 }, (_, k) => [(-90 + k * 3) * deg, lat * deg]))
+  for (let x = 0; x <= W; x += 80) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H) }
+  for (let y = 0; y <= H; y += 80) { ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5) }
   ctx.stroke()
-
-  paintCoast(ctx, W, H, seedOf(cells), proj)
-
-  // The limb: a thin light rim and a faint atmosphere just outside it.
-  const glow = ctx.createRadialGradient(gx, gy, gr * 0.98, gx, gy, gr * 1.06)
-  glow.addColorStop(0, 'rgba(120, 170, 255, 0.22)')
-  glow.addColorStop(1, 'rgba(120, 170, 255, 0)')
-  ctx.fillStyle = glow
-  ctx.beginPath(); ctx.arc(gx, gy, gr * 1.06, 0, Math.PI * 2); ctx.arc(gx, gy, gr, 0, Math.PI * 2, true); ctx.fill()
-  ctx.strokeStyle = 'rgba(200, 220, 255, 0.35)'
-  ctx.lineWidth = 1
-  ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.stroke()
+  paintCoast(ctx, W, H, seedOf(cells), (x, y) => [x, y, true])
 }
 
-// Particles carried by the flow across the field, drawn where they fall on the sphere,
-// each leaving a short fading trail — the streamlines.
-function useStreamlines(ref, cells, W, H, on) {
+// The map has no frame: it fades out toward every edge, the weather simply going on
+// past the part you are shown.
+const WIND_FADE = 'radial-gradient(ellipse 58% 53% at 56% 50%, #000 42%, transparent 100%)'
+
+// Particles carried by the flow, each leaving a short fading trail — the streamlines.
+function useStreamlines(ref, field, W, H, on) {
   useEffect(() => {
     const canvas = ref.current
     const ctx = canvas?.getContext?.('2d')
-    if (!ctx || !on) return undefined
+    if (!ctx || !on || !field) return undefined
     canvas.width = W; canvas.height = H
-    const proj = projector(W, H)
     const N = 2400
-    // Seeded over the part of the field the sphere's face shows, which is wider than
-    // the plane.
-    const seed = i => [(hash(i, 1.7) * 1.4 - 0.2) * W, (hash(i, 9.1) * 1.4 - 0.2) * H, Math.floor(hash(i, 4.3) * 60)]
+    const seed = i => [hash(i, 1.7) * W, hash(i, 9.1) * H, Math.floor(hash(i, 4.3) * 60)]
     const ps = Array.from({ length: N }, (_, i) => seed(i))
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const step = () => {
@@ -356,17 +336,16 @@ function useStreamlines(ref, cells, W, H, on) {
       ctx.fillStyle = 'rgba(0,0,0,0.955)'
       ctx.fillRect(0, 0, W, H)
       ctx.globalCompositeOperation = 'source-over'
-      ctx.strokeStyle = 'rgba(236, 244, 252, 0.8)'
+      ctx.strokeStyle = 'rgba(236, 244, 252, 0.75)'
       ctx.lineWidth = 0.7
       ctx.beginPath()
       for (let i = 0; i < N; i++) {
         const p = ps[i]
-        const [vx, vy] = flowAt(cells, p[0], p[1])
+        const [vx, vy] = field.at(p[0], p[1])
         const nx = p[0] + vx * 1.4, ny = p[1] + vy * 1.4
-        const A = proj(p[0], p[1]), B = proj(nx, ny)
-        if (A[2] && B[2]) { ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]) }
+        ctx.moveTo(p[0], p[1]); ctx.lineTo(nx, ny)
         p[0] = nx; p[1] = ny; p[2] += 1
-        if (p[2] > 120 || !B[2]) {
+        if (p[2] > 120 || nx < 0 || ny < 0 || nx > W || ny > H) {
           const n = seed(i * 7 + p[2]); p[0] = n[0]; p[1] = n[1]; p[2] = 0
         }
       }
@@ -379,7 +358,7 @@ function useStreamlines(ref, cells, W, H, on) {
     for (let k = 0; k < 30; k++) step()
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [ref, cells, W, H, on])
+  }, [ref, field, W, H, on])
 }
 
 export default function RadarMap({ look = 'soft', projects, width = 960, height = 560, onOpen, actions = null, caption = null, extraViews = [], emptyLabel = 'Nothing on the radar yet' }) {
@@ -389,8 +368,9 @@ export default function RadarMap({ look = 'soft', projects, width = 960, height 
   const [view, setView] = useState('radar')
   const [keyOpen, setKeyOpen] = useState(false)
   const cells = useMemo(() => cellsOf(projects, W, H), [projects, W, H])
+  const field = useMemo(() => (look === 'cloud' && cells.length ? windField(cells, W, H) : null), [look, cells, W, H])
   const extra = extraViews.find(v => v.key === view)
-  useStreamlines(flowRef, cells, W, H, look === 'cloud' && !extra && cells.length > 0)
+  useStreamlines(flowRef, field, W, H, look === 'cloud' && !extra && cells.length > 0)
 
   useEffect(() => {
     const canvas = ref.current
@@ -401,7 +381,7 @@ export default function RadarMap({ look = 'soft', projects, width = 960, height 
     ctx.setTransform(scale, 0, 0, scale, 0, 0)
     ctx.clearRect(0, 0, W, H)
     if (look === 'cloud') {
-      paintGlobe(ctx, cells, W, H)
+      paintWind(ctx, cells, field, W, H)
     } else if (look === 'soft') {
       // Weather radar as it is printed: fine returns, translucent, each band a little
       // stronger than the one around it, softened so the steps read as a gradient.
@@ -458,10 +438,9 @@ export default function RadarMap({ look = 'soft', projects, width = 960, height 
       }
     }
     ctx.globalAlpha = 1
-  }, [cells, W, H, view, look])
+  }, [cells, field, W, H, view, look])
 
   const { cx, cy, R } = scopeOf(W, H)
-  const place = projector(W, H)
   // Three rings, a month apart: how long since a project last moved.
   const rings = [1 / 3, 2 / 3, 1].map(f => (0.12 + 0.76 * f) * R)
   const far = R * 1.08
@@ -492,9 +471,9 @@ export default function RadarMap({ look = 'soft', projects, width = 960, height 
         <div style={{ padding: '80px 0', color: 'var(--kt-muted)', textAlign: 'center' }}>{emptyLabel}</div>
       ) : (
         <div style={{ position: 'relative' }}>
-          <canvas ref={ref} style={{ display: 'block', width: '100%', aspectRatio: `${W} / ${H}`, }} aria-hidden="true" />
+          <canvas ref={ref} style={{ display: 'block', width: '100%', aspectRatio: `${W} / ${H}`, ...(look === 'cloud' ? { WebkitMaskImage: WIND_FADE, maskImage: WIND_FADE } : null) }} aria-hidden="true" />
           {look === 'cloud' && (
-            <canvas ref={flowRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} aria-hidden="true" />
+            <canvas ref={flowRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', WebkitMaskImage: WIND_FADE, maskImage: WIND_FADE }} aria-hidden="true" />
           )}
           <svg
             viewBox={`0 0 ${W} ${H}`}
@@ -503,7 +482,7 @@ export default function RadarMap({ look = 'soft', projects, width = 960, height 
             aria-label={cells.map(c => `${c.name}: ${c.open} open of ${c.tasks.length} tasks${c.late ? `, ${c.late} overdue` : ''}`).join('; ')}
             style={{ position: 'absolute', inset: 0, display: 'block', overflow: 'visible' }}
           >
-            {/* The scope: range rings and a cross, drawn under the readouts. The globe has
+            {/* The scope: range rings and a cross, drawn under the readouts. The wind map has
                 its own graticule instead. */}
             {look !== 'cloud' && <>
             <g fill="none" stroke="rgba(var(--kt-ink-rgb), 0.13)" strokeWidth="1">
@@ -524,10 +503,7 @@ export default function RadarMap({ look = 'soft', projects, width = 960, height 
               <line x1={cx} y1={cy} x2={cx + far} y2={cy} stroke="var(--share-signal, #ffb224)" strokeWidth="1" opacity="0.55" />
             </g>}
 
-            {cells.map(raw => {
-              // On the globe a project sits where its storm was wrapped onto the sphere.
-              const at = look === 'cloud' ? place(raw.x, raw.y) : [raw.x, raw.y]
-              const c = { ...raw, x: at[0], y: at[1] }
+            {cells.map(c => {
               const name = (c.name.length > 24 ? `${c.name.slice(0, 23)}…` : c.name).toUpperCase()
               const data = `${String(c.open).padStart(2, '0')}/${String(c.tasks.length).padStart(2, '0')} OPEN · ${Math.round(c.progress * 100)}% DONE${c.late ? ` · ${c.late} LATE` : ''}`
               const left = c.x + Math.max(name.length * 7.6, data.length * 6.1) + 30 > W - 4 && c.x > W - c.x
@@ -563,7 +539,7 @@ export default function RadarMap({ look = 'soft', projects, width = 960, height 
               <i style={{ display: 'block', height: 8, background: WIND_LEGEND }} />
               <span style={{ display: 'flex', justifyContent: 'space-between' }}><span>calm</span><span>mostly open</span><span>overdue</span></span>
               <span>each project is a storm: the more work still open, the harder it turns</span>
-              <span>nearer the middle of the globe, more recently moved</span>
+              <span>nearer the middle of the map, more recently moved</span>
             </span>
           ) : BANDS.map(b => (
             <span key={b.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
