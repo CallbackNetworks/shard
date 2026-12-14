@@ -119,16 +119,19 @@ export function levelAt(cells, x, y) {
 // project's storm is one eddy among many rather than the only shape on an empty sea.
 
 // Wind speed, calm to violent. The last stop keeps the page's red for overdue.
+// Wind speed, calm to violent, in the page's own restraint: slate deepening to dark
+// where the air is still, lightening toward white where it is strongest. Hue is spent
+// on one thing only, the page's red for overdue (ADR-0088: green already means done).
 const WIND_RAMP = [
-  [0.0, [22, 30, 120]],
-  [0.55, [34, 58, 170]],
-  [0.95, [30, 110, 150]],
-  [1.35, [46, 160, 92]],
-  [1.85, [130, 210, 60]],
-  [2.4, [236, 222, 70]],
-  [3.0, [240, 70, 90]],
+  [0.0, [20, 27, 35]],
+  [0.55, [32, 44, 56]],
+  [0.95, [50, 68, 84]],
+  [1.35, [80, 104, 122]],
+  [1.85, [132, 154, 172]],
+  [2.4, [206, 216, 226]],
 ]
-export const WIND_LEGEND = 'linear-gradient(90deg, #161e78, #223aaa, #1e6e96, #2ea05c, #82d23c, #ecde46, #f0465a)'
+export const WIND_LEGEND = 'linear-gradient(90deg, #141b23, #202c38, #324454, #50687a, #849aac, #ced8e2)'
+const LATE = [240, 70, 90]
 
 function windColour(v) {
   let lo = WIND_RAMP[0], hi = WIND_RAMP[WIND_RAMP.length - 1]
@@ -293,7 +296,16 @@ function paintWind(ctx, cells, field, W, H) {
       const ux = vx / sp, uy = vy / sp
       const along = ((sx * ux + sy * uy) / 40), across = ((sy * ux - sx * uy) / 6)
       const grain = 0.78 + 0.44 * fbm(along, across)
-      const [r, g, b] = windColour(sp * grain)
+      let [r, g, b] = windColour(sp * grain)
+      // Red is not a wind speed: it marks the storm of a project with overdue work,
+      // and nothing else on the map may reach it.
+      let late = 0
+      for (const c of cells) {
+        if (!c.late) continue
+        const d2 = ((sx - c.x) ** 2 + (sy - c.y) ** 2) / (c.sigma * c.sigma)
+        late = Math.max(late, Math.exp(-d2) * Math.min(1, sp / 1.6))
+      }
+      if (late > 0.01) { r += (LATE[0] - r) * late; g += (LATE[1] - g) * late; b += (LATE[2] - b) * late }
       for (let dy = 0; dy < step && sy + dy < H; dy++) for (let dx = 0; dx < step && sx + dx < W; dx++) {
         const o = ((sy + dy) * W + sx + dx) * 4
         img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255
@@ -317,8 +329,38 @@ function paintWind(ctx, cells, field, W, H) {
 }
 
 // The map has no frame: it fades out toward every edge, the weather simply going on
-// past the part you are shown.
+// past the part you are shown. A plain ellipse reads as a spotlight, so the falloff is
+// frayed by noise — it thins out unevenly, reaching further in some places than others,
+// the way weather does. Drawn once into an image and used as the mask of both layers.
 const WIND_FADE = 'radial-gradient(ellipse 58% 53% at 56% 50%, #000 42%, transparent 100%)'
+
+export function windFade(W, H, seed = 0) {
+  const canvas = typeof document !== 'undefined' ? document.createElement('canvas') : null
+  const ctx = canvas?.getContext?.('2d')
+  if (!ctx) return WIND_FADE
+  const S = 4, w = Math.ceil(W / S), h = Math.ceil(H / S)
+  canvas.width = w; canvas.height = h
+  const img = ctx.createImageData(w, h)
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const x = i * S, y = j * S
+      const e = Math.hypot((x - W * 0.56) / (W * 0.6), (y - H * 0.5) / (H * 0.56))
+      const fray = 0.42 * (fbm(x / 110 + seed, y / 110) - 0.48)
+      const t = Math.max(0, Math.min(1, (1.02 - e - fray) / 0.55))
+      // …and is gone before the canvas ends, so no side shows as a straight cut.
+      const bx = Math.min(1, Math.min(x, W - x) / (W * 0.14)), by = Math.min(1, Math.min(y, H - y) / (H * 0.18))
+      const b = bx * by
+      const o = (j * w + i) * 4
+      img.data[o + 3] = Math.round(255 * t * t * (3 - 2 * t) * b * b * (3 - 2 * b))
+    }
+  }
+  ctx.putImageData(img, 0, 0)
+  try {
+    return `url(${canvas.toDataURL()})`
+  } catch {
+    return WIND_FADE
+  }
+}
 
 // Particles carried by the flow, each leaving a short fading trail — the streamlines.
 function useStreamlines(ref, field, W, H, on) {
@@ -336,7 +378,7 @@ function useStreamlines(ref, field, W, H, on) {
       ctx.fillStyle = 'rgba(0,0,0,0.955)'
       ctx.fillRect(0, 0, W, H)
       ctx.globalCompositeOperation = 'source-over'
-      ctx.strokeStyle = 'rgba(236, 244, 252, 0.75)'
+      ctx.strokeStyle = 'rgba(236, 244, 252, 0.5)'
       ctx.lineWidth = 0.7
       ctx.beginPath()
       for (let i = 0; i < N; i++) {
@@ -369,6 +411,8 @@ export default function RadarMap({ look = 'soft', projects, width = 960, height 
   const [keyOpen, setKeyOpen] = useState(false)
   const cells = useMemo(() => cellsOf(projects, W, H), [projects, W, H])
   const field = useMemo(() => (look === 'cloud' && cells.length ? windField(cells, W, H) : null), [look, cells, W, H])
+  const fade = useMemo(() => (look === 'cloud' ? windFade(W, H, seedOf(cells) % 97) : null), [look, cells, W, H])
+  const fadeStyle = fade ? { WebkitMaskImage: fade, maskImage: fade, WebkitMaskSize: '100% 100%', maskSize: '100% 100%' } : null
   const extra = extraViews.find(v => v.key === view)
   useStreamlines(flowRef, field, W, H, look === 'cloud' && !extra && cells.length > 0)
 
@@ -471,9 +515,9 @@ export default function RadarMap({ look = 'soft', projects, width = 960, height 
         <div style={{ padding: '80px 0', color: 'var(--kt-muted)', textAlign: 'center' }}>{emptyLabel}</div>
       ) : (
         <div style={{ position: 'relative' }}>
-          <canvas ref={ref} style={{ display: 'block', width: '100%', aspectRatio: `${W} / ${H}`, ...(look === 'cloud' ? { WebkitMaskImage: WIND_FADE, maskImage: WIND_FADE } : null) }} aria-hidden="true" />
+          <canvas ref={ref} style={{ display: 'block', width: '100%', aspectRatio: `${W} / ${H}`, ...fadeStyle }} aria-hidden="true" />
           {look === 'cloud' && (
-            <canvas ref={flowRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', WebkitMaskImage: WIND_FADE, maskImage: WIND_FADE }} aria-hidden="true" />
+            <canvas ref={flowRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', ...fadeStyle }} aria-hidden="true" />
           )}
           <svg
             viewBox={`0 0 ${W} ${H}`}
@@ -537,7 +581,8 @@ export default function RadarMap({ look = 'soft', projects, width = 960, height 
           {look === 'cloud' ? (
             <span style={{ display: 'grid', gap: 6 }}>
               <i style={{ display: 'block', height: 8, background: WIND_LEGEND }} />
-              <span style={{ display: 'flex', justifyContent: 'space-between' }}><span>calm</span><span>mostly open</span><span>overdue</span></span>
+              <span style={{ display: 'flex', justifyContent: 'space-between' }}><span>calm</span><span>mostly open</span></span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><i style={{ width: 10, height: 10, background: '#f0465a', display: 'inline-block' }} />overdue work in that storm</span>
               <span>each project is a storm: the more work still open, the harder it turns</span>
               <span>nearer the middle of the map, more recently moved</span>
             </span>
