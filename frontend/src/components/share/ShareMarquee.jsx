@@ -12,20 +12,19 @@ const HUMAN = new Set([
 ])
 const isHuman = a => HUMAN.has(a.action) || a.action.startsWith('decision.')
 const MAX_ITEMS = 10
-const FALLBACK = [{ when: null, text: 'SHARED STATUS' }]
 
-// The newest things people did, scrolling across the top of the page. Every share state
-// renders it (loading, error and the PIN gate included), and those have no
-// activity to show, so they get the bar's old fixed text instead.
+// The newest things people did, scrolling across the top of the page. With nothing to
+// report it is not drawn: a bar repeating "shared status" said what the line under it
+// already says, and moving text that carries nothing still pulls the eye.
 export default function ShareMarquee({ activity = [] }) {
-  const entries = activity
+  const items = activity
     .filter(isHuman)
     .slice(0, MAX_ITEMS)
     .map(a => ({ when: relativeTime(a.created_at), text: a.detail || a.action.replaceAll('.', ' ') }))
-  const items = entries.length > 0 ? entries : FALLBACK
   // The hook keys its measurement on string content, so each item is flattened once.
   const labels = items.map(i => `${i.when || ''}\u0000${i.text}`)
   const loop = useTickerLoop(labels, PX_PER_SECOND)
+  if (items.length === 0) return null
 
   return (
     <div className="kt-share-marquee" aria-label="Latest updates">

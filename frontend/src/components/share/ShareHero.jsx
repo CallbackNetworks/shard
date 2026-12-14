@@ -43,11 +43,9 @@ export default function ShareHero({ identity, summary, now, picture = null, foot
               <p className="kt-share-description">{identity.description}</p>
             )}
 
+            {/* The figure alone: a ring beside it drew the same number a third time,
+                after the sentence above and the digits themselves. */}
             <div className="kt-share-score" role="img" aria-label={`Overall progress ${pct}%`}>
-              <svg viewBox="0 0 36 36" aria-hidden="true">
-                <circle cx="18" cy="18" r="15.9" />
-                <circle className="is-value" cx="18" cy="18" r="15.9" strokeDasharray={`${shown} 100`} transform="rotate(-90 18 18)" />
-              </svg>
               <span className="kt-share-score-num" aria-hidden="true">{shown}<i>%</i></span>
             </div>
 

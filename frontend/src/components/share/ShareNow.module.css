@@ -1,13 +1,8 @@
 .now {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin: 28px 0 18px;
-}
-.side {
-  display: grid;
-  gap: 8px;
-  align-content: start;
 }
 .panel {
   min-width: 0;
@@ -31,13 +26,8 @@
   font-size: 16px;
   font-weight: 400;
 }
-.empty {
-  color: rgba(var(--kt-ink-rgb), 0.55);
-  font-size: 13px;
-}
 
-.active,
-.bars {
+.active {
   display: grid;
   gap: 7px;
   margin: 0;
@@ -88,49 +78,7 @@
   font-size: 12px;
 }
 
-.bars li {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) 44px;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-}
-.stack {
-  display: flex;
-  height: 10px;
-  gap: 1px;
-  background: rgba(var(--kt-ink-rgb), 0.06);
-}
-.stack span {
-  flex-basis: 0;
-  min-width: 2px;
-}
-.count {
-  color: var(--kt-muted);
-  font-size: 12px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 10px;
-  color: var(--kt-muted);
-  font-size: 11px;
-  text-transform: uppercase;
-}
-.legend i {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 5px;
-}
-
 @media (max-width: 720px) {
-  .now {
-    grid-template-columns: 1fr;
-  }
   .active li {
     grid-template-columns: minmax(0, 1fr) 44px 46px;
   }

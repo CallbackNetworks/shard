@@ -28,12 +28,11 @@ describe('ShareNow', () => {
     expect(screen.queryByText('finished')).toBeNull()
   })
 
-  it('draws one status bar per project with its done count', () => {
-    render(<ShareNow
-      projects={[{ id: 'p1', name: 'Alpha', tasks: [task('a', 'done'), task('b', 'todo'), task('c', 'in_progress')] }]}
+  it('draws nothing when nothing is in progress', () => {
+    const { container } = render(<ShareNow
+      projects={[{ id: 'p1', name: 'Alpha', tasks: [task('a', 'done'), task('b', 'todo')] }]}
     />)
-    expect(screen.getByLabelText('1 done, 1 active, 0 failed, 1 todo')).toBeTruthy()
-    expect(screen.getByText('1/3')).toBeTruthy()
+    expect(container.innerHTML).toBe('')
   })
 })
 
@@ -53,8 +52,8 @@ describe('ShareMarquee', () => {
     }
   })
 
-  it('falls back to the fixed label when there is nothing to say', () => {
-    render(<ShareMarquee />)
-    expect(screen.getAllByText('SHARED STATUS').length).toBeGreaterThan(0)
+  it('is not drawn when there is nothing to say', () => {
+    const { container } = render(<ShareMarquee />)
+    expect(container.innerHTML).toBe('')
   })
 })

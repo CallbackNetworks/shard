@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import ContourMap from '../charts/ContourMap'
-import RadarMap from '../charts/RadarMap'
+import WindMap from '../charts/WindMap'
 import TerrainChart from '../charts/TerrainChart'
 import ShareStructureMap from './ShareStructureMap'
 import now from './ShareNow.module.css'
@@ -54,8 +54,10 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
   // summit already opens its project. It stays one click away, because a project that
   // holds only decisions has no summit to click.
   const [picking, setPicking] = useState(false)
-  const asked = new URLSearchParams(window.location.search).get('radar')
-  const radarLook = frameless && ['cloud', 'soft', 'scope', 'iso'].includes(asked) ? asked : null
+  // As the page's picture the work is a wind map. The terrain it replaced stays reachable
+  // with ?map=terrain while the two are compared on real shares.
+  const wind = frameless && new URLSearchParams(window.location.search).get('map') !== 'terrain'
+  const home = wind ? 'Map' : 'Terrain'
   const shown = open ?? (flat ? ALL : null)
 
   // The ridgeline answers "when was each project busy" — a different question from the
@@ -83,7 +85,8 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
       {showPicker && <div className={s.picker} aria-label="Open a project's structure">
         {!flat && (
           <button type="button" className={s.pick} aria-pressed={shown == null} onClick={() => setOpen(null)}>
-            {shown == null ? 'Terrain' : '← Terrain'}
+            {/* Named for the picture it returns to; the terrain has a "Map" view of its own. */}
+            {shown == null ? home : `← ${home}`}
           </button>
         )}
         <span className={s.label}>Structure of</span>
@@ -102,17 +105,13 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
       {shown == null ? (
         <div className={frameless ? s.bare : now.panel}>
           {!frameless && <div className={now.heading}>{caption}</div>}
-          {radarLook ? (
-            // Projects as weather cells on a radar scope. Being tried out: it appears only
-            // when the link asks for it with ?radar=soft|scope|iso, so a visitor holding
-            // an ordinary link still sees the terrain while one look is chosen.
-            <RadarMap
-              look={radarLook}
+          {wind ? (
+            <WindMap
               projects={mountains}
               width={mobile ? 380 : 960}
               height={mobile ? 340 : 560}
               extraViews={timeline ? [timeline] : []}
-              caption="Radar · size = all tasks, intensity = how much is still open, range = how long since it moved"
+              caption="Wind · each project is a storm: its size is all its tasks, how hard it turns is how much is still open"
               actions={!picking && (
                 <button type="button" className={s.pick} onClick={() => setPicking(true)}>
                   Open a structure

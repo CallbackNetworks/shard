@@ -1,22 +1,8 @@
-import { STATUS_COLOR } from '../../constants/theme'
 import { isOverdue } from '../../utils/overdue'
 import { formatDate } from './utils'
 import s from './ShareNow.module.css'
 
-const SEGMENTS = [
-  ['done', 'done'],
-  ['in_progress', 'active'],
-  ['failed', 'failed'],
-  ['todo', 'todo'],
-]
 const MAX_ACTIVE = 8
-
-// Anything outside the four built-in states is still open work, so it is drawn as todo.
-function statusCounts(tasks) {
-  const counts = { done: 0, in_progress: 0, failed: 0, todo: 0 }
-  for (const t of tasks) counts[t.status in counts ? t.status : 'todo'] += 1
-  return counts
-}
 
 function ActiveWork({ projects }) {
   const now = new Date()
@@ -34,78 +20,46 @@ function ActiveWork({ projects }) {
   return (
     <div className={s.panel}>
       <div className={s.heading}>In progress <b>{active.length}</b></div>
-      {active.length === 0 ? (
-        <div className={s.empty}>Nothing in progress right now.</div>
-      ) : (
-        <ul className={s.active}>
-          {active.slice(0, MAX_ACTIVE).map(t => {
-            const late = isOverdue(t, now)
-            const pct = t.progress_pct ?? (t.subtask_count
-              ? Math.round(t.subtasks.filter(x => x.status === 'done').length / t.subtask_count * 100)
-              : null)
-            return (
-              <li key={t.id}>
-                <span className={s.title} title={t.title}>{t.title}</span>
-                <span className={s.project}>{t.project}</span>
-                {/* No measure is not 0%: an empty track would say the second. */}
-                {pct == null ? <span /> : (
-                  <span className={s.meter} aria-label={`${pct}%`}>
-                    <span style={{ width: `${pct}%` }} />
-                  </span>
-                )}
-                <span className={late ? `${s.due} ${s.late}` : s.due}>
-                  {t.due_date ? formatDate(t.due_date) : '—'}
+      <ul className={s.active}>
+        {active.slice(0, MAX_ACTIVE).map(t => {
+          const late = isOverdue(t, now)
+          const pct = t.progress_pct ?? (t.subtask_count
+            ? Math.round(t.subtasks.filter(x => x.status === 'done').length / t.subtask_count * 100)
+            : null)
+          return (
+            <li key={t.id}>
+              <span className={s.title} title={t.title}>{t.title}</span>
+              <span className={s.project}>{t.project}</span>
+              {/* No measure is not 0%: an empty track would say the second. */}
+              {pct == null ? <span /> : (
+                <span className={s.meter} aria-label={`${pct}%`}>
+                  <span style={{ width: `${pct}%` }} />
                 </span>
-              </li>
-            )
-          })}
-          {active.length > MAX_ACTIVE && (
-            <li className={s.more}>+{active.length - MAX_ACTIVE} more below</li>
-          )}
-        </ul>
-      )}
-    </div>
-  )
-}
-
-function ProjectStatus({ projects }) {
-  const rows = projects.map(p => ({ id: p.id, name: p.name, total: (p.tasks || []).length, counts: statusCounts(p.tasks || []) }))
-    .filter(r => r.total > 0)
-  if (rows.length === 0) return null
-
-  return (
-    <div className={s.panel}>
-      <div className={s.heading}>By project</div>
-      <ul className={s.bars}>
-        {rows.map(r => (
-          <li key={r.id}>
-            <span className={s.title} title={r.name}>{r.name}</span>
-            <span className={s.stack} aria-label={SEGMENTS.map(([k, l]) => `${r.counts[k]} ${l}`).join(', ')}>
-              {SEGMENTS.map(([k]) => r.counts[k] > 0 && (
-                <span key={k} style={{ flexGrow: r.counts[k], background: STATUS_COLOR[k] }} />
-              ))}
-            </span>
-            <span className={s.count}>{r.counts.done}/{r.total}</span>
-          </li>
-        ))}
+              )}
+              <span className={late ? `${s.due} ${s.late}` : s.due}>
+                {t.due_date ? formatDate(t.due_date) : '—'}
+              </span>
+            </li>
+          )
+        })}
+        {active.length > MAX_ACTIVE && (
+          <li className={s.more}>+{active.length - MAX_ACTIVE} more below</li>
+        )}
       </ul>
-      <div className={s.legend}>
-        {SEGMENTS.map(([k, l]) => (
-          <span key={k}><i style={{ background: STATUS_COLOR[k] }} />{l}</span>
-        ))}
-      </div>
     </div>
   )
 }
 
+// What is moving right now. Drawn only when something is: an empty box announcing
+// "nothing in progress" took the best place on the panel to say nothing. The
+// per-project bars that used to sit beside it were the project cards' own figures
+// again, one panel apart, and are gone.
 export default function ShareNow({ projects }) {
-  if (projects.length === 0) return null
+  const moving = projects.some(p => (p.tasks || []).some(t => t.status === 'in_progress'))
+  if (!moving) return null
   return (
     <section className={s.now} aria-label="Current state">
       <ActiveWork projects={projects} />
-      <div className={s.side}>
-        <ProjectStatus projects={projects} />
-      </div>
     </section>
   )
 }

@@ -52,7 +52,7 @@ export default function ShareDecisionLog({ projects, onBack, onList, bare = fals
             <p>Why the work is shaped the way it is.</p>
           </div>
           <div className={s.actions}>
-            {onBack && <button type="button" onClick={onBack}>← Terrain</button>}
+            {onBack && <button type="button" onClick={onBack}>← Map</button>}
             {onList && <button type="button" className={s.primary} onClick={onList}>Read all {total}</button>}
           </div>
         </header>

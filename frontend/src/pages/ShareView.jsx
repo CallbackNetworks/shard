@@ -38,7 +38,14 @@ export default function ShareView() {
   const [picture, setPicture] = useState('terrain')
   // One side panel at a time: a project (from a summit) or a section (from a door).
   const openProject = id => { setPanel(null); setPeek(id) }
-  const openPanel = key => { setPeek(null); setPanel(p => (p === key ? null : key)) }
+  // A drawer opened from a door puts the decisions picture back to the map, so only
+  // one door is ever pressed. Reading every decision opens over the decisions it came
+  // from, which is where that reader still is.
+  const openPanel = key => {
+    setPeek(null)
+    if (key !== 'decisions') setPicture('terrain')
+    setPanel(p => (p === key ? null : key))
+  }
   const closeSide = () => { setPeek(null); setPanel(null) }
   useEffect(() => {
     if (!peek && !panel) return undefined

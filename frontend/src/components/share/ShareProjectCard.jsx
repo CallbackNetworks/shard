@@ -216,12 +216,18 @@ export default function ShareProjectCard({ project, index: _index, bp, token, gu
               </Label>
             )}
           </div>
-          <div className="kt-share-project-score">
-            <span>
-              {pct}<b>%</b>
-            </span>
-            <em>{project.done_tasks}/{total}</em>
-          </div>
+          {/* A project with no tasks is not 0% done — there is nothing to be done yet — so
+              it says that instead of printing a figure that reads as "no progress". */}
+          {total > 0 ? (
+            <div className="kt-share-project-score">
+              <span>
+                {pct}<b>%</b>
+              </span>
+              <em>{project.done_tasks}/{total}</em>
+            </div>
+          ) : (
+            <div className="kt-share-project-score is-empty"><em>No tasks yet</em></div>
+          )}
         </div>
 
         {project.description && (
@@ -232,10 +238,10 @@ export default function ShareProjectCard({ project, index: _index, bp, token, gu
           </div>
         )}
 
-        <Bar pct={pct} color={color} height={5} />
+        {total > 0 && <Bar pct={pct} color={color} height={5} />}
 
-        <div className="kt-share-project-counts">
-          {[[STATUS_COLOR.done, done, 'done'], [STATUS_COLOR.in_progress, active, 'active'], [STATUS_COLOR.failed, failed, 'failed']].map(([c, n, l]) => (
+        {(total > 0 || hasBody) && <div className="kt-share-project-counts">
+          {total > 0 && [[STATUS_COLOR.done, done, 'done'], [STATUS_COLOR.in_progress, active, 'active'], [STATUS_COLOR.failed, failed, 'failed']].map(([c, n, l]) => (
             <span key={l} style={{ color: n > 0 ? c : 'rgba(var(--kt-ink-rgb), 0.18)' }}>
               {n} <b>{l}</b>
             </span>
@@ -251,7 +257,7 @@ export default function ShareProjectCard({ project, index: _index, bp, token, gu
               <i aria-hidden="true">{open ? '−' : '+'}</i>
             </button>
           )}
-        </div>
+        </div>}
 
         {project.labels?.length > 0 && (
           <div className="kt-share-project-labels">

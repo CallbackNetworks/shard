@@ -756,19 +756,6 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   gap: 22px;
   margin: 40px 0 0;
 }
-.kt-share-score svg {
-  width: 92px;
-  height: 92px;
-  flex: none;
-}
-.kt-share-score circle {
-  fill: none;
-  stroke: var(--kt-line);
-  stroke-width: 2.6;
-}
-.kt-share-score circle.is-value {
-  stroke: var(--share-signal);
-}
 .kt-share-score-num {
   font-family: var(--share-figure);
   font-size: 88px;
@@ -894,16 +881,6 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
     visibility: visible;
     transition-delay: 0s;
   }
-}
-/* The radar's sweep (RadarMap): one slow turn, the only thing on the scope that moves. */
-.kt-radar-sweep {
-  animation: ktRadarSweep 7s linear infinite;
-}
-@keyframes ktRadarSweep {
-  to { transform: rotate(360deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .kt-radar-sweep { animation: none; }
 }
 .kt-share-peek {
   position: fixed;

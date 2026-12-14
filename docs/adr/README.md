@@ -172,3 +172,4 @@
 | [0168](0168-ask-about-a-part-of-the-page.md) | 用框選來問頁面上的某一塊：送出的是框到的對象名稱而不是截圖，伺服器不變 | Accepted | 2026-12-12 |
 | [0169](0169-the-share-title-is-kinetic.md) | 分享頁標題改回 Anton 大寫，逐詞進場加游標（取代 ADR-0164 第 2 點的標題部分） | Accepted | 2026-12-12 |
 | [0170](0170-the-share-page-uses-the-apps-own-faces.md) | 分享頁拿掉 Space Grotesk，改用 app 自己的 Anton（標題與大數字）與 Inter（內文），加 JetBrains Mono（取代 ADR-0164 第 2 點） | Accepted | 2026-12-12 |
+| [0171](0171-the-share-picture-is-a-wind-map.md) | 分享頁主圖改成低飽和風場（取代地形圖預設，刪掉三種雷達試做版）；跑馬燈、完成度圓環、By project 長條、空的 In progress 框拿掉；沒有任務的專案寫 No tasks yet；同時只亮一個入口 | Accepted | 2026-12-14 |
