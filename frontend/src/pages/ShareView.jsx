@@ -20,10 +20,21 @@ import ShareAnalytics, { hasAnalytics } from '../components/share/ShareAnalytics
 import ShareSection from '../components/share/ShareSection'
 import useBreakpoint from '../components/share/useBreakpoint'
 import EmptyState from '../components/shared/EmptyState'
+import { ShareLangProvider, useShareT } from '../components/share/shareLang'
 
 // One public share page for every shareable node (ADR-0071, ADR-0073): the data
-// endpoint dispatches on the token's node type, so this page needs no scope.
+// endpoint dispatches on the token's node type, so this page needs no scope. It reads
+// in the visitor's language, not the owner's (ADR-0172).
 export default function ShareView() {
+  return (
+    <ShareLangProvider>
+      <SharePage />
+    </ShareLangProvider>
+  )
+}
+
+function SharePage() {
+  const { t, lang } = useShareT()
   const { token } = useParams()
   const bp = useBreakpoint()
   const [now, setNow] = useState(new Date())
@@ -126,13 +137,13 @@ export default function ShareView() {
   // Error state
   if (isError) {
     return (
-      <div className="kt-share-page kt-share-center">
+      <div className="kt-share-page kt-share-center" lang={lang}>
         <ShareMarquee />
         <div className="kt-share-empty-block">
           <div className="kt-share-kicker">
-              Share link not found
+            {t('share.notFound')}
           </div>
-          <div className="kt-share-muted">This link may have been revoked, expired, or is invalid.</div>
+          <div className="kt-share-muted">{t('share.notFoundHint')}</div>
         </div>
       </div>
     )
@@ -152,9 +163,9 @@ export default function ShareView() {
   // Loading state
   if (isLoading && !effectiveData) {
     return (
-      <div className="kt-share-page kt-share-center">
+      <div className="kt-share-page kt-share-center" lang={lang}>
         <ShareMarquee />
-        <div className="kt-share-loading">Loading...</div>
+        <div className="kt-share-loading">{t('share.loading')}</div>
       </div>
     )
   }
@@ -171,14 +182,14 @@ export default function ShareView() {
   // single screen opens them one at a time in a panel.
   const bodies = {
     analytics: hasAnalytics(analytics) && {
-      title: 'Analytics', blurb: 'How the work has moved over time.',
+      title: t('share.section.analytics'), blurb: t('share.section.analyticsBlurb'),
       body: <ShareAnalytics analytics={analytics} bp={bp} />,
     },
     projects: {
-      title: 'Projects', count: projects.length, blurb: "Each project's progress and the work inside it.",
+      title: t('share.section.projects'), count: projects.length, blurb: t('share.section.projectsBlurb'),
       body: (
         <>
-          {projects.length === 0 && <EmptyState message="No active projects" />}
+          {projects.length === 0 && <EmptyState message={t('share.noActiveProjects')} />}
           <div className="kt-share-projects">
             {projects.map((p, i) => (
               <ShareProjectCard key={p.id} project={p} index={i} bp={bp} token={token} guestNotesEnabled={guestNotes} />
@@ -188,7 +199,7 @@ export default function ShareView() {
       ),
     },
     decisions: summary.total_decisions > 0 && {
-      title: 'Decisions', count: summary.total_decisions, blurb: 'Why the work is shaped the way it is.',
+      title: t('share.section.decisions'), count: summary.total_decisions, blurb: t('share.section.decisionsBlurb'),
       body: <ShareDecisions projects={projects} />,
       // On the scrolling page the section opens on what to read, and the full list —
       // every record, the relation graph — is folded under it.
@@ -200,7 +211,7 @@ export default function ShareView() {
       ),
     },
     activity: publicActivity(recentActivity).length > 0 && {
-      title: 'Activity', blurb: 'What changed lately, newest first.',
+      title: t('share.section.activity'), blurb: t('share.section.activityBlurb'),
       body: <ShareActivityFeed activity={recentActivity} projects={projects} />,
     },
   }
@@ -216,7 +227,7 @@ export default function ShareView() {
       aria-label={peekProject ? peekProject.name : opened.title}
     >
       <button type="button" className="kt-share-peek-close" onClick={closeSide} autoFocus>
-        Close
+        {t('share.close')}
       </button>
       {peekProject ? (
         <ShareProjectCard key={peekProject.id} project={peekProject} index={0} bp="mobile" token={token} guestNotesEnabled={guestNotes} defaultOpen />
@@ -234,7 +245,7 @@ export default function ShareView() {
   // Only where there is room for it — a phone or a short window gets the page below.
   if (stage) {
     return (
-      <div className="kt-share-page is-stage" style={{ '--share-accent': color }}>
+      <div className="kt-share-page is-stage" lang={lang} style={{ '--share-accent': color }}>
         <ShareMarquee activity={recentActivity} />
         <div className="kt-share-shell">
           <ShareHero
@@ -270,7 +281,7 @@ export default function ShareView() {
   }
 
   return (
-    <div className="kt-share-page" style={{ '--share-accent': color }}>
+    <div className="kt-share-page" lang={lang} style={{ '--share-accent': color }}>
       <ShareMarquee activity={recentActivity} />
       <div className="kt-share-shell">
 

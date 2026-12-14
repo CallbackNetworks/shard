@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { DECISION_STATUS_COLORS as STATUS_COLORS } from '../../constants/theme'
 import { relativeTime } from './utils'
 import s from './ShareDecisionGraph.module.css'
+import { useShareT } from './shareLang'
 
 const MIN_COL = 170
 const SINGLE_W = 270
@@ -15,13 +16,45 @@ const WORK_W = 200
 // Every arrow points the way time and reasoning run — left to right, from what came
 // first to what stands now. Told apart by stroke pattern, never hue: the page spends
 // colour on status (ADR-0088). Only a conflict gets weight, being the one relation that
-// is a problem rather than a fact.
+// is a problem rather than a fact. Labels are drawn by `relationLabel`.
 export const RELATIONS = [
-  { rel: 'supersedes', label: 'replaced by', dash: null, arrow: true },
-  { rel: 'requires', label: 'premise of', dash: '6 4', arrow: true },
-  { rel: 'conflicts_with', label: 'contradicts', dash: null, arrow: false },
-  { rel: 'governs', label: 'decides', dash: '1.5 4', arrow: true },
+  { rel: 'supersedes', dash: null, arrow: true },
+  { rel: 'requires', dash: '6 4', arrow: true },
+  { rel: 'conflicts_with', dash: null, arrow: false },
+  { rel: 'governs', dash: '1.5 4', arrow: true },
 ]
+
+export function relationLabel(rel, t) {
+  switch (rel) {
+    case 'supersedes': return t('share.decisionGraph.relSupersedes')
+    case 'requires': return t('share.decisionGraph.relRequires')
+    case 'conflicts_with': return t('share.decisionGraph.relConflicts')
+    case 'governs': return t('share.decisionGraph.relGoverns')
+    default: return rel
+  }
+}
+
+// A decision status as a word in the visitor's language; an unknown one is shown as stored.
+export function statusLabel(status, t) {
+  switch (status) {
+    case 'proposed': return t('share.decisions.statusProposed')
+    case 'accepted': return t('share.decisions.statusAccepted')
+    case 'rejected': return t('share.decisions.statusRejected')
+    case 'superseded': return t('share.decisions.statusSuperseded')
+    case 'deprecated': return t('share.decisions.statusDeprecated')
+    default: return status
+  }
+}
+
+// What kind of thing a decision governs, as a word.
+function workTypeLabel(type, t) {
+  switch (type) {
+    case 'task': return t('share.decisionGraph.typeTask')
+    case 'project': return t('share.decisionGraph.typeProject')
+    case undefined: case null: case '': return t('share.decisionGraph.typeWork')
+    default: return type
+  }
+}
 const BY_REL = Object.fromEntries(RELATIONS.map(r => [r.rel, r]))
 
 const RETIRED = new Set(['superseded', 'deprecated'])
@@ -164,7 +197,7 @@ export function layoutLanes(decisions, width) {
   // first, under a label saying what they are.
   if (singles.length) {
     if (!chains.length) dividers.pop()
-    else dividers[dividers.length - 1].label = 'Single decisions and the work they decide'
+    else dividers[dividers.length - 1].singles = true
     const perRow = Math.max(1, Math.floor((width - PAD_X) / SINGLE_W))
     const cellW = (width - PAD_X) / perRow
     for (let i = 0; i < singles.length; i += perRow) {
@@ -236,6 +269,7 @@ function Swatch({ rel }) {
 
 /** The decision graph as text: one lane per chain, names and the lines between them. */
 export default function ShareDecisionGraph({ decisions, selectedId, onSelect }) {
+  const { t } = useShareT()
   const wrapRef = useRef(null)
   const nameRefs = useRef(new Map())
   const [width, setWidth] = useState(880)
@@ -278,14 +312,14 @@ export default function ShareDecisionGraph({ decisions, selectedId, onSelect }) 
     <div className={s.root}>
       <div className={s.legend}>
         {RELATIONS.filter(r => present.has(r.rel)).map(r => (
-          <span key={r.rel}><Swatch rel={r.rel} />{r.label}</span>
+          <span key={r.rel}><Swatch rel={r.rel} />{relationLabel(r.rel, t)}</span>
         ))}
-        <span className={s.hint}>left: where it started · right: where it stands · newest chains first</span>
+        <span className={s.hint}>{t('share.decisionGraph.hint')}</span>
       </div>
       <div ref={wrapRef} className={s.scroll}>
         <div className={s.canvas} style={{ width: g.width, height: g.height }}>
           {g.dividers.map(d => (
-            <span key={d.y} className={s.divider} style={{ top: d.y }}>{d.label && <em>{d.label}</em>}</span>
+            <span key={d.y} className={s.divider} style={{ top: d.y }}>{d.singles && <em>{t('share.decisionGraph.singles')}</em>}</span>
           ))}
           <svg className={s.svg} width={g.width} height={g.height} aria-hidden="true">
             <defs>
@@ -336,11 +370,11 @@ export default function ShareDecisionGraph({ decisions, selectedId, onSelect }) 
                   </span>
                 </span>
                 <span className={s.meta}>
-                  {n.id === latestId && <b className={s.latest}>Latest</b>}
-                  {n.current && n.id !== latestId && <b className={s.current}>Current</b>}
+                  {n.id === latestId && <b className={s.latest}>{t('share.decisionGraph.latest')}</b>}
+                  {n.current && n.id !== latestId && <b className={s.current}>{t('share.decisionGraph.current')}</b>}
                   {isDecision
-                    ? [n.status, relativeTime(n.decision.created_at)].filter(Boolean).join(' · ')
-                    : n.type || 'work'}
+                    ? [statusLabel(n.status, t), relativeTime(n.decision.created_at, t)].filter(Boolean).join(' · ')
+                    : workTypeLabel(n.type, t)}
                 </span>
               </button>
             )

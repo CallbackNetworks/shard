@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { DECISION_STATUS_COLORS as STATUS_COLORS } from '../../constants/theme'
 import { relativeTime } from './utils'
 import s from './ShareDecisionLog.module.css'
+import { useShareT } from './shareLang'
 
 const MAX_OPEN = 4
 const time = d => (d.created_at ? new Date(d.created_at).getTime() : 0)
@@ -38,44 +39,45 @@ export function readDecisions(projects) {
 }
 
 export default function ShareDecisionLog({ projects, onBack, onList, bare = false, listOpen = false }) {
+  const { t } = useShareT()
   const { total, changes, open, settled } = useMemo(() => readDecisions(projects), [projects])
   // As many changes as the one screen holds without scrolling; the rest are a step away.
   const MAX_CHANGES = window.innerHeight >= 880 ? 5 : window.innerHeight >= 820 ? 4 : 3
 
   return (
-    <section className={bare ? `${s.root} ${s.bare}` : s.root} aria-label="Decisions">
+    <section className={bare ? `${s.root} ${s.bare}` : s.root} aria-label={t('share.decisionLog.label')}>
       {/* `bare`: the page section this sits in already has the heading. */}
       {!bare && (
         <header className={s.head}>
           <div>
-            <h2>Decisions</h2>
-            <p>Why the work is shaped the way it is.</p>
+            <h2>{t('share.decisionLog.heading')}</h2>
+            <p>{t('share.decisionLog.blurb')}</p>
           </div>
           <div className={s.actions}>
-            {onBack && <button type="button" onClick={onBack}>← Map</button>}
-            {onList && <button type="button" className={s.primary} onClick={onList}>Read all {total}</button>}
+            {onBack && <button type="button" onClick={onBack}>{t('share.decisionLog.backToMap')}</button>}
+            {onList && <button type="button" className={s.primary} onClick={onList}>{t('share.decisionLog.readAll', { count: total })}</button>}
           </div>
         </header>
       )}
 
       <div className={s.body}>
         <div className={s.changes}>
-          <h3>What changed <span>{changes.length}</span></h3>
-          {changes.length === 0 && <p className={s.none}>Nothing has been replaced.</p>}
+          <h3>{t('share.decisionLog.whatChanged')} <span>{changes.length}</span></h3>
+          {changes.length === 0 && <p className={s.none}>{t('share.decisionLog.nothingReplaced')}</p>}
           <ol>
             {changes.slice(0, MAX_CHANGES).map(({ d, was }) => (
               <li key={d.id} data-ask={`decision:${d.name}`}>
-                <time>{d.created_at ? relativeTime(d.created_at) : ''}</time>
+                <time>{d.created_at ? relativeTime(d.created_at, t) : ''}</time>
                 <div>
                   <b>{d.name}</b>
                   <p>
                     {was.map((w, n) => (
-                      <span key={w.id}>{n === 0 ? 'replaced ' : ', and before that '}<s>{w.name}</s></span>
+                      <span key={w.id}>{n === 0 ? t('share.decisionLog.replaced') : t('share.decisionLog.andBefore')}<s>{w.name}</s></span>
                     ))}
                   </p>
                   <small>
                     {d.project}
-                    {(d.governs || []).length > 0 && ` · decides ${d.governs.map(g => g.title).join(', ')}`}
+                    {(d.governs || []).length > 0 && ` · ${t('share.decisionLog.decides', { list: d.governs.map(g => g.title).join(', ') })}`}
                   </small>
                 </div>
               </li>
@@ -83,25 +85,25 @@ export default function ShareDecisionLog({ projects, onBack, onList, bare = fals
           </ol>
           {changes.length > MAX_CHANGES && !bare && (
             <button type="button" className={s.more} onClick={onList}>
-              and {changes.length - MAX_CHANGES} earlier changes
+              {t('share.decisionLog.earlierChanges', { count: changes.length - MAX_CHANGES })}
             </button>
           )}
         </div>
 
         <aside className={s.side}>
           <div>
-            <h3>Still open <span>{open.length}</span></h3>
-            {open.length === 0 ? <p className={s.none}>Nothing is waiting on a decision.</p> : (
+            <h3>{t('share.decisionLog.stillOpen')} <span>{open.length}</span></h3>
+            {open.length === 0 ? <p className={s.none}>{t('share.decisionLog.nothingOpen')}</p> : (
               <ul>
                 {open.slice(0, MAX_OPEN).map(d => <li key={d.id} data-ask={`decision:${d.name}`}>{d.name}</li>)}
-                {open.length > MAX_OPEN && <li className={s.none}>and {open.length - MAX_OPEN} more</li>}
+                {open.length > MAX_OPEN && <li className={s.none}>{t('share.decisionLog.more', { count: open.length - MAX_OPEN })}</li>}
               </ul>
             )}
           </div>
           <div>
-            <h3>Settled <span>{settled.length}</span></h3>
-            <p className={s.none}>Made once and not revisited. One mark each.</p>
-            <div className={s.marks} role="img" aria-label={`${settled.length} decisions settled`}>
+            <h3>{t('share.decisionLog.settled')} <span>{settled.length}</span></h3>
+            <p className={s.none}>{t('share.decisionLog.settledHint')}</p>
+            <div className={s.marks} role="img" aria-label={t('share.decisionLog.settledLabel', { count: settled.length })}>
               {settled.map(d => (
                 <i key={d.id} title={d.name} data-ask={`decision:${d.name}`} style={{ background: STATUS_COLORS[d.decision_status]?.color || 'var(--kt-muted)' }} />
               ))}
@@ -111,7 +113,7 @@ export default function ShareDecisionLog({ projects, onBack, onList, bare = fals
       </div>
       {bare && onList && (
         <button type="button" className={s.all} aria-expanded={listOpen} onClick={onList}>
-          {listOpen ? 'Hide the full list' : `Read all ${total}`}
+          {listOpen ? t('share.decisionLog.hideList') : t('share.decisionLog.readAll', { count: total })}
         </button>
       )}
     </section>

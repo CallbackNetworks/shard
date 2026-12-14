@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import ShareMarquee from './ShareMarquee'
 import useBreakpoint from './useBreakpoint'
+import { useShareT } from './shareLang'
 
 // One verify door for every shareable node, whichever page the visitor is on
 // (ADR-0070, ADR-0071). It resolves the token and dispatches on the node's type, so a
@@ -9,6 +10,7 @@ import useBreakpoint from './useBreakpoint'
 const VERIFY_URL = (token) => `/share/node/${token}/verify`
 
 export default function SharePinGate({ identity, token, onVerified }) {
+  const { t } = useShareT()
   const bp = useBreakpoint()
   const isMobile = bp === 'mobile'
   const [pin, setPin] = useState('')
@@ -33,11 +35,11 @@ export default function SharePinGate({ identity, token, onVerified }) {
         onVerified(data)
       } else {
         const err = await res.json().catch(() => ({}))
-        setError(err.detail || 'Invalid PIN')
+        setError(err.detail || t('share.pin.invalid'))
         setPin('')
       }
     } catch {
-      setError('Network error')
+      setError(t('share.pin.networkError'))
     } finally {
       setLoading(false)
     }
@@ -56,14 +58,14 @@ export default function SharePinGate({ identity, token, onVerified }) {
         </div>
 
         <div className="kt-share-pin-kicker">
-          PROTECTED SHARE
+          {t('share.pin.kicker')}
         </div>
         <div className="kt-share-pin-name">
-          {identity?.name || 'Private'}
+          {identity?.name || t('share.pin.private')}
         </div>
 
         <div className="kt-share-pin-hint">
-          Enter the PIN to view this page
+          {t('share.pin.hint')}
         </div>
 
         <input
@@ -73,7 +75,8 @@ export default function SharePinGate({ identity, token, onVerified }) {
           maxLength={6}
           value={pin}
           onChange={e => setPin(e.target.value.replace(/\D/g, ''))}
-          placeholder="Enter PIN"
+          placeholder={t('share.pin.placeholder')}
+          aria-label={t('share.pin.placeholder')}
           autoFocus
           className={error ? 'kt-share-pin-input is-error' : 'kt-share-pin-input'}
         />
@@ -85,7 +88,7 @@ export default function SharePinGate({ identity, token, onVerified }) {
         )}
 
         <button type="submit" disabled={pin.length < 4 || loading} className="kt-share-pin-submit">
-          {loading ? 'VERIFYING...' : 'UNLOCK'}
+          {loading ? t('share.pin.verifying') : t('share.pin.unlock')}
         </button>
       </form>
     </div>

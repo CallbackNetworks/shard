@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { MessageSquare, SquareDashedMousePointer, X } from 'lucide-react'
 import { streamShareChatMessage } from '../../api/client'
 import { askCandidates, selectionOf, withAbout } from './askSelection'
+import { useShareT } from './shareLang'
 import s from './ShareChatWidget.module.css'
 
 /**
@@ -9,8 +10,8 @@ import s from './ShareChatWidget.module.css'
  * the server injects exactly what `GET /share/node/{token}` already returns as context,
  * nothing more. Stateless per request: this widget is the only place a "conversation"
  * exists, sent back in full on every question (same shape the LLM APIs already need).
- * No i18n here, matching the rest of `components/share/` — a public page rendered for a
- * guest with no session (see i18nCoverage.test.js's exclusion for this directory).
+ * Its words follow the share page's own language (`useShareT`), not the app's: the
+ * visitor has no session and no settings.
  *
  * It is a dock, not a section (ADR-0157). Sat in the scroll flow it was one bare input
  * between two blocks of content, which reads as a comment box for whatever is above it;
@@ -19,6 +20,7 @@ import s from './ShareChatWidget.module.css'
  * removing it from the flow must not remove it from the page's own table of contents.
  */
 export default function ShareChatWidget({ token, open, onOpenChange }) {
+  const { t } = useShareT()
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [streamingText, setStreamingText] = useState('')
@@ -91,8 +93,8 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
       })
       if (acc) setMessages(prev => [...prev, { role: 'assistant', content: acc }])
     } catch (err) {
-      const msg = err.message || 'Could not reach the assistant'
-      setError(msg === 'PIN verification required' ? 'Your session expired — please refresh the page.' : msg)
+      const msg = err.message || t('share.chat.unreachable')
+      setError(msg === 'PIN verification required' ? t('share.chat.sessionExpired') : msg)
     } finally {
       setStreamingText('')
       setBusy(false)
@@ -101,9 +103,9 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
 
   if (!open) {
     return (
-      <button type="button" className={s.launcher} onClick={() => onOpenChange(true)} aria-label="Ask a question about this page">
+      <button type="button" className={s.launcher} onClick={() => onOpenChange(true)} aria-label={t('share.chat.askAboutPage')}>
         <MessageSquare size={14} />
-        <span>ASK</span>
+        <span>{t('share.chat.launcher')}</span>
         {messages.length > 0 && <b>{messages.filter(m => m.role === 'user').length}</b>}
       </button>
     )
@@ -114,26 +116,26 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
     return (
       // The whole window, above the page: the drag belongs to the selection and never
       // reaches the map under it, which would otherwise pan.
-      <div className={s.picker} onMouseDown={startBox} onMouseMove={moveBox} onMouseUp={endBox} role="application" aria-label="Drag a box over what you want to ask about">
+      <div className={s.picker} onMouseDown={startBox} onMouseMove={moveBox} onMouseUp={endBox} role="application" aria-label={t('share.chat.dragHint')}>
         {r && <div className={s.box} style={r} />}
         <div className={s.pickerHint}>
-          Drag a box over what you want to ask about
-          <button type="button" onMouseDown={e => e.stopPropagation()} onClick={() => setPicking(false)}>Cancel</button>
+          {t('share.chat.dragHint')}
+          <button type="button" onMouseDown={e => e.stopPropagation()} onClick={() => setPicking(false)}>{t('share.chat.cancel')}</button>
         </div>
       </div>
     )
   }
 
   return (
-    <div className={s.dock} role="dialog" aria-label="Ask a question about this page" onClick={e => e.stopPropagation()}>
+    <div className={s.dock} role="dialog" aria-label={t('share.chat.askAboutPage')} onClick={e => e.stopPropagation()}>
       <div className={s.head}>
         <MessageSquare size={13} />
-        <span>ASK A QUESTION</span>
-        <button type="button" onClick={() => onOpenChange(false)} aria-label="Close"><X size={14} /></button>
+        <span>{t('share.chat.title')}</span>
+        <button type="button" onClick={() => onOpenChange(false)} aria-label={t('share.close')}><X size={14} /></button>
       </div>
 
       {messages.length === 0 && !streamingText && (
-        <div className={s.hint}>Answers come only from what this page already shows.</div>
+        <div className={s.hint}>{t('share.chat.scopeHint')}</div>
       )}
       {(messages.length > 0 || streamingText) && (
         <div className="kt-share-chat-list" ref={listRef}>
@@ -148,32 +150,32 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
       {error && <div className="kt-share-note-error">{error}</div>}
       {about.length > 0 && (
         <div className={s.about}>
-          <span>About</span>
+          <span>{t('share.chat.about')}</span>
           {about.map(a => (
             <b key={`${a.kind}:${a.name}`} title={a.name}>{a.name}</b>
           ))}
-          <button type="button" onClick={() => setAbout([])} aria-label="Clear the selection"><X size={12} /></button>
+          <button type="button" onClick={() => setAbout([])} aria-label={t('share.chat.clearSelection')}><X size={12} /></button>
         </div>
       )}
-      {missed && <div className={s.hint}>Nothing there to ask about. Try a project, a task or a decision.</div>}
+      {missed && <div className={s.hint}>{t('share.chat.missed')}</div>}
       <form onSubmit={send} className="kt-share-chat-form">
         <input
           ref={inputRef}
           value={input}
           onChange={e => setInput(e.target.value)}
-          placeholder={about.length ? 'Ask about the selection...' : 'Ask about this project...'}
+          placeholder={about.length ? t('share.chat.placeholderSelection') : t('share.chat.placeholder')}
           maxLength={4000}
-          aria-label="Ask a question"
+          aria-label={t('share.chat.inputLabel')}
           disabled={busy}
         />
         {/* Pointing needs a pointer and room to drag; a phone asks in words. */}
         {window.innerWidth >= 800 && (
-          <button type="button" className={s.pick} onClick={() => { setMissed(false); setPicking(true) }} disabled={busy} aria-label="Select part of the page to ask about" title="Select part of the page">
+          <button type="button" className={s.pick} onClick={() => { setMissed(false); setPicking(true) }} disabled={busy} aria-label={t('share.chat.pickLabel')} title={t('share.chat.pickTitle')}>
             <SquareDashedMousePointer size={14} />
           </button>
         )}
         <button type="submit" disabled={busy || (!input.trim() && about.length === 0)}>
-          {busy ? '...' : 'ASK'}
+          {busy ? '...' : t('share.chat.send')}
         </button>
       </form>
     </div>

@@ -3,7 +3,8 @@ import { GitMerge, Link2 } from 'lucide-react'
 import { DECISION_STATUS_COLORS as STATUS_COLORS } from '../../constants/theme'
 import { buildDecisionLineages } from '../../utils/decisionRoom'
 import { decisionDegree } from '../../utils/decisionGraph'
-import ShareDecisionGraph from './ShareDecisionGraph'
+import ShareDecisionGraph, { statusLabel } from './ShareDecisionGraph'
+import { useShareT } from './shareLang'
 import s from './ShareDecisions.module.css'
 
 const RETIRED = new Set(['deprecated', 'superseded'])
@@ -50,6 +51,7 @@ function Body({ text }) {
 }
 
 function DecisionCard({ decision, open, onToggle }) {
+  const { t } = useShareT()
   const status = statusOf(decision)
   const style = styleOf(status)
   const body = decision.description || ''
@@ -63,7 +65,7 @@ function DecisionCard({ decision, open, onToggle }) {
           <span className={RETIRED.has(status) ? s.struck : undefined}>{decision.name}</span>
         </span>
         {decision.governs?.length > 0 && <span className={s.meta}><Link2 size={10} /> {decision.governs.length}</span>}
-        <span className={s.chip} style={{ background: style.bg, color: style.color, border: style.border }}>{status}</span>
+        <span className={s.chip} style={{ background: style.bg, color: style.color, border: style.border }}>{statusLabel(status, t)}</span>
         {expandable && <span className={s.chevron}>{open ? '−' : '+'}</span>}
       </button>
 
@@ -73,10 +75,10 @@ function DecisionCard({ decision, open, onToggle }) {
       {(decision.supersedes?.length > 0 || decision.superseded_by?.length > 0 || (open && decision.governs?.length > 0)) && (
         <div className={s.relations}>
           {decision.supersedes?.map(n => (
-            <span key={`s${n.id}`} className={s.relation}><GitMerge size={10} /> replaces {n.title}</span>
+            <span key={`s${n.id}`} className={s.relation}><GitMerge size={10} /> {t('share.decisions.replaces', { title: n.title })}</span>
           ))}
           {decision.superseded_by?.map(n => (
-            <span key={`b${n.id}`} className={s.relation}><GitMerge size={10} /> replaced by {n.title}</span>
+            <span key={`b${n.id}`} className={s.relation}><GitMerge size={10} /> {t('share.decisions.replacedBy', { title: n.title })}</span>
           ))}
           {open && decision.governs?.map(n => (
             <span key={`g${n.id}`} className={s.relation}><Link2 size={10} /> {n.title}</span>
@@ -92,6 +94,7 @@ function DecisionCard({ decision, open, onToggle }) {
  * each one a filter. Text and one thin line — no swatch per record.
  */
 function Ledger({ counts, filter, onFilter }) {
+  const { t } = useShareT()
   const statuses = ORDER.filter(k => counts[k]).concat(Object.keys(counts).filter(k => !ORDER.includes(k)))
 
   return (
@@ -107,7 +110,7 @@ function Ledger({ counts, filter, onFilter }) {
             onClick={() => onFilter(filter === k ? null : k)}
           >
             <b>{counts[k]}</b>
-            <span>{k}</span>
+            <span>{statusLabel(k, t)}</span>
           </button>
         ))}
       </div>
@@ -118,6 +121,7 @@ function Ledger({ counts, filter, onFilter }) {
 // Projects are not drawn in this section for now: no per-project rows, headings or
 // focus. The records read as one set, and the graph lays out every chain.
 export default function ShareDecisions({ projects = [] }) {
+  const { t } = useShareT()
   const [filter, setFilter] = useState(null)
   const [openIds, setOpenIds] = useState(() => new Set())
   const [selectedId, setSelectedId] = useState(null)
@@ -155,8 +159,8 @@ export default function ShareDecisions({ projects = [] }) {
       {linked > 0 ? (
         <div className={s.graph}>
           <div className={s.graphHead}>
-            Relations<b>{linked}</b>
-            <span>of {decisions.length} decisions are linked</span>
+            {t('share.decisions.relations')}<b>{linked}</b>
+            <span>{t('share.decisions.linkedOf', { count: decisions.length })}</span>
           </div>
           <ShareDecisionGraph
             decisions={decisions}
@@ -171,7 +175,7 @@ export default function ShareDecisions({ projects = [] }) {
         </div>
       ) : (
         <div className={s.noRelations}>
-          None of these {decisions.length} decisions is linked yet — to another decision or to the work it decides.
+          {t('share.decisions.noneLinked', { count: decisions.length })}
         </div>
       )}
 
@@ -181,7 +185,7 @@ export default function ShareDecisions({ projects = [] }) {
             <div key={lineage.id} className={s.group}>
               {lineage.chain.map(({ decision, depth }) => (
                 <div key={decision.id} className={s.row} data-depth={depth} style={{ '--depth': depth }}>
-                  {depth > 0 && <div className={s.replacedBy}>replaced by the decision above</div>}
+                  {depth > 0 && <div className={s.replacedBy}>{t('share.decisions.replacedByAbove')}</div>}
                   <DecisionCard decision={decision} open={openIds.has(decision.id)} onToggle={() => toggle(decision.id)} />
                 </div>
               ))}
@@ -189,7 +193,7 @@ export default function ShareDecisions({ projects = [] }) {
           ))}
           {lineages.length > LIST_LIMIT && (
             <button type="button" className="kt-share-show-more" onClick={() => setShowAll(v => !v)}>
-              {showAll ? 'SHOW LESS' : `SHOW ALL ${lineages.length} DECISIONS`}
+              {showAll ? t('share.decisions.showLess') : t('share.decisions.showAll', { count: lineages.length })}
             </button>
           )}
         </div>

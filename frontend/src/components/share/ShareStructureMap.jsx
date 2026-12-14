@@ -8,6 +8,7 @@ import useMapViewport from '../../hooks/useMapViewport'
 import MapCanvas from '../structure/MapCanvas'
 import useScrollReveal from './useScrollReveal'
 import s from './ShareStructureMap.module.css'
+import { useShareT } from './shareLang'
 
 /**
  * The shared work, drawn (ADR-0157). Same derivation, same layout algorithms and the
@@ -21,8 +22,8 @@ import s from './ShareStructureMap.module.css'
  * what" is most of why a stranger opens this link, and it is the relation the page
  * previously hid three levels down inside a task's expander.
  *
- * No i18n here matches the rest of `components/share/`; `MapCanvas` carries its own,
- * which is the price of drawing it with the same component rather than a second one.
+ * Text here follows the share page's language (`useShareT`); `MapCanvas` carries its
+ * own i18n, which is the price of drawing it with the same component.
  */
 
 // The owner's map defaults to `territory`, which is a menu of container cards and says
@@ -31,11 +32,7 @@ import s from './ShareStructureMap.module.css'
 // with a dozen of them is 2350px wide and the fit-to-frame scale drops it to 37% —
 // legible on a full page, unreadable in a band inside a document. Names match the
 // owner's map (ADR-0058: the same thing keeps the same word).
-const STYLES = [
-  { key: 'sankey', label: 'SANKEY' },
-  { key: 'lines', label: 'TREE' },
-  { key: 'network', label: 'NETWORK' },
-]
+const STYLES = ['sankey', 'lines', 'network']
 
 // The layouts place one row of task cards under a container; past this the row stops
 // being readable and the heaviest work is what a visitor came to see. Ranked by the
@@ -46,6 +43,12 @@ const TASK_CAP = 30
 const nodeKey = (node) => (node ? `${node.type}:${node.id}` : null)
 
 export default function ShareStructureMap({ payload, color, title }) {
+  const { t } = useShareT()
+  const styleLabel = {
+    sankey: t('share.structure.styleSankey'),
+    lines: t('share.structure.styleTree'),
+    network: t('share.structure.styleNetwork'),
+  }
   const [ref, visible] = useScrollReveal(0.1)
   const [layoutStyle, setLayoutStyle] = useState('sankey')
   const [selected, setSelected] = useState(null)
@@ -127,34 +130,34 @@ export default function ShareStructureMap({ payload, color, title }) {
   return (
     <div ref={ref} className={visible ? `${s.wrap} ${s.visible}` : s.wrap} style={{ '--share-accent': color }}>
       <div className={s.head}>
-        <span className={s.title}>{title ? `Structure · ${title}` : 'Structure'}</span>
+        <span className={s.title}>{title ? t('share.structure.titleWith', { title }) : t('share.structure.title')}</span>
         <span className={s.count}>{layout.nodes.length}</span>
         <span className={s.spacer} />
-        <div className="kt-map-segment" aria-label="Layout style">
+        <div className="kt-map-segment" aria-label={t('share.structure.layoutStyle')}>
           {STYLES.map(style => (
             <button
-              key={style.key}
+              key={style}
               type="button"
-              onClick={() => setLayoutStyle(style.key)}
-              className={layoutStyle === style.key ? 'is-active' : ''}
+              onClick={() => setLayoutStyle(style)}
+              className={layoutStyle === style ? 'is-active' : ''}
             >
-              {style.label}
+              {styleLabel[style]}
             </button>
           ))}
         </div>
-        <div className="kt-map-controls" aria-label="View controls">
-          <button type="button" onClick={() => zoomBy(0.14)} title="Zoom in" aria-label="Zoom in"><Plus size={14} /></button>
-          <button type="button" onClick={() => zoomBy(-0.14)} title="Zoom out" aria-label="Zoom out"><Minus size={14} /></button>
-          <button type="button" onClick={resetView} title="Fit" aria-label="Fit"><Maximize2 size={14} /></button>
+        <div className="kt-map-controls" aria-label={t('share.structure.viewControls')}>
+          <button type="button" onClick={() => zoomBy(0.14)} title={t('share.structure.zoomIn')} aria-label={t('share.structure.zoomIn')}><Plus size={14} /></button>
+          <button type="button" onClick={() => zoomBy(-0.14)} title={t('share.structure.zoomOut')} aria-label={t('share.structure.zoomOut')}><Minus size={14} /></button>
+          <button type="button" onClick={resetView} title={t('share.structure.fit')} aria-label={t('share.structure.fit')}><Maximize2 size={14} /></button>
         </div>
       </div>
-      <div className={s.blurb}>How the work hangs together — what holds what, what is waiting on what, and which decision governs which task. Select a node to follow its links.</div>
+      <div className={s.blurb}>{t('share.structure.blurb')}</div>
 
       <div
         ref={graphRef}
         className="kt-map-graph is-embedded"
         role="region"
-        aria-label="Structure graph"
+        aria-label={t('share.structure.graphLabel')}
         tabIndex={0}
         onKeyDown={handleGraphKeyDown}
         onPointerDown={startPan}
@@ -176,18 +179,18 @@ export default function ShareStructureMap({ payload, color, title }) {
           isLinkMuted={isLinkMuted}
           onSelect={setSelected}
           showEmpty={false}
-          taskColumnLabel="TASKS"
+          taskColumnLabel={t('share.structure.tasksColumn')}
         />
       </div>
 
       {/* The owner's legend minus `signal`: in dependencies mode a container's link to
           its work is drawn grey whatever the task's risk, so that entry would name a
           colour nothing on this canvas has. The decision arc appears on selection. */}
-      <div className="kt-map-legend" aria-label="Legend">
-        <span><i />holds</span>
-        <span><i className="is-dependency" />blocked by</span>
-        <span><i className="is-decision" />decision (on select)</span>
-        {hidden > 0 && <span>{hidden} lighter {hidden === 1 ? 'task' : 'tasks'} not drawn</span>}
+      <div className="kt-map-legend" aria-label={t('share.structure.legend')}>
+        <span><i />{t('share.structure.holds')}</span>
+        <span><i className="is-dependency" />{t('share.structure.blockedBy')}</span>
+        <span><i className="is-decision" />{t('share.structure.decisionOnSelect')}</span>
+        {hidden > 0 && <span>{t('share.structure.hiddenTasks', { count: hidden })}</span>}
         {selected && <span className={s.selected}>{selected.name}</span>}
       </div>
     </div>

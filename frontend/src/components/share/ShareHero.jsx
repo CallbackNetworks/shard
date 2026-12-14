@@ -1,26 +1,31 @@
 import { useCountUp } from '../OverviewViews'
+import { ShareLangSwitch, useShareT } from './shareLang'
 
 // The top of the page is one picture: the map on the right (handed in by the page, so
 // there is one terrain on it and not a decorative second), and on the left the name,
 // one sentence saying where things stand, and the completion figure. The smaller
 // figures are a single strip of readouts along the bottom edge.
 export default function ShareHero({ identity, summary, now, picture = null, footer = null, plain = false, doors = null }) {
-  const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  const dateStr = now.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+  const { t, lang } = useShareT()
+  const timeStr = now.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
+  const dateStr = now.toLocaleDateString(lang, { month: 'short', day: 'numeric', year: 'numeric' })
   const pct = Math.round(summary.overall_progress)
-  const title = identity?.name || 'Loading...'
+  const title = identity?.name || t('share.loading')
   const shown = useCountUp(pct)
   const ways = [
-    ['projects', summary.total_projects, summary.total_projects === 1 ? 'project' : 'projects'],
-    ...(summary.total_decisions > 0 ? [['decisions', summary.total_decisions, summary.total_decisions === 1 ? 'decision' : 'decisions']] : []),
+    ['projects', summary.total_projects, t('share.hero.projectsNoun', { count: summary.total_projects })],
+    ...(summary.total_decisions > 0 ? [['decisions', summary.total_decisions, t('share.hero.decisionsNoun', { count: summary.total_decisions })]] : []),
   ]
 
   return (
     <header className="kt-share-hero">
       <div className="kt-share-hero-in">
         <div className="kt-share-kicker">
-          <span>Shared status · read-only</span>
-          <span className="kt-share-time">{dateStr} {timeStr}</span>
+          <span>{t('share.hero.kicker')}</span>
+          <span className="kt-share-kicker-end">
+            <span className="kt-share-time">{dateStr} {timeStr}</span>
+            <ShareLangSwitch />
+          </span>
         </div>
 
         <div className={picture ? 'kt-share-hero-grid' : 'kt-share-hero-grid is-alone'}>
@@ -35,9 +40,11 @@ export default function ShareHero({ identity, summary, now, picture = null, foot
               <i className="kt-share-title-cursor" aria-hidden="true" />
             </h1>
             <p className="kt-share-lede">
-              <b>{summary.done_tasks} of {summary.total_tasks} tasks done</b>
-              {' '}across {summary.total_projects} {summary.total_projects === 1 ? 'project' : 'projects'}.{' '}
-              {summary.overdue_tasks > 0 ? `${summary.overdue_tasks} overdue.` : 'Nothing is overdue.'}
+              <b>{t('share.hero.done', { done: summary.done_tasks, count: summary.total_tasks })}</b>
+              {t('share.hero.across', { count: summary.total_projects })}
+              {/* Sentences in English are spaced apart; in Chinese they are not. */}
+              {lang === 'en' ? ' ' : ''}
+              {summary.overdue_tasks > 0 ? t('share.hero.overdue', { count: summary.overdue_tasks }) : t('share.hero.nothingOverdue')}
             </p>
             {identity?.description && (
               <p className="kt-share-description">{identity.description}</p>
@@ -45,13 +52,13 @@ export default function ShareHero({ identity, summary, now, picture = null, foot
 
             {/* The figure alone: a ring beside it drew the same number a third time,
                 after the sentence above and the digits themselves. */}
-            <div className="kt-share-score" role="img" aria-label={`Overall progress ${pct}%`}>
+            <div className="kt-share-score" role="img" aria-label={t('share.hero.progressLabel', { pct })}>
               <span className="kt-share-score-num" aria-hidden="true">{shown}<i>%</i></span>
             </div>
 
             {/* The ways further in. A count with a section behind it is the way into that
                 section, so no figure is printed twice. */}
-            <nav className="kt-share-ways" aria-label="Sections">
+            <nav className="kt-share-ways" aria-label={t('share.hero.sections')}>
               {ways.map(([key, n, noun]) => (doors?.[key] ? (
                 <button key={key} type="button" aria-pressed={doors.pressed === key} onClick={doors[key]}>
                   <b>{n}</b> {noun}<i aria-hidden="true">→</i>

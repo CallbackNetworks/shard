@@ -4,6 +4,7 @@ import BurndownChart from '../charts/BurndownChart'
 import VelocityChart from '../charts/VelocityChart'
 import now from './ShareNow.module.css'
 import s from './ShareAnalytics.module.css'
+import { useShareT } from './shareLang'
 
 // A chart earns its panel by showing a change. A status trend whose 30 days are all
 // the same day, a burndown whose line never moved, a velocity of one cycle: each is
@@ -41,32 +42,33 @@ function Panel({ title, sub, wide, children }) {
 // The terrain is not here: it is the overview of the map section (ShareMap), where a
 // summit opens that project's structure.
 export default function ShareAnalytics({ analytics, bp }) {
+  const { t } = useShareT()
   const mobile = bp === 'mobile'
   const { heatmap, trend, burndown, velocity } = charted(analytics)
   const yearTotal = heatmap.reduce((n, d) => n + d.count, 0)
 
   return (
-    <section className={s.grid} aria-label="Analytics">
+    <section className={s.grid} aria-label={t('share.analytics.label')}>
       {heatmap.length > 0 && (
-        <Panel title="Activity" sub={yearTotal} wide>
+        <Panel title={t('share.analytics.activity')} sub={yearTotal} wide>
           <ActivityStrip data={heatmap} width={mobile ? 380 : 720} />
         </Panel>
       )}
 
       {trend.length > 0 && (
-        <Panel title="Status flow · 30 days" wide>
+        <Panel title={t('share.analytics.statusFlow')} wide>
           <StatusFlow data={trend} width={mobile ? 380 : 720} />
         </Panel>
       )}
 
       {burndown.map(b => (
-        <Panel key={`${b.project}-${b.cycle}`} title={`Burndown · ${b.project} / ${b.cycle}`}>
+        <Panel key={`${b.project}-${b.cycle}`} title={t('share.analytics.burndown', { project: b.project, cycle: b.cycle })}>
           <BurndownChart data={b.days} />
         </Panel>
       ))}
 
       {velocity.map(v => (
-        <Panel key={v.project} title={`Velocity · ${v.project}`}>
+        <Panel key={v.project} title={t('share.analytics.velocity', { project: v.project })}>
           <VelocityChart data={v.cycles} />
         </Panel>
       ))}

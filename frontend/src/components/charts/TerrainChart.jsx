@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useShareT } from '../share/shareLang'
 
 const ROW = 34          // vertical distance between two ridges' baselines
 const AMP = 74          // how tall the busiest week stands: taller than ROW, so ridges overlap
@@ -43,7 +44,8 @@ function ridgePath(values, peak, baseline, level, xAt) {
  * overlap like a relief map, each with contour lines inside it at fixed fractions
  * of its own height. `series` is `[{ id, name, days: [{ date, count }] }]`.
  */
-export default function TerrainChart({ series, weeks = 26, width = 720, emptyLabel = 'No activity yet', weekLabel = 'week of' }) {
+export default function TerrainChart({ series, weeks = 26, width = 720, emptyLabel = null, weekLabel = null }) {
+  const { t, lang } = useShareT()
   // A narrow canvas spends less of itself on names, so the ridges keep their width.
   const W = width
   const PAD = { t: AMP + 6, r: 12, b: 36, l: width < 500 ? 92 : 132 }
@@ -51,14 +53,14 @@ export default function TerrainChart({ series, weeks = 26, width = 720, emptyLab
   const { rows, peak } = useMemo(() => weeklyTerrain(series, weeks), [series, weeks])
 
   if (rows.length === 0 || rows.every(r => r.total === 0)) {
-    return <div style={{ color: 'rgba(var(--kt-ink-rgb), 0.28)', fontSize: 12, padding: '18px 0' }}>{emptyLabel}</div>
+    return <div style={{ color: 'rgba(var(--kt-ink-rgb), 0.28)', fontSize: 12, padding: '18px 0' }}>{emptyLabel ?? t('share.timeline.empty')}</div>
   }
 
   const H = PAD.t + (rows.length - 1) * ROW + PAD.b
   const innerW = W - PAD.l - PAD.r
   const xAt = i => PAD.l + (weeks === 1 ? innerW / 2 : (i / (weeks - 1)) * innerW)
   const weekStart = i => new Date(Date.now() - (weeks - 1 - i) * WEEK_MS)
-  const fmt = d => d.toLocaleDateString('en', { month: 'short', day: 'numeric' })
+  const fmt = d => d.toLocaleDateString(lang, { month: 'short', day: 'numeric' })
 
   const onMove = e => {
     const svg = e.currentTarget
@@ -91,7 +93,7 @@ export default function TerrainChart({ series, weeks = 26, width = 720, emptyLab
           <g key={i}>
             <line x1={xAt(i)} x2={xAt(i)} y1={8} y2={H - PAD.b} stroke="rgba(var(--kt-ink-rgb), 0.05)" />
             <text x={xAt(i)} y={H - 6} fontSize={10} fill="rgba(var(--kt-ink-rgb), 0.35)" textAnchor="middle">
-              {weekStart(i).toLocaleDateString('en', { month: 'short' }).toUpperCase()}
+              {weekStart(i).toLocaleDateString(lang, { month: 'short' }).toUpperCase()}
             </text>
           </g>
         ))}
@@ -135,7 +137,7 @@ export default function TerrainChart({ series, weeks = 26, width = 720, emptyLab
           <g pointerEvents="none">
             <line x1={xAt(hover)} x2={xAt(hover)} y1={8} y2={H - PAD.b} stroke="rgba(var(--kt-ink-rgb), 0.3)" strokeDasharray="2 3" />
             <text x={Math.min(xAt(hover) + 6, W - 120)} y={14} fontSize={10} fill="var(--kt-ink)">
-              {`${weekLabel} ${fmt(weekStart(hover))} · ${rows.reduce((n, r) => n + r.raw[hover], 0)}`}
+              {t('share.timeline.hover', { week: weekLabel ?? t('share.timeline.weekOf'), date: fmt(weekStart(hover)), n: rows.reduce((n, r) => n + r.raw[hover], 0) })}
             </text>
           </g>
         )}

@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
+import { useShareT } from '../share/shareLang'
 
 const MONO = "'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace"
 const DAY = 86400000
 const MIN_WEEKS = 13
-const ROWS = ['MON', '', 'WED', '', 'FRI', '', '']
 
 const iso = d => d.toISOString().slice(0, 10)
-const fmt = d => d.toLocaleDateString('en', { month: 'short', day: 'numeric' }).toUpperCase()
+const fmtIn = lang => d => d.toLocaleDateString(lang, { month: 'short', day: 'numeric' }).toUpperCase()
 
 // The weeks drawn: as many as fit the width at a readable cell size, up to a
 // year, ending this week. Wide enough, that is the whole year at about the
@@ -37,6 +37,10 @@ export function streak(counts, end) {
  */
 export default function ActivityStrip({ data = [], width = 720 }) {
   const [hover, setHover] = useState(null)
+  const { t, lang } = useShareT()
+  const fmt = fmtIn(lang)
+  // Monday, Wednesday and Friday name their rows; the rest stay blank.
+  const ROWS = [t('share.chart.mon'), '', t('share.chart.wed'), '', t('share.chart.fri'), '', '']
   const left = 30
   const gap = 2
   const model = useMemo(() => {
@@ -70,14 +74,14 @@ export default function ActivityStrip({ data = [], width = 720 }) {
     const day = model.cells.find(c => c.w === w)?.day
     if (!day) continue
     const prev = model.cells.find(c => c.w === w - 1)?.day
-    if (!prev || prev.getUTCMonth() !== day.getUTCMonth()) months.push({ w, label: day.toLocaleDateString('en', { month: 'short', timeZone: 'UTC' }).toUpperCase() })
+    if (!prev || prev.getUTCMonth() !== day.getUTCMonth()) months.push({ w, label: day.toLocaleDateString(lang, { month: 'short', timeZone: 'UTC' }).toUpperCase() })
   }
 
   const readout = [
-    `${model.total} UPDATES`,
-    model.busiest.count > 0 ? `BUSIEST ${fmt(model.busiest.day)} · ${model.busiest.count}` : null,
-    `STREAK ${model.streak}D`,
-    `LAST 30D ${model.last30}`,
+    t('share.chart.updates', { count: model.total }),
+    model.busiest.count > 0 ? t('share.chart.busiest', { day: fmt(model.busiest.day), n: model.busiest.count }) : null,
+    t('share.chart.streak', { n: model.streak }),
+    t('share.chart.last30', { n: model.last30 }),
   ].filter(Boolean).join('  ·  ')
 
   return (
@@ -90,7 +94,7 @@ export default function ActivityStrip({ data = [], width = 720 }) {
           <text key={r} x={left - 6} y={y(r) + cell * 0.72} fontSize={7} textAnchor="end" fill="rgba(var(--kt-ink-rgb), 0.3)">{label}</text>
         ))}
         {model.cells.map(c => {
-          const t = c.count / model.max
+          const level = c.count / model.max
           const age = (model.end - c.day) / DAY
           const fresh = c.count > 0 && age < 3
           const isToday = age < 1
@@ -102,7 +106,7 @@ export default function ActivityStrip({ data = [], width = 720 }) {
                 // The analytics page's palette: empty days a faint ink, active ones amber
                 // from pale to full.
                 fill={c.count ? 'rgb(250, 204, 21)' : 'var(--kt-ink, #f5f6f7)'}
-                fillOpacity={c.count ? 0.15 + 0.85 * t : 0.05}
+                fillOpacity={c.count ? 0.15 + 0.85 * level : 0.05}
                 className={fresh ? 'kt-breathe' : undefined}
                 style={fresh ? { '--breath-period': '4.5s', '--breath-lo': '0.55' } : undefined}
               />
@@ -114,12 +118,12 @@ export default function ActivityStrip({ data = [], width = 720 }) {
         })}
       </svg>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginTop: 8, fontFamily: MONO, fontSize: 10, color: 'var(--kt-muted)' }}>
-        <span>{hover ? `${fmt(hover.day)} · ${hover.count} UPDATE${hover.count === 1 ? '' : 'S'}` : readout}</span>
+        <span>{hover ? `${fmt(hover.day)} · ${t('share.chart.updates', { count: hover.count })}` : readout}</span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          LESS
+          {t('share.chart.less')}
           <i style={{ width: 8, height: 8, background: 'var(--kt-ink, #f5f6f7)', opacity: 0.05 }} />
           {[0.3, 0.55, 0.8, 1].map(o => <i key={o} style={{ width: 8, height: 8, background: 'rgb(250, 204, 21)', opacity: o }} />)}
-          MORE
+          {t('share.chart.more')}
         </span>
       </div>
     </div>

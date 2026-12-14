@@ -5,9 +5,28 @@ import useScrollReveal from './useScrollReveal'
 import GuestNotes from './GuestNotes'
 import { relativeTime, formatMinutes, formatDate } from './utils'
 import { isOverdue as isTaskOverdue, countOverdue } from '../../utils/overdue'
+import { useShareT } from './shareLang'
 
 const STATUS_COLOR_MAP = STATUS_COLOR
-const STATUS_LABEL = { done: 'DONE', in_progress: 'ACTIVE', failed: 'FAILED', todo: 'TODO' }
+// A status the page has no word for is printed as the data says it.
+function statusLabel(status, t) {
+  switch (status) {
+    case 'done': return t('share.project.statusDone')
+    case 'in_progress': return t('share.project.statusActive')
+    case 'failed': return t('share.project.statusFailed')
+    case 'todo': return t('share.project.statusTodo')
+    default: return status
+  }
+}
+
+function priorityLabel(priority, t) {
+  switch (priority) {
+    case 'high': return t('share.project.priorityHigh')
+    case 'medium': return t('share.project.priorityMedium')
+    case 'low': return t('share.project.priorityLow')
+    default: return (priority || '').toUpperCase()
+  }
+}
 const PRI_COLOR = { high: 'var(--kt-hit, #f5f6f7)', medium: '#f0b429', low: 'rgba(var(--kt-ink-rgb), 0.35)' }
 
 function hasDetails(task) {
@@ -19,6 +38,7 @@ function hasDetails(task) {
 }
 
 function TaskRow({ task, index, bp, share }) {
+  const { t, lang } = useShareT()
   const [open, setOpen] = useState(false)
   const sc = STATUS_COLOR_MAP[task.status] || 'rgba(var(--kt-ink-rgb), 0.28)'
   const isOverdue = isTaskOverdue(task)
@@ -49,7 +69,7 @@ function TaskRow({ task, index, bp, share }) {
           </span>
         </div>
         <div className="kt-share-task-meta">
-          {isOverdue && <Label color={STATUS_COLOR.failed}>OVERDUE</Label>}
+          {isOverdue && <Label color={STATUS_COLOR.failed}>{t('share.project.overdueTag')}</Label>}
           {task.labels?.map((l, i) => (
             <span key={i} className="kt-share-label" style={{ '--label-color': l.color }}>
               {l.name}
@@ -57,24 +77,24 @@ function TaskRow({ task, index, bp, share }) {
           ))}
           {task.subtask_count > 0 && (
             <span>
-              {task.subtask_count} sub
+              {t('share.project.subCount', { count: task.subtask_count })}
             </span>
           )}
           {task.comment_count > 0 && (
             <span>
-              {task.comment_count} cmt
+              {t('share.project.commentCount', { count: task.comment_count })}
             </span>
           )}
           <span style={{ color: PRI_COLOR[task.priority] || 'rgba(var(--kt-ink-rgb), 0.28)' }}>
-            {(task.priority || '').toUpperCase()}
+            {priorityLabel(task.priority, t)}
           </span>
           {task.due_date && (
             <span className={isOverdue ? 'is-overdue' : ''}>
-              {relativeTime(task.due_date)}
+              {relativeTime(task.due_date, t)}
             </span>
           )}
           <span className="kt-share-task-status" style={{ color: sc }}>
-            {STATUS_LABEL[task.status] || task.status}
+            {statusLabel(task.status, t)}
           </span>
         </div>
       </div>
@@ -91,10 +111,10 @@ function TaskRow({ task, index, bp, share }) {
           {/* Metadata row */}
           <div className="kt-share-task-detail-grid">
             {task.start_date && (
-              <span>Start: <b>{formatDate(task.start_date)}</b></span>
+              <span>{t('share.project.start')} <b>{formatDate(task.start_date, lang)}</b></span>
             )}
             {task.due_date && (
-              <span>Due: <b className={isOverdue ? 'is-overdue' : ''}>{formatDate(task.due_date)}</b></span>
+              <span>{t('share.project.due')} <b className={isOverdue ? 'is-overdue' : ''}>{formatDate(task.due_date, lang)}</b></span>
             )}
             {task.progress_pct != null && (
               <span className="kt-share-task-progress">
@@ -106,8 +126,8 @@ function TaskRow({ task, index, bp, share }) {
             )}
             {(task.time_estimate || task.time_spent) && (
               <span>
-                Time: <b>{formatMinutes(task.time_spent || 0)}</b>
-                {task.time_estimate && <span> / {formatMinutes(task.time_estimate)} est</span>}
+                {t('share.project.time')} <b>{formatMinutes(task.time_spent || 0)}</b>
+                {task.time_estimate && <span> / {t('share.project.estimate', { time: formatMinutes(task.time_estimate) })}</span>}
               </span>
             )}
           </div>
@@ -116,7 +136,7 @@ function TaskRow({ task, index, bp, share }) {
           {task.subtasks && task.subtasks.length > 0 && (
             <div className="kt-share-subtasks">
               <div className="kt-share-mini-label">
-                SUBTASKS ({task.subtasks.length})
+                {t('share.project.subtasks', { count: task.subtasks.length })}
               </div>
               {task.subtasks.map(s => {
                 const sColor = STATUS_COLOR_MAP[s.status] || 'rgba(var(--kt-ink-rgb), 0.28)'
@@ -127,7 +147,7 @@ function TaskRow({ task, index, bp, share }) {
                       {s.title}
                     </b>
                     <em>
-                      {STATUS_LABEL[s.status] || s.status}
+                      {statusLabel(s.status, t)}
                     </em>
                   </div>
                 )
@@ -140,12 +160,12 @@ function TaskRow({ task, index, bp, share }) {
             <div className="kt-share-dependencies">
               {task.blocked_by?.length > 0 && (
                 <span>
-                  Blocked by: {task.blocked_by.map(d => d.title || d.id).join(', ')}
+                  {t('share.project.blockedBy', { list: task.blocked_by.map(d => d.title || d.id).join(', ') })}
                 </span>
               )}
               {task.blocking?.length > 0 && (
                 <span className="is-info">
-                  Blocking: {task.blocking.map(d => d.title || d.id).join(', ')}
+                  {t('share.project.blocking', { list: task.blocking.map(d => d.title || d.id).join(', ') })}
                 </span>
               )}
             </div>
@@ -155,7 +175,7 @@ function TaskRow({ task, index, bp, share }) {
           {share.enabled && (
             <div className="kt-share-task-notes">
               <div className="kt-share-mini-label">
-                NOTES ({(task.comments || []).length})
+                {t('share.project.notes', { count: (task.comments || []).length })}
               </div>
               <GuestNotes
                 token={share.token}
@@ -172,6 +192,7 @@ function TaskRow({ task, index, bp, share }) {
 }
 
 export default function ShareProjectCard({ project, index: _index, bp, token, guestNotesEnabled, defaultOpen = false }) {
+  const { t, lang } = useShareT()
   const [expanded, setExpanded] = useState(false)
   // Pinned open by a click. Hovering only previews the same body (CSS), so a phone or a
   // keyboard, which cannot hover, still reaches everything through the button.
@@ -181,9 +202,9 @@ export default function ShareProjectCard({ project, index: _index, bp, token, gu
   const color = urgencyColor(u)
   const pct = Math.round(project.progress || 0)
   const tasks = project.tasks || []
-  const done = tasks.filter(t => t.status === 'done').length
-  const active = tasks.filter(t => t.status === 'in_progress').length
-  const failed = tasks.filter(t => t.status === 'failed').length
+  const done = tasks.filter(x => x.status === 'done').length
+  const active = tasks.filter(x => x.status === 'in_progress').length
+  const failed = tasks.filter(x => x.status === 'failed').length
   const overdue = countOverdue(tasks)
   const total = project.total_tasks || 0
   const visibleTasks = expanded ? tasks : tasks.slice(0, 5)
@@ -204,13 +225,13 @@ export default function ShareProjectCard({ project, index: _index, bp, token, gu
             <span className="kt-share-project-name">
               {project.name}
             </span>
-            {overdue > 0 && <Label color={STATUS_COLOR.failed}>{overdue} overdue</Label>}
+            {overdue > 0 && <Label color={STATUS_COLOR.failed}>{t('share.project.overdueCount', { count: overdue })}</Label>}
             {project.active_cycle && (
               <Label color={STATUS_COLOR.in_progress}>
                 {project.active_cycle.name} {Math.round(project.active_cycle.progress)}%
                 {project.active_cycle.start_date && project.active_cycle.end_date && (
                   <span className="kt-share-cycle-date">
-                    {formatDate(project.active_cycle.start_date)} - {formatDate(project.active_cycle.end_date)}
+                    {formatDate(project.active_cycle.start_date, lang)} - {formatDate(project.active_cycle.end_date, lang)}
                   </span>
                 )}
               </Label>
@@ -226,7 +247,7 @@ export default function ShareProjectCard({ project, index: _index, bp, token, gu
               <em>{project.done_tasks}/{total}</em>
             </div>
           ) : (
-            <div className="kt-share-project-score is-empty"><em>No tasks yet</em></div>
+            <div className="kt-share-project-score is-empty"><em>{t('share.project.noTasks')}</em></div>
           )}
         </div>
 
@@ -241,8 +262,12 @@ export default function ShareProjectCard({ project, index: _index, bp, token, gu
         {total > 0 && <Bar pct={pct} color={color} height={5} />}
 
         {(total > 0 || hasBody) && <div className="kt-share-project-counts">
-          {total > 0 && [[STATUS_COLOR.done, done, 'done'], [STATUS_COLOR.in_progress, active, 'active'], [STATUS_COLOR.failed, failed, 'failed']].map(([c, n, l]) => (
-            <span key={l} style={{ color: n > 0 ? c : 'rgba(var(--kt-ink-rgb), 0.18)' }}>
+          {total > 0 && [
+            [STATUS_COLOR.done, done, 'done', t('share.project.countDone')],
+            [STATUS_COLOR.in_progress, active, 'active', t('share.project.countActive')],
+            [STATUS_COLOR.failed, failed, 'failed', t('share.project.countFailed')],
+          ].map(([c, n, k, l]) => (
+            <span key={k} style={{ color: n > 0 ? c : 'rgba(var(--kt-ink-rgb), 0.18)' }}>
               {n} <b>{l}</b>
             </span>
           ))}
@@ -253,7 +278,7 @@ export default function ShareProjectCard({ project, index: _index, bp, token, gu
               aria-expanded={open}
               onClick={() => setOpen(o => !o)}
             >
-              {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}
+              {t('share.project.taskCount', { count: tasks.length })}
               <i aria-hidden="true">{open ? '−' : '+'}</i>
             </button>
           )}
@@ -284,10 +309,10 @@ export default function ShareProjectCard({ project, index: _index, bp, token, gu
 
       {hasBody && (
         <div className="kt-share-project-body">
-        {visibleTasks.map((t, i) => (
+        {visibleTasks.map((task, i) => (
           <TaskRow
-            key={t.id}
-            task={t}
+            key={task.id}
+            task={task}
             index={i}
             bp={bp}
             share={{ token, projectId: project.id, enabled: !!guestNotesEnabled }}
@@ -296,14 +321,14 @@ export default function ShareProjectCard({ project, index: _index, bp, token, gu
 
         {hasMore && (
           <button onClick={() => setExpanded(!expanded)} className="kt-share-show-more">
-            {expanded ? 'SHOW LESS' : `SHOW ALL ${tasks.length} TASKS`}
+            {expanded ? t('share.project.showLess') : t('share.project.showAll', { count: tasks.length })}
           </button>
         )}
 
         {guestNotesEnabled && (
           <div className="kt-share-project-notes">
             <div className="kt-share-mini-label">
-              PROJECT NOTES ({(project.notes || []).length})
+              {t('share.project.projectNotes', { count: (project.notes || []).length })}
             </div>
             <GuestNotes token={token} projectId={project.id} notes={project.notes} />
           </div>

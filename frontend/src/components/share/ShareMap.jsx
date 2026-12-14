@@ -3,6 +3,7 @@ import ContourMap from '../charts/ContourMap'
 import WindMap from '../charts/WindMap'
 import TerrainChart from '../charts/TerrainChart'
 import ShareStructureMap from './ShareStructureMap'
+import { useShareT } from './shareLang'
 import now from './ShareNow.module.css'
 import s from './ShareMap.module.css'
 
@@ -43,6 +44,7 @@ export function mountainsOf(projects, byProject, today = Date.now()) {
  * away for an identity share.
  */
 export default function ShareMap({ payload, projects, analytics, bp, color, frameless = false, onPeek = null }) {
+  const { t } = useShareT()
   const mobile = bp === 'mobile'
   const byProject = analytics?.by_project || []
   const mountains = mountainsOf(projects, byProject)
@@ -57,14 +59,14 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
   // As the page's picture the work is a wind map. The terrain it replaced stays reachable
   // with ?map=terrain while the two are compared on real shares.
   const wind = frameless && new URLSearchParams(window.location.search).get('map') !== 'terrain'
-  const home = wind ? 'Map' : 'Terrain'
+  const home = wind ? t('share.map.map') : t('share.map.terrain')
   const shown = open ?? (flat ? ALL : null)
 
   // The ridgeline answers "when was each project busy" — a different question from the
   // terrain's "where does the work stand now", so it is a view of the same panel.
   const timeline = byProject.length > 0 && {
     key: 'timeline',
-    label: 'Timeline',
+    label: t('share.map.timeline'),
     render: () => <TerrainChart series={byProject} weeks={mobile ? 13 : 26} width={mobile ? 380 : 720} />,
   }
 
@@ -74,22 +76,22 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
     // already, and drawn here it is a node with one line to the only other one.
     : { ...payload, meta: { ...payload?.meta, scope: 'project' }, projects: (payload?.projects || []).filter(p => p.id === shown) }
   const openName = shown === ALL
-    ? (drawable.length === 1 ? drawable[0].name : 'All projects')
+    ? (drawable.length === 1 ? drawable[0].name : t('share.map.allProjects'))
     : drawable.find(p => p.id === shown)?.name
 
-  const caption = 'Terrain · width = all tasks, height = open, brightness = last 30 days'
+  const caption = t('share.map.terrainCaption')
   const showPicker = !frameless || shown != null || picking
 
   return (
-    <section className={s.root} aria-label="Map">
-      {showPicker && <div className={s.picker} aria-label="Open a project's structure">
+    <section className={s.root} aria-label={t('share.map.label')}>
+      {showPicker && <div className={s.picker} aria-label={t('share.map.pickerLabel')}>
         {!flat && (
           <button type="button" className={s.pick} aria-pressed={shown == null} onClick={() => setOpen(null)}>
             {/* Named for the picture it returns to; the terrain has a "Map" view of its own. */}
-            {shown == null ? home : `← ${home}`}
+            {shown == null ? home : t('share.map.back', { home })}
           </button>
         )}
-        <span className={s.label}>Structure of</span>
+        <span className={s.label}>{t('share.map.structureOf')}</span>
         {drawable.map(p => (
           <button key={p.id} type="button" className={s.pick} aria-pressed={shown === p.id} onClick={() => setOpen(p.id)}>
             {p.name}
@@ -97,7 +99,7 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
         ))}
         {drawable.length > 1 && (
           <button type="button" className={s.pick} aria-pressed={shown === ALL} onClick={() => setOpen(ALL)}>
-            All projects
+            {t('share.map.allProjects')}
           </button>
         )}
       </div>}
@@ -111,10 +113,10 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
               width={mobile ? 380 : 960}
               height={mobile ? 340 : 560}
               extraViews={timeline ? [timeline] : []}
-              caption="Wind · each project is a storm: its size is all its tasks, how hard it turns is how much is still open"
+              caption={t('share.map.windCaption')}
               actions={!picking && (
                 <button type="button" className={s.pick} onClick={() => setPicking(true)}>
-                  Open a structure
+                  {t('share.map.openStructure')}
                 </button>
               )}
               onOpen={id => drawable.some(p => p.id === id) && (onPeek ? onPeek(id) : setOpen(id))}
@@ -132,7 +134,7 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
               caption={caption}
               actions={frameless && !picking && (
                 <button type="button" className={s.pick} onClick={() => setPicking(true)}>
-                  Open a structure
+                  {t('share.map.openStructure')}
                 </button>
               )}
               // Where the page has a panel for a project, a summit opens that: the figures

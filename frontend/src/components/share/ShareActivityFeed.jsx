@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import useScrollReveal from './useScrollReveal'
 import { relativeTime } from './utils'
+import { useShareT } from './shareLang'
 import { STATUS_COLOR } from '../../constants/theme'
 import s from './ShareActivity.module.css'
 
@@ -10,13 +11,33 @@ const DAY = 86400000
 // names are the engine's vocabulary; a reader asks "did work move, was anything
 // added, was anything said".
 export const KINDS = [
-  { key: 'progress', label: 'Progress' },
-  { key: 'created', label: 'New work' },
-  { key: 'comment', label: 'Discussion' },
-  { key: 'decision', label: 'Decisions' },
-  { key: 'automation', label: 'Automation' },
-  { key: 'system', label: 'System' },
+  { key: 'progress' },
+  { key: 'created' },
+  { key: 'comment' },
+  { key: 'decision' },
+  { key: 'automation' },
+  { key: 'system' },
 ]
+// Each kind's label in the share page's language. Spelled out per key so every key is
+// a literal the locale guard can find.
+const kindLabel = (t, key) => ({
+  progress: t('share.activity.kind.progress'),
+  created: t('share.activity.kind.created'),
+  comment: t('share.activity.kind.comment'),
+  decision: t('share.activity.kind.decision'),
+  automation: t('share.activity.kind.automation'),
+  system: t('share.activity.kind.system'),
+})[key]
+
+// A task status named inside a log line's detail ("from todo to done"). The detail
+// itself is server text; the two states it names are vocabulary, so they are shown in
+// the reader's language, and anything unknown is shown as written.
+const statusLabel = (t, status) => ({
+  todo: t('share.activity.status.todo'),
+  in_progress: t('share.activity.status.inProgress'),
+  done: t('share.activity.status.done'),
+  failed: t('share.activity.status.failed'),
+})[status] || status.replace('_', ' ')
 // Machinery: real, but not what a visitor came to read. Counted, then folded.
 const QUIET = new Set(['automation', 'system'])
 
@@ -34,17 +55,18 @@ const dayKey = iso => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 const dayStart = key => new Date(`${key}T00:00:00`)
-const fmtDay = key => dayStart(key).toLocaleDateString('en', { month: 'short', day: 'numeric' }).toUpperCase()
-const fmtTime = iso => new Date(iso).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', hour12: false })
+const fmtDay = (key, lang) => dayStart(key).toLocaleDateString(lang, { month: 'short', day: 'numeric' }).toUpperCase()
+const fmtTime = (iso, lang) => new Date(iso).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', hour12: false })
 
 function Transition({ detail }) {
+  const { t } = useShareT()
   const m = /from (\w+) to (\w+)/.exec(detail || '')
   if (!m) return null
   return (
     <span className={s.transition}>
-      <span style={{ color: STATUS_COLOR[m[1]] }}>{m[1].replace('_', ' ')}</span>
+      <span style={{ color: STATUS_COLOR[m[1]] }}>{statusLabel(t, m[1])}</span>
       <span className={s.arrow}>→</span>
-      <span style={{ color: STATUS_COLOR[m[2]] }}>{m[2].replace('_', ' ')}</span>
+      <span style={{ color: STATUS_COLOR[m[2]] }}>{statusLabel(t, m[2])}</span>
     </span>
   )
 }
@@ -55,6 +77,7 @@ function Transition({ detail }) {
  * than being cut out of the axis.
  */
 export function Pulse({ entries, width = 720, height = 46 }) {
+  const { t, lang } = useShareT()
   const today = dayStart(dayKey(new Date().toISOString()))
   const first = dayStart(dayKey(entries[entries.length - 1].created_at))
   const span = Math.max(1, Math.round((today - first) / DAY))
@@ -66,7 +89,7 @@ export function Pulse({ entries, width = 720, height = 46 }) {
   const y = n => height - 2 - (n / max) * (height - 8)
   const pts = counts.map((n, i) => `${x(i).toFixed(1)},${y(n).toFixed(1)}`).join(' ')
   const busiest = counts.indexOf(max)
-  const fmt = d => d.toLocaleDateString('en', { month: 'short', day: 'numeric' }).toUpperCase()
+  const fmt = d => d.toLocaleDateString(lang, { month: 'short', day: 'numeric' }).toUpperCase()
 
   return (
     <div className={s.pulse}>
@@ -76,8 +99,8 @@ export function Pulse({ entries, width = 720, height = 46 }) {
       </svg>
       <div className={s.axis}>
         <span>{fmt(first)}</span>
-        <span>BUSIEST {fmt(new Date(first.getTime() + busiest * DAY))} · {max}</span>
-        <span>TODAY</span>
+        <span>{t('share.activity.busiest', { date: fmt(new Date(first.getTime() + busiest * DAY)), count: max })}</span>
+        <span>{t('share.activity.today')}</span>
       </div>
     </div>
   )
@@ -100,21 +123,22 @@ export function collapse(entries) {
 }
 
 function Entry({ item, names }) {
+  const { t, lang } = useShareT()
   const { entry, n, projects } = item
   const kind = kindOf(entry.action)
   const where = [...projects].map(id => names.get(id)).filter(Boolean)
   return (
     <div className={s.entry} data-kind={kind}>
-      <span className={s.time}>{fmtTime(entry.created_at)}</span>
+      <span className={s.time}>{fmtTime(entry.created_at, lang)}</span>
       <div className={s.copy}>
         <div className={s.detail}>
           {entry.detail || entry.action}
           {n > 1 && <b className={s.times}>×{n}</b>}
         </div>
         <div className={s.meta}>
-          <span className={s.kind}>{KINDS.find(k => k.key === kind).label}</span>
+          <span className={s.kind}>{kindLabel(t, kind)}</span>
           <Transition detail={entry.detail} />
-          {where.length > 2 ? <span>{where.length} projects</span> : where.map(w => <span key={w}>{w}</span>)}
+          {where.length > 2 ? <span>{t('share.activity.projects', { count: where.length })}</span> : where.map(w => <span key={w}>{w}</span>)}
           {entry.actor && !entry.actor.startsWith('visitor:') && <span>{entry.actor}</span>}
         </div>
       </div>
@@ -123,6 +147,7 @@ function Entry({ item, names }) {
 }
 
 function Day({ day, entries, names, only }) {
+  const { t, lang } = useShareT()
   const [showQuiet, setShowQuiet] = useState(false)
   if (only) entries = entries.filter(e => kindOf(e.action) === only)
   if (entries.length === 0) return null
@@ -132,14 +157,14 @@ function Day({ day, entries, names, only }) {
   return (
     <div className={s.day}>
       <div className={s.dayHead}>
-        <b>{fmtDay(day)}</b>
-        <span>{relativeTime(entries[0].created_at)}</span>
-        <span>{entries.length} event{entries.length === 1 ? '' : 's'}</span>
+        <b>{fmtDay(day, lang)}</b>
+        <span>{relativeTime(entries[0].created_at, t)}</span>
+        <span>{t('share.activity.events', { count: entries.length })}</span>
       </div>
       {collapse(shown).map((item, i) => <Entry key={i} item={item} names={names} />)}
       {quiet.length > 0 && (
         <button type="button" className={s.quietToggle} onClick={() => setShowQuiet(v => !v)}>
-          {showQuiet ? 'Hide automation & system events' : `+ ${quiet.length} automation & system event${quiet.length === 1 ? '' : 's'}`}
+          {showQuiet ? t('share.activity.hideQuiet') : t('share.activity.showQuiet', { count: quiet.length })}
         </button>
       )}
     </div>
@@ -152,6 +177,7 @@ export function publicActivity(activity) {
 }
 
 export default function ShareActivityFeed({ activity, projects = [] }) {
+  const { t } = useShareT()
   const [ref, visible] = useScrollReveal(0.1)
   const [only, setOnly] = useState(null)
 
@@ -176,7 +202,7 @@ export default function ShareActivityFeed({ activity, projects = [] }) {
       <div className={s.head}>
         <div className={s.total}>
           <b>{filtered.length}</b>
-          <span>events<br />latest {relativeTime(filtered[0].created_at)}</span>
+          <span>{t('share.activity.eventsNoun', { count: filtered.length })}<br />{t('share.activity.latest', { when: relativeTime(filtered[0].created_at, t) })}</span>
         </div>
         <Pulse entries={filtered} />
       </div>
@@ -189,7 +215,7 @@ export default function ShareActivityFeed({ activity, projects = [] }) {
             className={QUIET.has(k.key) ? `${s.kindFilter} ${s.quietKind}` : s.kindFilter}
             onClick={() => setOnly(only === k.key ? null : k.key)}
           >
-            <b>{perKind[k.key]}</b> {k.label}
+            <b>{perKind[k.key]}</b> {kindLabel(t, k.key)}
           </button>
         ))}
       </div>

@@ -43,21 +43,22 @@ const NO_PROSE = new Set([
   // translated by TourOverlay, which is on this list's other side.
   'components/tour/TourContext.jsx',
   'components/TaskIcons.jsx',
+  // A section frame: its title, count and blurb are props, translated by the page.
+  'components/share/ShareSection.jsx',
   'App.jsx',
 ])
 
-const isChartOrShare = (rel) =>
-  rel.startsWith('components/charts/') ||
-  // The public share page is rendered for a guest with no session and no
-  // language preference; it has its own single-language copy on purpose.
-  rel.startsWith('components/share/') ||
-  rel === 'pages/ShareView.jsx'
+// Chart primitives draw what they are handed. The public share page used to be
+// excluded too, as a deliberately English-only copy; it now reads in the visitor's
+// language through its own translator (`useShareT`, ADR-0172), so it is held to the
+// same rule as the app.
+const isChart = (rel) => rel.startsWith('components/charts/')
 
 describe('every page and component that shows prose is translatable', () => {
   const files = walk(SRC)
     .map(f => relative(SRC, f).replaceAll('\\', '/'))
     .filter(rel => rel.startsWith('pages/') || rel.startsWith('components/'))
-    .filter(rel => !NO_PROSE.has(rel) && !isChartOrShare(rel))
+    .filter(rel => !NO_PROSE.has(rel) && !isChart(rel))
 
   it('finds the app source', () => {
     expect(files.length).toBeGreaterThan(40)
@@ -65,7 +66,7 @@ describe('every page and component that shows prose is translatable', () => {
 
   it.each(files)('%s reads its strings from i18n', (rel) => {
     const source = readFileSync(join(SRC, rel), 'utf8')
-    const translatable = /useTranslation|i18n\.t\(/.test(source)
+    const translatable = /useTranslation|i18n\.t\(|useShareT/.test(source)
     expect(translatable, `${rel} renders text but never calls the translator`).toBe(true)
   })
 })

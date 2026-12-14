@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { countOverdue } from '../../utils/overdue'
 import { footprint, RECENCY_DAYS } from './ContourMap'
+import { useShareT } from '../share/shareLang'
 
 const MONO = "'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace"
 
@@ -375,7 +376,16 @@ function useStreamlines(ref, field, W, H, on) {
   }, [ref, field, W, H, on])
 }
 
-export default function WindMap({ projects, width = 960, height = 560, onOpen, actions = null, caption = null, extraViews = [], emptyLabel = 'No work to map yet' }) {
+// Roughly how wide a label runs at a given font size: a CJK character is about twice
+// the advance of a Latin one, so a translated label still finds room beside its storm.
+function textRoom(str, perChar) {
+  let n = 0
+  for (const ch of str) n += ch.codePointAt(0) > 0x2e80 ? 1.7 : 1
+  return n * perChar
+}
+
+export default function WindMap({ projects, width = 960, height = 560, onOpen, actions = null, caption = null, extraViews = [], emptyLabel = null }) {
+  const { t } = useShareT()
   const W = width, H = height
   const ref = useRef(null)
   const flowRef = useRef(null)
@@ -403,7 +413,7 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
     <div style={{ position: 'relative' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 2, marginBottom: 4, paddingRight: 28 }}>
         {actions && <div style={{ marginRight: 12 }}>{actions}</div>}
-        {extraViews.length > 0 && [['wind', 'Wind'], ...extraViews.map(v => [v.key, v.label])].map(([key, label]) => (
+        {extraViews.length > 0 && [['wind', t('share.wind.view')], ...extraViews.map(v => [v.key, v.label])].map(([key, label]) => (
           <button
             key={key}
             type="button"
@@ -422,7 +432,7 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
       </div>
 
       {extra ? extra.render() : cells.length === 0 ? (
-        <div style={{ padding: '80px 0', color: 'var(--kt-muted)', textAlign: 'center' }}>{emptyLabel}</div>
+        <div style={{ padding: '80px 0', color: 'var(--kt-muted)', textAlign: 'center' }}>{emptyLabel ?? t('share.wind.empty')}</div>
       ) : (
         <div style={{ position: 'relative' }}>
           <canvas ref={ref} style={{ display: 'block', width: '100%', aspectRatio: `${W} / ${H}`, ...fadeStyle }} aria-hidden="true" />
@@ -431,14 +441,17 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
             viewBox={`0 0 ${W} ${H}`}
             width="100%"
             role="img"
-            aria-label={cells.map(c => `${c.name}: ${c.open} open of ${c.tasks.length} tasks${c.late ? `, ${c.late} overdue` : ''}`).join('; ')}
+            aria-label={cells.map(c => (c.late
+              ? t('share.wind.stormLabelLate', { name: c.name, open: c.open, total: c.tasks.length, late: c.late })
+              : t('share.wind.stormLabel', { name: c.name, open: c.open, total: c.tasks.length }))).join('; ')}
             style={{ position: 'absolute', inset: 0, display: 'block', overflow: 'visible' }}
           >
             {cells.map(c => {
               const name = (c.name.length > 24 ? `${c.name.slice(0, 23)}…` : c.name).toUpperCase()
-              const data = `${String(c.open).padStart(2, '0')}/${String(c.tasks.length).padStart(2, '0')} OPEN · ${Math.round(c.progress * 100)}% DONE${c.late ? ` · ${c.late} LATE` : ''}`
+              const counts = { open: String(c.open).padStart(2, '0'), total: String(c.tasks.length).padStart(2, '0'), pct: Math.round(c.progress * 100), late: c.late }
+              const data = c.late ? t('share.wind.stormDataLate', counts) : t('share.wind.stormData', counts)
               // A label goes on whichever side of its storm has room for it.
-              const room = Math.max(name.length * 7.6, data.length * 6.1) + c.sigma * 0.9 + 14
+              const room = Math.max(textRoom(name, 7.6), textRoom(data, 6.1)) + c.sigma * 0.9 + 14
               const left = c.x + room > W - 4 && c.x - room > 4
               const dir = left ? -1 : 1
               const lx = c.x + (c.sigma * 0.9 + 14) * dir, ly = c.y - c.sigma * 0.7
@@ -464,17 +477,16 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
       )}
 
       <div className={`kt-terrain-key${keyOpen ? ' is-open' : ''}`}>
-        <button type="button" className="kt-terrain-key-toggle" aria-expanded={keyOpen} aria-label="How to read this map" onClick={() => setKeyOpen(o => !o)}>?</button>
+        <button type="button" className="kt-terrain-key-toggle" aria-expanded={keyOpen} aria-label={t('share.wind.keyLabel')} onClick={() => setKeyOpen(o => !o)}>?</button>
         <div className="kt-terrain-key-pop">
           {caption && <span>{caption}</span>}
           <span style={{ display: 'grid', gap: 6 }}>
             <i style={{ display: 'block', height: 8, background: WIND_LEGEND }} />
-            <span style={{ display: 'flex', justifyContent: 'space-between' }}><span>calm</span><span>mostly open</span></span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><i style={{ width: 10, height: 10, background: '#f0465a', display: 'inline-block' }} />overdue work in that storm</span>
-            <span>each project is a storm: the more work still open, the harder it turns</span>
-            <span>nearer the middle of the map, more recently moved</span>
+            <span style={{ display: 'flex', justifyContent: 'space-between' }}><span>{t('share.wind.keyCalm')}</span><span>{t('share.wind.keyOpen')}</span></span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><i style={{ width: 10, height: 10, background: '#f0465a', display: 'inline-block' }} />{t('share.wind.keyOverdue')}</span>
+            <span>{t('share.wind.keyRecency')}</span>
           </span>
-          {onOpen && <span>click a storm to open that project</span>}
+          {onOpen && <span>{t('share.wind.keyClick')}</span>}
         </div>
       </div>
     </div>

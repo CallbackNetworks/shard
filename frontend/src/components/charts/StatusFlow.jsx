@@ -1,17 +1,26 @@
 import { useState } from 'react'
 import { STATUS_COLOR } from '../../constants/theme'
+import { useShareT } from '../share/shareLang'
 
 const MONO = "'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace"
 
 // Bottom to top: finished work is the ground everything else stands on.
 const BANDS = [
-  { key: 'done', label: 'DONE', fill: 'var(--kt-ink, #f5f6f7)', area: 0.16 },
-  { key: 'failed', label: 'FAILED', fill: STATUS_COLOR.failed, area: 0.22 },
-  { key: 'in_progress', label: 'IN PROGRESS', fill: STATUS_COLOR.in_progress, area: 0.22 },
-  { key: 'todo', label: 'TODO', fill: 'var(--kt-ink, #f5f6f7)', area: 0.05 },
+  { key: 'done', fill: 'var(--kt-ink, #f5f6f7)', area: 0.16 },
+  { key: 'failed', fill: STATUS_COLOR.failed, area: 0.22 },
+  { key: 'in_progress', fill: STATUS_COLOR.in_progress, area: 0.22 },
+  { key: 'todo', fill: 'var(--kt-ink, #f5f6f7)', area: 0.05 },
 ]
 
-const fmt = d => new Date(`${d}T12:00:00`).toLocaleDateString('en', { month: 'short', day: 'numeric' }).toUpperCase()
+const fmtIn = lang => d => new Date(`${d}T12:00:00`).toLocaleDateString(lang, { month: 'short', day: 'numeric' }).toUpperCase()
+
+// The band names, in the share page's language (literal keys, so the locale guard sees them).
+const bandLabel = (t, key) => ({
+  done: t('share.chart.done'),
+  failed: t('share.chart.failed'),
+  in_progress: t('share.chart.inProgress'),
+  todo: t('share.chart.todo'),
+}[key])
 
 /**
  * Status over time as a cumulative flow: every day's tasks stacked by status, so
@@ -21,6 +30,8 @@ const fmt = d => new Date(`${d}T12:00:00`).toLocaleDateString('en', { month: 'sh
  */
 export default function StatusFlow({ data = [], width = 720 }) {
   const [hover, setHover] = useState(null)
+  const { t, lang } = useShareT()
+  const fmt = fmtIn(lang)
   if (data.length < 2) return null
   const mobile = width < 500
   const side = mobile ? 0 : 150
@@ -56,7 +67,7 @@ export default function StatusFlow({ data = [], width = 720 }) {
   const readout = BANDS.slice().reverse().map(b => {
     const now = shown[b.key] || 0
     const delta = (last[b.key] || 0) - (first[b.key] || 0)
-    return { ...b, now, delta }
+    return { ...b, label: bandLabel(t, b.key), now, delta }
   })
 
   return (
@@ -86,7 +97,7 @@ export default function StatusFlow({ data = [], width = 720 }) {
         {!mobile && (
           <g>
             <text x={W - side + 14} y={pad.t + 8} fontSize={8} fill="rgba(var(--kt-ink-rgb), 0.4)">
-              {hover != null ? fmt(data[hover].date) : 'NOW'} · Δ {data.length - 1}D
+              {hover != null ? fmt(data[hover].date) : t('share.chart.now')} · {t('share.chart.window', { n: data.length - 1 })}
             </text>
             {readout.map((r, i) => (
               <g key={r.key} transform={`translate(${W - side + 14}, ${pad.t + 30 + i * 36})`}>

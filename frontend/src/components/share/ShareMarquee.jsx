@@ -1,5 +1,6 @@
 import useTickerLoop from '../../hooks/useTickerLoop'
 import { relativeTime } from './utils'
+import { useShareT } from './shareLang'
 
 const PX_PER_SECOND = 48
 
@@ -17,17 +18,18 @@ const MAX_ITEMS = 10
 // report it is not drawn: a bar repeating "shared status" said what the line under it
 // already says, and moving text that carries nothing still pulls the eye.
 export default function ShareMarquee({ activity = [] }) {
+  const { t } = useShareT()
   const items = activity
     .filter(isHuman)
     .slice(0, MAX_ITEMS)
-    .map(a => ({ when: relativeTime(a.created_at), text: a.detail || a.action.replaceAll('.', ' ') }))
+    .map(a => ({ when: relativeTime(a.created_at, t), text: a.detail || a.action.replaceAll('.', ' ') }))
   // The hook keys its measurement on string content, so each item is flattened once.
   const labels = items.map(i => `${i.when || ''}\u0000${i.text}`)
   const loop = useTickerLoop(labels, PX_PER_SECOND)
   if (items.length === 0) return null
 
   return (
-    <div className="kt-share-marquee" aria-label="Latest updates">
+    <div className="kt-share-marquee" aria-label={t('share.marquee.label')}>
       <div className="kt-share-marquee-track" ref={loop.trackRef} style={loop.style}>
         {loop.loopItems.map((label, i) => {
           const [when, text] = label.split('\u0000')

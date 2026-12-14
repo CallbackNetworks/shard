@@ -1,5 +1,8 @@
+import { useShareT } from './shareLang'
+
 export default function ShareFooter({ generatedAt }) {
-  const ts = generatedAt ? new Date(generatedAt).toLocaleString() : ''
+  const { t, lang } = useShareT()
+  const ts = generatedAt ? new Date(generatedAt).toLocaleString(lang) : ''
 
   return (
     <div className="kt-share-footer">
@@ -7,13 +10,13 @@ export default function ShareFooter({ generatedAt }) {
       <div className="kt-share-live">
         <span />
         <span>
-          LIVE · UPDATES EVERY 30S
+          {t('share.footer.live')}
         </span>
       </div>
 
       {ts && (
         <span className="kt-share-footer-time">
-          Last updated {ts}
+          {t('share.footer.lastUpdated', { time: ts })}
         </span>
       )}
     </div>

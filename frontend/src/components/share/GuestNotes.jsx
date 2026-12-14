@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { postShareProjectNote, postShareTaskNote } from '../../api/client'
 import { relativeTime } from './utils'
+import { useShareT } from './shareLang'
 
 const NAME_KEY = 'kt-share-guest-name'
 
@@ -9,6 +10,7 @@ const NAME_KEY = 'kt-share-guest-name'
  * Attaches to a task when taskId is given, otherwise to the project.
  */
 export default function GuestNotes({ token, projectId, taskId, notes }) {
+  const { t } = useShareT()
   const [extra, setExtra] = useState([])
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) || '')
   const [body, setBody] = useState('')
@@ -35,7 +37,7 @@ export default function GuestNotes({ token, projectId, taskId, notes }) {
       setExtra(prev => [...prev, created])
       setBody('')
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not send note')
+      setError(err.response?.data?.detail || t('share.notes.sendFailed'))
     } finally {
       setBusy(false)
     }
@@ -46,9 +48,9 @@ export default function GuestNotes({ token, projectId, taskId, notes }) {
       {list.map(n => (
         <div key={n.id} className={n.is_guest ? 'kt-share-note is-guest' : 'kt-share-note'}>
           <div className="kt-share-note-head">
-            <b>{n.is_guest ? n.guest_name : (n.author || 'Owner')}</b>
-            {n.is_guest && <em>GUEST</em>}
-            <span>{relativeTime(n.created_at)}</span>
+            <b>{n.is_guest ? n.guest_name : (n.author || t('share.notes.owner'))}</b>
+            {n.is_guest && <em>{t('share.notes.guest')}</em>}
+            <span>{relativeTime(n.created_at, t)}</span>
           </div>
           <div className="kt-share-note-body">{n.body}</div>
         </div>
@@ -57,19 +59,19 @@ export default function GuestNotes({ token, projectId, taskId, notes }) {
         <input
           value={name}
           onChange={e => setName(e.target.value)}
-          placeholder="Your name"
+          placeholder={t('share.notes.namePlaceholder')}
           maxLength={80}
-          aria-label="Your name"
+          aria-label={t('share.notes.nameLabel')}
         />
         <input
           value={body}
           onChange={e => setBody(e.target.value)}
-          placeholder="Leave a note..."
+          placeholder={t('share.notes.bodyPlaceholder')}
           maxLength={2000}
-          aria-label="Note"
+          aria-label={t('share.notes.bodyLabel')}
         />
         <button type="submit" disabled={busy || !name.trim() || !body.trim()}>
-          {busy ? '...' : 'SEND'}
+          {busy ? '...' : t('share.notes.send')}
         </button>
       </form>
       {error && <div className="kt-share-note-error">{error}</div>}
