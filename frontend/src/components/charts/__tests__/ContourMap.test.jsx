@@ -57,7 +57,7 @@ describe('buildTile', () => {
 
   it('traces every contour level of the map', () => {
     // One entry per contour level (LEVELS in ContourMap).
-    expect(buildTile(map, 0, 0)).toHaveLength(24)
+    expect(buildTile(map, 0, 0)).toHaveLength(25)
   })
 
   it('meets its neighbour at the seam, so contours run across unbroken', () => {

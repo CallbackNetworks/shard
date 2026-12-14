@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isOverdue } from '../../utils/overdue'
 import { useShareT } from '../share/shareLang'
 
-const LEVELS = 24            // contour lines between sea level and the highest summit
-const INDEX_EVERY = 4        // every fourth line is an index contour, drawn heavier
+const LEVELS = 25            // contour lines between sea level and the highest summit
+const INDEX_EVERY = 5        // every fifth line is an index contour, drawn heavier (as on a USGS sheet)
 const CELL = 5               // field resolution: fine enough that small hills draw round, not as diamonds
 const TILE = 300             // the endless terrain is computed and cached in tiles this many units square
 const MAX_TILES = 64         // a view never asks for more tiles than this at once
@@ -443,6 +443,38 @@ export function camera(W, H, { az, tilt, zoom = 1, pan = [0, 0], ortho = false }
 // segments are one stroke call per group there, where as SVG they were elements
 // to diff and repaint on every frame of a drag — with the task marks, labels and
 // axes as SVG on top, where they stay pointable.
+// How strongly the layer tint shows at a height (0 sea level .. 1 the highest summit):
+// nothing on the plain, rising faster near the top, and never more than a wash.
+const TINT_MAX = 0.16
+const TINT_BANDS = 10
+const tintAlpha = f => TINT_MAX * Math.min(1, Math.max(0, (f - 0.12) / 0.88)) ** 1.4
+
+// A tile's layer tint as a small image, one pixel per field sample, banded into
+// TINT_BANDS steps so the colour changes at heights the way a printed chart's does.
+// Cached on the tile, which is itself cached per map.
+const tints = new WeakMap()
+function tintOf(t, top, ink) {
+  if (tints.has(t)) return tints.get(t)
+  const { field, m } = t
+  const c = typeof document !== 'undefined' && document.createElement('canvas')
+  const ctx = c?.getContext?.('2d')
+  if (!field || !ctx) { tints.set(t, null); return null }
+  c.width = m; c.height = m
+  const probe = document.createElement('canvas').getContext('2d')
+  probe.fillStyle = ink
+  const hex = /^#([0-9a-f]{6})$/i.exec(probe.fillStyle)
+  const [r, g, b] = hex ? [0, 2, 4].map(i => parseInt(hex[1].slice(i, i + 2), 16)) : [245, 246, 247]
+  const img = ctx.createImageData(m, m)
+  for (let k = 0; k < m * m; k++) {
+    const f = Math.floor(Math.min(1, field[k] / top) * TINT_BANDS) / TINT_BANDS
+    img.data[k * 4] = r; img.data[k * 4 + 1] = g; img.data[k * 4 + 2] = b
+    img.data[k * 4 + 3] = Math.round(255 * tintAlpha(f))
+  }
+  ctx.putImageData(img, 0, 0)
+  tints.set(t, c)
+  return c
+}
+
 const RISE = 0.3          // the tallest summit stands this fraction of the frame high
 
 function ReliefCanvas({ map, cam, camKey, W, H, lift, moving, tile }) {
@@ -492,6 +524,22 @@ function ReliefCanvas({ map, cam, camKey, W, H, lift, moving, tile }) {
     want.sort((a, b) => Math.hypot(a[0] + 0.5 - mid[0], a[1] + 0.5 - mid[1]) - Math.hypot(b[0] + 0.5 - mid[0], b[1] + 0.5 - mid[1]))
     const tiles = want.slice(0, MAX_TILES).map(([tx, ty]) => tile(tx, ty))
 
+    // Layer tints, as on a bathymetric chart: the ground grows paler with height, so a
+    // summit reads from its colour and the lines can stay thin. Drawn from the field
+    // itself, not from rings, so it has no seams where a ring leaves a tile.
+    for (const t of tiles) {
+      const img = tintOf(t, map.top, ink)
+      if (!img) continue
+      const [ox, oy] = cam.project(t.x0, t.y0, 0)
+      const [ax, ay] = cam.project(t.x0 + 1, t.y0, 0)
+      const [bx, by] = cam.project(t.x0, t.y0 + 1, 0)
+      if (lift > 0) continue
+      ctx.setTransform(scale * (ax - ox), scale * (ay - oy), scale * (bx - ox), scale * (by - oy), scale * ox, scale * oy)
+      ctx.imageSmoothingEnabled = true
+      ctx.drawImage(img, -CELL / 2, -CELL / 2, TILE + CELL, TILE + CELL)
+    }
+    ctx.setTransform(scale, 0, 0, scale, 0, 0)
+
     // Terrace by terrace from sea level up, across every tile at once: each closed
     // ring filled with the background so a higher one hides what is behind it,
     // then its contours.
@@ -500,7 +548,7 @@ function ReliefCanvas({ map, cam, camKey, W, H, lift, moving, tile }) {
       if (moving && !index) continue
       const z = ((li + 1) / (LEVELS + 1)) * map.top * lift
       if (lift > 0) {
-        ctx.globalAlpha = 0.9
+        ctx.globalAlpha = 1
         ctx.fillStyle = bg
         ctx.beginPath()
         for (const t of tiles) {
@@ -510,13 +558,19 @@ function ReliefCanvas({ map, cam, camKey, W, H, lift, moving, tile }) {
           }
         }
         ctx.fill()
+        // The same layer tint as the plan, on the terrace just filled.
+        ctx.globalAlpha = tintAlpha((li + 1) / (LEVELS + 1))
+        ctx.fillStyle = ink
+        ctx.fill()
       }
       for (const t of tiles) {
         for (const st of t[li].strokes) {
           // Heavy enough to read as a hill from across the page: at 0.55/0.3 the
           // terrain all but dissolved into a dark ground once it became a header picture.
-          const width = (index ? 1.2 : 0.55) * st.weight
-          const alpha = Math.min(1, st.opacity * (index ? 1.2 : 0.85))
+          // Fine lines that mostly recede, and every fifth heavier: the map is read from
+          // its index contours, and the rest only say how steep the ground is between them.
+          const width = (index ? 0.9 : 0.4) * st.weight
+          const alpha = Math.min(1, st.opacity * (index ? 1 : 0.5))
           const trace = dx => {
             ctx.beginPath()
             for (const [ax, ay, bx, by] of st.segs) {
@@ -629,6 +683,11 @@ export function buildTile(map, tx, ty) {
       .map(r => r.map(([gx, gy]) => [W(gx), Hy(gy)]))
     levels.push({ l, z, index: l % INDEX_EVERY === 0, rings, strokes: [...strokes.values()] })
   }
+  // The field itself rides along for the layer tint, with where the tile starts.
+  levels.field = field
+  levels.m = m
+  levels.x0 = x0
+  levels.y0 = y0
   return levels
 }
 
@@ -831,10 +890,21 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
       share.fill(0)
       let sum = 0
       for (const c of heads) {
-        const dx = x - c.x, dy = y - c.y
+        // The ground is warped before it is read, so a flank meanders instead of
+        // running as a drawn ellipse.
+        const dx = x - c.x + (smooth(x / 70 + c.k * 5, y / 70) - 0.5) * c.sa * 0.5
+        const dy = y - c.y + (smooth(x / 70, y / 70 - c.k * 5) - 0.5) * c.sa * 0.5
         const u = (dx * c.cos + dy * c.sin) / c.sa, v = (-dx * c.sin + dy * c.cos) / c.sb
-        // Between a cone and a bell: shoulders, not a needle.
-        const h = c.h * Math.exp(-((u * u + v * v) ** 0.85) * 0.9)
+        const r = Math.sqrt(u * u + v * v)
+        // Spurs and gullies: the slope's reach varies with direction, read from noise
+        // on the unit circle so it is continuous all the way round, and changing with
+        // distance so a spur bends as it runs down.
+        const cu = r ? u / r : 0, cv = r ? v / r : 0
+        const spur = 1 + 0.55 * (ridged(cu * 1.7 + c.k * 7, cv * 1.7 + r * 0.9) - 0.5)
+        // Steep near the top and long and gentle below, as a real summit is: the lines
+        // crowd at the crest and spread out over the flanks, instead of a bell's even
+        // rings that read as one solid shape.
+        const h = c.h * Math.exp(-((r * spur) ** 1.15) * 1.15)
         sum += h
         share[c.k] += h
       }
