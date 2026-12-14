@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isOverdue } from '../../utils/overdue'
+import { useShareT } from '../share/shareLang'
 
 const LEVELS = 24            // contour lines between sea level and the highest summit
 const INDEX_EVERY = 4        // every fourth line is an index contour, drawn heavier
@@ -27,6 +28,7 @@ const DOT = {
   done: { r: 1.25, size: 1.4, fill: 'rgba(var(--kt-ink-rgb), 0.4)', stroke: 'none' },
 }
 const LATE = 'var(--kt-status-failed, #fb7185)'
+const STATUS_KEY = { in_progress: 'share.terrain.statusInProgress', todo: 'share.terrain.keyTodo', failed: 'share.terrain.keyFailed', done: 'share.terrain.statusDone' }
 // Closed is done or failed (ADR-0089): neither is work still to climb.
 const CLOSED = new Set(['done', 'failed'])
 
@@ -244,9 +246,17 @@ function TaskDot({ d, x, y, on, pickProps }) {
   )
 }
 
-const relativeDays = iso => {
+const relativeDays = (iso, t) => {
   const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000)
-  return d <= 0 ? 'today' : `${d}d ago`
+  return d <= 0 ? t('share.terrain.today') : t('share.terrain.daysAgo', { n: d })
+}
+
+// A CJK glyph takes about 1.7 monospaced cells, so a translated readout still knows
+// its width before it is drawn.
+function textRoom(str, perChar) {
+  let n = 0
+  for (const ch of str) n += ch.codePointAt(0) > 0x2e80 ? 1.7 : 1
+  return n * perChar
 }
 
 const MONO = "'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace"
@@ -254,13 +264,21 @@ const MONO = "'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas,
 // A summit: a crosshair on the peak, a leader line, and a two-line monospaced
 // readout — name, then open/total · progress · last activity.
 function PeakLabel({ p, x, y, W, lineOpacity, pickProps }) {
+  const { t } = useShareT()
   const bright = 0.4 + 0.6 * p.warmth
   const name = (p.name.length > 24 ? `${p.name.slice(0, 23)}…` : p.name).toUpperCase()
-  const last = p.lastActive == null ? `IDLE ${RECENCY_DAYS}D+` : p.lastActive === 0 ? 'ACTIVE TODAY' : `LAST ${p.lastActive}D`
-  const data = `${String(p.open).padStart(2, '0')}/${String(p.tasks.length).padStart(2, '0')} OPEN · ${String(Math.round(p.progress * 100)).padStart(2, '0')}% DONE · ${last}`
+  const last = p.lastActive == null
+    ? t('share.terrain.idle', { n: RECENCY_DAYS })
+    : p.lastActive === 0 ? t('share.terrain.activeToday') : t('share.terrain.lastDays', { n: p.lastActive })
+  const data = t('share.terrain.readout', {
+    open: String(p.open).padStart(2, '0'),
+    total: String(p.tasks.length).padStart(2, '0'),
+    pct: String(Math.round(p.progress * 100)).padStart(2, '0'),
+    last,
+  })
   // A monospaced glyph is ~0.6em wide, so the readout's width is known before it
   // is drawn; one that would run off the right edge hangs to the left instead.
-  const wide = Math.max(name.length * 7.6, data.length * 6.1) + 18
+  const wide = Math.max(textRoom(name, 7.6), textRoom(data, 6.1)) + 18
   // …unless the left has even less room, as on a phone, where it stays on the wider side.
   const left = x + wide > W - 4 && x > W - x
   const dir = left ? -1 : 1
@@ -294,6 +312,7 @@ function PeakLabel({ p, x, y, W, lineOpacity, pickProps }) {
 // percent done — drawn through `f` so the relief can lay them on its tilted
 // ground plane and its terraces can cover them.
 function Graticule({ f, W, H, part = 'all' }) {
+  const { t } = useShareT()
   const ax = axes(W, H)
   const days = [90, 75, 60, 45, 30, 15, 0]
   const pcts = [0, 0.25, 0.5, 0.75, 1]
@@ -311,10 +330,10 @@ function Graticule({ f, W, H, part = 'all' }) {
       {part !== 'ground' && <>
       <path d={`M${bx0},${by0}L${fx0},${fy0}L${fx1},${fy1}`} fill="none" stroke="rgba(var(--kt-ink-rgb), 0.18)" strokeWidth={0.6} />
       <path d={xs.map(x => tick([x, ax.y1], [x, ax.y1 - 8])).join('') + ys.map(y => tick([ax.x0, y], [ax.x0 + 8, y])).join('')} stroke="rgba(var(--kt-ink-rgb), 0.3)" strokeWidth={0.6} />
-      {xs.map((x, i) => { const [tx, ty] = f(x, ax.y1); return <text key={`x${i}`} x={tx} y={ty + 11} textAnchor="middle">{days[i] === 0 ? 'NOW' : `${days[i]}D`}</text> })}
+      {xs.map((x, i) => { const [tx, ty] = f(x, ax.y1); return <text key={`x${i}`} x={tx} y={ty + 11} textAnchor="middle">{days[i] === 0 ? t('share.chart.now') : t('share.terrain.days', { n: days[i] })}</text> })}
       {ys.map((y, i) => { const [tx, ty] = f(ax.x0, y); return <text key={`y${i}`} x={tx - 5} y={ty + 2.5} textAnchor="end">{`${Math.round(pcts[i] * 100)}%`}</text> })}
-      <text x={lx} y={ly + 22} textAnchor="end" fill="rgba(var(--kt-ink-rgb), 0.5)">LAST ACTIVITY →</text>
-      <text x={px0 - 5} y={py0 - 9} textAnchor="end" fill="rgba(var(--kt-ink-rgb), 0.5)">DONE ↓</text>
+      <text x={lx} y={ly + 22} textAnchor="end" fill="rgba(var(--kt-ink-rgb), 0.5)">{t('share.terrain.axisActivity')}</text>
+      <text x={px0 - 5} y={py0 - 9} textAnchor="end" fill="rgba(var(--kt-ink-rgb), 0.5)">{t('share.terrain.axisDone')}</text>
       </>}
     </g>
   )
@@ -323,6 +342,7 @@ function Graticule({ f, W, H, part = 'all' }) {
 // Corner brackets and a readout, in screen space: the frame of the instrument,
 // not part of the ground.
 function Frame({ W, H, peaks, view }) {
+  const { t } = useShareT()
   const c = 12
   const corners = [[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]]
   const tasks = peaks.reduce((n, p) => n + p.tasks.length, 0)
@@ -334,7 +354,12 @@ function Frame({ W, H, peaks, view }) {
         fill="none" stroke="rgba(var(--kt-ink-rgb), 0.45)" strokeWidth={1}
       />
       <text x={W - 6} y={H - 6} textAnchor="end" fontSize={8} fill="rgba(var(--kt-ink-rgb), 0.4)">
-        {`${view === 'plan' ? 'PLAN · DRAG MOVE · WHEEL ZOOM' : 'RELIEF · DRAG MOVE · WHEEL ZOOM · SHIFT TURN'} · SITES ${String(peaks.length).padStart(2, '0')} · TSK ${String(tasks).padStart(3, '0')} · ACT/30D ${String(act).padStart(4, '0')} · LVL ${LEVELS}`}
+        {t(view === 'plan' ? 'share.terrain.framePlan' : 'share.terrain.frameRelief', {
+          sites: String(peaks.length).padStart(2, '0'),
+          tasks: String(tasks).padStart(3, '0'),
+          act: String(act).padStart(4, '0'),
+          levels: LEVELS,
+        })}
       </text>
     </g>
   )
@@ -618,7 +643,7 @@ export const terrainKey = projects => projects.map(p => [
 // mountains with the most open work are drawn and the rest fold into one low
 // range that says how many it holds. Their tasks stay on the map, in it.
 export const MAX_MOUNTAINS = 8
-export function foldFoothills(projects) {
+export function foldFoothills(projects, others = n => `+${n} other projects`) {
   if (projects.length <= MAX_MOUNTAINS) return projects
   const openOf = p => p.tasks.filter(t => !CLOSED.has(t.status)).length
   const ranked = [...projects].sort((a, b) => openOf(b) - openOf(a) || b.tasks.length - a.tasks.length || a.name.localeCompare(b.name))
@@ -627,7 +652,7 @@ export function foldFoothills(projects) {
   const recent = rest.map(p => p.lastActive).filter(d => d != null)
   return [...kept, {
     id: 'foothills',
-    name: `+${rest.length} other projects`,
+    name: others(rest.length),
     tasks: rest.flatMap(p => p.tasks),
     heat: rest.reduce((n, p) => n + p.heat, 0),
     lastActive: recent.length ? Math.min(...recent) : null,
@@ -644,7 +669,8 @@ export function foldFoothills(projects) {
  * where `heat` is a recent activity count and `lastActive` the days since the
  * project last changed (`null` when not within RECENCY_DAYS).
  */
-export default function ContourMap({ projects, width = 720, height = 420, emptyLabel = 'Nothing to map yet', initialView = 'relief', extraViews = [], onOpen, compact = false, caption = null, actions = null }) {
+export default function ContourMap({ projects, width = 720, height = 420, emptyLabel = null, initialView = 'relief', extraViews = [], onOpen, compact = false, caption = null, actions = null }) {
+  const { t, lang } = useShareT()
   const [legendOpen, setLegendOpen] = useState(false)
   const [focus, setFocus] = useState(null) // { kind: 'task' | 'peak', ... }
   const [view, setView] = useState(initialView) // 'relief' (3D) | 'plan' (top-down) | an extra view's key
@@ -740,7 +766,7 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
   const map = useMemo(() => {
     const withTasks = projects.filter(p => p.tasks.length > 0)
     if (withTasks.length === 0) return null
-    const live = foldFoothills(withTasks)
+    const live = foldFoothills(withTasks, n => t('share.terrain.others', { count: n }))
     // Two measures, so two projects of one size can still look different:
     //   width  = every task the project holds — its footprint, the whole of the work;
     //   height = the tasks still open — how much climbing is left.
@@ -877,7 +903,7 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
   }, [map, tileCache])
 
   if (!map) {
-    return <div style={{ color: 'rgba(var(--kt-ink-rgb), 0.28)', fontSize: 12, padding: '18px 0' }}>{emptyLabel}</div>
+    return <div style={{ color: 'rgba(var(--kt-ink-rgb), 0.28)', fontSize: 12, padding: '18px 0' }}>{emptyLabel ?? t('share.terrain.empty')}</div>
   }
 
   const overdue = isOverdue
@@ -897,7 +923,7 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
     <div style={{ position: 'relative' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 2, marginTop: compact ? 0 : -6, marginBottom: 4, paddingRight: compact ? 28 : 0 }}>
         {actions && <div style={{ marginRight: 12 }}>{actions}</div>}
-        {[['relief', '3D'], ['plan', 'Map'], ...extraViews.map(v => [v.key, v.label])].map(([key, label]) => (
+        {[['relief', t('share.terrain.relief')], ['plan', t('share.terrain.plan')], ...extraViews.map(v => [v.key, v.label])].map(([key, label]) => (
           <button
             key={key}
             type="button"
@@ -920,7 +946,7 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
           viewBox={`0 0 ${W} ${H}`}
           width="100%"
           role="img"
-          aria-label={map.peaks.map(p => `${p.name}: ${p.open} open of ${p.tasks.length} tasks, ${p.heat} recent updates`).join('; ')}
+          aria-label={map.peaks.map(p => t('share.terrain.peakLabel', { name: p.name, open: p.open, total: p.tasks.length, heat: p.heat })).join('; ')}
           onClick={e => { if (e.target === e.currentTarget) setFocus(null) }}
           ref={svgRef}
           className="kt-glitch-map"
@@ -936,13 +962,13 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
             frame the thing it explains. Hover or focus previews it, a click pins it. */}
         <div className={compact ? `kt-terrain-key${legendOpen ? ' is-open' : ''}` : undefined}>
           {compact && (
-            <button type="button" className="kt-terrain-key-toggle" aria-expanded={legendOpen} aria-label="How to read this map" onClick={() => setLegendOpen(o => !o)}>
+            <button type="button" className="kt-terrain-key-toggle" aria-expanded={legendOpen} aria-label={t('share.wind.keyLabel')} onClick={() => setLegendOpen(o => !o)}>
               ?
             </button>
           )}
           <div className={compact ? 'kt-terrain-key-pop' : undefined} style={compact ? undefined : { display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 6, color: 'var(--kt-muted)', fontSize: 10, textTransform: 'uppercase' }}>
             {compact && caption && <span>{caption}</span>}
-          {[['in_progress', 'in progress · summit'], ['todo', 'todo'], ['failed', 'failed'], ['done', 'done · foot']].map(([k, label]) => (
+          {[['in_progress', t('share.terrain.keySummit')], ['todo', t('share.terrain.keyTodo')], ['failed', t('share.terrain.keyFailed')], ['done', t('share.terrain.keyFoot')]].map(([k, label]) => (
             <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
               <svg width="8" height="8" aria-hidden="true"><rect x={4 - DOT[k].size / 2} y={4 - DOT[k].size / 2} width={DOT[k].size} height={DOT[k].size} fill={DOT[k].fill} stroke={DOT[k].stroke} strokeWidth={0.7} /></svg>
               {label}
@@ -950,10 +976,10 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
           ))}
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
             <svg width="8" height="8" aria-hidden="true"><rect x="2.5" y="2.5" width="3" height="3" fill="none" stroke={LATE} strokeWidth={0.7} /></svg>
-            overdue
+            {t('share.terrain.keyOverdue')}
           </span>
-          <span>· brighter and breathing = changed lately</span>
-          {onOpen && <span>· click a summit to open its structure</span>}
+          <span>· {t('share.terrain.keyBright')}</span>
+          {onOpen && <span>· {t('share.terrain.keyClick')}</span>}
                   </div>
         </div>
 
@@ -970,11 +996,11 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
               <>
                 <b style={{ color: 'var(--kt-ink)' }}>{focus.name}</b>
                 <div style={{ color: 'var(--kt-muted)' }}>
-                  {focus.open} open of {focus.tasks.length} tasks · {focus.heat} updates in 30 days
+                  {t('share.terrain.peakFocus', { open: focus.open, total: focus.tasks.length, heat: focus.heat })}
                 </div>
                 {focus.members && (
                   <div style={{ color: 'var(--kt-muted)' }}>
-                    {focus.members.slice(0, 6).join(', ')}{focus.members.length > 6 && ` and ${focus.members.length - 6} more`}
+                    {focus.members.slice(0, 6).join(', ')}{focus.members.length > 6 && t('share.terrain.andMore', { n: focus.members.length - 6 })}
                   </div>
                 )}
               </>
@@ -982,12 +1008,12 @@ export default function ContourMap({ projects, width = 720, height = 420, emptyL
               <>
                 <b style={{ color: 'var(--kt-ink)' }}>{focus.task.title}</b>
                 <div style={{ color: 'var(--kt-muted)' }}>
-                  {focus.project} · {focus.status.replace('_', ' ')}
+                  {focus.project} · {t(STATUS_KEY[focus.status] || 'share.terrain.keyTodo')}
                   {focus.task.progress_pct != null && ` · ${focus.task.progress_pct}%`}
-                  {focus.task.due_date && ` · due ${new Date(focus.task.due_date).toLocaleDateString('en', { month: 'short', day: 'numeric' })}`}
-                {focus.task.updated_at && ` · changed ${relativeDays(focus.task.updated_at)}`}
-                {focus.task.recent_updates > 0 && ` · ${focus.task.recent_updates} updates in 30 days`}
-                  {overdue(focus.task) && <span style={{ color: 'var(--kt-status-failed, #fb7185)' }}> · overdue</span>}
+                  {focus.task.due_date && ` · ${t('share.terrain.due', { date: new Date(focus.task.due_date).toLocaleDateString(lang, { month: 'short', day: 'numeric' }) })}`}
+                  {focus.task.updated_at && ` · ${t('share.terrain.changed', { when: relativeDays(focus.task.updated_at, t) })}`}
+                  {focus.task.recent_updates > 0 && ` · ${t('share.terrain.updates30', { n: focus.task.recent_updates })}`}
+                  {overdue(focus.task) && <span style={{ color: 'var(--kt-status-failed, #fb7185)' }}> · {t('share.terrain.keyOverdue')}</span>}
                 </div>
               </>
             )}

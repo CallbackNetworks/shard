@@ -9,7 +9,7 @@ import ShareScrollNav, { SECTIONS } from '../components/share/ShareScrollNav'
 import ShareProjectCard from '../components/share/ShareProjectCard'
 import ShareDecisions from '../components/share/ShareDecisions'
 import ShareDecisionLog from '../components/share/ShareDecisionLog'
-import ShareMap, { hasMap } from '../components/share/ShareMap'
+import ShareMap, { hasMap, ShareTerrain } from '../components/share/ShareMap'
 import ShareActivityFeed, { publicActivity } from '../components/share/ShareActivityFeed'
 import SharePinGate from '../components/share/SharePinGate'
 import ShareChatWidget from '../components/share/ShareChatWidget'
@@ -190,6 +190,8 @@ function SharePage() {
       body: (
         <>
           {projects.length === 0 && <EmptyState message={t('share.noActiveProjects')} />}
+          {/* The terrain reads the projects down to their tasks; a summit opens that card. */}
+          <ShareTerrain projects={projects} analytics={analytics} bp={bp} onOpen={openProject} />
           <div className="kt-share-projects">
             {projects.map((p, i) => (
               <ShareProjectCard key={p.id} project={p} index={i} bp={bp} token={token} guestNotesEnabled={guestNotes} />

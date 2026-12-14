@@ -56,10 +56,9 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
   // summit already opens its project. It stays one click away, because a project that
   // holds only decisions has no summit to click.
   const [picking, setPicking] = useState(false)
-  // As the page's picture the work is a wind map. The terrain it replaced stays reachable
-  // with ?map=terrain while the two are compared on real shares.
-  const wind = frameless && new URLSearchParams(window.location.search).get('map') !== 'terrain'
-  const home = wind ? t('share.map.map') : t('share.map.terrain')
+  // The page's picture is a wind map; the terrain, which reads down to each task, is the
+  // first thing in the Projects panel (ShareTerrain).
+  const home = t('share.map.map')
   const shown = open ?? (flat ? ALL : null)
 
   // The ridgeline answers "when was each project busy" — a different question from the
@@ -79,7 +78,7 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
     ? (drawable.length === 1 ? drawable[0].name : t('share.map.allProjects'))
     : drawable.find(p => p.id === shown)?.name
 
-  const caption = t('share.map.terrainCaption')
+  const caption = t('share.map.windCaption')
   const showPicker = !frameless || shown != null || picking
 
   return (
@@ -107,45 +106,47 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
       {shown == null ? (
         <div className={frameless ? s.bare : now.panel}>
           {!frameless && <div className={now.heading}>{caption}</div>}
-          {wind ? (
-            <WindMap
-              projects={mountains}
-              width={mobile ? 380 : 960}
-              height={mobile ? 340 : 560}
-              extraViews={timeline ? [timeline] : []}
-              caption={t('share.map.windCaption')}
-              actions={!picking && (
-                <button type="button" className={s.pick} onClick={() => setPicking(true)}>
-                  {t('share.map.openStructure')}
-                </button>
-              )}
-              onOpen={id => drawable.some(p => p.id === id) && (onPeek ? onPeek(id) : setOpen(id))}
-            />
-          ) : (
-            <ContourMap
-              projects={mountains}
-              width={mobile ? 380 : frameless ? 960 : 720}
-              height={mobile ? 340 : frameless ? 560 : 420}
-              extraViews={timeline ? [timeline] : []}
-              compact={frameless}
-              // As the page's picture the terrain is read from above: rings around each
-              // summit. The tilted view is one click away.
-              initialView={frameless ? 'plan' : 'relief'}
-              caption={caption}
-              actions={frameless && !picking && (
-                <button type="button" className={s.pick} onClick={() => setPicking(true)}>
-                  {t('share.map.openStructure')}
-                </button>
-              )}
-              // Where the page has a panel for a project, a summit opens that: the figures
-              // and the task list first, and the structure one step further in.
-              onOpen={id => drawable.some(p => p.id === id) && (onPeek ? onPeek(id) : setOpen(id))}
-            />
-          )}
+          <WindMap
+            projects={mountains}
+            width={mobile ? 380 : 960}
+            height={mobile ? 340 : 560}
+            extraViews={timeline ? [timeline] : []}
+            caption={caption}
+            actions={frameless && !picking && (
+              <button type="button" className={s.pick} onClick={() => setPicking(true)}>
+                {t('share.map.openStructure')}
+              </button>
+            )}
+            onOpen={id => drawable.some(p => p.id === id) && (onPeek ? onPeek(id) : setOpen(id))}
+          />
         </div>
       ) : (
         <ShareStructureMap key={shown} payload={slice} color={color} title={openName} />
       )}
     </section>
+  )
+}
+
+/**
+ * The terrain, as the first thing in the Projects panel. The wind map above says where
+ * the weather is; this reads down a level — every task on its project's slopes, placed
+ * by status — which is what a visitor who opened Projects came for. A summit opens that
+ * project's card.
+ */
+export function ShareTerrain({ projects, analytics, bp, onOpen }) {
+  const { t } = useShareT()
+  if (!projects.some(p => (p.tasks || []).length > 0)) return null
+  const mobile = bp === 'mobile'
+  return (
+    <figure className={s.terrain} aria-label={t('share.terrain.heading')}>
+      <figcaption className={s.terrainCaption}>{t('share.terrain.caption')}</figcaption>
+      <ContourMap
+        projects={mountainsOf(projects, analytics?.by_project || [])}
+        width={mobile ? 380 : 760}
+        height={mobile ? 340 : 420}
+        initialView="plan"
+        onOpen={onOpen}
+      />
+    </figure>
   )
 }

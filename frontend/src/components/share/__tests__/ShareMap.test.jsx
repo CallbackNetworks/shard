@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import ShareMap, { hasMap, mountainsOf } from '../ShareMap'
+import ShareMap, { hasMap, mountainsOf, ShareTerrain } from '../ShareMap'
 
 // jsdom has neither; the structure reveals itself on scroll and measures its frame.
 globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} }
@@ -36,31 +36,46 @@ describe('mountainsOf', () => {
 })
 
 describe('ShareMap', () => {
-  it('opens on the terrain and offers each project that has something to draw', () => {
+  it('opens on the wind map and offers each project that has something to draw', () => {
     render(<ShareMap payload={payload} projects={projects} analytics={{ by_project: [] }} />)
-    expect(screen.getByText(/^Terrain · width/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Terrain' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getAllByText(/^Wind · each project/).length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Map' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByRole('button', { name: 'Relay' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Empty' })).toBeNull()
     expect(screen.getByRole('button', { name: 'All projects' })).toBeTruthy()
   })
 
-  it('a summit opens that project alone, and the terrain is one click back', () => {
+  it('a project opens its structure alone, and the map is one click back', () => {
     render(<ShareMap payload={payload} projects={projects} analytics={{ by_project: [] }} />)
-    fireEvent.click(screen.getByText('RELAY'))
+    fireEvent.click(screen.getByRole('button', { name: 'Relay' }))
     expect(screen.getByText('Structure · Relay')).toBeTruthy()
-    expect(screen.queryByText(/^Terrain · width/)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '← Terrain' }))
-    expect(screen.getByText(/^Terrain · width/)).toBeTruthy()
+    expect(screen.queryAllByText(/^Wind · each project/)).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: '← Map' }))
+    expect(screen.getAllByText(/^Wind · each project/).length).toBeGreaterThan(0)
   })
 
-  it('starts on the structure when no project has tasks to raise a mountain', () => {
+  it('starts on the structure when no project has tasks to raise a storm', () => {
     const flat = [{ id: 'p1', name: 'Rules', status: 'active', tasks: [], decisions: [
       { id: 'd1', name: 'One', decision_status: 'accepted', supersedes: [], superseded_by: [], governs: [] },
     ] }]
     render(<ShareMap payload={{ ...payload, projects: flat }} projects={flat} analytics={{ by_project: [] }} />)
-    expect(screen.queryByRole('button', { name: /Terrain/ })).toBeNull()
-    expect(screen.queryByText(/^Terrain · width/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Map' })).toBeNull()
+    expect(screen.queryAllByText(/^Wind · each project/)).toHaveLength(0)
     expect(screen.getByText('Structure · Rules')).toBeTruthy()
+  })
+})
+
+describe('ShareTerrain', () => {
+  it('draws nothing when no project holds a task', () => {
+    const { container } = render(<ShareTerrain projects={[projects[2]]} analytics={{ by_project: [] }} />)
+    expect(container.innerHTML).toBe('')
+  })
+
+  it('puts each project with tasks on the terrain, and a summit opens that project', () => {
+    const opened = []
+    render(<ShareTerrain projects={projects} analytics={{ by_project: [] }} onOpen={id => opened.push(id)} />)
+    expect(screen.getByRole('img', { name: /^Relay: 1 open of 2 tasks/ })).toBeTruthy()
+    fireEvent.click(screen.getByText('ATLAS'))
+    expect(opened).toEqual(['p2'])
   })
 })

@@ -224,6 +224,6 @@ describe('ContourMap', () => {
     />)
     fireEvent.click(screen.getByText('ALPHA'))
     expect(opened).toEqual(['p1'])
-    expect(screen.getByText(/click a summit to open its structure/)).toBeTruthy()
+    expect(screen.getByText(/click a summit to open that project/)).toBeTruthy()
   })
 })
