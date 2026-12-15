@@ -45,6 +45,9 @@ export function mountainsOf(projects, byProject, today = Date.now()) {
  * away for an identity share.
  */
 const WIND_BLEED = { top: 360, right: 170, bottom: 360, left: 900 }
+// The cover is the whole first screen, so its weather is drawn at the same scale:
+// storms large enough to read as systems, the air around them in broad currents.
+const WIND_COVER = { size: 1.6, eddy: 2, spread: 1, edge: 1 }
 
 export default function ShareMap({ payload, projects, analytics, bp, color, frameless = false, onPeek = null }) {
   const { t } = useShareT()
@@ -116,6 +119,7 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
             // On the cover the weather runs out to the page's own edges (the hero clips
             // it), so it has no edge of its own anywhere on screen.
             bleed={frameless && !mobile ? WIND_BLEED : null}
+            scale={frameless && !mobile ? WIND_COVER : null}
             extraViews={timeline ? [timeline] : []}
             caption={caption}
             actions={frameless && (

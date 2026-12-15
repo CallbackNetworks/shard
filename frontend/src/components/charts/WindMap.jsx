@@ -27,7 +27,10 @@ export function scopeOf(W, H) {
   return { cx: W * 0.58, cy: H * 0.5, R }
 }
 
-export function cellsOf(projects, W, H) {
+// `size` scales every storm, `spread` (0–1) keeps even freshly active projects off the
+// centre so a few storms fill the frame, `edge` is how many widths of a storm must stay
+// inside the frame (a bled map can let the weather run past it; only the labels must not).
+export function cellsOf(projects, W, H, { size = 1, spread = 0, edge = 1.9 } = {}) {
   const { cx, cy, R } = scopeOf(W, H)
   const golden = Math.PI * (3 - Math.sqrt(5))
   const cells = projects.filter(p => p.tasks.length > 0)
@@ -39,14 +42,15 @@ export function cellsOf(projects, W, H) {
       // Range is time: a project that moved today sits at the centre of the scope, one
       // that has been still for the whole window sits on the outer ring.
       const idle = Math.min(p.lastActive ?? RECENCY_DAYS, RECENCY_DAYS) / RECENCY_DAYS
-      const range = (0.12 + 0.76 * idle) * R
+      const lo = 0.12 + 0.43 * spread
+      const range = (lo + (0.88 - lo) * idle) * R * (1 + 0.3 * spread)
       const bearing = i * golden - Math.PI / 2
       return {
         ...p,
         open,
         late,
         progress: done / p.tasks.length,
-        sigma: Math.min(R * 0.36, footprint(p.tasks.length) * 0.8),
+        sigma: Math.min(R * 0.36, footprint(p.tasks.length) * 0.8) * size,
         // 1 (all done) up to 4 (all open); overdue work lifts the core into the last band.
         peak: late > 0 ? 5 : 1 + (open / p.tasks.length) * 3,
         warmth: Math.min(1, (p.heat || 0) / 12),
@@ -72,7 +76,7 @@ export function cellsOf(projects, W, H) {
   // …and kept whole inside the frame: a cell pushed past the edge was cut flat.
   for (const c of cells) {
     // The ragged edge reaches about 1.9 widths out once the noise stretches it.
-    const m = c.sigma * 1.9
+    const m = c.sigma * edge
     c.x = Math.max(m, Math.min(W - m, c.x))
     c.y = Math.max(m, Math.min(H - m, c.y))
   }
@@ -160,13 +164,19 @@ function fbm4(x, y) {
   return sum
 }
 
-function streamAt(cells, storms, H, x, y) {
+function streamAt(cells, storms, H, x, y, eddy = 1) {
   // Jet bands: alternating streams across the map, gently meandering.
   const LJ = H * 0.75
   let psi = (0.55 * LJ / (2 * Math.PI)) * Math.sin((2 * Math.PI * y) / LJ + 0.7 * Math.sin(x / 260) + 0.4 * noise(x / 400, 3.3))
   // Eddies of every size.
-  const wx = x + 60 * noise(x / 300 + 1.7, y / 300), wy = y + 60 * noise(x / 300, y / 300 + 8.1)
-  psi += 150 * fbm4(wx / 210, wy / 210)
+  // `eddy` scales them: larger and as fast, so the background reads as broad air
+  // rather than fine grain.
+  const E = eddy
+  const wx = x + 60 * E * noise(x / (300 * E) + 1.7, y / (300 * E)), wy = y + 60 * E * noise(x / (300 * E), y / (300 * E) + 8.1)
+  psi += 150 * E * fbm4(wx / (210 * E), wy / (210 * E))
+  // Scaled up, the broad currents keep the original fine eddies riding on them, so the
+  // flow is large without going coarse.
+  if (E > 1) psi += 85 * fbm4(wx / 190 + 4.4, wy / 190 - 2.6) + 28 * fbm4(wx / 80 - 7.1, wy / 80 + 1.3)
   // The storms, each with a ragged edge so it frays into the eddies round it.
   for (let i = 0; i < cells.length; i++) {
     const c = cells[i], st = storms[i]
@@ -189,11 +199,11 @@ function streamAt(cells, storms, H, x, y) {
 // read it thirty times a second without recomputing a single noise sample.
 // `x0`/`y0` place the drawn area in the frame's own coordinates, so a bled field is
 // the same weather as the unbled one inside the frame, carried on past it.
-export function windField(cells, W, H, G = 3, jetH = H, x0 = 0, y0 = 0) {
+export function windField(cells, W, H, G = 3, jetH = H, x0 = 0, y0 = 0, eddy = 1) {
   const storms = cells.map(stormOf)
   const cols = Math.ceil(W / G) + 3, rows = Math.ceil(H / G) + 3
   const psi = new Float32Array(cols * rows)
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) psi[j * cols + i] = streamAt(cells, storms, jetH, x0 + (i - 1) * G, y0 + (j - 1) * G)
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) psi[j * cols + i] = streamAt(cells, storms, jetH, x0 + (i - 1) * G, y0 + (j - 1) * G, eddy)
   const vx = new Float32Array(cols * rows), vy = new Float32Array(cols * rows)
   for (let j = 1; j < rows - 1; j++) {
     for (let i = 1; i < cols - 1; i++) {
@@ -383,16 +393,22 @@ export function bleedFade(EW, EH, B, W, H, seed = 0) {
 }
 
 // Particles carried by the flow, each leaving a short fading trail — the streamlines.
-function useStreamlines(ref, field, W, H, on) {
+function useStreamlines(ref, field, W, H, on, focus = null) {
   useEffect(() => {
     const canvas = ref.current
     const ctx = canvas?.getContext?.('2d')
     if (!ctx || !on || !field) return undefined
     canvas.width = W; canvas.height = H
-    // Denser for a larger area, but capped: past the frame the fade leaves little of
-    // them to see, and every one is drawn thirty times a second.
-    const N = Math.min(4000, Math.round(2400 * (W * H) / (960 * 560)))
-    const seed = i => [hash(i, 1.7) * W, hash(i, 9.1) * H, Math.floor(hash(i, 4.3) * 60)]
+    // Denser for a larger area, but capped: every one is drawn thirty times a second.
+    // A bled map spends most of them on the frame, where the eye is, so the lines there
+    // stay as fine as on an unbled one; the rest keep the margin moving.
+    const N = focus ? 6000 : Math.min(4000, Math.round(2400 * (W * H) / (960 * 560)))
+    const seed = i => {
+      const inFocus = focus && hash(i, 2.9) < 0.6
+      return inFocus
+        ? [focus.x + hash(i, 1.7) * focus.w, focus.y + hash(i, 9.1) * focus.h, Math.floor(hash(i, 4.3) * 60)]
+        : [hash(i, 1.7) * W, hash(i, 9.1) * H, Math.floor(hash(i, 4.3) * 60)]
+    }
     const ps = Array.from({ length: N }, (_, i) => seed(i))
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const step = () => {
@@ -422,7 +438,7 @@ function useStreamlines(ref, field, W, H, on) {
     for (let k = 0; k < 30; k++) step()
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [ref, field, W, H, on])
+  }, [ref, field, W, H, on, focus])
 }
 
 // Roughly how wide a label runs at a given font size: a CJK character is about twice
@@ -433,7 +449,7 @@ function textRoom(str, perChar) {
   return n * perChar
 }
 
-export default function WindMap({ projects, width = 960, height = 560, onOpen, actions = null, caption = null, extraViews = [], emptyLabel = null, bleed = null }) {
+export default function WindMap({ projects, width = 960, height = 560, onOpen, actions = null, caption = null, extraViews = [], emptyLabel = null, bleed = null, scale = null }) {
   const { t } = useShareT()
   const W = width, H = height
   const ref = useRef(null)
@@ -443,9 +459,9 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
   const bTop = bleed?.top ?? 0, bRight = bleed?.right ?? 0, bBottom = bleed?.bottom ?? 0, bLeft = bleed?.left ?? 0
   // The drawn area: the frame plus whatever bleeds past it. Labels stay in frame units.
   const EW = W + bLeft + bRight, EH = H + bTop + bBottom
-  const cells = useMemo(() => cellsOf(projects, W, H), [projects, W, H])
+  const cells = useMemo(() => cellsOf(projects, W, H, scale || undefined), [projects, W, H, scale])
   const drawn = useMemo(() => cells.map(c => ({ ...c, x: c.x + bLeft, y: c.y + bTop })), [cells, bLeft, bTop])
-  const field = useMemo(() => (cells.length ? windField(cells, EW, EH, bleed ? 4 : 3, H, -bLeft, -bTop) : null), [cells, EW, EH, H, bleed, bLeft, bTop])
+  const field = useMemo(() => (cells.length ? windField(cells, EW, EH, bleed ? 4 : 3, H, -bLeft, -bTop, scale?.eddy ?? 1) : null), [cells, EW, EH, H, bleed, bLeft, bTop, scale])
   const fade = useMemo(() => (bleed
     ? bleedFade(EW, EH, { top: bTop, left: bLeft }, W, H, seedOf(cells) % 97)
     : windFade(W, H, seedOf(cells) % 97)), [bleed, cells, EW, EH, bTop, bLeft, W, H])
@@ -455,19 +471,20 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
     width: `${(EW / W) * 100}%`, height: `${(EH / H) * 100}%`, pointerEvents: 'none', ...fadeStyle,
   }
   const extra = extraViews.find(v => v.key === view)
-  useStreamlines(flowRef, field, EW, EH, !extra && cells.length > 0)
+  const focus = useMemo(() => (bleed ? { x: bLeft - 120, y: bTop - 80, w: W + 240, h: H + 160 } : null), [bleed, bLeft, bTop, W, H])
+  useStreamlines(flowRef, field, EW, EH, !extra && cells.length > 0, focus)
 
   useEffect(() => {
     const canvas = ref.current
     const ctx = canvas?.getContext?.('2d')
     if (!ctx || !field) return
-    // The bled surface is soft and large: drawn at one pixel per unit it costs a
-    // quarter of the memory, and every frame composites it under the streamlines.
-    const scale = bleed ? 1 : 2
+    // The bled surface is large: drawn at 1.5 pixels per unit rather than 2 it costs
+    // about half the memory, and every frame composites it under the streamlines.
+    const scale = bleed ? 1.5 : 2
     canvas.width = EW * scale; canvas.height = EH * scale
     ctx.setTransform(scale, 0, 0, scale, 0, 0)
     ctx.clearRect(0, 0, EW, EH)
-    paintWind(ctx, drawn, field, EW, EH, bleed ? 4 : 2)
+    paintWind(ctx, drawn, field, EW, EH, 2)
   }, [drawn, field, EW, EH, view, bleed])
 
   return (
