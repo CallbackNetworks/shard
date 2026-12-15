@@ -190,7 +190,7 @@ function streamAt(cells, storms, H, x, y, eddy = 1) {
   psi += 150 * E * fbm4(wx / (210 * E), wy / (210 * E))
   // Scaled up, the broad currents keep the original fine eddies riding on them, so the
   // flow is large without going coarse.
-  if (E > 1) psi += 85 * fbm4(wx / 190 + 4.4, wy / 190 - 2.6) + 28 * fbm4(wx / 80 - 7.1, wy / 80 + 1.3)
+  if (E > 1) psi += 85 * fbm4(wx / 190 + 4.4, wy / 190 - 2.6) + 14 * fbm4(wx / 80 - 7.1, wy / 80 + 1.3)
   // The storms, each with a ragged edge so it frays into the eddies round it.
   for (let i = 0; i < cells.length; i++) {
     const c = cells[i], st = storms[i]
@@ -199,7 +199,7 @@ function streamAt(cells, storms, H, x, y, eddy = 1) {
     // two noise fields that are most of a sample's cost.
     if ((x - c.x) ** 2 + (y - c.y) ** 2 > (st.R * 7.5) ** 2) continue
     const jag = st.R * 0.45
-    const ex = x - c.x + jag * (fbm4(x / 70 + i * 3.1, y / 70) - 0.45), ey = y - c.y + jag * (fbm4(x / 70, y / 70 + i * 3.1) - 0.45)
+    const ex = x - c.x + jag * (fbm4(x / 120 + i * 3.1, y / 120) - 0.45), ey = y - c.y + jag * (fbm4(x / 120, y / 120 + i * 3.1) - 0.45)
     for (const l of st.lobes) {
       const qx = ex - l.ox, qy = ey - l.oy
       const u = (qx * st.ca + qy * st.sa) / st.stretch, v = -qx * st.sa + qy * st.ca
@@ -307,9 +307,9 @@ function windPainter(cells, field, W, H, step) {
       const [vx, vy] = field.at(sx + 1, sy + 1)
       const sp = Math.hypot(vx, vy) || 1e-6
       const ux = vx / sp, uy = vy / sp
-      const along = ((sx * ux + sy * uy) / 40), across = ((sy * ux - sx * uy) / 6)
+      const along = ((sx * ux + sy * uy) / 70), across = ((sy * ux - sx * uy) / 7)
       // Three octaves: the finer ones fall under a pixel and only add aliasing.
-      const grain = 0.78 + 0.44 * ((grainNoise(along, across) * 0.5 + grainNoise(along * 2.03, across * 2.03) * 0.25 + grainNoise(along * 4.12, across * 4.12) * 0.125) / 0.875)
+      const grain = 0.9 + 0.2 * ((grainNoise(along, across) * 0.5 + grainNoise(along * 2.03, across * 2.03) * 0.25 + grainNoise(along * 4.12, across * 4.12) * 0.125) / 0.875)
       const li = Math.min(LUT_N - 1, Math.round((sp * grain / LUT_MAX) * (LUT_N - 1))) * 3
       let r = lut[li], g = lut[li + 1], b = lut[li + 2]
       // Red is not a wind speed: it marks the storm of a project with overdue work,
@@ -504,7 +504,8 @@ function useStreamlines(ref, field, W, H, on, focus = null, fade = null) {
 // running through another label, anything outside the frame, and a little for every
 // unit of leader), and each label in turn moves to its best spot given the others
 // until none moves. A few storms is a few hundred scorings, done once per weather.
-const LABEL_H = 29
+// A label is a small dark plate: two lines of type with room round them.
+const LABEL_PAD_X = 8, LABEL_PAD_Y = 6, LABEL_H = 32 + LABEL_PAD_Y * 2
 function segsCross(a, b, c, d) {
   const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]))
   return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0
@@ -520,7 +521,7 @@ function overlap(a, b) {
 }
 export function placeLabels(cells, widths, W, H, pad = 6) {
   const options = cells.map((c, i) => {
-    const w = widths[i], out = []
+    const w = widths[i] + LABEL_PAD_X * 2, out = []
     for (const rr of [c.sigma * 0.45 + 14, c.sigma * 0.85 + 16, c.sigma * 1.3 + 20]) {
       for (let k = 0; k < 8; k++) {
         const a = -Math.PI / 4 + (k * Math.PI) / 4
@@ -531,8 +532,7 @@ export function placeLabels(cells, widths, W, H, pad = 6) {
         const box = { x, y, w, h: LABEL_H }
         // The leader runs to the nearest point of the box.
         const end = [Math.max(x, Math.min(x + w, c.x)), Math.max(y, Math.min(y + LABEL_H, c.y))]
-        const align = cx > 0.3 ? 'start' : cx < -0.3 ? 'end' : 'middle'
-        out.push({ box, end, align, len: Math.hypot(end[0] - c.x, end[1] - c.y), right: cx })
+        out.push({ box, end, len: Math.hypot(end[0] - c.x, end[1] - c.y), right: cx })
       }
     }
     return out
@@ -548,6 +548,8 @@ export function placeLabels(cells, widths, W, H, pad = 6) {
       const d = cells[j]
       // Another storm's eye under the label, or the label's leader through it.
       if (overlap(b, { x: d.x - 8, y: d.y - 8, w: 16, h: 16 })) v += 3000
+      // …and, more mildly, over the heart of another storm, which it would hide.
+      v += overlap(b, { x: d.x - d.sigma * 0.5, y: d.y - d.sigma * 0.5, w: d.sigma, h: d.sigma }) * 0.15
       const q = pick[j]
       if (!q) continue
       v += overlap(b, q.box) * 20
@@ -624,7 +626,7 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
       const data = c.late ? t('share.wind.stormDataLate', counts) : t('share.wind.stormData', counts)
       return { c, name, data }
     })
-    const spots = placeLabels(cells, texts.map(x => Math.max(textRoom(x.name, 7.6), textRoom(x.data, 6.1))), W, H)
+    const spots = placeLabels(cells, texts.map(x => Math.max(textRoom(x.name, 8.4), textRoom(x.data, 6.8))), W, H)
     return texts.map((x, i) => ({ ...x, spot: spots[i] }))
   }, [cells, t, W, H])
   const extra = extraViews.find(v => v.key === view)
@@ -707,10 +709,8 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
             style={{ position: 'absolute', inset: 0, display: 'block', overflow: 'visible' }}
           >
             {labels.map(({ c, name, data, spot }) => {
-              const { box, end, align } = spot
-              const lx = align === 'start' ? box.x : align === 'end' ? box.x + box.w : box.x + box.w / 2
-              const ly = box.y + 11
-              const halo = { paintOrder: 'stroke', stroke: 'var(--kt-bg, #070b10)', strokeWidth: 3 }
+              const { box, end } = spot
+              const lx = box.x + LABEL_PAD_X, ly = box.y + LABEL_PAD_Y + 12
               return (
                 <g
                   key={c.id}
@@ -722,8 +722,10 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
                   <circle cx={c.x} cy={c.y} r={c.sigma * 1.1} fill="transparent" />
                   <line x1={c.x} y1={c.y} x2={end[0]} y2={end[1]} stroke="var(--kt-ink)" strokeOpacity="0.6" strokeWidth="1" />
                   <circle cx={c.x} cy={c.y} r="3" fill="none" stroke="var(--kt-ink)" strokeWidth="1.2" />
-                  <text x={lx} y={ly} textAnchor={align} fontSize={12} fontWeight={700} letterSpacing={0.6} fill="var(--kt-ink)" style={halo}>{name}</text>
-                  <text x={lx} y={ly + 14} textAnchor={align} fontSize={10} fill="var(--kt-ink)" fillOpacity={0.72} style={halo}>{data}</text>
+                  {/* A plate under the type: over a storm's white core a halo alone left it unreadable. */}
+                  <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="var(--kt-bg, #070b10)" fillOpacity="0.82" stroke="var(--kt-ink)" strokeOpacity="0.28" strokeWidth="1" />
+                  <text x={lx} y={ly} fontSize={13} fontWeight={700} letterSpacing={0.6} fill="var(--kt-ink)">{name}</text>
+                  <text x={lx} y={ly + 16} fontSize={11} fill="var(--kt-ink)" fillOpacity={0.85}>{data}</text>
                 </g>
               )
             })}
