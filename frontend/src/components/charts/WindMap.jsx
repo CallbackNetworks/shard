@@ -319,90 +319,88 @@ function paintWind(ctx, cells, field, W, H, step = 2) {
 // The map has no frame: it fades out toward every edge, the weather simply going on
 // past the part you are shown. A plain ellipse reads as a spotlight, so the falloff is
 // frayed by noise — it thins out unevenly, reaching further in some places than others,
-// the way weather does. Drawn once into an image and used as the mask of both layers.
-const WIND_FADE = 'radial-gradient(ellipse 58% 53% at 56% 50%, #000 42%, transparent 100%)'
-
-export function windFade(W, H, seed = 0) {
-  const canvas = typeof document !== 'undefined' ? document.createElement('canvas') : null
-  const ctx = canvas?.getContext?.('2d')
-  if (!ctx) return WIND_FADE
-  const S = 4, w = Math.ceil(W / S), h = Math.ceil(H / S)
-  canvas.width = w; canvas.height = h
-  const img = ctx.createImageData(w, h)
-  for (let j = 0; j < h; j++) {
-    for (let i = 0; i < w; i++) {
-      const x = i * S, y = j * S
-      const e = Math.hypot((x - W * 0.56) / (W * 0.62), (y - H * 0.5) / (H * 0.6))
-      // Two scales of fraying: broad lobes that push the edge in and out, and fine
-      // wisps on top of them, so the boundary has no single line to read as its outline.
-      const fray = 0.5 * (fbm(x / 230 + seed, y / 230) - 0.48) + 0.16 * (fbm(x / 46 - seed, y / 46 + 3.1) - 0.48)
-      const u = Math.max(0, Math.min(1, (1.24 - e - fray) / 0.8))
-      // A long, thinning tail rather than an S-curve: the air keeps going a little way
-      // after it stops being visible, instead of meeting a soft wall.
-      const t = u ** 1.7
-      // …and is gone before the canvas ends, so no side shows as a straight cut.
-      const bx = Math.min(1, Math.min(x, W - x) / (W * 0.22)), by = Math.min(1, Math.min(y, H - y) / (H * 0.26))
-      const b = bx * by
-      const o = (j * w + i) * 4
-      img.data[o + 3] = Math.round(255 * t * b * b * (3 - 2 * b))
-    }
-  }
-  ctx.putImageData(img, 0, 0)
-  try {
-    return `url(${canvas.toDataURL()})`
-  } catch {
-    return WIND_FADE
-  }
+// the way weather does. Computed once as a grid of opacities that both layers apply
+// themselves: a CSS mask over a canvas that changes every frame makes the browser
+// re-mask the whole layer every frame, which was most of the map's cost.
+function fadeGrid(EW, EH, S, alpha) {
+  const w = Math.ceil(EW / S) + 1, h = Math.ceil(EH / S) + 1
+  const a = new Float32Array(w * h)
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) a[j * w + i] = alpha(i * S, j * S)
+  return { a, w, h, S, at: (x, y) => a[Math.min(h - 1, Math.max(0, Math.round(y / S))) * w + Math.min(w - 1, Math.max(0, Math.round(x / S)))] }
 }
 
-// With `bleed` the weather is drawn past the frame on every side, out to where the
-// page itself ends, so there is no edge on screen to see. It is never cut to nothing
-// inside the frame: it settles to a low floor away from the storms (lowest under the
-// copy on the left, which has to stay readable) and only reaches zero at the far rim
-// of the bleed, which is off the page.
+// Backing pixels per map unit: what the screen actually shows, but never more than
+// `budget` pixels in all. A canvas larger than it is displayed is scaled down by the
+// compositor on every frame, and the bled cover on a high-density screen would
+// otherwise ask for ten million pixels.
+function pixelsPerUnit(canvas, W, H, budget) {
+  const css = canvas.getBoundingClientRect?.().width || W
+  const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1
+  return Math.max(0.5, Math.min((css / W) * dpr, Math.sqrt(budget / (W * H))))
+}
+
+// The grid drawn over a painted layer, keeping only what it lets through.
+function applyFade(ctx, fade) {
+  const m = document.createElement('canvas')
+  const mc = m.getContext?.('2d')
+  if (!mc) return
+  m.width = fade.w; m.height = fade.h
+  const img = mc.createImageData(fade.w, fade.h)
+  for (let k = 0; k < fade.a.length; k++) img.data[k * 4 + 3] = Math.round(255 * fade.a[k])
+  mc.putImageData(img, 0, 0)
+  ctx.save()
+  ctx.globalCompositeOperation = 'destination-in'
+  ctx.imageSmoothingEnabled = true
+  ctx.drawImage(m, 0, 0, fade.w * fade.S, fade.h * fade.S)
+  ctx.restore()
+}
+
+export function windFade(W, H, seed = 0) {
+  return fadeGrid(W, H, 4, (x, y) => {
+    const e = Math.hypot((x - W * 0.56) / (W * 0.62), (y - H * 0.5) / (H * 0.6))
+    // Two scales of fraying: broad lobes that push the edge in and out, and fine
+    // wisps on top of them, so the boundary has no single line to read as its outline.
+    const fray = 0.5 * (fbm(x / 230 + seed, y / 230) - 0.48) + 0.16 * (fbm(x / 46 - seed, y / 46 + 3.1) - 0.48)
+    const u = Math.max(0, Math.min(1, (1.24 - e - fray) / 0.8))
+    // A long, thinning tail rather than an S-curve: the air keeps going a little way
+    // after it stops being visible, instead of meeting a soft wall.
+    const t = u ** 1.7
+    // …and is gone before the canvas ends, so no side shows as a straight cut.
+    const bx = Math.max(0, Math.min(1, Math.min(x, W - x) / (W * 0.22))), by = Math.max(0, Math.min(1, Math.min(y, H - y) / (H * 0.26)))
+    const b = bx * by
+    return t * b * b * (3 - 2 * b)
+  })
+}
+
 export function bleedFade(EW, EH, B, W, H, seed = 0) {
-  const canvas = typeof document !== 'undefined' ? document.createElement('canvas') : null
-  const ctx = canvas?.getContext?.('2d')
-  if (!ctx) return WIND_FADE
-  const S = 6, w = Math.ceil(EW / S), h = Math.ceil(EH / S)
-  canvas.width = w; canvas.height = h
-  const img = ctx.createImageData(w, h)
   const cx = B.left + W * 0.56, cy = B.top + H * 0.5
   const rim = 160
-  for (let j = 0; j < h; j++) {
-    for (let i = 0; i < w; i++) {
-      const x = i * S, y = j * S
-      const e = Math.hypot((x - cx) / (W * 0.7), (y - cy) / (H * 0.72))
-      const fray = 0.5 * (fbm(x / 260 + seed, y / 260) - 0.48)
-      const u = Math.max(0, Math.min(1, (1.4 - e - fray) / 0.9))
-      // Under the copy the floor drops further, gradually, over the width of the column.
-      const under = Math.max(0, Math.min(1, (x - B.left * 0.35) / (B.left * 0.75)))
-      const floor = 0.05 + 0.25 * under
-      const a = floor + (1 - floor) * u ** 1.4
-      const g = Math.min(1, Math.min(x, EW - x, y, EH - y) / rim)
-      const o = (j * w + i) * 4
-      img.data[o + 3] = Math.round(255 * a * g * g * (3 - 2 * g))
-    }
-  }
-  ctx.putImageData(img, 0, 0)
-  try {
-    return `url(${canvas.toDataURL()})`
-  } catch {
-    return WIND_FADE
-  }
+  return fadeGrid(EW, EH, 6, (x, y) => {
+    const e = Math.hypot((x - cx) / (W * 0.7), (y - cy) / (H * 0.72))
+    const fray = 0.5 * (fbm(x / 260 + seed, y / 260) - 0.48)
+    const u = Math.max(0, Math.min(1, (1.4 - e - fray) / 0.9))
+    // Under the copy the floor drops further, gradually, over the width of the column.
+    const under = Math.max(0, Math.min(1, (x - B.left * 0.35) / (B.left * 0.75)))
+    const floor = 0.05 + 0.25 * under
+    const a = floor + (1 - floor) * u ** 1.4
+    const g = Math.max(0, Math.min(1, Math.min(x, EW - x, y, EH - y) / rim))
+    return a * g * g * (3 - 2 * g)
+  })
 }
 
 // Particles carried by the flow, each leaving a short fading trail — the streamlines.
-function useStreamlines(ref, field, W, H, on, focus = null) {
+function useStreamlines(ref, field, W, H, on, focus = null, fade = null) {
   useEffect(() => {
     const canvas = ref.current
     const ctx = canvas?.getContext?.('2d')
     if (!ctx || !on || !field) return undefined
-    canvas.width = W; canvas.height = H
+    const k = pixelsPerUnit(canvas, W, H, 2.4e6)
+    canvas.width = Math.round(W * k); canvas.height = Math.round(H * k)
+    ctx.setTransform(k, 0, 0, k, 0, 0)
     // Denser for a larger area, but capped: every one is drawn thirty times a second.
     // A bled map spends most of them on the frame, where the eye is, so the lines there
     // stay as fine as on an unbled one; the rest keep the margin moving.
-    const N = focus ? 6000 : Math.min(4000, Math.round(2400 * (W * H) / (960 * 560)))
+    const N = focus ? 4500 : Math.min(4000, Math.round(2400 * (W * H) / (960 * 560)))
     const seed = i => {
       const inFocus = focus && hash(i, 2.9) < 0.6
       return inFocus
@@ -410,35 +408,53 @@ function useStreamlines(ref, field, W, H, on, focus = null) {
         : [hash(i, 1.7) * W, hash(i, 9.1) * H, Math.floor(hash(i, 4.3) * 60)]
     }
     const ps = Array.from({ length: N }, (_, i) => seed(i))
+    const BANDS = fade ? 8 : 1
+    const bands = Array.from({ length: BANDS }, () => [])
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const step = () => {
       ctx.globalCompositeOperation = 'destination-in'
       ctx.fillStyle = 'rgba(0,0,0,0.955)'
       ctx.fillRect(0, 0, W, H)
       ctx.globalCompositeOperation = 'source-over'
-      ctx.strokeStyle = 'rgba(236, 244, 252, 0.5)'
       ctx.lineWidth = 0.7
-      ctx.beginPath()
+      // The fade is applied per line, in a few bands of opacity, one path each.
+      for (const b of bands) b.length = 0
       for (let i = 0; i < N; i++) {
         const p = ps[i]
         const [vx, vy] = field.at(p[0], p[1])
         const nx = p[0] + vx * 1.4, ny = p[1] + vy * 1.4
-        ctx.moveTo(p[0], p[1]); ctx.lineTo(nx, ny)
+        const f = fade ? fade.at(p[0], p[1]) : 1
+        if (f > 0.03) bands[Math.min(BANDS - 1, Math.floor(f * BANDS))].push(p[0], p[1], nx, ny)
         p[0] = nx; p[1] = ny; p[2] += 1
         if (p[2] > 120 || nx < 0 || ny < 0 || nx > W || ny > H) {
           const n = seed(i * 7 + p[2]); p[0] = n[0]; p[1] = n[1]; p[2] = 0
         }
       }
-      ctx.stroke()
+      for (let k = 0; k < BANDS; k++) {
+        const q = bands[k]
+        if (!q.length) continue
+        ctx.strokeStyle = `rgba(236, 244, 252, ${(0.5 * (k + 0.5)) / BANDS})`
+        ctx.beginPath()
+        for (let j = 0; j < q.length; j += 4) { ctx.moveTo(q[j], q[j + 1]); ctx.lineTo(q[j + 2], q[j + 3]) }
+        ctx.stroke()
+      }
     }
     if (still) { for (let k = 0; k < 40; k++) step(); return undefined }
-    let raf = 0, last = 0
+    let raf = 0, last = 0, seen = true
     // At most thirty steps a second: the drift reads as motion well below a display's rate.
     const loop = t => { if (t - last >= 33) { last = t; step() } raf = requestAnimationFrame(loop) }
     for (let k = 0; k < 30; k++) step()
     raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
-  }, [ref, field, W, H, on, focus])
+    // Scrolled out of sight, it stops altogether.
+    const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([e]) => {
+      if (e.isIntersecting === seen) return
+      seen = e.isIntersecting
+      cancelAnimationFrame(raf)
+      if (seen) raf = requestAnimationFrame(loop)
+    }) : null
+    io?.observe(canvas)
+    return () => { cancelAnimationFrame(raf); io?.disconnect() }
+  }, [ref, field, W, H, on, focus, fade])
 }
 
 // Roughly how wide a label runs at a given font size: a CJK character is about twice
@@ -465,27 +481,25 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
   const fade = useMemo(() => (bleed
     ? bleedFade(EW, EH, { top: bTop, left: bLeft }, W, H, seedOf(cells) % 97)
     : windFade(W, H, seedOf(cells) % 97)), [bleed, cells, EW, EH, bTop, bLeft, W, H])
-  const fadeStyle = { WebkitMaskImage: fade, maskImage: fade, WebkitMaskSize: '100% 100%', maskSize: '100% 100%' }
   const layer = {
     position: 'absolute', left: `${(-bLeft / W) * 100}%`, top: `${(-bTop / H) * 100}%`,
-    width: `${(EW / W) * 100}%`, height: `${(EH / H) * 100}%`, pointerEvents: 'none', ...fadeStyle,
+    width: `${(EW / W) * 100}%`, height: `${(EH / H) * 100}%`, pointerEvents: 'none',
   }
   const extra = extraViews.find(v => v.key === view)
   const focus = useMemo(() => (bleed ? { x: bLeft - 120, y: bTop - 80, w: W + 240, h: H + 160 } : null), [bleed, bLeft, bTop, W, H])
-  useStreamlines(flowRef, field, EW, EH, !extra && cells.length > 0, focus)
+  useStreamlines(flowRef, field, EW, EH, !extra && cells.length > 0, focus, fade)
 
   useEffect(() => {
     const canvas = ref.current
     const ctx = canvas?.getContext?.('2d')
     if (!ctx || !field) return
-    // The bled surface is large: drawn at 1.5 pixels per unit rather than 2 it costs
-    // about half the memory, and every frame composites it under the streamlines.
-    const scale = bleed ? 1.5 : 2
-    canvas.width = EW * scale; canvas.height = EH * scale
+    const scale = pixelsPerUnit(canvas, EW, EH, 4.5e6)
+    canvas.width = Math.round(EW * scale); canvas.height = Math.round(EH * scale)
     ctx.setTransform(scale, 0, 0, scale, 0, 0)
     ctx.clearRect(0, 0, EW, EH)
     paintWind(ctx, drawn, field, EW, EH, 2)
-  }, [drawn, field, EW, EH, view, bleed])
+    applyFade(ctx, fade)
+  }, [drawn, field, EW, EH, view, bleed, fade])
 
   return (
     <div style={{ position: 'relative' }}>
