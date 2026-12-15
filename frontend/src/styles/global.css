@@ -662,6 +662,53 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   position: relative;
   z-index: 1;
 }
+/* Once a structure is open the reader is reading the picture, not the headline: the
+   copy folds into a narrow rail (the name on one small line, the figure small, the ways
+   in kept as the navigation they are) and the picture takes the width it gave up.
+   Desktop only; stacked on a phone, nothing is squeezed. */
+@media (min-width: 721px) {
+  .kt-share-hero-grid {
+    transition: grid-template-columns 0.42s var(--kt-ease-out);
+  }
+  .kt-share-hero-grid:not(.is-alone):has(.kt-share-map-open) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 10fr);
+    align-items: start;
+  }
+  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-title {
+    font-size: 22px;
+    line-height: 1.05;
+  }
+  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-title-cursor,
+  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-lede,
+  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-description {
+    display: none;
+  }
+  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-score {
+    margin-top: 14px;
+  }
+  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-score-num {
+    font-size: 36px;
+  }
+  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-ways {
+    margin-top: 16px;
+    padding-top: 12px;
+  }
+  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-ways button,
+  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-ways span {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-ways b {
+    min-width: 26px;
+    font-size: 17px;
+  }
+  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-ways button:not(:has(b)) {
+    padding-left: 32px;
+  }
+  .kt-share-hero-grid:not(.is-alone) .kt-share-hero-picture:has(.kt-share-map-open) {
+    padding-left: 24px;
+  }
+}
 .kt-share-hero-grid.is-alone {
   grid-template-columns: minmax(0, 1fr);
   padding: 72px 0 48px;
