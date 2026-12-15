@@ -443,22 +443,24 @@ export function camera(W, H, { az, tilt, zoom = 1, pan = [0, 0], ortho = false }
 // segments are one stroke call per group there, where as SVG they were elements
 // to diff and repaint on every frame of a drag — with the task marks, labels and
 // axes as SVG on top, where they stay pointable.
-// How strongly the layer tint shows at a height (0 sea level .. 1 the highest summit):
-// nothing on the plain, rising faster near the top, and never more than a wash.
-const TINT_MAX = 0.16
-const TINT_BANDS = 10
-const tintAlpha = f => TINT_MAX * Math.min(1, Math.max(0, (f - 0.12) / 0.88)) ** 1.4
+// The heat wash: where work moved in the last 30 days the ground is lit, as a heatmap
+// over the terrain. Height already says how much is open; brightness says where it is
+// being worked on, so the two read together instead of the tint repeating the height.
+// Lightness only, never a hue — red is the overdue mark's alone.
+const HEAT_MAX = 0.26
+const HEAT_BANDS = 8
+const heatBand = h => Math.floor(Math.min(1, Math.max(0, h)) * HEAT_BANDS) / HEAT_BANDS
+const heatAlpha = h => HEAT_MAX * heatBand(h) ** 0.9
 
-// A tile's layer tint as a small image, one pixel per field sample, banded into
-// TINT_BANDS steps so the colour changes at heights the way a printed chart's does.
-// Cached on the tile, which is itself cached per map.
+// A tile's heat as a small image, one pixel per field sample, banded into HEAT_BANDS
+// steps so it reads as zones, the way a printed heat chart does. Cached per tile.
 const tints = new WeakMap()
-function tintOf(t, top, ink) {
+function tintOf(t, ink) {
   if (tints.has(t)) return tints.get(t)
-  const { field, m } = t
+  const { heat, m } = t
   const c = typeof document !== 'undefined' && document.createElement('canvas')
   const ctx = c?.getContext?.('2d')
-  if (!field || !ctx) { tints.set(t, null); return null }
+  if (!heat || !ctx || !heat.some(v => v > 0)) { tints.set(t, null); return null }
   c.width = m; c.height = m
   const probe = document.createElement('canvas').getContext('2d')
   probe.fillStyle = ink
@@ -466,9 +468,8 @@ function tintOf(t, top, ink) {
   const [r, g, b] = hex ? [0, 2, 4].map(i => parseInt(hex[1].slice(i, i + 2), 16)) : [245, 246, 247]
   const img = ctx.createImageData(m, m)
   for (let k = 0; k < m * m; k++) {
-    const f = Math.floor(Math.min(1, field[k] / top) * TINT_BANDS) / TINT_BANDS
     img.data[k * 4] = r; img.data[k * 4 + 1] = g; img.data[k * 4 + 2] = b
-    img.data[k * 4 + 3] = Math.round(255 * tintAlpha(f))
+    img.data[k * 4 + 3] = Math.round(255 * heatAlpha(heat[k]))
   }
   ctx.putImageData(img, 0, 0)
   tints.set(t, c)
@@ -524,11 +525,10 @@ function ReliefCanvas({ map, cam, camKey, W, H, lift, moving, tile }) {
     want.sort((a, b) => Math.hypot(a[0] + 0.5 - mid[0], a[1] + 0.5 - mid[1]) - Math.hypot(b[0] + 0.5 - mid[0], b[1] + 0.5 - mid[1]))
     const tiles = want.slice(0, MAX_TILES).map(([tx, ty]) => tile(tx, ty))
 
-    // Layer tints, as on a bathymetric chart: the ground grows paler with height, so a
-    // summit reads from its colour and the lines can stay thin. Drawn from the field
-    // itself, not from rings, so it has no seams where a ring leaves a tile.
+    // The heat wash, drawn from the field itself, not from rings, so it has no seams
+    // where a ring leaves a tile.
     for (const t of tiles) {
-      const img = tintOf(t, map.top, ink)
+      const img = tintOf(t, ink)
       if (!img) continue
       const [ox, oy] = cam.project(t.x0, t.y0, 0)
       const [ax, ay] = cam.project(t.x0 + 1, t.y0, 0)
@@ -558,10 +558,26 @@ function ReliefCanvas({ map, cam, camKey, W, H, lift, moving, tile }) {
           }
         }
         ctx.fill()
-        // The same layer tint as the plan, on the terrace just filled.
-        ctx.globalAlpha = tintAlpha((li + 1) / (LEVELS + 1))
+        // The same heat as the plan, terrace by terrace: each ring lit by how warm
+        // its own ground is, grouped by band so it stays one fill per band.
         ctx.fillStyle = ink
-        ctx.fill()
+        for (let b = 1; b <= HEAT_BANDS; b++) {
+          const h = b / HEAT_BANDS
+          let any = false
+          ctx.beginPath()
+          for (const t of tiles) {
+            const { rings, heats } = t[li]
+            rings.forEach((ring, ri) => {
+              if (heatBand(heats[ri]) !== h) return
+              any = true
+              ring.forEach((q, i) => { const [x, y] = cam.project(q[0], q[1], z); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y) })
+              ctx.closePath()
+            })
+          }
+          if (!any) continue
+          ctx.globalAlpha = heatAlpha(h)
+          ctx.fill()
+        }
       }
       for (const t of tiles) {
         for (const st of t[li].strokes) {
@@ -651,6 +667,10 @@ export function buildTile(map, tx, ty) {
     return out
   }
   const field = inner(raw), warm = inner(warmA), owned = inner(ownA)
+  // How lit each sample is: the warmth of the projects whose ground it is, only on
+  // ground that is theirs, fading out at the foot so the wash ends on the slope.
+  const heat = new Float32Array(m * m)
+  for (let k = 0; k < m * m; k++) heat[k] = warm[k] * owned[k] * Math.min(1, field[k] / (map.top * 0.25))
   const sample = (arr, gx, gy) => {
     const i0 = Math.max(0, Math.min(m - 2, Math.floor(gx))), j0 = Math.max(0, Math.min(m - 2, Math.floor(gy)))
     const fx = Math.max(0, Math.min(1, gx - i0)), fy = Math.max(0, Math.min(1, gy - j0))
@@ -678,13 +698,15 @@ export function buildTile(map, tx, ty) {
       if (!strokes.has(key)) strokes.set(key, { opacity: qo / TONE_STEPS, weight: qw / 4, segs: [] })
       strokes.get(key).segs.push([W(a[0] + g.slip), Hy(a[1]), W(b[0] + g.slip), Hy(b[1])])
     }
-    const rings = stitch(segs)
+    const closed = stitch(segs)
       .filter(r => Math.hypot(r[0][0] - r[r.length - 1][0], r[0][1] - r[r.length - 1][1]) < 1e-6)
-      .map(r => r.map(([gx, gy]) => [W(gx), Hy(gy)]))
-    levels.push({ l, z, index: l % INDEX_EVERY === 0, rings, strokes: [...strokes.values()] })
+    // A ring's heat is the mean over its own outline, for the relief's terrace fills.
+    const heats = closed.map(r => r.reduce((n, [gx, gy]) => n + sample(heat, gx, gy), 0) / r.length)
+    const rings = closed.map(r => r.map(([gx, gy]) => [W(gx), Hy(gy)]))
+    levels.push({ l, z, index: l % INDEX_EVERY === 0, rings, heats, strokes: [...strokes.values()] })
   }
-  // The field itself rides along for the layer tint, with where the tile starts.
-  levels.field = field
+  // The heat rides along for the plan's wash, with where the tile starts.
+  levels.heat = heat
   levels.m = m
   levels.x0 = x0
   levels.y0 = y0
