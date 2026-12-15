@@ -317,14 +317,19 @@ export function windFade(W, H, seed = 0) {
   for (let j = 0; j < h; j++) {
     for (let i = 0; i < w; i++) {
       const x = i * S, y = j * S
-      const e = Math.hypot((x - W * 0.56) / (W * 0.6), (y - H * 0.5) / (H * 0.56))
-      const fray = 0.42 * (fbm(x / 110 + seed, y / 110) - 0.48)
-      const t = Math.max(0, Math.min(1, (1.02 - e - fray) / 0.55))
+      const e = Math.hypot((x - W * 0.56) / (W * 0.62), (y - H * 0.5) / (H * 0.6))
+      // Two scales of fraying: broad lobes that push the edge in and out, and fine
+      // wisps on top of them, so the boundary has no single line to read as its outline.
+      const fray = 0.5 * (fbm(x / 230 + seed, y / 230) - 0.48) + 0.16 * (fbm(x / 46 - seed, y / 46 + 3.1) - 0.48)
+      const u = Math.max(0, Math.min(1, (1.24 - e - fray) / 0.8))
+      // A long, thinning tail rather than an S-curve: the air keeps going a little way
+      // after it stops being visible, instead of meeting a soft wall.
+      const t = u ** 1.7
       // …and is gone before the canvas ends, so no side shows as a straight cut.
-      const bx = Math.min(1, Math.min(x, W - x) / (W * 0.14)), by = Math.min(1, Math.min(y, H - y) / (H * 0.18))
+      const bx = Math.min(1, Math.min(x, W - x) / (W * 0.22)), by = Math.min(1, Math.min(y, H - y) / (H * 0.26))
       const b = bx * by
       const o = (j * w + i) * 4
-      img.data[o + 3] = Math.round(255 * t * t * (3 - 2 * t) * b * b * (3 - 2 * b))
+      img.data[o + 3] = Math.round(255 * t * b * b * (3 - 2 * b))
     }
   }
   ctx.putImageData(img, 0, 0)
