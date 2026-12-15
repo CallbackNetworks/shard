@@ -16,6 +16,20 @@ function noise(x, y) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
 }
 
+// The same value noise on an integer hash: no trigonometry, for the surface's grain,
+// which is sampled millions of times and needs no particular pattern.
+function ihash(x, y) {
+  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263)
+  h = Math.imul(h ^ (h >>> 13), 1274126177)
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+function grainNoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy)
+  const a = ihash(xi, yi), b = ihash(xi + 1, yi), c = ihash(xi, yi + 1), d = ihash(xi + 1, yi + 1)
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
+}
+
 /**
  * Each project as a storm. How much ground it covers is how much work it holds;
  * how heavy the echo gets toward its core is how much of that work is still open, and
@@ -272,41 +286,65 @@ function paintCoast(ctx, W, H, seed, proj) {
   ctx.stroke()
 }
 
-function paintWind(ctx, cells, field, W, H, step = 2) {
+function windPainter(cells, field, W, H, step) {
   // The surface: wind speed everywhere, its grain streaked along the flow so fast air
   // shows as bands rather than as a glow.
-  // One sample per `step` units, drawn back up smoothed: the surface is soft anyway.
+  // One sample per `step` units. The grain is streaks a few units across, so the
+  // finished surface needs every unit: sampled more coarsely and drawn back up it
+  // turns to blocks. That is millions of samples on the cover, so the painter works a
+  // few rows at a time and the page never stops for it.
   const iw = Math.ceil(W / step), ih = Math.ceil(H / step)
   const img = new ImageData(iw, ih)
-  for (let sy = 0; sy < H; sy += step) {
+  // The ramp looked up from a table rather than interpolated per sample.
+  const LUT_MAX = 2.6, LUT_N = 1024
+  const lut = new Uint8ClampedArray(LUT_N * 3)
+  for (let k = 0; k < LUT_N; k++) lut.set(windColour((k / (LUT_N - 1)) * LUT_MAX), k * 3)
+  const lateCells = cells.filter(c => c.late)
+  let row = 0
+  const paintRow = () => {
+    const sy = row * step
     for (let sx = 0; sx < W; sx += step) {
       const [vx, vy] = field.at(sx + 1, sy + 1)
       const sp = Math.hypot(vx, vy) || 1e-6
       const ux = vx / sp, uy = vy / sp
       const along = ((sx * ux + sy * uy) / 40), across = ((sy * ux - sx * uy) / 6)
-      const grain = 0.78 + 0.44 * fbm(along, across)
-      let [r, g, b] = windColour(sp * grain)
+      // Three octaves: the finer ones fall under a pixel and only add aliasing.
+      const grain = 0.78 + 0.44 * ((grainNoise(along, across) * 0.5 + grainNoise(along * 2.03, across * 2.03) * 0.25 + grainNoise(along * 4.12, across * 4.12) * 0.125) / 0.875)
+      const li = Math.min(LUT_N - 1, Math.round((sp * grain / LUT_MAX) * (LUT_N - 1))) * 3
+      let r = lut[li], g = lut[li + 1], b = lut[li + 2]
       // Red is not a wind speed: it marks the storm of a project with overdue work,
       // and nothing else on the map may reach it.
       let late = 0
-      for (const c of cells) {
-        if (!c.late) continue
+      for (const c of lateCells) {
         const d2 = ((sx - c.x) ** 2 + (sy - c.y) ** 2) / (c.sigma * c.sigma)
         late = Math.max(late, Math.exp(-d2) * Math.min(1, sp / 1.6))
       }
       if (late > 0.01) { r += (LATE[0] - r) * late; g += (LATE[1] - g) * late; b += (LATE[2] - b) * late }
-      const o = ((sy / step) * iw + sx / step) * 4
+      const o = (row * iw + sx / step) * 4
       img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255
     }
+    row += 1
   }
-  // putImageData ignores the context's transform, so the field goes through a scratch
-  // canvas and is drawn scaled like everything else.
-  const flat = document.createElement('canvas')
-  flat.width = iw; flat.height = ih
-  flat.getContext('2d').putImageData(img, 0, 0)
-  ctx.imageSmoothingEnabled = true
-  ctx.drawImage(flat, 0, 0, iw * step, ih * step)
-  // A faint graticule.
+  return {
+    done: () => row >= ih,
+    run(ms) {
+      const t0 = performance.now()
+      while (row < ih && performance.now() - t0 < ms) paintRow()
+    },
+    // putImageData ignores the context's transform, so the surface goes through a
+    // scratch canvas and is drawn scaled like everything else.
+    draw(ctx) {
+      const flat = document.createElement('canvas')
+      flat.width = iw; flat.height = ih
+      flat.getContext('2d').putImageData(img, 0, 0)
+      ctx.imageSmoothingEnabled = true
+      ctx.drawImage(flat, 0, 0, iw * step, ih * step)
+    },
+  }
+}
+
+// What sits on the surface and does not change with it: a faint graticule and the coast.
+function paintOverlay(ctx, cells, W, H) {
   ctx.strokeStyle = 'rgba(220, 232, 246, 0.1)'
   ctx.lineWidth = 0.7
   ctx.beginPath()
@@ -459,6 +497,19 @@ function useStreamlines(ref, field, W, H, on, focus = null, fade = null) {
 
 // Roughly how wide a label runs at a given font size: a CJK character is about twice
 // the advance of a Latin one, so a translated label still finds room beside its storm.
+// The same value for as long as `key` is unchanged. The share page re-renders every
+// minute for its clock and refetches every thirty seconds, handing over a new projects
+// array each time; recomputing the weather from identical storms stalled the page for
+// a second each time, and restarted a surface still being painted.
+function useStableBy(value, key) {
+  const [held, setHeld] = useState({ key, value })
+  if (held.key !== key) {
+    setHeld({ key, value })
+    return value
+  }
+  return held.value
+}
+
 function textRoom(str, perChar) {
   let n = 0
   for (const ch of str) n += ch.codePointAt(0) > 0x2e80 ? 1.7 : 1
@@ -475,7 +526,8 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
   const bTop = bleed?.top ?? 0, bRight = bleed?.right ?? 0, bBottom = bleed?.bottom ?? 0, bLeft = bleed?.left ?? 0
   // The drawn area: the frame plus whatever bleeds past it. Labels stay in frame units.
   const EW = W + bLeft + bRight, EH = H + bTop + bBottom
-  const cells = useMemo(() => cellsOf(projects, W, H, scale || undefined), [projects, W, H, scale])
+  const fresh = useMemo(() => cellsOf(projects, W, H, scale || undefined), [projects, W, H, scale])
+  const cells = useStableBy(fresh, JSON.stringify(fresh.map(c => [c.id, c.name, c.x, c.y, c.sigma, c.peak, c.late, c.open, c.progress, c.warmth, c.tasks.length])))
   const drawn = useMemo(() => cells.map(c => ({ ...c, x: c.x + bLeft, y: c.y + bTop })), [cells, bLeft, bTop])
   const field = useMemo(() => (cells.length ? windField(cells, EW, EH, bleed ? 4 : 3, H, -bLeft, -bTop, scale?.eddy ?? 1) : null), [cells, EW, EH, H, bleed, bLeft, bTop, scale])
   const fade = useMemo(() => (bleed
@@ -494,11 +546,37 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
     const ctx = canvas?.getContext?.('2d')
     if (!ctx || !field) return
     const scale = pixelsPerUnit(canvas, EW, EH, 4.5e6)
-    canvas.width = Math.round(EW * scale); canvas.height = Math.round(EH * scale)
-    ctx.setTransform(scale, 0, 0, scale, 0, 0)
-    ctx.clearRect(0, 0, EW, EH)
-    paintWind(ctx, drawn, field, EW, EH, 2)
-    applyFade(ctx, fade)
+    const pw = Math.round(EW * scale), ph = Math.round(EH * scale)
+    canvas.width = pw; canvas.height = ph
+    const over = document.createElement('canvas')
+    const octx = over.getContext('2d')
+    over.width = pw; over.height = ph
+    octx.setTransform(scale, 0, 0, scale, 0, 0)
+    paintOverlay(octx, drawn, EW, EH)
+    const compose = painter => {
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.clearRect(0, 0, pw, ph)
+      ctx.setTransform(scale, 0, 0, scale, 0, 0)
+      painter.draw(ctx)
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.drawImage(over, 0, 0)
+      ctx.setTransform(scale, 0, 0, scale, 0, 0)
+      applyFade(ctx, fade)
+    }
+    // A coarse surface at once, then the full one, painted a slice at a time between
+    // frames so the streamlines keep moving, and swapped in when it is whole.
+    const quick = windPainter(drawn, field, EW, EH, 2)
+    quick.run(Infinity)
+    compose(quick)
+    const fine = windPainter(drawn, field, EW, EH, 1)
+    let timer = 0
+    const tick = () => {
+      fine.run(30)
+      if (fine.done()) compose(fine)
+      else timer = setTimeout(tick, 0)
+    }
+    timer = setTimeout(tick, 0)
+    return () => clearTimeout(timer)
   }, [drawn, field, EW, EH, view, bleed, fade])
 
   return (
