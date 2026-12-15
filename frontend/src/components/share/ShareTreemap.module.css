@@ -1,0 +1,86 @@
+/* The share's work as one divided sheet: projects are blocks, tasks are cells. */
+
+.root {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.caption {
+  color: var(--kt-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.project {
+  cursor: pointer;
+  outline: none;
+}
+
+.block {
+  fill: var(--kt-ink);
+  fill-opacity: 0.025;
+  stroke: var(--kt-ink);
+  stroke-opacity: 0.16;
+  stroke-width: 1;
+  transition: stroke-opacity 0.15s, fill-opacity 0.15s;
+}
+
+.project[data-active] .block,
+.project:focus-visible .block {
+  fill-opacity: 0.05;
+  stroke-opacity: 0.55;
+}
+
+.name {
+  fill: var(--kt-ink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.count {
+  fill: var(--kt-muted);
+  font-weight: 400;
+}
+
+.task {
+  fill: var(--kt-ink);
+  fill-opacity: 0.78;
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: var(--kt-muted);
+  font-size: 11px;
+}
+
+.key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.key i {
+  width: 10px;
+  height: 10px;
+}
+
+.key .lateSwatch {
+  border: 1.2px solid var(--kt-status-failed);
+}
+
+.hint {
+  color: var(--kt-faint);
+}

@@ -1691,5 +1691,16 @@
   "share.terrain.changed": "changed {{when}}",
   "share.terrain.updates30": "{{n}} updates in 30 days",
   "share.terrain.heading": "Terrain",
-  "share.terrain.caption": "Each project is a mountain: right = moved more recently, front = more done. Tasks sit on its slopes."
+  "share.terrain.caption": "Each project is a mountain: right = moved more recently, front = more done. Tasks sit on its slopes.",
+  "share.treemap.label": "Every project's work, divided",
+  "share.treemap.caption": "Each block is a project, sized by its work; each cell is a task, coloured by its state. Click a project to see what depends on what.",
+  "share.treemap.open": "Open the relations of {{name}}",
+  "share.treemap.overdue": "overdue",
+  "share.treemap.subtasks_one": "{{count}} subtask",
+  "share.treemap.subtasks_other": "{{count}} subtasks",
+  "share.treemap.hint": "click a project to open its relations",
+  "share.treemap.status.in_progress": "in progress",
+  "share.treemap.status.todo": "to do",
+  "share.treemap.status.done": "done",
+  "share.treemap.status.failed": "failed"
 }

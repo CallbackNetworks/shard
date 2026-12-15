@@ -1663,5 +1663,15 @@
   "share.terrain.changed": "{{when}}變動",
   "share.terrain.updates30": "30 天內 {{n}} 次更新",
   "share.terrain.heading": "地形",
-  "share.terrain.caption": "每個專案是一座山：越右邊越近期有動態，越前面完成越多。任務散落在山坡上。"
+  "share.terrain.caption": "每個專案是一座山：越右邊越近期有動態，越前面完成越多。任務散落在山坡上。",
+  "share.treemap.label": "所有專案的工作，切成一格一格",
+  "share.treemap.caption": "每個區塊是一個專案，大小代表工作量；每一格是一項任務，顏色代表狀態。點專案可以看誰依賴誰。",
+  "share.treemap.open": "開啟 {{name}} 的關係圖",
+  "share.treemap.overdue": "逾期",
+  "share.treemap.subtasks": "{{count}} 個子任務",
+  "share.treemap.hint": "點專案開啟它的關係圖",
+  "share.treemap.status.in_progress": "進行中",
+  "share.treemap.status.todo": "待辦",
+  "share.treemap.status.done": "已完成",
+  "share.treemap.status.failed": "失敗"
 }

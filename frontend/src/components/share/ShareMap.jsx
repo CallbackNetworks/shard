@@ -3,6 +3,7 @@ import ContourMap from '../charts/ContourMap'
 import WindMap from '../charts/WindMap'
 import TerrainChart from '../charts/TerrainChart'
 import ShareStructureMap from './ShareStructureMap'
+import ShareTreemap from './ShareTreemap'
 import { useShareT } from './shareLang'
 import now from './ShareNow.module.css'
 import s from './ShareMap.module.css'
@@ -52,10 +53,6 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
   // Nothing has tasks, so there is no terrain to start on: start on the structure.
   const flat = !projects.some(p => (p.tasks || []).length > 0)
   const [open, setOpen] = useState(null)
-  // In the header the row of project names is one more thing above the picture, and a
-  // summit already opens its project. It stays one click away, because a project that
-  // holds only decisions has no summit to click.
-  const [picking, setPicking] = useState(false)
   // The page's picture is a wind map; the terrain, which reads down to each task, is the
   // first thing in the Projects panel (ShareTerrain).
   const home = t('share.map.map')
@@ -79,10 +76,14 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
     : drawable.find(p => p.id === shown)?.name
 
   const caption = t('share.map.windCaption')
-  const showPicker = !frameless || shown != null || picking
+  // In the header the row of project names is one more thing above the picture; it
+  // appears once a structure is open.
+  const showPicker = !frameless || shown != null
 
   return (
-    <section className={s.root} aria-label={t('share.map.label')}>
+    // `kt-share-map-open`: an opened structure is read cell by cell, so the header keeps
+    // it inside its column instead of letting it run under the copy as the wind does.
+    <section className={shown == null ? s.root : `${s.root} kt-share-map-open`} aria-label={t('share.map.label')}>
       {showPicker && <div className={s.picker} aria-label={t('share.map.pickerLabel')}>
         {!flat && (
           <button type="button" className={s.pick} aria-pressed={shown == null} onClick={() => setOpen(null)}>
@@ -96,7 +97,7 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
             {p.name}
           </button>
         ))}
-        {drawable.length > 1 && (
+        {(drawable.length > 1 || !flat) && (
           <button type="button" className={s.pick} aria-pressed={shown === ALL} onClick={() => setOpen(ALL)}>
             {t('share.map.allProjects')}
           </button>
@@ -112,14 +113,18 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
             height={mobile ? 340 : 560}
             extraViews={timeline ? [timeline] : []}
             caption={caption}
-            actions={frameless && !picking && (
-              <button type="button" className={s.pick} onClick={() => setPicking(true)}>
+            actions={frameless && (
+              <button type="button" className={s.pick} onClick={() => setOpen(ALL)}>
                 {t('share.map.openStructure')}
               </button>
             )}
             onOpen={id => drawable.some(p => p.id === id) && (onPeek ? onPeek(id) : setOpen(id))}
           />
         </div>
+      ) : shown === ALL && !flat ? (
+        // Every project at once is the treemap: the relation graph drops tasks past its
+        // cap when it holds many projects. A block opens that project's relations.
+        <ShareTreemap projects={projects} bp={bp} onOpen={id => drawable.some(p => p.id === id) && setOpen(id)} />
       ) : (
         <ShareStructureMap key={shown} payload={slice} color={color} title={openName} />
       )}

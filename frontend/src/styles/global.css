@@ -652,6 +652,12 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 24%);
   mask-image: linear-gradient(90deg, transparent 0, #000 24%);
 }
+.kt-share-hero-grid:not(.is-alone) .kt-share-hero-picture:has(.kt-share-map-open) {
+  margin-left: 0;
+  padding-left: 32px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
 .kt-share-hero-grid:not(.is-alone) .kt-share-hero-copy {
   position: relative;
   z-index: 1;

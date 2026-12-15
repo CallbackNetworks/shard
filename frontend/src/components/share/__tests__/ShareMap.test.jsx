@@ -54,6 +54,16 @@ describe('ShareMap', () => {
     expect(screen.getAllByText(/^Wind · each project/).length).toBeGreaterThan(0)
   })
 
+  it('all projects is a treemap, and a project block opens that project\'s relations', () => {
+    render(<ShareMap payload={payload} projects={projects} analytics={{ by_project: [] }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'All projects' }))
+    expect(screen.getAllByRole('img', { name: "Every project's work, divided" }).length).toBeGreaterThan(0)
+    // A project with no tasks has no block.
+    expect(screen.queryByRole('button', { name: 'Open the relations of Empty' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Open the relations of Atlas' }))
+    expect(screen.getByText('Structure · Atlas')).toBeTruthy()
+  })
+
   it('starts on the structure when no project has tasks to raise a storm', () => {
     const flat = [{ id: 'p1', name: 'Rules', status: 'active', tasks: [], decisions: [
       { id: 'd1', name: 'One', decision_status: 'accepted', supersedes: [], superseded_by: [], governs: [] },
