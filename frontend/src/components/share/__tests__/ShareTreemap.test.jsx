@@ -22,6 +22,6 @@ describe('treemapLayout', () => {
     }
     // The task carrying five subtasks takes the room of six.
     const [a, b] = big.cells
-    expect((a.w + 1.5) * (a.h + 1.5) / ((b.w + 1.5) * (b.h + 1.5))).toBeCloseTo(6, 0)
+    expect((a.w * a.h) / (b.w * b.h)).toBeCloseTo(6, 3)
   })
 })

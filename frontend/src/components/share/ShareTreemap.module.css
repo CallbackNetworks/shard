@@ -1,4 +1,4 @@
-/* The share's work as one divided sheet: projects are blocks, tasks are cells. */
+/* The share's work as a survey plat: projects are parcels, tasks are lots. */
 
 .root {
   display: grid;
@@ -18,6 +18,13 @@
   height: auto;
 }
 
+.neat {
+  fill: none;
+  stroke: var(--kt-ink);
+  stroke-opacity: 0.3;
+  stroke-width: 1;
+}
+
 .project {
   cursor: pointer;
   outline: none;
@@ -25,37 +32,69 @@
 
 .block {
   fill: var(--kt-ink);
-  fill-opacity: 0.025;
+  fill-opacity: 0.02;
   stroke: var(--kt-ink);
-  stroke-opacity: 0.16;
-  stroke-width: 1;
-  transition: stroke-opacity 0.15s, fill-opacity 0.15s;
+  stroke-opacity: 0.7;
+  stroke-width: 1.2;
+  transition: fill-opacity 0.15s, stroke-opacity 0.15s;
 }
 
 .project[data-active] .block,
 .project:focus-visible .block {
-  fill-opacity: 0.05;
-  stroke-opacity: 0.55;
+  fill-opacity: 0.06;
+  stroke-opacity: 1;
+}
+
+.lot {
+  fill: none;
+  stroke: var(--kt-ink);
+  stroke-opacity: 0.34;
+  stroke-width: 0.8;
+}
+
+.late {
+  fill: none;
+  stroke: var(--kt-status-failed);
+  stroke-width: 1.2;
 }
 
 .name {
   fill: var(--kt-ink);
+  font-family: Georgia, 'Noto Serif TC', 'Songti TC', serif;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .count {
   fill: var(--kt-muted);
+  font-family: var(--share-mono);
   font-weight: 400;
+  letter-spacing: 0;
+}
+
+.lotNo {
+  fill: var(--kt-muted);
+  font-family: var(--share-mono);
+  font-size: 8.5px;
+  pointer-events: none;
 }
 
 .task {
   fill: var(--kt-ink);
-  fill-opacity: 0.78;
-  font-size: 10px;
+  fill-opacity: 0.85;
+  font-family: Georgia, 'Noto Serif TC', 'Songti TC', serif;
+  font-size: 11px;
   pointer-events: none;
+}
+
+.sheetTitle {
+  fill: var(--kt-muted);
+  font-family: var(--share-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .key {
@@ -70,15 +109,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-.key i {
-  width: 10px;
-  height: 10px;
-}
-
-.key .lateSwatch {
-  border: 1.2px solid var(--kt-status-failed);
 }
 
 .hint {
