@@ -44,6 +44,8 @@ export function mountainsOf(projects, byProject, today = Date.now()) {
  * one project, chosen from the terrain, and the whole-share structure stays one click
  * away for an identity share.
  */
+const WIND_BLEED = { top: 360, right: 170, bottom: 360, left: 900 }
+
 export default function ShareMap({ payload, projects, analytics, bp, color, frameless = false, onPeek = null }) {
   const { t } = useShareT()
   const mobile = bp === 'mobile'
@@ -111,6 +113,9 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
             projects={mountains}
             width={mobile ? 380 : 960}
             height={mobile ? 340 : 560}
+            // On the cover the weather runs out to the page's own edges (the hero clips
+            // it), so it has no edge of its own anywhere on screen.
+            bleed={frameless && !mobile ? WIND_BLEED : null}
             extraViews={timeline ? [timeline] : []}
             caption={caption}
             actions={frameless && (

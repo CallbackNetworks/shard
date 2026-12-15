@@ -643,20 +643,16 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   gap: 24px 0;
   padding: 12px 0 24px;
 }
-/* The terrain is the cover, not a figure in a column: it runs out to the right edge
-   of the window and back under the copy, fading out before it reaches the text. */
+/* The weather is the cover, not a figure in a column: the picture runs out to the
+   right edge of the window, and the wind map bleeds past it on every side (WindMap
+   `bleed`) until the hero clips it at the page's own edges. It carries its own fade,
+   dimmest under the copy; a mask here would clip the bleed to this box. */
 .kt-share-hero-grid:not(.is-alone) .kt-share-hero-picture:not(.is-plain) {
-  margin-left: -120px;
   margin-right: calc(-1 * max(32px, (100vw - 1240px) / 2 + 32px));
   padding-right: 32px;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 24%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 24%);
 }
 .kt-share-hero-grid:not(.is-alone) .kt-share-hero-picture:has(.kt-share-map-open) {
-  margin-left: 0;
   padding-left: 32px;
-  -webkit-mask-image: none;
-  mask-image: none;
 }
 .kt-share-hero-grid:not(.is-alone) .kt-share-hero-copy {
   position: relative;

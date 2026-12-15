@@ -170,6 +170,10 @@ function streamAt(cells, storms, H, x, y) {
   // The storms, each with a ragged edge so it frays into the eddies round it.
   for (let i = 0; i < cells.length; i++) {
     const c = cells[i], st = storms[i]
+    // Past ~7.5R every lobe is below e^-12 (offset 0.7R, stretch 1.75, ragged edge
+    // 0.25R): skipping it changes nothing visible and spares the bled margin the
+    // two noise fields that are most of a sample's cost.
+    if ((x - c.x) ** 2 + (y - c.y) ** 2 > (st.R * 7.5) ** 2) continue
     const jag = st.R * 0.45
     const ex = x - c.x + jag * (fbm4(x / 70 + i * 3.1, y / 70) - 0.45), ey = y - c.y + jag * (fbm4(x / 70, y / 70 + i * 3.1) - 0.45)
     for (const l of st.lobes) {
@@ -183,12 +187,13 @@ function streamAt(cells, storms, H, x, y) {
 
 // The whole flow, computed once on a grid: the painter reads it, and the streamlines
 // read it thirty times a second without recomputing a single noise sample.
-export function windField(cells, W, H) {
+// `x0`/`y0` place the drawn area in the frame's own coordinates, so a bled field is
+// the same weather as the unbled one inside the frame, carried on past it.
+export function windField(cells, W, H, G = 3, jetH = H, x0 = 0, y0 = 0) {
   const storms = cells.map(stormOf)
-  const G = 3
   const cols = Math.ceil(W / G) + 3, rows = Math.ceil(H / G) + 3
   const psi = new Float32Array(cols * rows)
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) psi[j * cols + i] = streamAt(cells, storms, H, (i - 1) * G, (j - 1) * G)
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) psi[j * cols + i] = streamAt(cells, storms, jetH, x0 + (i - 1) * G, y0 + (j - 1) * G)
   const vx = new Float32Array(cols * rows), vy = new Float32Array(cols * rows)
   for (let j = 1; j < rows - 1; j++) {
     for (let i = 1; i < cols - 1; i++) {
@@ -257,11 +262,12 @@ function paintCoast(ctx, W, H, seed, proj) {
   ctx.stroke()
 }
 
-function paintWind(ctx, cells, field, W, H) {
+function paintWind(ctx, cells, field, W, H, step = 2) {
   // The surface: wind speed everywhere, its grain streaked along the flow so fast air
   // shows as bands rather than as a glow.
-  const step = 2
-  const img = new ImageData(W, H)
+  // One sample per `step` units, drawn back up smoothed: the surface is soft anyway.
+  const iw = Math.ceil(W / step), ih = Math.ceil(H / step)
+  const img = new ImageData(iw, ih)
   for (let sy = 0; sy < H; sy += step) {
     for (let sx = 0; sx < W; sx += step) {
       const [vx, vy] = field.at(sx + 1, sy + 1)
@@ -279,18 +285,17 @@ function paintWind(ctx, cells, field, W, H) {
         late = Math.max(late, Math.exp(-d2) * Math.min(1, sp / 1.6))
       }
       if (late > 0.01) { r += (LATE[0] - r) * late; g += (LATE[1] - g) * late; b += (LATE[2] - b) * late }
-      for (let dy = 0; dy < step && sy + dy < H; dy++) for (let dx = 0; dx < step && sx + dx < W; dx++) {
-        const o = ((sy + dy) * W + sx + dx) * 4
-        img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255
-      }
+      const o = ((sy / step) * iw + sx / step) * 4
+      img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255
     }
   }
   // putImageData ignores the context's transform, so the field goes through a scratch
   // canvas and is drawn scaled like everything else.
   const flat = document.createElement('canvas')
-  flat.width = W; flat.height = H
+  flat.width = iw; flat.height = ih
   flat.getContext('2d').putImageData(img, 0, 0)
-  ctx.drawImage(flat, 0, 0, W, H)
+  ctx.imageSmoothingEnabled = true
+  ctx.drawImage(flat, 0, 0, iw * step, ih * step)
   // A faint graticule.
   ctx.strokeStyle = 'rgba(220, 232, 246, 0.1)'
   ctx.lineWidth = 0.7
@@ -340,6 +345,43 @@ export function windFade(W, H, seed = 0) {
   }
 }
 
+// With `bleed` the weather is drawn past the frame on every side, out to where the
+// page itself ends, so there is no edge on screen to see. It is never cut to nothing
+// inside the frame: it settles to a low floor away from the storms (lowest under the
+// copy on the left, which has to stay readable) and only reaches zero at the far rim
+// of the bleed, which is off the page.
+export function bleedFade(EW, EH, B, W, H, seed = 0) {
+  const canvas = typeof document !== 'undefined' ? document.createElement('canvas') : null
+  const ctx = canvas?.getContext?.('2d')
+  if (!ctx) return WIND_FADE
+  const S = 6, w = Math.ceil(EW / S), h = Math.ceil(EH / S)
+  canvas.width = w; canvas.height = h
+  const img = ctx.createImageData(w, h)
+  const cx = B.left + W * 0.56, cy = B.top + H * 0.5
+  const rim = 160
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const x = i * S, y = j * S
+      const e = Math.hypot((x - cx) / (W * 0.7), (y - cy) / (H * 0.72))
+      const fray = 0.5 * (fbm(x / 260 + seed, y / 260) - 0.48)
+      const u = Math.max(0, Math.min(1, (1.4 - e - fray) / 0.9))
+      // Under the copy the floor drops further, gradually, over the width of the column.
+      const under = Math.max(0, Math.min(1, (x - B.left * 0.35) / (B.left * 0.75)))
+      const floor = 0.05 + 0.25 * under
+      const a = floor + (1 - floor) * u ** 1.4
+      const g = Math.min(1, Math.min(x, EW - x, y, EH - y) / rim)
+      const o = (j * w + i) * 4
+      img.data[o + 3] = Math.round(255 * a * g * g * (3 - 2 * g))
+    }
+  }
+  ctx.putImageData(img, 0, 0)
+  try {
+    return `url(${canvas.toDataURL()})`
+  } catch {
+    return WIND_FADE
+  }
+}
+
 // Particles carried by the flow, each leaving a short fading trail — the streamlines.
 function useStreamlines(ref, field, W, H, on) {
   useEffect(() => {
@@ -347,7 +389,9 @@ function useStreamlines(ref, field, W, H, on) {
     const ctx = canvas?.getContext?.('2d')
     if (!ctx || !on || !field) return undefined
     canvas.width = W; canvas.height = H
-    const N = 2400
+    // Denser for a larger area, but capped: past the frame the fade leaves little of
+    // them to see, and every one is drawn thirty times a second.
+    const N = Math.min(4000, Math.round(2400 * (W * H) / (960 * 560)))
     const seed = i => [hash(i, 1.7) * W, hash(i, 9.1) * H, Math.floor(hash(i, 4.3) * 60)]
     const ps = Array.from({ length: N }, (_, i) => seed(i))
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -389,30 +433,42 @@ function textRoom(str, perChar) {
   return n * perChar
 }
 
-export default function WindMap({ projects, width = 960, height = 560, onOpen, actions = null, caption = null, extraViews = [], emptyLabel = null }) {
+export default function WindMap({ projects, width = 960, height = 560, onOpen, actions = null, caption = null, extraViews = [], emptyLabel = null, bleed = null }) {
   const { t } = useShareT()
   const W = width, H = height
   const ref = useRef(null)
   const flowRef = useRef(null)
   const [view, setView] = useState('wind')
   const [keyOpen, setKeyOpen] = useState(false)
+  const bTop = bleed?.top ?? 0, bRight = bleed?.right ?? 0, bBottom = bleed?.bottom ?? 0, bLeft = bleed?.left ?? 0
+  // The drawn area: the frame plus whatever bleeds past it. Labels stay in frame units.
+  const EW = W + bLeft + bRight, EH = H + bTop + bBottom
   const cells = useMemo(() => cellsOf(projects, W, H), [projects, W, H])
-  const field = useMemo(() => (cells.length ? windField(cells, W, H) : null), [cells, W, H])
-  const fade = useMemo(() => windFade(W, H, seedOf(cells) % 97), [cells, W, H])
+  const drawn = useMemo(() => cells.map(c => ({ ...c, x: c.x + bLeft, y: c.y + bTop })), [cells, bLeft, bTop])
+  const field = useMemo(() => (cells.length ? windField(cells, EW, EH, bleed ? 4 : 3, H, -bLeft, -bTop) : null), [cells, EW, EH, H, bleed, bLeft, bTop])
+  const fade = useMemo(() => (bleed
+    ? bleedFade(EW, EH, { top: bTop, left: bLeft }, W, H, seedOf(cells) % 97)
+    : windFade(W, H, seedOf(cells) % 97)), [bleed, cells, EW, EH, bTop, bLeft, W, H])
   const fadeStyle = { WebkitMaskImage: fade, maskImage: fade, WebkitMaskSize: '100% 100%', maskSize: '100% 100%' }
+  const layer = {
+    position: 'absolute', left: `${(-bLeft / W) * 100}%`, top: `${(-bTop / H) * 100}%`,
+    width: `${(EW / W) * 100}%`, height: `${(EH / H) * 100}%`, pointerEvents: 'none', ...fadeStyle,
+  }
   const extra = extraViews.find(v => v.key === view)
-  useStreamlines(flowRef, field, W, H, !extra && cells.length > 0)
+  useStreamlines(flowRef, field, EW, EH, !extra && cells.length > 0)
 
   useEffect(() => {
     const canvas = ref.current
     const ctx = canvas?.getContext?.('2d')
     if (!ctx || !field) return
-    const scale = 2
-    canvas.width = W * scale; canvas.height = H * scale
+    // The bled surface is soft and large: drawn at one pixel per unit it costs a
+    // quarter of the memory, and every frame composites it under the streamlines.
+    const scale = bleed ? 1 : 2
+    canvas.width = EW * scale; canvas.height = EH * scale
     ctx.setTransform(scale, 0, 0, scale, 0, 0)
-    ctx.clearRect(0, 0, W, H)
-    paintWind(ctx, cells, field, W, H)
-  }, [cells, field, W, H, view])
+    ctx.clearRect(0, 0, EW, EH)
+    paintWind(ctx, drawn, field, EW, EH, bleed ? 4 : 2)
+  }, [drawn, field, EW, EH, view, bleed])
 
   return (
     <div style={{ position: 'relative' }}>
@@ -439,9 +495,9 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
       {extra ? extra.render() : cells.length === 0 ? (
         <div style={{ padding: '80px 0', color: 'var(--kt-muted)', textAlign: 'center' }}>{emptyLabel ?? t('share.wind.empty')}</div>
       ) : (
-        <div style={{ position: 'relative' }}>
-          <canvas ref={ref} style={{ display: 'block', width: '100%', aspectRatio: `${W} / ${H}`, ...fadeStyle }} aria-hidden="true" />
-          <canvas ref={flowRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', ...fadeStyle }} aria-hidden="true" />
+        <div style={{ position: 'relative', aspectRatio: `${W} / ${H}` }}>
+          <canvas ref={ref} style={layer} aria-hidden="true" />
+          <canvas ref={flowRef} style={layer} aria-hidden="true" />
           <svg
             viewBox={`0 0 ${W} ${H}`}
             width="100%"
