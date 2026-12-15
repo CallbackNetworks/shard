@@ -497,6 +497,86 @@ function useStreamlines(ref, field, W, H, on, focus = null, fade = null) {
 
 // Roughly how wide a label runs at a given font size: a CJK character is about twice
 // the advance of a Latin one, so a translated label still finds room beside its storm.
+// Where each storm's label goes. Placed one at a time, labels land on each other and
+// their leader lines cross; this is the usual point-feature labelling instead: every
+// label gets a ring of candidate spots around its storm, a placement is scored as a
+// whole (labels overlapping labels or another storm's eye, leaders crossing leaders or
+// running through another label, anything outside the frame, and a little for every
+// unit of leader), and each label in turn moves to its best spot given the others
+// until none moves. A few storms is a few hundred scorings, done once per weather.
+const LABEL_H = 29
+function segsCross(a, b, c, d) {
+  const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]))
+  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0
+}
+function segHitsBox(a, b, x) {
+  const corners = [[x.x, x.y], [x.x + x.w, x.y], [x.x + x.w, x.y + x.h], [x.x, x.y + x.h]]
+  for (let k = 0; k < 4; k++) if (segsCross(a, b, corners[k], corners[(k + 1) % 4])) return true
+  return false
+}
+function overlap(a, b) {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)
+  return w > 0 && h > 0 ? w * h : 0
+}
+export function placeLabels(cells, widths, W, H, pad = 6) {
+  const options = cells.map((c, i) => {
+    const w = widths[i], out = []
+    for (const rr of [c.sigma * 0.45 + 14, c.sigma * 0.85 + 16, c.sigma * 1.3 + 20]) {
+      for (let k = 0; k < 8; k++) {
+        const a = -Math.PI / 4 + (k * Math.PI) / 4
+        const px = c.x + Math.cos(a) * rr, py = c.y + Math.sin(a) * rr
+        const cx = Math.cos(a), cy = Math.sin(a)
+        const x = cx > 0.3 ? px : cx < -0.3 ? px - w : px - w / 2
+        const y = cy > 0.3 ? py : cy < -0.3 ? py - LABEL_H : py - LABEL_H / 2
+        const box = { x, y, w, h: LABEL_H }
+        // The leader runs to the nearest point of the box.
+        const end = [Math.max(x, Math.min(x + w, c.x)), Math.max(y, Math.min(y + LABEL_H, c.y))]
+        const align = cx > 0.3 ? 'start' : cx < -0.3 ? 'end' : 'middle'
+        out.push({ box, end, align, len: Math.hypot(end[0] - c.x, end[1] - c.y), right: cx })
+      }
+    }
+    return out
+  })
+  const cost = (i, o, pick) => {
+    const c = cells[i], b = o.box
+    let v = o.len * 0.05 - o.right * 2
+    const outX = Math.max(0, pad - b.x) + Math.max(0, b.x + b.w - (W - pad))
+    const outY = Math.max(0, pad - b.y) + Math.max(0, b.y + b.h - (H - pad))
+    v += (outX + outY) * 200
+    for (let j = 0; j < cells.length; j++) {
+      if (j === i) continue
+      const d = cells[j]
+      // Another storm's eye under the label, or the label's leader through it.
+      if (overlap(b, { x: d.x - 8, y: d.y - 8, w: 16, h: 16 })) v += 3000
+      const q = pick[j]
+      if (!q) continue
+      v += overlap(b, q.box) * 20
+      if (segsCross([c.x, c.y], o.end, [d.x, d.y], q.end)) v += 2000
+      if (segHitsBox([c.x, c.y], o.end, q.box)) v += 1200
+      if (segHitsBox([d.x, d.y], q.end, b)) v += 1200
+    }
+    return v
+  }
+  // Largest storms first: they have the least room to move.
+  const order = cells.map((_, i) => i).sort((a, b) => cells[b].sigma - cells[a].sigma)
+  const pick = new Array(cells.length).fill(null)
+  const best = i => {
+    let top = null, tv = Infinity
+    for (const o of options[i]) { const v = cost(i, o, pick); if (v < tv) { tv = v; top = o } }
+    return top
+  }
+  for (const i of order) pick[i] = best(i)
+  for (let pass = 0; pass < 8; pass++) {
+    let moved = false
+    for (const i of order) {
+      const o = best(i)
+      if (o !== pick[i]) { pick[i] = o; moved = true }
+    }
+    if (!moved) break
+  }
+  return pick
+}
+
 // The same value for as long as `key` is unchanged. The share page re-renders every
 // minute for its clock and refetches every thirty seconds, handing over a new projects
 // array each time; recomputing the weather from identical storms stalled the page for
@@ -537,6 +617,16 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
     position: 'absolute', left: `${(-bLeft / W) * 100}%`, top: `${(-bTop / H) * 100}%`,
     width: `${(EW / W) * 100}%`, height: `${(EH / H) * 100}%`, pointerEvents: 'none',
   }
+  const labels = useMemo(() => {
+    const texts = cells.map(c => {
+      const name = (c.name.length > 24 ? `${c.name.slice(0, 23)}…` : c.name).toUpperCase()
+      const counts = { open: String(c.open).padStart(2, '0'), total: String(c.tasks.length).padStart(2, '0'), pct: Math.round(c.progress * 100), late: c.late }
+      const data = c.late ? t('share.wind.stormDataLate', counts) : t('share.wind.stormData', counts)
+      return { c, name, data }
+    })
+    const spots = placeLabels(cells, texts.map(x => Math.max(textRoom(x.name, 7.6), textRoom(x.data, 6.1))), W, H)
+    return texts.map((x, i) => ({ ...x, spot: spots[i] }))
+  }, [cells, t, W, H])
   const extra = extraViews.find(v => v.key === view)
   const focus = useMemo(() => (bleed ? { x: bLeft - 120, y: bTop - 80, w: W + 240, h: H + 160 } : null), [bleed, bLeft, bTop, W, H])
   useStreamlines(flowRef, field, EW, EH, !extra && cells.length > 0, focus, fade)
@@ -616,15 +706,10 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
               : t('share.wind.stormLabel', { name: c.name, open: c.open, total: c.tasks.length }))).join('; ')}
             style={{ position: 'absolute', inset: 0, display: 'block', overflow: 'visible' }}
           >
-            {cells.map(c => {
-              const name = (c.name.length > 24 ? `${c.name.slice(0, 23)}…` : c.name).toUpperCase()
-              const counts = { open: String(c.open).padStart(2, '0'), total: String(c.tasks.length).padStart(2, '0'), pct: Math.round(c.progress * 100), late: c.late }
-              const data = c.late ? t('share.wind.stormDataLate', counts) : t('share.wind.stormData', counts)
-              // A label goes on whichever side of its storm has room for it.
-              const room = Math.max(textRoom(name, 7.6), textRoom(data, 6.1)) + c.sigma * 0.9 + 14
-              const left = c.x + room > W - 4 && c.x - room > 4
-              const dir = left ? -1 : 1
-              const lx = c.x + (c.sigma * 0.9 + 14) * dir, ly = c.y - c.sigma * 0.7
+            {labels.map(({ c, name, data, spot }) => {
+              const { box, end, align } = spot
+              const lx = align === 'start' ? box.x : align === 'end' ? box.x + box.w : box.x + box.w / 2
+              const ly = box.y + 11
               const halo = { paintOrder: 'stroke', stroke: 'var(--kt-bg, #070b10)', strokeWidth: 3 }
               return (
                 <g
@@ -635,10 +720,10 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
                   onClick={() => onOpen?.(c.id)}
                 >
                   <circle cx={c.x} cy={c.y} r={c.sigma * 1.1} fill="transparent" />
-                  <line x1={c.x} y1={c.y} x2={lx - 4 * dir} y2={ly + 4} stroke="var(--kt-ink)" strokeOpacity="0.6" strokeWidth="1" />
+                  <line x1={c.x} y1={c.y} x2={end[0]} y2={end[1]} stroke="var(--kt-ink)" strokeOpacity="0.6" strokeWidth="1" />
                   <circle cx={c.x} cy={c.y} r="3" fill="none" stroke="var(--kt-ink)" strokeWidth="1.2" />
-                  <text x={lx} y={ly} textAnchor={left ? 'end' : 'start'} fontSize={12} fontWeight={700} letterSpacing={0.6} fill="var(--kt-ink)" style={halo}>{name}</text>
-                  <text x={lx} y={ly + 14} textAnchor={left ? 'end' : 'start'} fontSize={10} fill="var(--kt-ink)" fillOpacity={0.72} style={halo}>{data}</text>
+                  <text x={lx} y={ly} textAnchor={align} fontSize={12} fontWeight={700} letterSpacing={0.6} fill="var(--kt-ink)" style={halo}>{name}</text>
+                  <text x={lx} y={ly + 14} textAnchor={align} fontSize={10} fill="var(--kt-ink)" fillOpacity={0.72} style={halo}>{data}</text>
                 </g>
               )
             })}

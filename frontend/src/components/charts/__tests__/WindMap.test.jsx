@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import WindMap, { cellsOf, scopeOf } from '../WindMap'
+import WindMap, { cellsOf, placeLabels, scopeOf } from '../WindMap'
 
 const task = (id, status, extra = {}) => ({ id, title: id, status, ...extra })
 const project = (id, tasks, lastActive = 5) => ({ id, name: id, tasks, lastActive })
@@ -38,5 +38,31 @@ describe('WindMap', () => {
   it('describes every storm for a screen reader', () => {
     render(<WindMap projects={[project('Alpha', [task('a', 'todo'), task('b', 'done')])]} />)
     expect(screen.getByRole('img', { name: 'Alpha: 1 open of 2 tasks' })).toBeTruthy()
+  })
+})
+
+describe('placeLabels', () => {
+  const box = (a, b) => Math.min(a.x + a.w, b.x + b.w) > Math.max(a.x, b.x) && Math.min(a.y + a.h, b.y + b.h) > Math.max(a.y, b.y)
+  const cross = (a, b, c, d) => {
+    const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]))
+    return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0
+  }
+
+  it('keeps crowded labels apart, their leaders uncrossed, and inside the frame', () => {
+    const projects = Array.from({ length: 9 }, (_, i) => ({
+      id: `p${i}`, name: `Project number ${i}`, lastActive: i * 3, heat: i,
+      tasks: Array.from({ length: 3 + i }, (_, k) => ({ id: `t${i}-${k}`, status: k % 2 ? 'done' : 'todo' })),
+    }))
+    const cells = cellsOf(projects, 960, 560, { size: 1.6, spread: 1, edge: 1 })
+    const spots = placeLabels(cells, cells.map(() => 160), 960, 560)
+    for (let i = 0; i < cells.length; i++) {
+      const s = spots[i]
+      expect(s.box.x).toBeGreaterThanOrEqual(0)
+      expect(s.box.x + s.box.w).toBeLessThanOrEqual(960)
+      for (let j = i + 1; j < cells.length; j++) {
+        expect(box(s.box, spots[j].box)).toBe(false)
+        expect(cross([cells[i].x, cells[i].y], s.end, [cells[j].x, cells[j].y], spots[j].end)).toBe(false)
+      }
+    }
   })
 })
