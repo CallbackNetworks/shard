@@ -88,10 +88,10 @@ export default function ActivityStrip({ data = [], width = 720 }) {
     <div>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={readout} style={{ display: 'block' }} fontFamily={MONO}>
         {months.map(m => (
-          <text key={m.w} x={x(m.w)} y={10} fontSize={8} fill="rgba(var(--kt-ink-rgb), 0.4)">{m.label}</text>
+          <text key={m.w} x={x(m.w)} y={10} fontSize={10} fill="rgba(var(--kt-ink-rgb), 0.55)">{m.label}</text>
         ))}
         {ROWS.map((label, r) => label && (
-          <text key={r} x={left - 6} y={y(r) + cell * 0.72} fontSize={7} textAnchor="end" fill="rgba(var(--kt-ink-rgb), 0.3)">{label}</text>
+          <text key={r} x={left - 6} y={y(r) + cell * 0.72} fontSize={9} textAnchor="end" fill="rgba(var(--kt-ink-rgb), 0.5)">{label}</text>
         ))}
         {model.cells.map(c => {
           const level = c.count / model.max
@@ -103,9 +103,9 @@ export default function ActivityStrip({ data = [], width = 720 }) {
             <g key={`${c.w}-${c.r}`} onMouseEnter={() => setHover(c)} onMouseLeave={() => setHover(null)}>
               <rect
                 x={x(c.w)} y={y(c.r)} width={cell} height={cell}
-                // The analytics page's palette: empty days a faint ink, active ones amber
-                // from pale to full.
-                fill={c.count ? 'rgb(250, 204, 21)' : 'var(--kt-ink, #f5f6f7)'}
+                // One ink, more of it for a busier day. Amber was the brand's colour
+                // standing in for a quantity (ADR-0088: a colour means one thing).
+                fill="var(--kt-ink, #f5f6f7)"
                 fillOpacity={c.count ? 0.15 + 0.85 * level : 0.05}
                 className={fresh ? 'kt-breathe' : undefined}
                 style={fresh ? { '--breath-period': '4.5s', '--breath-lo': '0.55' } : undefined}
@@ -122,7 +122,7 @@ export default function ActivityStrip({ data = [], width = 720 }) {
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
           {t('share.chart.less')}
           <i style={{ width: 8, height: 8, background: 'var(--kt-ink, #f5f6f7)', opacity: 0.05 }} />
-          {[0.3, 0.55, 0.8, 1].map(o => <i key={o} style={{ width: 8, height: 8, background: 'rgb(250, 204, 21)', opacity: o }} />)}
+          {[0.3, 0.55, 0.8, 1].map(o => <i key={o} style={{ width: 8, height: 8, background: 'var(--kt-ink, #f5f6f7)', opacity: o }} />)}
           {t('share.chart.more')}
         </span>
       </div>
