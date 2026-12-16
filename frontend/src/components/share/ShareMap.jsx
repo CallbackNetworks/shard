@@ -115,7 +115,8 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
           <WindMap
             projects={mountains}
             width={mobile ? 380 : 960}
-            height={mobile ? 340 : 560}
+            // A phone is portrait: the labels need height more than the storms need width.
+            height={mobile ? 520 : 560}
             // On the cover the weather runs out to the page's own edges (the hero clips
             // it), so it has no edge of its own anywhere on screen.
             bleed={frameless && !mobile ? WIND_BLEED : null}

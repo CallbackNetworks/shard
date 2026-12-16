@@ -530,7 +530,9 @@ export function placeLabels(cells, widths, W, H, pad = 6) {
     let v = o.len * 0.05 - o.right * 2
     const outX = Math.max(0, pad - b.x) + Math.max(0, b.x + b.w - (W - pad))
     const outY = Math.max(0, pad - b.y) + Math.max(0, b.y + b.h - (H - pad))
-    v += (outX + outY) * 200
+    // Out of frame is clipped and unreadable, which is worse than any overlap: a
+    // fixed charge larger than every overlap cost, so it is only ever a last resort.
+    v += (outX + outY) * 200 + (outX + outY > 0 ? 1e6 : 0)
     for (let j = 0; j < cells.length; j++) {
       if (j === i) continue
       const d = cells[j]
