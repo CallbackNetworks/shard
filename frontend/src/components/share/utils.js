@@ -39,3 +39,16 @@ export function relativeTime(dateStr, t = null) {
   if (mins > 0) return say(mins, 'm')
   return tr('share.time.justNow')
 }
+
+// Which door a change came through ("via API", "by workflow rule") is the owner's
+// plumbing; a visitor reads what changed.
+const SOURCE = /\s+(via (API|bulk update|webhook|assistant|graph API|import|issue sync)|by (pull request|recurrence|workflow rule|cycle duplication))$/
+export function plainDetail(detail) {
+  return detail ? detail.replace(SOURCE, '') : detail
+}
+
+// Who did it, when that is a person's name. Machine actors ("api:<key>:<agent>",
+// "visitor:…", "rule:…") name keys and agents the visitor has no reason to see.
+export function personOf(actor) {
+  return actor && !actor.includes(':') ? actor : null
+}

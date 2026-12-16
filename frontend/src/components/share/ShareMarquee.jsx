@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import useTickerLoop from '../../hooks/useTickerLoop'
-import { relativeTime } from './utils'
+import { plainDetail, relativeTime } from './utils'
 import { useShareT } from './shareLang'
 
 const PX_PER_SECOND = 48
@@ -58,7 +58,7 @@ export default function ShareMarquee({ activity = [] }) {
       return true
     })
     .slice(0, MAX_ITEMS)
-    .map(a => ({ when: relativeTime(a.created_at, t), text: a.detail || a.action.replaceAll('.', ' ') }))
+    .map(a => ({ when: relativeTime(a.created_at, t), text: plainDetail(a.detail) || a.action.replaceAll('.', ' ') }))
   // The hook keys its measurement on string content, so each item is flattened once.
   const labels = items.map(i => `${i.when || ''}\u0000${i.text}`)
   const loop = useTickerLoop(labels, PX_PER_SECOND)

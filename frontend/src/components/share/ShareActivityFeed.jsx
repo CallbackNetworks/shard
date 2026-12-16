@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import useScrollReveal from './useScrollReveal'
-import { relativeTime } from './utils'
+import { personOf, plainDetail, relativeTime } from './utils'
 import { useShareT } from './shareLang'
 import { STATUS_COLOR } from '../../constants/theme'
 import s from './ShareActivity.module.css'
@@ -132,14 +132,14 @@ function Entry({ item, names }) {
       <span className={s.time}>{fmtTime(entry.created_at, lang)}</span>
       <div className={s.copy}>
         <div className={s.detail}>
-          {entry.detail || entry.action}
+          {plainDetail(entry.detail) || entry.action}
           {n > 1 && <b className={s.times}>×{n}</b>}
         </div>
         <div className={s.meta}>
           <span className={s.kind}>{kindLabel(t, kind)}</span>
           <Transition detail={entry.detail} />
           {where.length > 2 ? <span>{t('share.activity.projects', { count: where.length })}</span> : where.map(w => <span key={w}>{w}</span>)}
-          {entry.actor && !entry.actor.startsWith('visitor:') && <span>{entry.actor}</span>}
+          {personOf(entry.actor) && <span>{personOf(entry.actor)}</span>}
         </div>
       </div>
     </div>
