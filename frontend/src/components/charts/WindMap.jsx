@@ -2,13 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { countOverdue } from '../../utils/overdue'
 import { footprint, RECENCY_DAYS } from './ContourMap'
 import { useShareT } from '../share/shareLang'
+import { fadeAt, gridAt, hash, runFlow } from './windFlow'
 
 const MONO = "'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace"
 
-function hash(x, y) {
-  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453
-  return s - Math.floor(s)
-}
 function noise(x, y) {
   const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi
   const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy)
@@ -226,14 +223,8 @@ export function windField(cells, W, H, G = 3, jetH = H, x0 = 0, y0 = 0, eddy = 1
       vy[k] = -(psi[k + 1] - psi[k - 1]) / (2 * G)
     }
   }
-  const at = (x, y) => {
-    const fx = Math.max(1, Math.min(cols - 2.001, x / G + 1)), fy = Math.max(1, Math.min(rows - 2.001, y / G + 1))
-    const i = Math.floor(fx), j = Math.floor(fy), tx = fx - i, ty = fy - j
-    const k = j * cols + i
-    const lerp = a => (a[k] * (1 - tx) + a[k + 1] * tx) * (1 - ty) + (a[k + cols] * (1 - tx) + a[k + cols + 1] * tx) * ty
-    return [lerp(vx), lerp(vy)]
-  }
-  return { at }
+  const grid = { vx, vy, cols, rows, G }
+  return { ...grid, at: gridAt(grid) }
 }
 
 // Coastlines: a fractal field cut at a level, traced by marching squares over a domain
@@ -364,7 +355,7 @@ function fadeGrid(EW, EH, S, alpha) {
   const w = Math.ceil(EW / S) + 1, h = Math.ceil(EH / S) + 1
   const a = new Float32Array(w * h)
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) a[j * w + i] = alpha(i * S, j * S)
-  return { a, w, h, S, at: (x, y) => a[Math.min(h - 1, Math.max(0, Math.round(y / S))) * w + Math.min(w - 1, Math.max(0, Math.round(x / S)))] }
+  return { a, w, h, S, at: fadeAt({ a, w, h, S }) }
 }
 
 // Backing pixels per map unit: what the screen actually shows, but never more than
@@ -426,72 +417,63 @@ export function bleedFade(EW, EH, B, W, H, seed = 0) {
   })
 }
 
-// Particles carried by the flow, each leaving a short fading trail — the streamlines.
+// A canvas can be handed to a worker once, so the worker lives as long as the canvas
+// does; a cleanup immediately followed by a re-run (React's development double-mount)
+// keeps it rather than orphaning a canvas that can no longer be drawn on here.
+const flowWorkers = new WeakMap()
+const handedOver = new WeakSet()
+function flowWorker(canvas) {
+  let w = flowWorkers.get(canvas)
+  if (w) { clearTimeout(w.end); return w }
+  if (typeof Worker !== 'function' || !canvas.transferControlToOffscreen) return null
+  try {
+    const worker = new Worker(new URL('./windFlow.worker.js', import.meta.url), { type: 'module' })
+    const off = canvas.transferControlToOffscreen()
+    handedOver.add(canvas)
+    worker.postMessage({ type: 'canvas', canvas: off }, [off])
+    w = { worker, end: 0 }
+    flowWorkers.set(canvas, w)
+    return w
+  } catch {
+    return null
+  }
+}
+
+// The streamlines. Drawn in a worker where the browser allows it — their thirty steps a
+// second were what made the page itself stutter — and inline otherwise.
 function useStreamlines(ref, field, W, H, on, focus = null, fade = null) {
   useEffect(() => {
     const canvas = ref.current
-    const ctx = canvas?.getContext?.('2d')
-    if (!ctx || !on || !field) return undefined
+    if (!canvas || !on || !field) return undefined
     const k = pixelsPerUnit(canvas, W, H, 2.4e6)
-    canvas.width = Math.round(W * k); canvas.height = Math.round(H * k)
-    ctx.setTransform(k, 0, 0, k, 0, 0)
-    // Denser for a larger area, but capped: every one is drawn thirty times a second.
-    // A bled map spends most of them on the frame, where the eye is, so the lines there
-    // stay as fine as on an unbled one; the rest keep the margin moving.
-    const N = focus ? 4500 : Math.min(4000, Math.round(2400 * (W * H) / (960 * 560)))
-    const seed = i => {
-      const inFocus = focus && hash(i, 2.9) < 0.6
-      return inFocus
-        ? [focus.x + hash(i, 1.7) * focus.w, focus.y + hash(i, 9.1) * focus.h, Math.floor(hash(i, 4.3) * 60)]
-        : [hash(i, 1.7) * W, hash(i, 9.1) * H, Math.floor(hash(i, 4.3) * 60)]
+    const still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const grid = { vx: field.vx, vy: field.vy, cols: field.cols, rows: field.rows, G: field.G }
+    const shade = fade && { a: fade.a, w: fade.w, h: fade.h, S: fade.S }
+    const opts = { field: grid, fade: shade, W, H, focus, k, still }
+    const observe = onSeen => {
+      if (typeof IntersectionObserver !== 'function') return null
+      const io = new IntersectionObserver(([e]) => onSeen(e.isIntersecting))
+      io.observe(canvas)
+      return io
     }
-    const ps = Array.from({ length: N }, (_, i) => seed(i))
-    const BANDS = fade ? 8 : 1
-    const bands = Array.from({ length: BANDS }, () => [])
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const step = () => {
-      ctx.globalCompositeOperation = 'destination-in'
-      ctx.fillStyle = 'rgba(0,0,0,0.955)'
-      ctx.fillRect(0, 0, W, H)
-      ctx.globalCompositeOperation = 'source-over'
-      ctx.lineWidth = 0.7
-      // The fade is applied per line, in a few bands of opacity, one path each.
-      for (const b of bands) b.length = 0
-      for (let i = 0; i < N; i++) {
-        const p = ps[i]
-        const [vx, vy] = field.at(p[0], p[1])
-        const nx = p[0] + vx * 1.4, ny = p[1] + vy * 1.4
-        const f = fade ? fade.at(p[0], p[1]) : 1
-        if (f > 0.03) bands[Math.min(BANDS - 1, Math.floor(f * BANDS))].push(p[0], p[1], nx, ny)
-        p[0] = nx; p[1] = ny; p[2] += 1
-        if (p[2] > 120 || nx < 0 || ny < 0 || nx > W || ny > H) {
-          const n = seed(i * 7 + p[2]); p[0] = n[0]; p[1] = n[1]; p[2] = 0
-        }
-      }
-      for (let k = 0; k < BANDS; k++) {
-        const q = bands[k]
-        if (!q.length) continue
-        ctx.strokeStyle = `rgba(236, 244, 252, ${(0.5 * (k + 0.5)) / BANDS})`
-        ctx.beginPath()
-        for (let j = 0; j < q.length; j += 4) { ctx.moveTo(q[j], q[j + 1]); ctx.lineTo(q[j + 2], q[j + 3]) }
-        ctx.stroke()
+    const w = flowWorker(canvas)
+    if (w) {
+      w.worker.postMessage({ type: 'draw', opts })
+      // Scrolled out of sight, it stops altogether.
+      const io = observe(seen => w.worker.postMessage({ type: 'seen', seen }))
+      return () => {
+        io?.disconnect()
+        w.worker.postMessage({ type: 'stop' })
+        w.end = setTimeout(() => { w.worker.terminate(); flowWorkers.delete(canvas) }, 0)
       }
     }
-    if (still) { for (let k = 0; k < 40; k++) step(); return undefined }
-    let raf = 0, last = 0, seen = true
-    // At most thirty steps a second: the drift reads as motion well below a display's rate.
-    const loop = t => { if (t - last >= 33) { last = t; step() } raf = requestAnimationFrame(loop) }
-    for (let k = 0; k < 30; k++) step()
-    raf = requestAnimationFrame(loop)
-    // Scrolled out of sight, it stops altogether.
-    const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([e]) => {
-      if (e.isIntersecting === seen) return
-      seen = e.isIntersecting
-      cancelAnimationFrame(raf)
-      if (seen) raf = requestAnimationFrame(loop)
-    }) : null
-    io?.observe(canvas)
-    return () => { cancelAnimationFrame(raf); io?.disconnect() }
+    // A canvas already given to a worker cannot be drawn on here any more.
+    if (handedOver.has(canvas)) return undefined
+    const ctx = canvas.getContext?.('2d')
+    if (!ctx) return undefined
+    const run = runFlow(canvas, ctx, opts, { next: f => requestAnimationFrame(f), cancel: h => cancelAnimationFrame(h) })
+    const io = observe(seen => (seen ? run.resume() : run.pause()))
+    return () => { run.stop(); io?.disconnect() }
   }, [ref, field, W, H, on, focus, fade])
 }
 
