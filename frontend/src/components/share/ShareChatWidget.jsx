@@ -138,16 +138,18 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
         <div className={s.hint}>{t('share.chat.scopeHint')}</div>
       )}
       {(messages.length > 0 || streamingText) && (
-        <div className="kt-share-chat-list" ref={listRef}>
+        // A log: each reply is read out once it is whole. The streaming bubble is hidden
+        // from that, or every fragment would be announced as it arrived (WCAG 4.1.3).
+        <div className="kt-share-chat-list" ref={listRef} role="log" aria-live="polite">
           {messages.map((m, i) => (
             <div key={i} className={m.role === 'user' ? 'kt-share-chat-msg is-user' : 'kt-share-chat-msg'}>
               {m.content}
             </div>
           ))}
-          {busy && <div className="kt-share-chat-msg is-pending">{streamingText || '…'}</div>}
+          {busy && <div className="kt-share-chat-msg is-pending" aria-hidden="true">{streamingText || '…'}</div>}
         </div>
       )}
-      {error && <div className="kt-share-note-error">{error}</div>}
+      {error && <div className="kt-share-note-error" role="alert">{error}</div>}
       {about.length > 0 && (
         <div className={s.about}>
           <span>{t('share.chat.about')}</span>

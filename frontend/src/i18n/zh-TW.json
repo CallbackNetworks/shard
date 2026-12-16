@@ -1538,6 +1538,8 @@
   "share.pin.verifying": "驗證中…",
   "share.pin.unlock": "解鎖",
   "share.marquee.label": "最新動態",
+  "share.marquee.pause": "暫停",
+  "share.marquee.play": "播放",
   "share.activity.kind.progress": "進度",
   "share.activity.kind.created": "新工作",
   "share.activity.kind.comment": "討論",

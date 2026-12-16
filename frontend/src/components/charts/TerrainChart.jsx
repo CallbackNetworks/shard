@@ -123,7 +123,7 @@ export default function TerrainChart({ series, weeks = 26, width = 720, emptyLab
                 {r.name.length > (W < 500 ? 12 : 18) ? `${r.name.slice(0, W < 500 ? 11 : 17)}…` : r.name}
                 <title>{r.name}</title>
               </text>
-              <text x={PAD.l - 10} y={base + 10} fontSize={9} textAnchor="end" fill="rgba(var(--kt-ink-rgb), 0.4)">
+              <text x={PAD.l - 10} y={base + 10} fontSize={10} textAnchor="end" fill="rgba(var(--kt-ink-rgb), 0.4)">
                 {t('share.timeline.total', { count: r.total, weeks })}
               </text>
               {hover != null && r.raw[hover] > 0 && (

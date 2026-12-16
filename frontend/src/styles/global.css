@@ -488,6 +488,12 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
    app's own: Anton for the title and the figures, Inter for everything read, JetBrains
    Mono for readouts and labels. Space Grotesk stood where Inter does for a while; its
    round, quirky letters read as soft beside square corners and a condensed title. */
+/* A control the keyboard reaches is never scrolled under the fixed bar at the top or
+   the Ask button at the bottom (WCAG 2.4.11). */
+html:has(.kt-share-page) {
+  scroll-padding-top: 36px;
+  scroll-padding-bottom: 72px;
+}
 .kt-share-page {
   --kt-bg: #070b10;
   --kt-bg-rgb: 7, 11, 16;
@@ -563,6 +569,34 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .kt-terrain-breathe { --breath-lo: 0.8; animation: ktBreathe 9s ease-in-out infinite; }
 .kt-glitch-map .kt-fringe-r { animation: ktFringeJump 2.6s steps(1) infinite; }
 .kt-glitch-map .kt-fringe-c { animation: ktFringeJump 3.1s steps(1) infinite reverse; }
+.kt-share-marquee:hover .kt-share-marquee-track,
+.kt-share-marquee:focus-within .kt-share-marquee-track {
+  animation-play-state: paused;
+}
+.kt-share-marquee-pause {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  min-width: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-right: 1px solid color-mix(in srgb, var(--kt-hit) 18%, transparent);
+  background: rgb(var(--kt-bg-rgb));
+  color: var(--kt-muted);
+  font: inherit;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.kt-share-marquee-pause:hover,
+.kt-share-marquee-pause[aria-pressed="true"] {
+  color: var(--kt-ink);
+}
+.kt-share-marquee-pause:focus-visible {
+  outline: 1px solid var(--share-signal);
+  outline-offset: -2px;
+}
 .kt-share-marquee-track b {
   margin-right: 10px;
   color: var(--kt-ink);
@@ -740,6 +774,8 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   gap: 2px;
 }
 .kt-share-lang button {
+  min-width: 24px;
+  min-height: 24px;
   padding: 2px 6px;
   border: 1px solid transparent;
   background: transparent;
@@ -916,6 +952,45 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   top: 0;
   right: 0;
 }
+/* The map's own controls. They sit over the weather, and over a storm's white core
+   bare type was a watermark, so each control is on a plate like the storm labels. */
+.kt-wind-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  margin-bottom: 4px;
+  padding-right: 28px;
+}
+.kt-wind-views button {
+  min-height: 24px;
+  padding: 4px 10px;
+  border: 1px solid var(--kt-line);
+  background: rgba(var(--kt-bg-rgb), 0.85);
+  color: var(--kt-muted);
+  font-family: var(--share-mono, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.kt-wind-views button[aria-pressed="true"] {
+  border-color: rgba(var(--kt-ink-rgb), 0.5);
+  color: var(--kt-ink);
+}
+.kt-wind-views button:hover {
+  color: var(--kt-ink);
+}
+.kt-wind-views button:focus-visible,
+.kt-wind-storm:focus-visible {
+  outline: 1px solid var(--share-signal, #ffb224);
+  outline-offset: 2px;
+}
+.kt-wind-action {
+  margin-right: 12px;
+}
 .kt-wind-unmapped {
   position: absolute;
   left: 0;
@@ -928,9 +1003,9 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 }
 .kt-terrain-key-toggle {
   width: 24px;
-  height: 22px;
+  height: 24px;
   border: 1px solid var(--kt-line);
-  background: none;
+  background: rgba(var(--kt-bg-rgb), 0.85);
   color: var(--kt-muted);
   cursor: pointer;
   font-family: var(--share-mono, monospace);
@@ -1173,7 +1248,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 }
 .kt-share-cycle-date {
   margin-left: 4px;
-  font-size: 8px;
+  font-size: 10px;
   opacity: 0.72;
 }
 .kt-share-project-score {
@@ -1417,7 +1492,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 }
 .kt-share-note-head em {
   color: var(--share-accent, #818cf8);
-  font-size: 8px;
+  font-size: 10px;
   font-style: normal;
   font-weight: 900;
 }
@@ -1680,7 +1755,8 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
     line-height: 24px;
   }
   .kt-share-shell {
-    padding: 24px 14px 48px;
+    /* Room at the end for the Ask button, which is fixed over the bottom corner. */
+    padding: 24px 14px 88px;
   }
   .kt-share-hero-in {
     padding: 22px 14px 0;

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import WindMap, { cellsOf, placeLabels, scopeOf } from '../WindMap'
@@ -38,6 +38,15 @@ describe('WindMap', () => {
   it('describes every storm for a screen reader', () => {
     render(<WindMap projects={[project('Alpha', [task('a', 'todo'), task('b', 'done')])]} />)
     expect(screen.getByRole('img', { name: 'Alpha: 1 open of 2 tasks' })).toBeTruthy()
+  })
+
+  it('makes each storm a button the keyboard can open', () => {
+    const opened = []
+    render(<WindMap projects={[project('Alpha', [task('a', 'todo'), task('b', 'done')])]} onOpen={id => opened.push(id)} />)
+    const storm = screen.getByRole('button', { name: /^Alpha: / })
+    expect(storm.getAttribute('tabindex')).toBe('0')
+    fireEvent.keyDown(storm, { key: 'Enter' })
+    expect(opened).toEqual(['Alpha'])
   })
 })
 

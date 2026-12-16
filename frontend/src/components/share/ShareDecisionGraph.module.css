@@ -115,7 +115,7 @@
   overflow: hidden;
   padding-left: 13px;
   color: var(--kt-faint);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   text-overflow: ellipsis;
   text-transform: uppercase;
@@ -157,7 +157,7 @@
   top: 8px;
   left: 28px;
   color: rgba(var(--kt-ink-rgb), 0.55);
-  font-size: 9px;
+  font-size: 10px;
   font-style: normal;
   font-weight: 900;
   letter-spacing: 0.08em;
@@ -175,7 +175,7 @@
   padding: 0 4px;
   border: 1px solid rgba(var(--kt-ink-rgb), 0.6);
   color: var(--kt-ink);
-  font-size: 8.5px;
+  font-size: 10px;
   font-weight: 900;
 }
 
@@ -184,6 +184,6 @@
   padding: 0 4px;
   background: var(--kt-ink);
   color: var(--kt-bg, #111);
-  font-size: 8.5px;
+  font-size: 10px;
   font-weight: 900;
 }

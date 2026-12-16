@@ -1551,6 +1551,8 @@
   "share.pin.verifying": "VERIFYING...",
   "share.pin.unlock": "UNLOCK",
   "share.marquee.label": "Latest updates",
+  "share.marquee.pause": "Pause",
+  "share.marquee.play": "Play",
   "share.activity.kind.progress": "Progress",
   "share.activity.kind.created": "New work",
   "share.activity.kind.comment": "Discussion",

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { getShareData } from '../api/client'
@@ -48,16 +48,26 @@ function SharePage() {
   // the way it is (the decisions, to read).
   const [picture, setPicture] = useState('terrain')
   // One side panel at a time: a project (from a summit) or a section (from a door).
-  const openProject = id => { setPanel(null); setPeek(id) }
+  // Whatever opened the side panel gets focus back when it closes; otherwise the
+  // keyboard is left on <body>, at the top of the page (WCAG 2.4.3).
+  const opener = useRef(null)
+  const remember = () => { if (!peek && !panel) opener.current = document.activeElement }
+  const openProject = id => { remember(); setPanel(null); setPeek(id) }
   // A drawer opened from a door puts the decisions picture back to the map, so only
   // one door is ever pressed. Reading every decision opens over the decisions it came
   // from, which is where that reader still is.
   const openPanel = key => {
+    remember()
     setPeek(null)
     if (key !== 'decisions') setPicture('terrain')
     setPanel(p => (p === key ? null : key))
   }
-  const closeSide = () => { setPeek(null); setPanel(null) }
+  const closeSide = () => {
+    setPeek(null); setPanel(null)
+    const back = opener.current
+    opener.current = null
+    if (back?.isConnected) setTimeout(() => back.focus?.(), 0)
+  }
   useEffect(() => {
     if (!peek && !panel) return undefined
     const onKey = e => { if (e.key === 'Escape') closeSide() }

@@ -3,6 +3,7 @@ import { countOverdue } from '../../utils/overdue'
 import { footprint, RECENCY_DAYS } from './ContourMap'
 import { useShareT } from '../share/shareLang'
 import { fadeAt, gridAt, hash, runFlow } from './windFlow'
+import useStillMotion from '../../hooks/useStillMotion'
 
 const MONO = "'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace"
 
@@ -447,12 +448,11 @@ function flowWorker(canvas) {
 
 // The streamlines. Drawn in a worker where the browser allows it — their thirty steps a
 // second were what made the page itself stutter — and inline otherwise.
-function useStreamlines(ref, field, W, H, on, focus = null, fade = null) {
+function useStreamlines(ref, field, W, H, on, focus = null, fade = null, still = false) {
   useEffect(() => {
     const canvas = ref.current
     if (!canvas || !on || !field) return undefined
     const k = pixelsPerUnit(canvas, W, H, 2.4e6)
-    const still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const grid = { vx: field.vx, vy: field.vy, cols: field.cols, rows: field.rows, G: field.G }
     const shade = fade && { a: fade.a, w: fade.w, h: fade.h, S: fade.S }
     const opts = { field: grid, fade: shade, W, H, focus, k, still }
@@ -480,7 +480,7 @@ function useStreamlines(ref, field, W, H, on, focus = null, fade = null) {
     const run = runFlow(canvas, ctx, opts, { next: f => requestAnimationFrame(f), cancel: h => cancelAnimationFrame(h) })
     const io = observe(seen => (seen ? run.resume() : run.pause()))
     return () => { run.stop(); io?.disconnect() }
-  }, [ref, field, W, H, on, focus, fade])
+  }, [ref, field, W, H, on, focus, fade, still])
 }
 
 // Roughly how wide a label runs at a given font size: a CJK character is about twice
@@ -624,7 +624,8 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
   }, [cells, t, W, H])
   const extra = extraViews.find(v => v.key === view)
   const focus = useMemo(() => (bleed ? { x: bLeft - 120, y: bTop - 80, w: W + 240, h: H + 160 } : null), [bleed, bLeft, bTop, W, H])
-  useStreamlines(flowRef, field, EW, EH, !extra && cells.length > 0, focus, fade)
+  const still = useStillMotion()
+  useStreamlines(flowRef, field, EW, EH, !extra && cells.length > 0, focus, fade, still)
 
   useEffect(() => {
     const canvas = ref.current
@@ -666,20 +667,14 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
 
   return (
     <div style={{ position: 'relative' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 2, marginBottom: 4, paddingRight: 28 }}>
-        {actions && <div style={{ marginRight: 12 }}>{actions}</div>}
+      <div className="kt-wind-views">
+        {actions && <div className="kt-wind-action">{actions}</div>}
         {extraViews.length > 0 && [['wind', t('share.wind.view')], ...extraViews.map(v => [v.key, v.label])].map(([key, label]) => (
           <button
             key={key}
             type="button"
             onClick={() => setView(key)}
             aria-pressed={view === key}
-            style={{
-              padding: '3px 9px', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', cursor: 'pointer',
-              border: '1px solid var(--kt-line)',
-              background: view === key ? 'rgba(var(--kt-ink-rgb), 0.14)' : 'transparent',
-              color: view === key ? 'var(--kt-ink)' : 'var(--kt-muted)',
-            }}
           >
             {label}
           </button>
@@ -695,7 +690,9 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
           <svg
             viewBox={`0 0 ${W} ${H}`}
             width="100%"
-            role="img"
+            // A picture when there is nothing to do with it; a group of buttons when each
+            // storm opens its project, since inside an image they would be unreachable.
+            role={onOpen ? 'group' : 'img'}
             aria-label={cells.map(c => [
               t('share.wind.stormLabel', { name: c.name, open: c.open, total: c.tasks.length }),
               ...(c.late ? [t('share.wind.stormLate', { late: c.late })] : []),
@@ -709,10 +706,21 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
               return (
                 <g
                   key={c.id}
+                  className="kt-wind-storm"
                   fontFamily={MONO}
                   data-ask={`project:${c.name}`}
                   style={{ cursor: onOpen ? 'pointer' : 'default' }}
                   onClick={() => onOpen?.(c.id)}
+                  {...(onOpen && {
+                    role: 'button',
+                    tabIndex: 0,
+                    'aria-label': `${c.name}: ${data}`,
+                    onKeyDown: e => {
+                      if (e.key !== 'Enter' && e.key !== ' ') return
+                      e.preventDefault()
+                      onOpen(c.id)
+                    },
+                  })}
                 >
                   <circle cx={c.x} cy={c.y} r={c.sigma * 1.1} fill="transparent" />
                   <line x1={c.x} y1={c.y} x2={end[0]} y2={end[1]} stroke="var(--kt-ink)" strokeOpacity="0.6" strokeWidth="1" />
