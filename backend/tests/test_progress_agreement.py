@@ -91,6 +91,16 @@ def test_public_share_page_agrees(client, db, nested_project):
     # The share page's own header sums the projects it shows, so it agrees too.
     assert body["summary"]["total_tasks"] == EXPECTED_TOTAL
     assert body["summary"]["done_tasks"] == EXPECTED_DONE
+    # …and so does the status flow under it, whose last day is "now".
+    today = body["analytics"]["status_trend"][-1]
+    assert sum(today[k] for k in ("todo", "in_progress", "done", "failed")) == EXPECTED_TOTAL
+    assert today["done"] == EXPECTED_DONE
+
+
+def test_analytics_status_trend_agrees(client, nested_project):
+    today = client.get("/api/analytics/status-trend", params={"project_id": nested_project.id}).json()[-1]
+    assert sum(today[k] for k in ("todo", "in_progress", "done", "failed")) == EXPECTED_TOTAL
+    assert today["done"] == EXPECTED_DONE
 
 
 def test_external_api_project_read_agrees(client, nested_project, read_key):

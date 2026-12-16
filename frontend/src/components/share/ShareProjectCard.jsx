@@ -200,7 +200,9 @@ export default function ShareProjectCard({ project, index: _index, bp, token, gu
   const [ref, visible] = useScrollReveal(0.1)
   const u = urgencyScore(project)
   const color = urgencyColor(u)
-  const pct = Math.round(project.progress || 0)
+  // From the counts, not the server's one-decimal figure: rounding that again turned
+  // 92.48 into 93 here while the map beside it, rounding once, said 92.
+  const pct = project.total_tasks ? Math.round((project.done_tasks / project.total_tasks) * 100) : Math.round(project.progress || 0)
   const tasks = project.tasks || []
   const done = tasks.filter(x => x.status === 'done').length
   const active = tasks.filter(x => x.status === 'in_progress').length

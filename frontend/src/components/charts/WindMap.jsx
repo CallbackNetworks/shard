@@ -44,11 +44,13 @@ export function scopeOf(W, H) {
 export function cellsOf(projects, W, H, { size = 1, spread = 0, edge = 1.9 } = {}) {
   const { cx, cy, R } = scopeOf(W, H)
   const golden = Math.PI * (3 - Math.sqrt(5))
+  const busiest = Math.max(1, ...projects.map(p => p.tasks.filter(t => t.status !== 'done' && t.status !== 'failed').length))
   const cells = projects.filter(p => p.tasks.length > 0)
     .sort((a, b) => b.tasks.length - a.tasks.length || a.name.localeCompare(b.name))
     .map((p, i) => {
       const done = p.tasks.filter(t => t.status === 'done').length
-      const open = p.tasks.length - done
+      const failed = p.tasks.filter(t => t.status === 'failed').length
+      const open = p.tasks.length - done - failed
       const late = countOverdue(p.tasks)
       // Range is time: a project that moved today sits at the centre of the scope, one
       // that has been still for the whole window sits on the outer ring.
@@ -60,10 +62,14 @@ export function cellsOf(projects, W, H, { size = 1, spread = 0, edge = 1.9 } = {
         ...p,
         open,
         late,
+        failed,
         progress: done / p.tasks.length,
         sigma: Math.min(R * 0.36, footprint(p.tasks.length) * 0.8) * size,
-        // 1 (all done) up to 4 (all open); overdue work lifts the core into the last band.
-        peak: late > 0 ? 5 : 1 + (open / p.tasks.length) * 3,
+        // How much work is still open, against the busiest project on the map: 1 (none)
+        // up to 4. A count, not a share — a project that has barely begun is not the
+        // page's biggest worry because most of its few tasks are open. Overdue or failed
+        // work lifts the core into the last band.
+        peak: late + failed > 0 ? 5 : 1 + Math.sqrt(open / busiest) * 3,
         warmth: Math.min(1, (p.heat || 0) / 12),
         x: cx + Math.cos(bearing) * range,
         y: cy + Math.sin(bearing) * range * 0.86,
@@ -133,10 +139,10 @@ function windColour(v) {
 
 // Each storm's circulation. Which way it turns comes from the project, so a share keeps
 // its weather from one visit to the next; how hard it turns is how much of its work is
-// still open (peak 1–4), with overdue work driving it into the red.
+// still open (peak 1–4), with overdue or failed work driving it into the red.
 function stormOf(c, ci) {
   const R = c.sigma * 0.95
-  const force = 0.3 + 0.35 * c.peak + (c.late ? 0.9 : 0) + 0.2 * (c.warmth || 0)
+  const force = 0.3 + 0.35 * c.peak + (c.late || c.failed ? 0.9 : 0) + 0.2 * (c.warmth || 0)
   // A storm is not a disc: it is three lobes of the same turning, offset and of
   // different sizes, stretched along a heading of its own — so it comes out lopsided,
   // a comma or a kidney, and differently for every project.
@@ -290,7 +296,7 @@ function windPainter(cells, field, W, H, step) {
   const LUT_MAX = 2.6, LUT_N = 1024
   const lut = new Uint8ClampedArray(LUT_N * 3)
   for (let k = 0; k < LUT_N; k++) lut.set(windColour((k / (LUT_N - 1)) * LUT_MAX), k * 3)
-  const lateCells = cells.filter(c => c.late)
+  const lateCells = cells.filter(c => c.late || c.failed)
   let row = 0
   const paintRow = () => {
     const sy = row * step
@@ -303,7 +309,7 @@ function windPainter(cells, field, W, H, step) {
       const grain = 0.9 + 0.2 * ((grainNoise(along, across) * 0.5 + grainNoise(along * 2.03, across * 2.03) * 0.25 + grainNoise(along * 4.12, across * 4.12) * 0.125) / 0.875)
       const li = Math.min(LUT_N - 1, Math.round((sp * grain / LUT_MAX) * (LUT_N - 1))) * 3
       let r = lut[li], g = lut[li + 1], b = lut[li + 2]
-      // Red is not a wind speed: it marks the storm of a project with overdue work,
+      // Red is not a wind speed: it marks the storm of a project with overdue or failed work,
       // and nothing else on the map may reach it.
       let late = 0
       for (const c of lateCells) {
@@ -591,7 +597,8 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
   // The drawn area: the frame plus whatever bleeds past it. Labels stay in frame units.
   const EW = W + bLeft + bRight, EH = H + bTop + bBottom
   const fresh = useMemo(() => cellsOf(projects, W, H, scale || undefined), [projects, W, H, scale])
-  const cells = useStableBy(fresh, JSON.stringify(fresh.map(c => [c.id, c.name, c.x, c.y, c.sigma, c.peak, c.late, c.open, c.progress, c.warmth, c.tasks.length])))
+  const cells = useStableBy(fresh, JSON.stringify(fresh.map(c => [c.id, c.name, c.x, c.y, c.sigma, c.peak, c.late, c.failed, c.open, c.progress, c.warmth, c.tasks.length])))
+  const unmapped = projects.filter(p => p.tasks.length === 0).length
   const drawn = useMemo(() => cells.map(c => ({ ...c, x: c.x + bLeft, y: c.y + bTop })), [cells, bLeft, bTop])
   const field = useMemo(() => (cells.length ? windField(cells, EW, EH, bleed ? 4 : 3, H, -bLeft, -bTop, scale?.eddy ?? 1) : null), [cells, EW, EH, H, bleed, bLeft, bTop, scale])
   const fade = useMemo(() => (bleed
@@ -604,8 +611,12 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
   const labels = useMemo(() => {
     const texts = cells.map(c => {
       const name = (c.name.length > 24 ? `${c.name.slice(0, 23)}…` : c.name).toUpperCase()
-      const counts = { open: String(c.open).padStart(2, '0'), total: String(c.tasks.length).padStart(2, '0'), pct: Math.round(c.progress * 100), late: c.late }
-      const data = c.late ? t('share.wind.stormDataLate', counts) : t('share.wind.stormData', counts)
+      const counts = { open: String(c.open).padStart(2, '0'), total: String(c.tasks.length).padStart(2, '0'), pct: Math.round(c.progress * 100), late: c.late, failed: c.failed }
+      const data = [
+        t('share.wind.stormData', counts),
+        ...(c.late ? [t('share.wind.stormLate', counts)] : []),
+        ...(c.failed ? [t('share.wind.stormFailed', counts)] : []),
+      ].join(' · ')
       return { c, name, data }
     })
     const spots = placeLabels(cells, texts.map(x => Math.max(textRoom(x.name, 8.4), textRoom(x.data, 6.8))), W, H)
@@ -685,9 +696,11 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
             viewBox={`0 0 ${W} ${H}`}
             width="100%"
             role="img"
-            aria-label={cells.map(c => (c.late
-              ? t('share.wind.stormLabelLate', { name: c.name, open: c.open, total: c.tasks.length, late: c.late })
-              : t('share.wind.stormLabel', { name: c.name, open: c.open, total: c.tasks.length }))).join('; ')}
+            aria-label={cells.map(c => [
+              t('share.wind.stormLabel', { name: c.name, open: c.open, total: c.tasks.length }),
+              ...(c.late ? [t('share.wind.stormLate', { late: c.late })] : []),
+              ...(c.failed ? [t('share.wind.stormFailed', { failed: c.failed })] : []),
+            ].join(', ')).join('; ')}
             style={{ position: 'absolute', inset: 0, display: 'block', overflow: 'visible' }}
           >
             {labels.map(({ c, name, data, spot }) => {
@@ -712,6 +725,9 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
               )
             })}
           </svg>
+          {/* A project with no tasks raises no storm; saying so keeps the map's count
+              the same as the page's. */}
+          {unmapped > 0 && <span className="kt-wind-unmapped">{t('share.wind.unmapped', { count: unmapped })}</span>}
         </div>
       )}
 

@@ -35,12 +35,15 @@ export function readDecisions(projects) {
     .sort((a, b) => time(b.d) - time(a.d))
   const open = standing.filter(d => d.decision_status === 'proposed').sort((a, b) => time(b) - time(a))
   const settled = standing.filter(d => prior(d).length === 0 && d.decision_status !== 'proposed')
-  return { total: all.length, changes, open, settled }
+  // The three columns read the decisions that stand; the rest are counted here, so the
+  // page's own total can be added up from what it prints.
+  const retired = all.filter(d => !replaced.has(d.id) && RETIRED.has(d.decision_status)).length
+  return { total: all.length, standing: standing.length, replaced: replaced.size, retired, changes, open, settled }
 }
 
 export default function ShareDecisionLog({ projects, onBack, onList, bare = false, listOpen = false }) {
   const { t } = useShareT()
-  const { total, changes, open, settled } = useMemo(() => readDecisions(projects), [projects])
+  const { total, standing, replaced, retired, changes, open, settled } = useMemo(() => readDecisions(projects), [projects])
   // As many changes as the one screen holds without scrolling; the rest are a step away.
   const MAX_CHANGES = window.innerHeight >= 880 ? 5 : window.innerHeight >= 820 ? 4 : 3
 
@@ -52,6 +55,7 @@ export default function ShareDecisionLog({ projects, onBack, onList, bare = fals
           <div>
             <h2>{t('share.decisionLog.heading')}</h2>
             <p>{t('share.decisionLog.blurb')}</p>
+            <p>{t('share.decisionLog.tally', { total, standing, replaced, retired })}</p>
           </div>
           <div className={s.actions}>
             {onBack && <button type="button" onClick={onBack}>{t('share.decisionLog.backToMap')}</button>}

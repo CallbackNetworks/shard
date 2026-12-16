@@ -9,7 +9,8 @@ export default function ShareHero({ identity, summary, now, picture = null, foot
   const { t, lang } = useShareT()
   const timeStr = now.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
   const dateStr = now.toLocaleDateString(lang, { month: 'short', day: 'numeric', year: 'numeric' })
-  const pct = Math.round(summary.overall_progress)
+  // From the counts, rounded once — the server's figure is already rounded to a decimal.
+  const pct = summary.total_tasks ? Math.round((summary.done_tasks / summary.total_tasks) * 100) : Math.round(summary.overall_progress || 0)
   const title = identity?.name || t('share.loading')
   const shown = useCountUp(pct)
   const ways = [
@@ -45,6 +46,8 @@ export default function ShareHero({ identity, summary, now, picture = null, foot
               {/* Sentences in English are spaced apart; in Chinese they are not. */}
               {lang === 'en' ? ' ' : ''}
               {summary.overdue_tasks > 0 ? t('share.hero.overdue', { count: summary.overdue_tasks }) : t('share.hero.nothingOverdue')}
+              {/* Failed is its own word (ADR-0089): not late, and not to be found only inside a card. */}
+              {summary.failed_tasks > 0 && <>{lang === 'en' ? ' ' : ''}<b className="kt-share-lede-failed">{t('share.hero.failed', { count: summary.failed_tasks })}</b></>}
             </p>
             {identity?.description && (
               <p className="kt-share-description">{identity.description}</p>

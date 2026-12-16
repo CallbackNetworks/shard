@@ -376,6 +376,9 @@ def _build_payload(
             "total_tasks": total_tasks,
             "done_tasks": done_tasks,
             "overdue_tasks": overdue_tasks,
+            # Failed work is not late, it is failed (ADR-0089) — and it is the other thing a
+            # reader opens this page to find, so the headline says it rather than a card.
+            "failed_tasks": sum(1 for t in all_tasks_flat if t["status"] == "failed"),
             "overall_progress": round(done_tasks / total_tasks * 100, 1) if total_tasks > 0 else 0.0,
             # Counted here rather than in the client so the page and the share assistant
             # (ADR-0098) read the same number from the same place.

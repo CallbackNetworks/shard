@@ -84,7 +84,7 @@ export default function TerrainChart({ series, weeks = 26, width = 720, emptyLab
         viewBox={`0 0 ${W} ${H}`}
         width="100%"
         role="img"
-        aria-label={rows.map(r => `${r.name}: ${r.total}`).join(', ')}
+        aria-label={rows.map(r => `${r.name}: ${t('share.timeline.total', { count: r.total, weeks })}`).join(', ')}
         onMouseMove={onMove}
         onMouseLeave={() => setHover(null)}
         style={{ display: 'block', overflow: 'visible' }}
@@ -124,7 +124,7 @@ export default function TerrainChart({ series, weeks = 26, width = 720, emptyLab
                 <title>{r.name}</title>
               </text>
               <text x={PAD.l - 10} y={base + 10} fontSize={9} textAnchor="end" fill="rgba(var(--kt-ink-rgb), 0.4)">
-                {r.total}
+                {t('share.timeline.total', { count: r.total, weeks })}
               </text>
               {hover != null && r.raw[hover] > 0 && (
                 <circle cx={xAt(hover)} cy={base - (r.smooth[hover] / peak) * AMP} r={2.5} fill="var(--kt-ink)" />

@@ -26,9 +26,9 @@ describe('weeklyTerrain', () => {
 })
 
 describe('TerrainChart', () => {
-  it('names each ridge with its total', () => {
+  it('names each ridge with its total, and says what it counts', () => {
     render(<TerrainChart series={[{ id: 'a', name: 'Alpha', days: [{ date: new Date().toISOString().slice(0, 10), count: 4 }] }]} />)
-    expect(screen.getByRole('img', { name: 'Alpha: 4' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Alpha: 4 updates · 26 wk' })).toBeTruthy()
   })
 
   it('says so when there is nothing to draw', () => {

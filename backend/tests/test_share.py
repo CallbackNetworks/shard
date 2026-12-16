@@ -712,3 +712,15 @@ class TestASharedProjectSaysWhyTheWorkExists:
 
         body = client.get(f"/share/node/{sample_project.share_token}").text
         assert "Secret premise" not in body
+
+
+def test_summary_counts_failed_work(client, db, sample_identity):
+    """Failed is not late (ADR-0089), and the headline names it on its own."""
+    project = make_project(db, name="Failing")
+    graph.link_membership(db, sample_identity.id, project.id)
+    make_task(db, project_id=project.id, title="Broke", status="failed")
+    make_task(db, project_id=project.id, title="Fine", status="done")
+    db.commit()
+    summary = client.get(f"/share/node/{sample_identity.share_token}").json()["summary"]
+    assert summary["failed_tasks"] == 1
+    assert summary["overdue_tasks"] == 0

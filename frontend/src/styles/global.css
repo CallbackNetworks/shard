@@ -818,6 +818,9 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   color: var(--kt-ink);
   font-weight: 600;
 }
+.kt-share-lede b.kt-share-lede-failed {
+  color: var(--kt-status-failed, #fb7185);
+}
 .kt-share-description {
   max-width: 480px;
   margin: 10px 0 0;
@@ -912,6 +915,16 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   position: absolute;
   top: 0;
   right: 0;
+}
+.kt-wind-unmapped {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  font-family: var(--share-mono, monospace);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--kt-muted);
+  pointer-events: none;
 }
 .kt-terrain-key-toggle {
   width: 24px;

@@ -79,12 +79,17 @@ def heatmap_by_project(
 
 
 def status_trend(db: Session, *, days: int = 30, project_ids: list[str] | None = None) -> list[dict]:
-    """Per day, how many tasks existed by then, split by their status now."""
+    """Per day, how many tasks existed by then, split by their status now.
+
+    A size, so it follows the one size rule (ADR-0068): a project's whole subtree, top-level
+    tasks only. It read the direct children instead, subtasks included, and so the share
+    page's status flow ended on a total the headline above it did not print.
+    """
     task_ids = None
     if project_ids is not None:
         task_ids = set()
         for pid in project_ids:
-            task_ids |= set(graph.contained_task_ids(db, pid))
+            task_ids |= set(graph.subtree_task_ids(db, pid, top_level_only=True))
     now = datetime.now(UTC)
     result = []
     for i in range(days - 1, -1, -1):

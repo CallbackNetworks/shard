@@ -66,3 +66,25 @@ describe('placeLabels', () => {
     }
   })
 })
+
+describe('storm strength', () => {
+  const tasks = (open, done, failed = 0) => [
+    ...Array.from({ length: open }, (_, i) => ({ id: `o${i}`, status: 'todo' })),
+    ...Array.from({ length: done }, (_, i) => ({ id: `d${i}`, status: 'done' })),
+    ...Array.from({ length: failed }, (_, i) => ({ id: `f${i}`, status: 'failed' })),
+  ]
+  it('follows how much work is open, not what share of a project is', () => {
+    const cells = cellsOf([
+      { id: 'young', name: 'Young', tasks: tasks(3, 0) },
+      { id: 'big', name: 'Big', tasks: tasks(20, 100) },
+    ], 960, 560)
+    const by = Object.fromEntries(cells.map(c => [c.id, c]))
+    expect(by.big.peak).toBeGreaterThan(by.young.peak)
+  })
+  it('turns red for failed work, which is not counted as open', () => {
+    const [c] = cellsOf([{ id: 'p', name: 'P', tasks: tasks(2, 5, 3) }], 960, 560)
+    expect(c.failed).toBe(3)
+    expect(c.open).toBe(2)
+    expect(c.peak).toBe(5)
+  })
+})
