@@ -494,6 +494,8 @@ function useStreamlines(ref, field, W, H, on, focus = null, fade = null, still =
 // until none moves. A few storms is a few hundred scorings, done once per weather.
 // A label is a small dark plate: two lines of type with room round them.
 const LABEL_PAD_X = 8, LABEL_PAD_Y = 6, LABEL_H = 32 + LABEL_PAD_Y * 2
+const COMPACT_H = 14
+const c_name = ({ c }) => c.name.toUpperCase()
 function segsCross(a, b, c, d) {
   const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]))
   return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0
@@ -507,19 +509,19 @@ function overlap(a, b) {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)
   return w > 0 && h > 0 ? w * h : 0
 }
-export function placeLabels(cells, widths, W, H, pad = 6) {
+export function placeLabels(cells, widths, W, H, pad = 6, { h: LH = LABEL_H, padX = LABEL_PAD_X } = {}) {
   const options = cells.map((c, i) => {
-    const w = widths[i] + LABEL_PAD_X * 2, out = []
+    const w = widths[i] + padX * 2, out = []
     for (const rr of [c.sigma * 0.45 + 14, c.sigma * 0.85 + 16, c.sigma * 1.3 + 20]) {
       for (let k = 0; k < 8; k++) {
         const a = -Math.PI / 4 + (k * Math.PI) / 4
         const px = c.x + Math.cos(a) * rr, py = c.y + Math.sin(a) * rr
         const cx = Math.cos(a), cy = Math.sin(a)
         const x = cx > 0.3 ? px : cx < -0.3 ? px - w : px - w / 2
-        const y = cy > 0.3 ? py : cy < -0.3 ? py - LABEL_H : py - LABEL_H / 2
-        const box = { x, y, w, h: LABEL_H }
+        const y = cy > 0.3 ? py : cy < -0.3 ? py - LH : py - LH / 2
+        const box = { x, y, w, h: LH }
         // The leader runs to the nearest point of the box.
-        const end = [Math.max(x, Math.min(x + w, c.x)), Math.max(y, Math.min(y + LABEL_H, c.y))]
+        const end = [Math.max(x, Math.min(x + w, c.x)), Math.max(y, Math.min(y + LH, c.y))]
         out.push({ box, end, len: Math.hypot(end[0] - c.x, end[1] - c.y), right: cx })
       }
     }
@@ -588,7 +590,7 @@ function textRoom(str, perChar) {
   return n * perChar
 }
 
-export default function WindMap({ projects, width = 960, height = 560, onOpen, actions = null, caption = null, extraViews = [], emptyLabel = null, bleed = null, scale = null }) {
+export default function WindMap({ projects, width = 960, height = 560, onOpen, actions = null, caption = null, extraViews = [], emptyLabel = null, bleed = null, scale = null, compact = false }) {
   const { t } = useShareT()
   const W = width, H = height
   const ref = useRef(null)
@@ -621,9 +623,15 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
       ].join(' · ')
       return { c, name, data }
     })
-    const spots = placeLabels(cells, texts.map(x => Math.max(textRoom(x.name, 8.4), textRoom(x.data, 6.8))), W, H)
+    // A phone's labels are the name alone, in a line of small type with no plate: the
+    // counts go to the list under the map, where they have room.
+    const spots = compact
+      ? placeLabels(cells, texts.map(x => textRoom(c_name(x), 6.2)), W, H, 4, { h: COMPACT_H, padX: 2 })
+      : placeLabels(cells, texts.map(x => Math.max(textRoom(x.name, 8.4), textRoom(x.data, 6.8))), W, H)
     return texts.map((x, i) => ({ ...x, spot: spots[i] }))
-  }, [cells, t, W, H])
+  }, [cells, t, W, H, compact])
+  // Listed top to bottom, then left to right, so the list reads in the map's order.
+  const keyed = useMemo(() => [...labels].sort((a, b) => a.c.y - b.c.y || a.c.x - b.c.x), [labels])
   const extra = extraViews.find(v => v.key === view)
   const focus = useMemo(() => (bleed ? { x: bLeft - 120, y: bTop - 80, w: W + 240, h: H + 160 } : null), [bleed, bLeft, bTop, W, H])
   const still = useStillMotion()
@@ -686,6 +694,7 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
       {extra ? extra.render() : cells.length === 0 ? (
         <div style={{ padding: '80px 0', color: 'var(--kt-muted)', textAlign: 'center' }}>{emptyLabel ?? t('share.wind.empty')}</div>
       ) : (
+        <>
         <div style={{ position: 'relative', aspectRatio: `${W} / ${H}` }}>
           <canvas ref={ref} style={layer} aria-hidden="true" />
           <canvas ref={flowRef} style={layer} aria-hidden="true" />
@@ -702,7 +711,29 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
             ].join(', ')).join('; ')}
             style={{ position: 'absolute', inset: 0, display: 'block', overflow: 'visible' }}
           >
-            {labels.map(({ c, name, data, spot }) => {
+            {compact ? keyed.map(({ c, data, spot }) => (
+              // On a phone six plates hide the weather they name: a numbered mark at each
+              // eye, and the names in a list under the map.
+              <g
+                key={c.id}
+                className="kt-wind-storm"
+                fontFamily={MONO}
+                style={{ cursor: onOpen ? 'pointer' : 'default' }}
+                onClick={() => onOpen?.(c.id)}
+                {...(onOpen && { role: 'button', tabIndex: 0, 'aria-label': `${c.name}: ${data}`, onKeyDown: e => {
+                  if (e.key !== 'Enter' && e.key !== ' ') return
+                  e.preventDefault()
+                  onOpen(c.id)
+                } })}
+              >
+                <circle cx={c.x} cy={c.y} r={c.sigma * 1.1} fill="transparent" />
+                <line x1={c.x} y1={c.y} x2={spot.end[0]} y2={spot.end[1]} stroke="var(--kt-ink)" strokeOpacity="0.45" strokeWidth="1" />
+                <circle cx={c.x} cy={c.y} r="3" fill="none" stroke="var(--kt-ink)" strokeWidth="1.2" />
+                {/* A thin wash under the type, not a plate: over a white core bare type is lost. */}
+                <rect x={spot.box.x} y={spot.box.y} width={spot.box.w} height={spot.box.h} fill="var(--kt-bg, #070b10)" fillOpacity="0.62" />
+                <text x={spot.box.x + 2} y={spot.box.y + COMPACT_H - 4} fontSize={10} letterSpacing={0.6} fill="var(--kt-ink)">{c_name({ c })}</text>
+              </g>
+            )) : labels.map(({ c, name, data, spot }) => {
               const { box, end } = spot
               const lx = box.x + LABEL_PAD_X, ly = box.y + LABEL_PAD_Y + 12
               return (
@@ -739,6 +770,19 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
               the same as the page's. */}
           {unmapped > 0 && <span className="kt-wind-unmapped">{t('share.wind.unmapped', { count: unmapped })}</span>}
         </div>
+        {compact && (
+          <ol className="kt-wind-list">
+            {keyed.map(({ c, data }) => (
+              <li key={c.id}>
+                <button type="button" onClick={() => onOpen?.(c.id)} disabled={!onOpen}>
+                  <span>{c.name}</span>
+                  <small>{data}</small>
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+        </>
       )}
 
       <div className={`kt-terrain-key${keyOpen ? ' is-open' : ''}`}>

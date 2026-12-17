@@ -50,6 +50,21 @@ describe('WindMap', () => {
   })
 })
 
+describe('WindMap on a phone', () => {
+  it('names each storm on the map and lists its counts underneath', () => {
+    const opened = []
+    const { container } = render(
+      <WindMap compact projects={[project('Alpha', [task('a', 'todo'), task('b', 'done')])]} onOpen={id => opened.push(id)} />,
+    )
+    expect(container.querySelector('svg text').textContent).toBe('ALPHA')
+    const row = container.querySelector('.kt-wind-list button')
+    expect(row.textContent).toContain('Alpha')
+    expect(row.textContent).toMatch(/01\/02/)
+    fireEvent.click(row)
+    expect(opened).toEqual(['Alpha'])
+  })
+})
+
 describe('placeLabels', () => {
   const box = (a, b) => Math.min(a.x + a.w, b.x + b.w) > Math.max(a.x, b.x) && Math.min(a.y + a.h, b.y + b.h) > Math.max(a.y, b.y)
   const cross = (a, b, c, d) => {
