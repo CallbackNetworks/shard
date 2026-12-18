@@ -509,10 +509,10 @@ function overlap(a, b) {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)
   return w > 0 && h > 0 ? w * h : 0
 }
-export function placeLabels(cells, widths, W, H, pad = 6, { h: LH = LABEL_H, padX = LABEL_PAD_X } = {}) {
+export function placeLabels(cells, widths, W, H, pad = 6, { h: LH = LABEL_H, padX = LABEL_PAD_X, rings = null, eye = 8 } = {}) {
   const options = cells.map((c, i) => {
     const w = widths[i] + padX * 2, out = []
-    for (const rr of [c.sigma * 0.45 + 14, c.sigma * 0.85 + 16, c.sigma * 1.3 + 20]) {
+    for (const rr of rings || [c.sigma * 0.45 + 14, c.sigma * 0.85 + 16, c.sigma * 1.3 + 20]) {
       for (let k = 0; k < 8; k++) {
         const a = -Math.PI / 4 + (k * Math.PI) / 4
         const px = c.x + Math.cos(a) * rr, py = c.y + Math.sin(a) * rr
@@ -539,7 +539,7 @@ export function placeLabels(cells, widths, W, H, pad = 6, { h: LH = LABEL_H, pad
       if (j === i) continue
       const d = cells[j]
       // Another storm's eye under the label, or the label's leader through it.
-      if (overlap(b, { x: d.x - 8, y: d.y - 8, w: 16, h: 16 })) v += 3000
+      if (overlap(b, { x: d.x - eye, y: d.y - eye, w: eye * 2, h: eye * 2 })) v += 3000
       // …and, more mildly, over the heart of another storm, which it would hide.
       v += overlap(b, { x: d.x - d.sigma * 0.5, y: d.y - d.sigma * 0.5, w: d.sigma, h: d.sigma }) * 0.15
       const q = pick[j]
@@ -624,9 +624,10 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
       return { c, name, data }
     })
     // A phone's labels are the name alone, in a line of small type with no plate: the
-    // counts go to the list under the map, where they have room.
+    // counts go to the list under the map, where they have room. Short leaders, and a
+    // wide berth round every other eye, so a name is never read as its neighbour's.
     const spots = compact
-      ? placeLabels(cells, texts.map(x => textRoom(c_name(x), 6.2)), W, H, 4, { h: COMPACT_H, padX: 2 })
+      ? placeLabels(cells, texts.map(x => textRoom(c_name(x), 6.2)), W, H, 4, { h: COMPACT_H, padX: 2, rings: [8, 18, 32, 50], eye: 26 })
       : placeLabels(cells, texts.map(x => Math.max(textRoom(x.name, 8.4), textRoom(x.data, 6.8))), W, H)
     return texts.map((x, i) => ({ ...x, spot: spots[i] }))
   }, [cells, t, W, H, compact])
