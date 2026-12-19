@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import ShareMap, { hasMap, mountainsOf, ShareTerrain } from '../ShareMap'
+import ShareMap, { hasMap, mountainsOf } from '../ShareMap'
 
 // jsdom has neither; the structure reveals itself on scroll and measures its frame.
 globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} }
@@ -75,15 +75,11 @@ describe('ShareMap', () => {
   })
 })
 
-describe('ShareTerrain', () => {
-  it('draws nothing when no project holds a task', () => {
-    const { container } = render(<ShareTerrain projects={[projects[2]]} analytics={{ by_project: [] }} />)
-    expect(container.innerHTML).toBe('')
-  })
-
+describe('the terrain, as a view of the map', () => {
   it('puts each project with tasks on the terrain, and a summit opens that project', () => {
     const opened = []
-    render(<ShareTerrain projects={projects} analytics={{ by_project: [] }} onOpen={id => opened.push(id)} />)
+    render(<ShareMap payload={payload} projects={projects} analytics={{ by_project: [] }} frameless onPeek={id => opened.push(id)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Terrain' }))
     expect(screen.getByRole('img', { name: /^Relay: 1 open of 2 tasks/ })).toBeTruthy()
     fireEvent.click(screen.getByText('ATLAS'))
     expect(opened).toEqual(['p2'])

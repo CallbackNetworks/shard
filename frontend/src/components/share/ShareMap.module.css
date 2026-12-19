@@ -45,7 +45,7 @@
   min-width: 0;
 }
 
-/* The terrain at the top of the Projects panel: the cards follow it. */
+/* The terrain, as one of the map's views. */
 .terrain {
   margin: 0 0 18px;
 }

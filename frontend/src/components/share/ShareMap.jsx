@@ -63,6 +63,26 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
   const home = t('share.map.map')
   const shown = open ?? (flat ? ALL : null)
 
+  // The terrain reads down a level from the weather — every task on its project's
+  // slopes, placed by status — and a summit opens that project as a storm does. It is a
+  // view of the same picture, not a section of its own: both describe the projects.
+  const terrain = !flat && {
+    key: 'terrain',
+    label: t('share.terrain.heading'),
+    render: () => (
+      <figure className={s.terrain} aria-label={t('share.terrain.heading')}>
+        <figcaption className={s.terrainCaption}>{t('share.terrain.caption')}</figcaption>
+        <ContourMap
+          projects={mountains}
+          width={mobile ? 380 : 760}
+          height={mobile ? 340 : 420}
+          initialView="plan"
+          onOpen={id => drawable.some(p => p.id === id) && (onPeek ? onPeek(id) : setOpen(id))}
+        />
+      </figure>
+    ),
+  }
+
   // The ridgeline answers "when was each project busy" — a different question from the
   // terrain's "where does the work stand now", so it is a view of the same panel.
   const timeline = byProject.length > 0 && {
@@ -122,7 +142,7 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
             // it), so it has no edge of its own anywhere on screen.
             bleed={frameless && !mobile ? WIND_BLEED : null}
             scale={frameless && !mobile ? WIND_COVER : null}
-            extraViews={timeline ? [timeline] : []}
+            extraViews={[terrain, timeline].filter(Boolean)}
             caption={caption}
             actions={frameless && (
               <button type="button" className={s.pick} onClick={() => setOpen(ALL)}>
@@ -140,29 +160,5 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
         <ShareStructureMap key={shown} payload={slice} color={color} title={openName} />
       )}
     </section>
-  )
-}
-
-/**
- * The terrain, as the first thing in the Projects panel. The wind map above says where
- * the weather is; this reads down a level — every task on its project's slopes, placed
- * by status — which is what a visitor who opened Projects came for. A summit opens that
- * project's card.
- */
-export function ShareTerrain({ projects, analytics, bp, onOpen }) {
-  const { t } = useShareT()
-  if (!projects.some(p => (p.tasks || []).length > 0)) return null
-  const mobile = bp === 'mobile'
-  return (
-    <figure className={s.terrain} aria-label={t('share.terrain.heading')}>
-      <figcaption className={s.terrainCaption}>{t('share.terrain.caption')}</figcaption>
-      <ContourMap
-        projects={mountainsOf(projects, analytics?.by_project || [])}
-        width={mobile ? 380 : 760}
-        height={mobile ? 340 : 420}
-        initialView="plan"
-        onOpen={onOpen}
-      />
-    </figure>
   )
 }

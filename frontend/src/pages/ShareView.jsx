@@ -9,17 +9,15 @@ import ShareScrollNav, { SECTIONS } from '../components/share/ShareScrollNav'
 import ShareProjectCard from '../components/share/ShareProjectCard'
 import ShareDecisions from '../components/share/ShareDecisions'
 import ShareDecisionLog from '../components/share/ShareDecisionLog'
-import ShareMap, { hasMap, ShareTerrain } from '../components/share/ShareMap'
+import ShareMap, { hasMap } from '../components/share/ShareMap'
 import ShareActivityFeed, { publicActivity } from '../components/share/ShareActivityFeed'
 import SharePinGate from '../components/share/SharePinGate'
 import ShareChatWidget from '../components/share/ShareChatWidget'
 import ShareFooter from '../components/share/ShareFooter'
 import ShareMarquee from '../components/share/ShareMarquee'
-import ShareNow from '../components/share/ShareNow'
 import ShareAnalytics, { hasAnalytics } from '../components/share/ShareAnalytics'
 import ShareSection from '../components/share/ShareSection'
 import useBreakpoint from '../components/share/useBreakpoint'
-import EmptyState from '../components/shared/EmptyState'
 import { ShareLangProvider, useShareT } from '../components/share/shareLang'
 
 // One public share page for every shareable node (ADR-0071, ADR-0073): the data
@@ -195,21 +193,6 @@ function SharePage() {
       title: t('share.section.analytics'), blurb: t('share.section.analyticsBlurb'),
       body: <ShareAnalytics analytics={analytics} bp={bp} />,
     },
-    projects: {
-      title: t('share.section.projects'), count: projects.length, blurb: t('share.section.projectsBlurb'),
-      body: (
-        <>
-          {projects.length === 0 && <EmptyState message={t('share.noActiveProjects')} />}
-          {/* The terrain reads the projects down to their tasks; a summit opens that card. */}
-          <ShareTerrain projects={projects} analytics={analytics} bp={bp} onOpen={openProject} />
-          <div className="kt-share-projects">
-            {projects.map((p, i) => (
-              <ShareProjectCard key={p.id} project={p} index={i} bp={bp} token={token} guestNotesEnabled={guestNotes} />
-            ))}
-          </div>
-        </>
-      ),
-    },
     decisions: summary.total_decisions > 0 && {
       title: t('share.section.decisions'), count: summary.total_decisions, blurb: t('share.section.decisionsBlurb'),
       body: <ShareDecisions projects={projects} />,
@@ -227,7 +210,7 @@ function SharePage() {
       body: <ShareActivityFeed activity={recentActivity} projects={projects} />,
     },
   }
-  const order = ['analytics', 'projects', 'decisions', 'activity'].filter(k => bodies[k])
+  const order = ['analytics', 'decisions', 'activity'].filter(k => bodies[k])
   const opened = panel && bodies[panel]
 
   const side = (peekProject || opened) && (
@@ -245,7 +228,6 @@ function SharePage() {
         <ShareProjectCard key={peekProject.id} project={peekProject} index={0} bp="mobile" token={token} guestNotesEnabled={guestNotes} defaultOpen />
       ) : (
         <ShareSection id={panel} title={opened.title} count={opened.count} blurb={opened.blurb}>
-          {panel === 'projects' && <ShareNow projects={projects} />}
           {opened.body}
         </ShareSection>
       )}
@@ -272,14 +254,13 @@ function SharePage() {
               />
             ) : map}
             plain={picture === 'decisions' && !!bodies.decisions}
-            // Projects and Decisions are opened from their own figures; the row beside
-            // them holds only the sections that have no figure to stand on.
+            // Decisions open from their own figure and projects from the map's; the row
+            // beside them holds only the sections that have no figure to stand on.
             doors={{
               pressed: picture === 'decisions' ? 'decisions' : panel,
-              projects: () => openPanel('projects'),
               decisions: bodies.decisions && (() => { closeSide(); setPicture(p => (p === 'decisions' ? 'terrain' : 'decisions')) }),
             }}
-            footer={order.filter(k => k !== 'projects' && k !== 'decisions').map(k => (
+            footer={order.filter(k => k !== 'decisions').map(k => (
               <button key={k} type="button" aria-pressed={panel === k} onClick={() => openPanel(k)}>
                 {bodies[k].title}<i aria-hidden="true">→</i>
               </button>
@@ -299,10 +280,8 @@ function SharePage() {
 
         {/* Section: Overview */}
         <div id="share-section-overview">
+          {/* The projects are described by the map alone: a storm or a summit opens one. */}
           <ShareHero identity={identity} summary={summary} now={now} picture={map} />
-
-          {/* What is moving right now, drawn: per-project status and the work in progress. */}
-          <ShareNow projects={projects} />
         </div>
 
         {/* Scroll navigation */}

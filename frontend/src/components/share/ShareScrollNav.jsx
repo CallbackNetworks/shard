@@ -9,7 +9,6 @@ const SECTIONS = [
   { key: 'overview', label: 'OVERVIEW' },
   { key: 'graph', label: 'MAP' },
   { key: 'analytics', label: 'ANALYTICS' },
-  { key: 'projects', label: 'PROJECTS' },
   { key: 'decisions', label: 'DECISIONS' },
   { key: 'activity', label: 'ACTIVITY' },
   { key: 'ask', label: 'ASK', action: true },
@@ -22,7 +21,6 @@ function sectionLabel(section, t) {
     case 'overview': return t('share.nav.overview')
     case 'graph': return t('share.nav.map')
     case 'analytics': return t('share.nav.analytics')
-    case 'projects': return t('share.nav.projects')
     case 'decisions': return t('share.nav.decisions')
     case 'activity': return t('share.nav.activity')
     case 'ask': return t('share.nav.ask')
