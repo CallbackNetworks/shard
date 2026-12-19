@@ -105,7 +105,7 @@ describe('storm strength', () => {
     const by = Object.fromEntries(cells.map(c => [c.id, c]))
     expect(by.big.peak).toBeGreaterThan(by.young.peak)
   })
-  it('turns red for failed work, which is not counted as open', () => {
+  it('turns harder for failed work, which is not counted as open', () => {
     const [c] = cellsOf([{ id: 'p', name: 'P', tasks: tasks(2, 5, 3) }], 960, 560)
     expect(c.failed).toBe(3)
     expect(c.open).toBe(2)

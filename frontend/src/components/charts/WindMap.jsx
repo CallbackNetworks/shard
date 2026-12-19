@@ -105,18 +105,18 @@ export function cellsOf(projects, W, H, { size = 1, spread = 0, edge = 1.9 } = {
 // weather map. The whole surface is one continuous wind-speed field — calm deep blue,
 // rising through teal and green to yellow where the wind is strongest — with white
 // coastlines and fine streamlines over all of it. Each project is a storm in that
-// field: the more of its work is still open, the harder it turns; overdue work drives
-// it into the red.
+// field: the more of its work is still open, the harder it turns, and overdue or failed
+// work turns it harder still. The map draws no mark for failure: the headline and the
+// storm's own label already say it, and a colour laid over the weather only fought it.
 //
 // The flow is the curl of a stream function, as procedural weather usually is: that
 // keeps it free of sources and sinks, so it only ever turns and slides, and lets the
 // pieces simply add. Jet bands and eddies of every size make the background, so a
 // project's storm is one eddy among many rather than the only shape on an empty sea.
 
-// Wind speed, calm to violent. The last stop keeps the page's red for overdue.
 // Wind speed, calm to violent, in the page's own restraint: slate deepening to dark
-// where the air is still, lightening toward white where it is strongest. Hue is spent
-// on one thing only, the page's red for overdue (ADR-0088: green already means done).
+// where the air is still, lightening toward white where it is strongest. No hue: the
+// map spends none (ADR-0088 gives colours to the state machine).
 const WIND_RAMP = [
   [0.0, [20, 27, 35]],
   [0.55, [32, 44, 56]],
@@ -126,7 +126,6 @@ const WIND_RAMP = [
   [2.4, [206, 216, 226]],
 ]
 export const WIND_LEGEND = 'linear-gradient(90deg, #141b23, #202c38, #324454, #50687a, #849aac, #ced8e2)'
-const LATE = [240, 70, 90]
 
 function windColour(v) {
   let lo = WIND_RAMP[0], hi = WIND_RAMP[WIND_RAMP.length - 1]
@@ -140,7 +139,7 @@ function windColour(v) {
 
 // Each storm's circulation. Which way it turns comes from the project, so a share keeps
 // its weather from one visit to the next; how hard it turns is how much of its work is
-// still open (peak 1–4), with overdue or failed work driving it into the red.
+// still open (peak 1–4), with overdue or failed work driving it harder.
 function stormOf(c, ci) {
   const R = c.sigma * 0.95
   const force = 0.3 + 0.35 * c.peak + (c.late || c.failed ? 0.9 : 0) + 0.2 * (c.warmth || 0)
@@ -297,7 +296,6 @@ function windPainter(cells, field, W, H, step) {
   const LUT_MAX = 2.6, LUT_N = 1024
   const lut = new Uint8ClampedArray(LUT_N * 3)
   for (let k = 0; k < LUT_N; k++) lut.set(windColour((k / (LUT_N - 1)) * LUT_MAX), k * 3)
-  const lateCells = cells.filter(c => c.late || c.failed)
   let row = 0
   const paintRow = () => {
     const sy = row * step
@@ -309,15 +307,7 @@ function windPainter(cells, field, W, H, step) {
       // Three octaves: the finer ones fall under a pixel and only add aliasing.
       const grain = 0.9 + 0.2 * ((grainNoise(along, across) * 0.5 + grainNoise(along * 2.03, across * 2.03) * 0.25 + grainNoise(along * 4.12, across * 4.12) * 0.125) / 0.875)
       const li = Math.min(LUT_N - 1, Math.round((sp * grain / LUT_MAX) * (LUT_N - 1))) * 3
-      let r = lut[li], g = lut[li + 1], b = lut[li + 2]
-      // Red is not a wind speed: it marks the storm of a project with overdue or failed work,
-      // and nothing else on the map may reach it.
-      let late = 0
-      for (const c of lateCells) {
-        const d2 = ((sx - c.x) ** 2 + (sy - c.y) ** 2) / (c.sigma * c.sigma)
-        late = Math.max(late, Math.exp(-d2) * Math.min(1, sp / 1.6))
-      }
-      if (late > 0.01) { r += (LATE[0] - r) * late; g += (LATE[1] - g) * late; b += (LATE[2] - b) * late }
+      const r = lut[li], g = lut[li + 1], b = lut[li + 2]
       const o = (row * iw + sx / step) * 4
       img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255
     }
