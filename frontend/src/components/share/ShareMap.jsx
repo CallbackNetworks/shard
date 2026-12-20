@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import ContourMap from '../charts/ContourMap'
 import WindMap from '../charts/WindMap'
 import TerrainChart from '../charts/TerrainChart'
 import ShareStructureMap from './ShareStructureMap'
@@ -14,7 +13,7 @@ const ALL = 'all'
 const sizeOf = p => (p.tasks?.length || 0) + (p.decisions?.length || 0)
 
 // The section and its nav entry share one condition, so the entry never points at
-// nothing: something to put on the terrain or to draw as a structure.
+// nothing: something to raise as a storm or to draw as a structure.
 export function hasMap(projects = []) {
   return projects.some(p => sizeOf(p) > 0)
 }
@@ -36,12 +35,12 @@ export function mountainsOf(projects, byProject, today = Date.now()) {
 }
 
 /**
- * The shared work as one place, seen at two distances. The terrain is the overview —
+ * The shared work as one place, seen at two distances. The wind map is the overview —
  * how much work each project holds, how much is open, how lately it moved — and it
  * scales to many projects. The structure is the close-up — what holds what, what waits
  * on what, which decision governs which task — and it reads well for one project and
  * badly for many, where its task cap starts dropping work. So the structure opens on
- * one project, chosen from the terrain, and the whole-share structure stays one click
+ * one project, chosen from the wind map, and the whole-share structure stays one click
  * away for an identity share.
  */
 const WIND_BLEED = { top: 360, right: 170, bottom: 360, left: 900 }
@@ -55,36 +54,15 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
   const byProject = analytics?.by_project || []
   const mountains = mountainsOf(projects, byProject)
   const drawable = projects.filter(p => sizeOf(p) > 0)
-  // Nothing has tasks, so there is no terrain to start on: start on the structure.
+  // Nothing has tasks, so there is no storm to start on: start on the structure.
   const flat = !projects.some(p => (p.tasks || []).length > 0)
   const [open, setOpen] = useState(null)
-  // The page's picture is a wind map; the terrain, which reads down to each task, is the
-  // first thing in the Projects panel (ShareTerrain).
+  // The page's picture is a wind map; a storm opens its project, which lists its tasks.
   const home = t('share.map.map')
   const shown = open ?? (flat ? ALL : null)
 
-  // The terrain reads down a level from the weather — every task on its project's
-  // slopes, placed by status — and a summit opens that project as a storm does. It is a
-  // view of the same picture, not a section of its own: both describe the projects.
-  const terrain = !flat && {
-    key: 'terrain',
-    label: t('share.terrain.heading'),
-    render: () => (
-      <figure className={s.terrain} aria-label={t('share.terrain.heading')}>
-        <figcaption className={s.terrainCaption}>{t('share.terrain.caption')}</figcaption>
-        <ContourMap
-          projects={mountains}
-          width={mobile ? 380 : 760}
-          height={mobile ? 340 : 420}
-          initialView="plan"
-          onOpen={id => drawable.some(p => p.id === id) && (onPeek ? onPeek(id) : setOpen(id))}
-        />
-      </figure>
-    ),
-  }
-
   // The ridgeline answers "when was each project busy" — a different question from the
-  // terrain's "where does the work stand now", so it is a view of the same panel.
+  // wind's "where does the work stand now", so it is a view of the same panel.
   const timeline = byProject.length > 0 && {
     key: 'timeline',
     label: t('share.map.timeline'),
@@ -112,7 +90,7 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
       {showPicker && <div className={s.picker} aria-label={t('share.map.pickerLabel')}>
         {!flat && (
           <button type="button" className={s.pick} aria-pressed={shown == null} onClick={() => setOpen(null)}>
-            {/* Named for the picture it returns to; the terrain has a "Map" view of its own. */}
+            {/* Named for the picture it returns to. */}
             {shown == null ? home : t('share.map.back', { home })}
           </button>
         )}
@@ -142,7 +120,7 @@ export default function ShareMap({ payload, projects, analytics, bp, color, fram
             // it), so it has no edge of its own anywhere on screen.
             bleed={frameless && !mobile ? WIND_BLEED : null}
             scale={frameless && !mobile ? WIND_COVER : null}
-            extraViews={[terrain, timeline].filter(Boolean)}
+            extraViews={[timeline].filter(Boolean)}
             caption={caption}
             actions={frameless && (
               <button type="button" className={s.pick} onClick={() => setOpen(ALL)}>

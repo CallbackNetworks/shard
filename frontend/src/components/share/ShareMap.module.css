@@ -44,15 +44,3 @@
 .bare {
   min-width: 0;
 }
-
-/* The terrain, as one of the map's views. */
-.terrain {
-  margin: 0 0 18px;
-}
-
-.terrainCaption {
-  margin-bottom: 6px;
-  color: var(--kt-muted);
-  font-size: 12px;
-  line-height: 1.5;
-}

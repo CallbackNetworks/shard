@@ -1668,8 +1668,6 @@
   "share.terrain.due": "{{date}} 到期",
   "share.terrain.changed": "{{when}}變動",
   "share.terrain.updates30": "30 天內 {{n}} 次更新",
-  "share.terrain.heading": "地形",
-  "share.terrain.caption": "每個專案是一座山：越右邊越近期有動態，越前面完成越多。任務散落在山坡上。",
   "share.treemap.label": "所有專案的工作，切成一格一格",
   "share.treemap.caption": "每塊地是一個專案，面積代表工作量；每一小格是一項任務，用斜線紋路表示狀態。點地塊可以看誰依賴誰。",
   "share.treemap.open": "開啟 {{name}} 的關係圖",

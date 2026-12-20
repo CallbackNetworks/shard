@@ -16,7 +16,7 @@ const projects = [
 const payload = { meta: { scope: 'identity' }, identity: { id: 'i1', name: 'Me' }, projects }
 
 describe('hasMap', () => {
-  it('needs something to put on the terrain or to draw', () => {
+  it('needs something to raise as a storm or to draw', () => {
     expect(hasMap([])).toBe(false)
     expect(hasMap([projects[2]])).toBe(false)
     expect(hasMap([{ ...projects[2], decisions: [{ id: 'd1' }] }])).toBe(true)
@@ -75,13 +75,9 @@ describe('ShareMap', () => {
   })
 })
 
-describe('the terrain, as a view of the map', () => {
-  it('puts each project with tasks on the terrain, and a summit opens that project', () => {
-    const opened = []
-    render(<ShareMap payload={payload} projects={projects} analytics={{ by_project: [] }} frameless onPeek={id => opened.push(id)} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Terrain' }))
-    expect(screen.getByRole('img', { name: /^Relay: 1 open of 2 tasks/ })).toBeTruthy()
-    fireEvent.click(screen.getByText('ATLAS'))
-    expect(opened).toEqual(['p2'])
+describe('the map views', () => {
+  it('offers no terrain: the storms open their projects, and the tasks are listed there', () => {
+    render(<ShareMap payload={payload} projects={projects} analytics={{ by_project: [] }} frameless onPeek={() => {}} />)
+    expect(screen.queryByRole('button', { name: 'Terrain' })).toBeNull()
   })
 })

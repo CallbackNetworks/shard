@@ -1699,8 +1699,6 @@
   "share.terrain.due": "due {{date}}",
   "share.terrain.changed": "changed {{when}}",
   "share.terrain.updates30": "{{n}} updates in 30 days",
-  "share.terrain.heading": "Terrain",
-  "share.terrain.caption": "Each project is a mountain: right = moved more recently, front = more done. Tasks sit on its slopes.",
   "share.treemap.label": "Every project's work, divided",
   "share.treemap.caption": "Each parcel is a project, sized by its work; each lot is a task, hatched by its state. Click a parcel to see what depends on what.",
   "share.treemap.open": "Open the relations of {{name}}",
