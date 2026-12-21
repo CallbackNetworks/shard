@@ -53,8 +53,13 @@ test.describe('Project Detail', () => {
   const content = (page) => page.locator('.kt-route-shell')
 
   test('the seeded project is reachable from the dashboard', async ({ page }) => {
-    await page.goto('/')
+    // The project grid is the Overview's Projects tab since ADR-0173 — the default
+    // tab is the Next up list — and owner groups start closed above 24 projects, so
+    // any closed group is opened before looking for the card.
+    await page.goto('/?tab=projects')
     await page.waitForLoadState('networkidle')
+    const closed = content(page).locator('button[aria-expanded="false"][class*="groupHeading"]')
+    for (const heading of await closed.all()) await heading.click()
 
     // The card element, not a text node that happens to contain the title: the
     // dashboard also prints project names in its activity and "my work" panels, and
