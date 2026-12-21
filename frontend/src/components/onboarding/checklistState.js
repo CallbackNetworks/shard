@@ -1,3 +1,5 @@
+import { nodeHref } from '../../utils/nodeHref'
+
 /**
  * What the reader has actually done (ADR-0148).
  *
@@ -18,6 +20,21 @@ export const CHECKLIST_STEPS = [
   { id: 'decision', labelKey: 'onboarding.stepDecision', hintKey: 'onboarding.stepDecisionHint', to: '/decisions' },
   { id: 'automate', labelKey: 'onboarding.stepAutomate', hintKey: 'onboarding.stepAutomateHint', to: '/workflow-rules' },
 ]
+
+/**
+ * Where a step's button goes. Three steps — add a task, give one a date, label or
+ * nest one — happen inside a project, and had no destination, so when one of them
+ * was the next step the panel showed a hint with nothing to click (ADR-0174). They
+ * open the project you touched most recently; `task` also opens its create form.
+ */
+export function stepTarget(step, projects = []) {
+  if (step.to) return step.to
+  if (!['task', 'due', 'organise'].includes(step.id) || projects.length === 0) return null
+  const time = p => new Date(p.updated_at || p.created_at || 0).getTime() || 0
+  const latest = projects.reduce((a, b) => (time(b) > time(a) ? b : a))
+  const href = nodeHref({ id: latest.id, type: latest.type || 'project' })
+  return step.id === 'task' ? `${href}?new=task` : href
+}
 
 export function deriveChecklist({ projects = [], decisions = [], rules = [], integrations = [] } = {}) {
   const tasks = projects.flatMap(p => p.tasks || [])

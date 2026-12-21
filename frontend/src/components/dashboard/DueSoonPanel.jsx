@@ -25,26 +25,25 @@ export default function DueSoonPanel({ projects }) {
       .map(task => ({ ...task, projectName: p.name, projectId: p.id }))
   ).sort((a, b) => new Date(a.due_date) - new Date(b.due_date))
 
-  return (
-    <div className={s.dueSoonPanel}>
-      <button
-        onClick={() => setCollapsed(v => !v)}
-        className={s.dueSoonToggle}
-        disabled={dueSoonTasks.length === 0}
-      >
-        <Clock size={13} aria-hidden="true" />
-        <span className={s.dueSoonTitle}>
-          {t('dashboard.dueThisWeek')}
-        </span>
-        <span className={s.dueSoonCount}>
-          {dueSoonTasks.length}
-        </span>
-        {dueSoonTasks.length > 0 && (collapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />)}
-      </button>
+  // Empty, the panel only repeated the strip's "Due this week 0" (ADR-0174).
+  if (dueSoonTasks.length === 0) return null
 
-      {dueSoonTasks.length === 0 ? (
-        <div className={s.dueSoonEmpty}>{t('dashboard.noTasksDue')}</div>
-      ) : !collapsed && (
+  return (
+    <section className={s.dueSoonPanel} aria-labelledby="due-soon-title">
+      <h2 className={s.dueSoonHeading} id="due-soon-title">
+        <button
+          type="button"
+          onClick={() => setCollapsed(v => !v)}
+          className={s.dueSoonToggle}
+          aria-expanded={!collapsed}
+        >
+          <Clock size={14} aria-hidden="true" />
+          <span className={s.dueSoonTitle}>{t('dashboard.dueThisWeek')}</span>
+          <span className={s.dueSoonCount}>{dueSoonTasks.length}</span>
+          {collapsed ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronUp size={13} aria-hidden="true" />}
+        </button>
+      </h2>
+      {!collapsed && (
         <div className={s.dueSoonList}>
           {dueSoonTasks.map((task, i) => (
             <TaskRow
@@ -57,6 +56,6 @@ export default function DueSoonPanel({ projects }) {
           ))}
         </div>
       )}
-    </div>
+    </section>
   )
 }

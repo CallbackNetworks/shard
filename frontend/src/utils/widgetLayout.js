@@ -5,16 +5,19 @@ export const WIDGET_COLUMN_KEYS = ['main', 'sidebar']
 
 export const DEFAULT_WIDGET_ORDER = {
   main: ['next-up', 'due-soon', 'agent-tasks'],
-  sidebar: ['ops-sidebar'],
+  sidebar: ['briefing', 'live-signals'],
 }
 
 // Widgets that were folded into another (ADR-0173: the hero and the four lanes
 // became one Next up list). A saved order naming the old ids keeps its place —
 // the new widget lands where the first of them was — instead of the new one
 // being appended last, under everything the old ones used to sit above.
+// ADR-0174 split 'ops-sidebar' in two, briefing first: the proposed decisions it
+// held were below the fold, under the feed.
 export const LEGACY_WIDGET_IDS = {
-  'command-hero': 'next-up',
-  'priority-wall': 'next-up',
+  'command-hero': ['next-up'],
+  'priority-wall': ['next-up'],
+  'ops-sidebar': ['briefing', 'live-signals'],
 }
 
 function arrayMove(list, fromIndex, toIndex) {
@@ -34,7 +37,7 @@ export function normalizeWidgetOrder(saved, defaultOrder = DEFAULT_WIDGET_ORDER)
   const next = {}
   for (const key of WIDGET_COLUMN_KEYS) {
     next[key] = (source[key] || [])
-      .map(id => LEGACY_WIDGET_IDS[id] || id)
+      .flatMap(id => LEGACY_WIDGET_IDS[id] || [id])
       .filter(id => known.has(id) && !seen.has(id) && seen.add(id))
   }
   for (const id of known) {

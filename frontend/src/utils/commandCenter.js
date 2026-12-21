@@ -78,6 +78,52 @@ export function nextUpReason(task, now = new Date()) {
   return null
 }
 
+const REASON_RANK = Object.fromEntries(NEXT_UP_REASONS.map((reason, i) => [reason, i]))
+const PRIORITY_RANK = { high: 0, medium: 1, low: 2 }
+
+/**
+ * Reason first, then priority. Within "overdue" the most recently late comes first
+ * (ADR-0174): sorted oldest-first, the top of the list was work 200 days late —
+ * the work least likely to still be wanted — every morning, forever.
+ */
+function compareNextUp(a, b) {
+  const byReason = REASON_RANK[a.reason] - REASON_RANK[b.reason]
+  if (byReason) return byReason
+  if (a.reason === 'overdue') {
+    const byPriority = (PRIORITY_RANK[a.priority] ?? 1) - (PRIORITY_RANK[b.priority] ?? 1)
+    if (byPriority) return byPriority
+    return (toTime(b.due_date) ?? 0) - (toTime(a.due_date) ?? 0)
+  }
+  return compareTasks(a, b)
+}
+
+/**
+ * How many rows each reason may take before the others get a turn (ADR-0174).
+ * With 84 overdue tasks the seven visible rows were all overdue and the 9 failed
+ * tasks — the work an owner can most often fix that morning — sat at position 85.
+ * The quota guarantees every reason that has work is seen; unused slots go back to
+ * the queue in rank order, so a day with only overdue work still shows seven.
+ */
+export const NEXT_UP_QUOTA = { overdue: 3, failed: 2, dueSoon: 2, inProgress: 1, high: 1 }
+
+export function pickNextUp(ranked = [], size = 7) {
+  if (!Number.isFinite(size)) return ranked
+  const picked = new Set()
+  const taken = Object.fromEntries(NEXT_UP_REASONS.map(r => [r, 0]))
+  for (const task of ranked) {
+    if (picked.size >= size) break
+    if (taken[task.reason] < (NEXT_UP_QUOTA[task.reason] ?? 0)) {
+      picked.add(task)
+      taken[task.reason] += 1
+    }
+  }
+  for (const task of ranked) {
+    if (picked.size >= size) break
+    picked.add(task)
+  }
+  return ranked.filter(task => picked.has(task))
+}
+
 /**
  * Every number the Overview shows, computed once from the same task set (ADR-0173).
  *
@@ -107,8 +153,7 @@ export function deriveCommandCenter(projects = [], activities = [], goals = [], 
     counts[reason] += 1
     ranked.push({ ...task, reason })
   }
-  const rank = Object.fromEntries(NEXT_UP_REASONS.map((reason, i) => [reason, i]))
-  ranked.sort((a, b) => (rank[a.reason] - rank[b.reason]) || compareTasks(a, b))
+  ranked.sort(compareNextUp)
 
   // Counted independently of the ranking: an in-progress task that is also overdue
   // is listed once (as overdue) but is still one of the tasks in progress.
@@ -133,32 +178,8 @@ export function deriveCommandCenter(projects = [], activities = [], goals = [], 
     doneToday,
     briefing: {
       recentActivity: activities.slice(0, 5),
-      activeGoals: activeGoals.slice(0, 4),
-      pendingDecisions: pendingDecisions.slice(0, 4),
+      activeGoals: activeGoals.slice(0, 3),
+      pendingDecisions: pendingDecisions.slice(0, 3),
     },
   }
-}
-
-/**
- * Tasks finished on each of the last `days` days, oldest first — from the tasks'
- * own `completed_at`, never from activity text. The sparkline this feeds used to
- * count activity rows whose detail contained the word "done", over the newest 50
- * rows only, so it moved with unrelated bulk edits and could not see past them.
- */
-export function completionsByDay(projects = [], days = 7, now = new Date()) {
-  const keys = Array.from({ length: days }, (_, i) => {
-    const d = new Date(now)
-    d.setDate(d.getDate() - (days - 1 - i))
-    return d.toDateString()
-  })
-  const index = Object.fromEntries(keys.map((key, i) => [key, i]))
-  const out = keys.map(() => 0)
-  for (const task of flattenProjectTasks(projects)) {
-    if (task.status !== 'done') continue
-    const time = toTime(task.completed_at) ?? toTime(task.updated_at)
-    if (time == null) continue
-    const i = index[new Date(time).toDateString()]
-    if (i != null) out[i] += 1
-  }
-  return out
 }

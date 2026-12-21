@@ -4,7 +4,7 @@ import { ExternalLink } from 'lucide-react'
 import { DARK, STATUS_COLOR, PRIORITY } from '../constants/theme'
 import { formatMinutes } from '../utils/formatTime'
 import { isOverdue as taskIsOverdue, countOverdue, isDueWithin } from '../utils/overdue'
-import { isDoneToday, DUE_SOON_DAYS } from '../utils/commandCenter'
+import { isDoneToday, nextUpReason, DUE_SOON_DAYS } from '../utils/commandCenter'
 import { formatTimestamp } from '../utils/datetime'
 import QuickAddTask from './overview/QuickAddTask'
 import PinButton from './overview/PinButton'
@@ -309,6 +309,8 @@ const TASK_SLICES = {
   // use, imported rather than restated, so the number and the list cannot differ.
   due_week: (t) => isDueWithin(t, DUE_SOON_DAYS),
   done_today: (t) => isDoneToday(t),
+  // Everything Next up ranks, not only the seven it shows (ADR-0174).
+  next_up: (t) => nextUpReason(t) != null,
 }
 
 export function ViewTasks({ projects, only = 'all', onOpenTask }) {

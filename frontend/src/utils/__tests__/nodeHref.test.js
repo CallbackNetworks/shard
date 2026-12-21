@@ -57,6 +57,21 @@ describe('activityHref', () => {
     expect(activityHref({ action: 'system.boot' }, typeByKey)).toBeNull()
     expect(activityHref(null, typeByKey)).toBeNull()
   })
+
+  // ADR-0174: the three rows the Overview's feed had backwards.
+  it('opens a record named only in meta, such as a created decision', () => {
+    expect(activityHref({ action: 'node.created', task_id: null, project_id: null, node_type: 'decision', meta: { type: 'decision', node_id: 'd9' } }, typeByKey))
+      .toBe('/n/d9')
+  })
+
+  it('has no target for a delete', () => {
+    expect(activityHref({ action: 'node.deleted', project_id: 'p1', node_type: null, project_live: false, meta: { node_id: 'p1' } }, typeByKey)).toBeNull()
+  })
+
+  it('has no target when the server says the subject or its project is gone', () => {
+    expect(activityHref({ action: 'task.status_changed', task_id: 't1', project_id: 'p1', node_type: null }, typeByKey)).toBeNull()
+    expect(activityHref({ action: 'task.bulk_updated', project_id: 'p1', project_live: false }, typeByKey)).toBeNull()
+  })
 })
 
 describe('nodeHref still routes by type and role', () => {

@@ -28,7 +28,15 @@
   background: rgba(var(--kt-ink-rgb), 0.04);
 }
 
+.summaryHeading {
+  margin: 0;
+  font: inherit;
+}
+
+/* Inter, not the display face: this panel is one collapsed row, and a 22px title
+   would make a single line of status the loudest thing in the column. */
 .summaryTitle {
+  margin: 0;
   font-size: 13px;
   font-weight: 600;
   color: var(--kt-ink);
@@ -39,10 +47,23 @@
   min-width: 0;
 }
 
-/* The one fact on this line worth an alarm; it is said in words, so it borrows
-   the priority family's "needs attention" ink rather than a status colour. */
+/* Said in words and weight, not colour: a quiet agent is not task urgency, so it
+   takes neither the priority nor the status family (ADR-0088, ADR-0174). */
 .silentNote {
-  color: var(--kt-prio-high);
+  color: var(--kt-ink);
+  font-weight: 600;
+}
+
+.explainer {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--kt-muted);
+  border-bottom: 1px solid rgba(var(--kt-ink-rgb), 0.06);
+}
+
+.explainerLink {
+  color: var(--kt-ink);
 }
 
 .list {

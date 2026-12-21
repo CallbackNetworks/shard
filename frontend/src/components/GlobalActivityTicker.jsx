@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, ChevronDown, ChevronUp, X } from 'lucide-react'
+import { AlertTriangle, ChevronDown, ChevronUp, Pause, Play, X } from 'lucide-react'
 import { getActivity, getAnalyticsOverview, getActivityWatches, createActivityWatch, deleteActivityWatch } from '../api/client'
 import { qk } from '../api/queryKeys'
 import { useUiPrefs, setUiPref, refreshInterval } from '../utils/uiPrefs'
@@ -24,11 +24,13 @@ const ALERT_PX_PER_SECOND = 42
 // of text, and at a readable pace the top of it never comes round again.
 const TICKER_MAX_ITEMS = 12
 
+// The sentence the server wrote for people, not the engine's action key in front of
+// it (ADR-0174): "RULE SKIPPED / ACTION 'ADD_LABEL'…" was the first thing a newcomer
+// read on every page. The key is only a fallback for a row with no detail.
 function eventLabel(entry) {
   if (!entry) return null
-  const action = String(entry.action || '').replaceAll('.', ' ')
-  const detail = entry.detail || entry.message || action
-  return `${action.toUpperCase()} / ${detail}`.slice(0, 120)
+  const detail = entry.detail || entry.message || String(entry.action || '').replaceAll('.', ' ')
+  return detail.slice(0, 120)
 }
 
 function eventKind(entry) {
@@ -210,6 +212,7 @@ export default function GlobalActivityTicker({ hideAlerts = false }) {
   ), [watches, activities, chart.minTime, chart.maxTime])
 
   const ticker = useTickerLoop(tickerItems, TICKER_PX_PER_SECOND)
+  const paused = !!prefs.tickerPaused
   const alertStrip = useTickerLoop(alerts, ALERT_PX_PER_SECOND)
 
   return (
@@ -235,17 +238,36 @@ export default function GlobalActivityTicker({ hideAlerts = false }) {
             </div>
           </div>
         )}
-        <div className="kt-ticker" aria-label="Recent activity">
-          <div
-            className="kt-ticker-track"
-            ref={ticker.trackRef}
-            style={ticker.style}
+        {/* A moving strip needs a way to stop it (WCAG 2.2.2, ADR-0174). The visible
+            track is the list twice over for a seamless loop, so it is hidden from
+            assistive tech and the items are offered once, as a list. */}
+        <section className={`kt-ticker${paused ? ' is-paused' : ''}`} aria-label={t('ticker.region')}>
+          <button
+            type="button"
+            className="kt-ticker-pause"
+            aria-pressed={paused}
+            aria-label={paused ? t('ticker.play') : t('ticker.pause')}
+            title={paused ? t('ticker.play') : t('ticker.pause')}
+            onClick={() => setUiPref('tickerPaused', !paused)}
           >
-            {ticker.loopItems.map((item, index) => (
-              <span key={`${item}-${index}`}>{item}</span>
-            ))}
+            {paused ? <Play size={10} aria-hidden="true" /> : <Pause size={10} aria-hidden="true" />}
+          </button>
+          <div className="kt-ticker-viewport">
+            <div
+              className="kt-ticker-track"
+              aria-hidden="true"
+              ref={ticker.trackRef}
+              style={ticker.style}
+            >
+              {ticker.loopItems.map((item, index) => (
+                <span key={`${item}-${index}`}>{item}</span>
+              ))}
+            </div>
           </div>
-        </div>
+          <ul className="kt-sr-only">
+            {tickerItems.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}
+          </ul>
+        </section>
       </div>
       <div className="kt-signal-timeline" aria-label="Activity chart">
         <div className="kt-signal-timeline-head">

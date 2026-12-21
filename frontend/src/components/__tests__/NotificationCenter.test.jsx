@@ -95,7 +95,7 @@ function setup(options = {}) {
 describe('NotificationCenter', () => {
   it('renders the notification bell button', () => {
     setup()
-    expect(screen.getByTitle('Notifications')).toBeTruthy()
+    expect(screen.getByTitle('notifications.bell')).toBeTruthy()
   })
 
   it('shows the unread notification count badge', () => {
@@ -103,15 +103,21 @@ describe('NotificationCenter', () => {
     expect(screen.getByText('5')).toBeTruthy()
   })
 
+  // ADR-0174: the badge text used to be the bell's whole accessible name ("5").
+  it('names the bell by what it is, with the unread count in words', () => {
+    setup({ unread: 5 })
+    expect(screen.getByRole('button', { name: 'notifications.bellUnread' })).toBeTruthy()
+  })
+
   it('opens the notification panel when the bell is clicked', () => {
     setup()
-    fireEvent.click(screen.getByTitle('Notifications'))
+    fireEvent.click(screen.getByTitle('notifications.bell'))
     expect(screen.getByText('notifications.title')).toBeTruthy()
   })
 
   it('renders notification items in the panel', () => {
     setup()
-    fireEvent.click(screen.getByTitle('Notifications'))
+    fireEvent.click(screen.getByTitle('notifications.bell'))
     expect(screen.getByText('Build passed')).toBeTruthy()
     expect(screen.getByText('Deploy failed')).toBeTruthy()
   })
@@ -119,7 +125,7 @@ describe('NotificationCenter', () => {
   it('marks an unread notification as read when clicked', () => {
     const { markReadMutate } = setup()
 
-    fireEvent.click(screen.getByTitle('Notifications'))
+    fireEvent.click(screen.getByTitle('notifications.bell'))
     fireEvent.click(screen.getByText('Build passed'))
 
     expect(markReadMutate).toHaveBeenCalledWith(1)

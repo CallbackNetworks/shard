@@ -1,7 +1,10 @@
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { ArrowRight } from 'lucide-react'
 import { densityCount } from '../../utils/uiPrefs'
+import { pickNextUp } from '../../utils/commandCenter'
+import { DECISION_STATUS_COLORS } from '../../constants/theme'
 import ActivityFeed from './ActivityFeed'
 import s from '../../pages/Dashboard.module.css'
 import n from './NextUp.module.css'
@@ -31,50 +34,80 @@ function reasonLabel(task, t, now) {
   }
 }
 
+function isTyping(target) {
+  const tag = target?.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable
+}
+
 /**
- * The one list on the Overview that names work (ADR-0173).
+ * The one list on the Overview that names work (ADR-0173 → ADR-0174).
  *
- * It replaces a 150px "124 ACTIVE" headline and four lanes. The headline was the
- * largest thing on the page and was a total, not an action; the lanes overlapped
- * and the first of them held 106 of 124 open tasks, so it ranked nothing. Here
- * each open task gets at most one reason (`nextUpReason`) and the list is sorted
- * by it — so the top row is the answer to "what should I do now", and the chip on
- * it says why. The rest of the queue is one link away, not on this screen.
+ * Each open task gets at most one reason (`nextUpReason`), the queue is sorted by
+ * it, and `pickNextUp` takes the visible rows with a quota per reason, so a failed
+ * task is not buried under eighty overdue ones. Rows are real links — open in a
+ * new tab, copy, hover for the URL — and `j`/`k` walk them from anywhere on the
+ * page, because reaching the first row by Tab took forty presses.
  */
 export function NextUp({ command }) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { nextUp, metrics } = command
+  const listRef = useRef(null)
   const now = Date.now()
-  const shown = nextUp.slice(0, densityCount(7))
+  const shown = pickNextUp(nextUp, densityCount(7))
+  const quiet = metrics.open - nextUp.length
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return
+      if (e.key !== 'j' && e.key !== 'k') return
+      const rows = [...(listRef.current?.querySelectorAll('a') || [])]
+      if (rows.length === 0) return
+      const at = rows.indexOf(document.activeElement)
+      const next = e.key === 'j'
+        ? (at < 0 ? 0 : Math.min(rows.length - 1, at + 1))
+        : (at < 0 ? 0 : Math.max(0, at - 1))
+      e.preventDefault()
+      rows[next].focus()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
 
   return (
     <section className={n.panel} aria-labelledby="next-up-title">
       <header className={n.header}>
         <h2 id="next-up-title" className={n.title}>{t('dashboard.nextUp')}</h2>
-        <button type="button" className={n.openLink} onClick={() => navigate('?tab=tasks&only=active')}>
+        <Link to="?tab=tasks&only=active" className={n.openLink}>
           {t('dashboard.openTasks', { count: metrics.open })}
           <ArrowRight size={12} aria-hidden="true" />
-        </button>
+        </Link>
       </header>
       {shown.length === 0 ? (
         <p className={n.empty}>{t('dashboard.nextUpEmpty')}</p>
       ) : (
-        <ol className={n.list}>
+        <ol className={n.list} ref={listRef}>
           {shown.map(task => (
             <li key={`${task.projectId}-${task.id}`}>
-              <button type="button" className={n.row} onClick={() => navigate(taskHref(task))}>
+              <Link to={taskHref(task)} className={n.row}>
                 <span className={`${n.reason} ${n[task.reason] || ''}`}>{reasonLabel(task, t, now)}</span>
                 <span className={n.taskTitle}>{task.title}</span>
                 <span className={n.project}>{task.projectName}</span>
-              </button>
+              </Link>
             </li>
           ))}
         </ol>
       )}
-      {nextUp.length > shown.length && (
+      {(nextUp.length > shown.length || quiet > 0) && (
+        // Both numbers on this panel, reconciled in words (ADR-0174): the header
+        // counts every open task, the list ranks the ones with a reason, and the
+        // difference is work with no date, no failure and no urgency.
         <footer className={n.footer}>
-          {t('dashboard.nextUpMore', { shown: shown.length, count: nextUp.length })}
+          {nextUp.length > shown.length && (
+            <Link to="?tab=tasks&only=next_up" className={n.footerLink}>
+              {t('dashboard.nextUpMore', { shown: shown.length, count: nextUp.length })}
+            </Link>
+          )}
+          {quiet > 0 && <span>{t('dashboard.nextUpQuiet', { count: quiet })}</span>}
         </footer>
       )}
     </section>
@@ -95,71 +128,90 @@ function BriefingList({ items, renderItem, empty }) {
  * without offering a way to open it is the whole defect (ADR-0147). `nodeHref`
  * decides the destination rather than this component, so a goal and a decision are
  * routed by the same rule that routes them from the ancestry strip and the palette.
+ * The state is translated and, for a decision, drawn in the same chip colours the
+ * decisions page uses for the same word (ADR-0174).
  */
-function BriefingRow({ node, state, typeByKey, navigate }) {
+function BriefingRow({ node, stateLabel, stateStyle, typeByKey }) {
   const href = node?.id ? nodeHref(node, typeByKey) : null
-  const Row = href ? 'button' : 'div'
-  return (
-    <Row
-      type={href ? 'button' : undefined}
-      onClick={href ? () => navigate(href) : undefined}
-      className={`${s.briefingItem} ${href ? s.briefingItemLink : ''}`}
-    >
+  const body = (
+    <>
       <span>{node.title || node.name || node.description || node.id}</span>
-      <em>{state}</em>
-    </Row>
+      <em className={s.briefingState} style={stateStyle}>{stateLabel}</em>
+    </>
+  )
+  return href ? (
+    <Link to={href} className={`${s.briefingItem} ${s.briefingItemLink}`}>{body}</Link>
+  ) : (
+    <div className={s.briefingItem}>{body}</div>
   )
 }
 
-export function OpsSidebar({ command }) {
+const GOAL_STATE_KEY = { active: 'goals.status.active', completed: 'goals.status.completed', cancelled: 'goals.status.cancelled' }
+const DECISION_STATE_KEY = { proposed: 'decisions.proposed', accepted: 'decisions.accepted', deprecated: 'decisions.deprecated', superseded: 'decisions.superseded' }
+
+/**
+ * Goals and the decisions still waiting on the owner — the two things that stall
+ * quietly if nobody looks. Its own widget (ADR-0174), first in the right column,
+ * because the proposed decisions were clipped below the fold under the feed.
+ */
+export function Briefing({ command }) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const typeByKey = useNodeTypeMap()
   const { briefing } = command
 
   return (
-    <aside className={s.opsSidebar}>
-      <div className={s.opsPanel}>
-        <div className={s.opsPanelTitle}>{t('dashboard.liveSignals')}</div>
-        <ActivityFeed activities={briefing.recentActivity} />
-      </div>
-      <div className={s.opsPanel}>
-        <div className={s.opsPanelTitle}>{t('dashboard.briefing')}</div>
-        <div className={s.briefingGrid}>
-          <section>
-            <b>{t('nav.goals')}</b>
-            <BriefingList
-              items={briefing.activeGoals}
-              empty={t('dashboard.noGoalSignals')}
-              renderItem={(goal, index) => (
-                <BriefingRow
-                  key={goal.id || index}
-                  node={{ ...goal, type: goal.type || 'goal' }}
-                  state={goal.status || 'active'}
-                  typeByKey={typeByKey}
-                  navigate={navigate}
-                />
-              )}
-            />
-          </section>
-          <section>
-            <b>{t('nav.decisions')}</b>
-            <BriefingList
-              items={briefing.pendingDecisions}
-              empty={t('dashboard.noDecisionSignals')}
-              renderItem={(decision, index) => (
+    <section className={s.opsPanel} aria-labelledby="briefing-title">
+      <h2 id="briefing-title" className={s.opsPanelTitle}>{t('dashboard.briefing')}</h2>
+      <div className={s.briefingGrid}>
+        <section aria-labelledby="briefing-decisions">
+          <h3 id="briefing-decisions" className={s.briefingHeading}>{t('nav.decisions')}</h3>
+          <BriefingList
+            items={briefing.pendingDecisions}
+            empty={t('dashboard.noDecisionSignals')}
+            renderItem={(decision, index) => {
+              const state = decision.decision_status || 'proposed'
+              const chip = DECISION_STATUS_COLORS[state]
+              return (
                 <BriefingRow
                   key={decision.id || index}
                   node={{ ...decision, type: decision.type || 'decision' }}
-                  state={decision.decision_status || 'proposed'}
+                  stateLabel={t(DECISION_STATE_KEY[state] || state)}
+                  stateStyle={chip ? { color: chip.color, background: chip.bg, border: chip.border } : undefined}
                   typeByKey={typeByKey}
-                  navigate={navigate}
                 />
-              )}
-            />
-          </section>
-        </div>
+              )
+            }}
+          />
+        </section>
+        <section aria-labelledby="briefing-goals">
+          <h3 id="briefing-goals" className={s.briefingHeading}>{t('nav.goals')}</h3>
+          <BriefingList
+            items={briefing.activeGoals}
+            empty={t('dashboard.noGoalSignals')}
+            renderItem={(goal, index) => {
+              const state = goal.status || 'active'
+              return (
+                <BriefingRow
+                  key={goal.id || index}
+                  node={{ ...goal, type: goal.type || 'goal' }}
+                  stateLabel={t(GOAL_STATE_KEY[state] || state)}
+                  typeByKey={typeByKey}
+                />
+              )
+            }}
+          />
+        </section>
       </div>
-    </aside>
+    </section>
+  )
+}
+
+export function LiveSignals({ command }) {
+  const { t } = useTranslation()
+  return (
+    <section className={s.opsPanel} aria-labelledby="live-signals-title">
+      <h2 id="live-signals-title" className={s.opsPanelTitle}>{t('dashboard.liveSignals')}</h2>
+      <ActivityFeed activities={command.briefing.recentActivity} />
+    </section>
   )
 }

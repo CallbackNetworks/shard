@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { Check, ChevronRight, X, BookOpen } from 'lucide-react'
 import { getWorkflowRules, getIntegrations, getPreference, setPreference } from '../../api/client'
 import { qk } from '../../api/queryKeys'
-import { CHECKLIST_STEPS, deriveChecklist } from './checklistState'
+import { CHECKLIST_STEPS, deriveChecklist, stepTarget } from './checklistState'
 import s from './OnboardingChecklist.module.css'
 
 const PREF_KEY = 'onboarding-dismissed'
@@ -85,14 +85,15 @@ export default function OnboardingChecklist({ projects = [], decisions = [] }) {
                     at once is a paragraph, and a paragraph is not a checklist. */}
                 {isNext && <span className={s.stepHint}>{t(step.hintKey)}</span>}
               </span>
-              {isNext && step.to && <ChevronRight size={14} className={s.stepArrow} />}
+              {isNext && stepTarget(step, projects) && <ChevronRight size={14} className={s.stepArrow} />}
             </>
           )
           // Only the outstanding step with a destination is a control. A done step
           // is a statement, and a later step is not yet an instruction.
-          return isNext && step.to ? (
+          const to = isNext ? stepTarget(step, projects) : null
+          return to ? (
             <li key={step.id} className={`${s.step} ${s.stepNext}`}>
-              <button type="button" className={s.stepBtn} onClick={() => navigate(step.to)}>{body}</button>
+              <button type="button" className={s.stepBtn} onClick={() => navigate(to)}>{body}</button>
             </li>
           ) : (
             <li key={step.id} className={isNext ? `${s.step} ${s.stepNext}` : s.step}>{body}</li>

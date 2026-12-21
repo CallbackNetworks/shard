@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completionsByDay, deriveCommandCenter, flattenProjectTasks, isOverdue, nextUpReason } from '../commandCenter'
+import { deriveCommandCenter, flattenProjectTasks, isOverdue, nextUpReason, pickNextUp } from '../commandCenter'
 
 const NOW = new Date('2026-06-27T12:00:00Z')
 
@@ -100,17 +100,30 @@ describe('the numbers agree with each other (ADR-0173)', () => {
   })
 })
 
-describe('completionsByDay', () => {
-  it('buckets completed tasks by their own completion date', () => {
-    const series = completionsByDay([project([
-      { status: 'done', completed_at: '2026-06-27T08:00:00Z' },
-      { status: 'done', completed_at: '2026-06-25T08:00:00Z' },
-      { status: 'done', completed_at: '2026-05-01T08:00:00Z' },
-      { status: 'todo', completed_at: '2026-06-27T08:00:00Z' },
-    ])], 7, NOW)
-    expect(series).toHaveLength(7)
-    expect(series[6]).toBe(1)
-    expect(series[4]).toBe(1)
-    expect(series.reduce((a, b) => a + b, 0)).toBe(2)
+describe('pickNextUp (ADR-0174)', () => {
+  const row = (id, reason) => ({ id, reason })
+
+  it('gives every reason with work a place before filling up', () => {
+    const ranked = [
+      ...Array.from({ length: 20 }, (_, i) => row(`late${i}`, 'overdue')),
+      row('f1', 'failed'), row('f2', 'failed'), row('f3', 'failed'),
+      row('s1', 'dueSoon'),
+      row('m1', 'inProgress'),
+    ]
+    const picked = pickNextUp(ranked, 7).map(t => t.id)
+    expect(picked).toEqual(['late0', 'late1', 'late2', 'f1', 'f2', 's1', 'm1'])
+  })
+
+  it('hands unused slots back in rank order', () => {
+    const ranked = Array.from({ length: 10 }, (_, i) => row(`late${i}`, 'overdue'))
+    expect(pickNextUp(ranked, 7)).toHaveLength(7)
+  })
+
+  it('puts the most recently late first', () => {
+    const result = deriveCommandCenter([project([
+      { id: 'ancient', title: 'A', status: 'todo', due_date: '2026-01-01T00:00:00Z' },
+      { id: 'recent', title: 'B', status: 'todo', due_date: '2026-06-25T00:00:00Z' },
+    ])], [], [], [], NOW)
+    expect(result.nextUp.map(t => t.id)).toEqual(['recent', 'ancient'])
   })
 })

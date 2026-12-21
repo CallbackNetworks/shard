@@ -1,18 +1,23 @@
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
-import { BRAND, DARK, STATUS_COLOR } from '../../constants/theme'
+import { Link } from 'react-router'
+import { STATUS_COLOR } from '../../constants/theme'
 import { useNodeTypeMap } from '../../hooks/useNodeTypeMap'
 import { activityHref } from '../../utils/nodeHref'
 import s from '../../pages/Dashboard.module.css'
 
-const ACTION_COLORS = {
-  'task.created':        BRAND,
-  'task.status_changed': '#f59e0b',
-  'task.assigned':       '#3b82f6',
-  'task.deleted':        STATUS_COLOR.failed,
-  'project.created':     BRAND,
-  'project.archived':    '#9ca3af',
-  'project.deleted':     STATUS_COLOR.failed,
+/**
+ * The dot beside a row. A colour here means a task state and nothing else
+ * (ADR-0088, ADR-0174): a status change takes the colour of the state it moved
+ * *to*, and every other row is neutral. It used to be amber for any status
+ * change — "moved to done" in the brand colour — plus two hardcoded hexes that
+ * ignored the light theme, and a glow built as `${var(...)}88`, which the
+ * browser drops silently.
+ */
+function dotColor(activity) {
+  if (activity.action === 'task.status_changed') {
+    return STATUS_COLOR[activity.meta?.new_status] || 'var(--kt-faint)'
+  }
+  return 'var(--kt-faint)'
 }
 
 function timeAgo(dateStr) {
@@ -38,7 +43,6 @@ function timeAgo(dateStr) {
  */
 export default function ActivityFeed({ activities }) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const typeByKey = useNodeTypeMap()
   if (!activities || activities.length === 0) {
     return (
@@ -50,20 +54,10 @@ export default function ActivityFeed({ activities }) {
   return (
     <div>
       {activities.map((a, i) => {
-        const color = ACTION_COLORS[a.action] || DARK.textMid
         const href = activityHref(a, typeByKey)
-        const Row = href ? 'button' : 'div'
-        return (
-          <Row
-            key={a.id || i}
-            type={href ? 'button' : undefined}
-            onClick={href ? () => navigate(href) : undefined}
-            className={`${s.activityItem} ${href ? s.activityItemLink : ''}`}
-            style={{
-              borderBottom: i < activities.length - 1 ? `1px solid ${DARK.border}` : 'none',
-              animationDelay: `${i * 0.04}s`,
-            }}>
-            <div className={s.activityDot} style={{ background: color, boxShadow: `0 0 6px ${color}88` }} />
+        const body = (
+          <>
+            <div className={s.activityDot} style={{ background: dotColor(a) }} />
             <div className={s.activityContent}>
               <div className={s.activityDetail}>{a.detail}</div>
               <div className={s.activityMeta}>
@@ -71,7 +65,20 @@ export default function ActivityFeed({ activities }) {
                 <span>{t('dashboard.timeAgo', { time: timeAgo(a.created_at) })}</span>
               </div>
             </div>
-          </Row>
+          </>
+        )
+        const style = {
+          borderBottom: i < activities.length - 1 ? '1px solid var(--kt-line)' : 'none',
+          animationDelay: `${i * 0.04}s`,
+        }
+        // A real link (ADR-0174), so a row can be opened in a new tab, copied, or
+        // previewed by hovering — a button calling navigate() could do none of that.
+        return href ? (
+          <Link key={a.id || i} to={href} className={`${s.activityItem} ${s.activityItemLink}`} style={style}>
+            {body}
+          </Link>
+        ) : (
+          <div key={a.id || i} className={s.activityItem} style={style}>{body}</div>
         )
       })}
     </div>

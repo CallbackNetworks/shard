@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { Bot, ChevronDown, ChevronRight, Clock } from 'lucide-react'
 import { getAgentSummary, getActivity } from '../api/client'
 import { qk } from '../api/queryKeys'
@@ -144,29 +145,38 @@ export default function AgentTasksPanel() {
   const recent = relevant.filter(a => agentLiveness(a, now) === 'recent').length
   const silent = relevant.filter(a => agentLiveness(a, now) === 'silent').length
 
+  // No agents, no panel (ADR-0174): on a fresh install the default tab opened on
+  // "No tasks assigned to agents", a sentence about a concept nothing had introduced.
+  if (!isLoading && !isError && relevant.length === 0) return null
+
   return (
-    <section className={s.panel}>
-      {isLoading || isError || relevant.length === 0 ? (
+    <section className={s.panel} aria-labelledby="agent-workload-title">
+      {isLoading || isError ? (
         <div className={s.summary}>
           <Bot size={14} aria-hidden="true" />
-          <span className={s.summaryTitle}>{t('agent.workload')}</span>
-          <span className={s.summaryText}>
-            {isLoading ? t('loading') : isError ? t('agent.noAgents') : t('agent.noTasks')}
-          </span>
+          <h2 id="agent-workload-title" className={s.summaryTitle}>{t('agent.workload')}</h2>
+          <span className={s.summaryText}>{isLoading ? t('loading') : t('agent.loadFailed')}</span>
         </div>
       ) : (
         <>
-          <button type="button" className={`${s.summary} ${s.summaryButton}`} onClick={() => setOpen(v => !v)} aria-expanded={open}>
-            <Bot size={14} aria-hidden="true" />
-            <span className={s.summaryTitle}>{t('agent.workload')}</span>
-            <span className={s.summaryText}>
-              {t('agent.summary', { count: relevant.length, recent })}
-              {silent > 0 && <span className={s.silentNote}> · {t('agent.summarySilent', { count: silent, days: SILENT_DAYS })}</span>}
-            </span>
-            {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
-          </button>
+          <h2 id="agent-workload-title" className={s.summaryHeading}>
+            <button type="button" className={`${s.summary} ${s.summaryButton}`} onClick={() => setOpen(v => !v)} aria-expanded={open}>
+              <Bot size={14} aria-hidden="true" />
+              <span className={s.summaryTitle}>{t('agent.workload')}</span>
+              <span className={s.summaryText}>
+                {t('agent.summary', { count: relevant.length, recent })}
+                {silent > 0 && <span className={s.silentNote}> · {t('agent.summarySilent', { count: silent, days: SILENT_DAYS })}</span>}
+              </span>
+              {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
+            </button>
+          </h2>
           {open && (
             <div className={s.list}>
+              {/* What an agent is, said once, where the word first matters. */}
+              <p className={s.explainer}>
+                {t('agent.explainer')}{' '}
+                <Link to="/api-keys" className={s.explainerLink}>{t('agent.manageKeys')}</Link>
+              </p>
               {relevant.map(agent => (
                 <AgentRow key={agent.agent_id} agent={agent} />
               ))}

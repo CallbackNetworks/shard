@@ -110,9 +110,9 @@ function Layout() {
   // Close sidebar on route change (mobile)
   const location = useLocation()
   useEffect(() => { setSidebarOpen(false) }, [location.pathname])
-  useEffect(() => {
-    document.documentElement.dataset.motion = 'full'
-  }, [])
+  // There was an effect here forcing `data-motion="full"` on mount. It overrode
+  // both the in-app "reduce motion" switch and the system setting on every load,
+  // so no motion preference ever took effect (ADR-0174). `applyUiPrefs` owns it.
 
   if (isLoading) return null
 

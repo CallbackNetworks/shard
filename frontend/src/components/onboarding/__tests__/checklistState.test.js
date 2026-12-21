@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { deriveChecklist, CHECKLIST_STEPS } from '../checklistState'
+import { deriveChecklist, CHECKLIST_STEPS, stepTarget } from '../checklistState'
 
 /**
  * The checklist is derived, never stored (ADR-0148). These assert the property
@@ -51,5 +51,25 @@ describe('deriveChecklist', () => {
     })
     expect(state.allDone).toBe(true)
     expect(state.next).toBeNull()
+  })
+})
+
+// ADR-0174: the in-project steps were hints with nothing to click.
+describe('stepTarget', () => {
+  const byId = id => CHECKLIST_STEPS.find(s => s.id === id)
+  const projects = [
+    { id: 'old', updated_at: '2026-01-01T00:00:00Z' },
+    { id: 'new', updated_at: '2026-06-01T00:00:00Z' },
+  ]
+
+  it('sends the in-project steps to the project touched most recently', () => {
+    expect(stepTarget(byId('task'), projects)).toBe('/projects/new?new=task')
+    expect(stepTarget(byId('due'), projects)).toBe('/projects/new')
+    expect(stepTarget(byId('organise'), projects)).toBe('/projects/new')
+  })
+
+  it('keeps declared destinations, and has none without a project', () => {
+    expect(stepTarget(byId('decision'), projects)).toBe('/decisions')
+    expect(stepTarget(byId('task'), [])).toBeNull()
   })
 })

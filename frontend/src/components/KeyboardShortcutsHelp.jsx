@@ -16,6 +16,8 @@ const SHORTCUTS = [
   { keys: ['g', 'i'], i18nKey: 'shortcuts.goIdentities' },
   { keys: ['g', 'g'], i18nKey: 'shortcuts.goGoals' },
   { keys: ['g', 'p'], i18nKey: 'shortcuts.switchProject' },
+  { keys: ['j'],      i18nKey: 'shortcuts.nextUpDown' },
+  { keys: ['k'],      i18nKey: 'shortcuts.nextUpUp' },
 ]
 
 function KeyBadge({ children }) {

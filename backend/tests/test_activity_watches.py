@@ -98,3 +98,18 @@ def test_activity_entry_reports_node_type_for_generic_node(client, db):
     entries = [e for e in r.json() if e.get("meta", {}).get("node_id") == goal.id]
     assert entries
     assert entries[0]["node_type"] == "goal"
+
+
+def test_activity_entry_says_whether_its_project_still_exists(client, db, sample_project):
+    """ADR-0174: a row about a deleted project must not read as a link to it."""
+    proj = client.post("/api/nodes", json={"type": "project", "title": "Short-lived"}).json()
+    client.post("/api/nodes", json={"type": "task", "container_id": proj["id"], "title": "Gone soon"})
+
+    before = [e for e in client.get("/api/activity").json() if e["project_id"] == proj["id"]]
+    assert before and all(e["project_live"] is True for e in before)
+
+    client.delete(f"/api/nodes/{proj['id']}")
+    after = [e for e in client.get("/api/activity").json() if e["project_id"] == proj["id"]]
+    assert after and all(e["project_live"] is False for e in after)
+    # The task went with its project, so nothing resolves its type any more.
+    assert all(e["node_type"] is None for e in after if e["task_id"])

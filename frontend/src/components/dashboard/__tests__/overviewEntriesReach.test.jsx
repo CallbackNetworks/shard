@@ -38,7 +38,7 @@ vi.mock('../../../hooks/useNodeTypeMap', () => ({
 
 import StatCards from '../StatCards'
 import DueSoonPanel from '../DueSoonPanel'
-import { NextUp, OpsSidebar } from '../CommandPanels'
+import { NextUp, Briefing, LiveSignals } from '../CommandPanels'
 import { deriveCommandCenter } from '../../../utils/commandCenter'
 
 const soon = new Date(Date.now() + 2 * 86400000).toISOString()
@@ -66,6 +66,9 @@ const decisions = [{ id: 'd1', name: 'Use Postgres', decision_status: 'proposed'
 
 const wrap = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>)
 const clickText = (text) => fireEvent.click(screen.getByText(text).closest('button'))
+// Rows are links now (ADR-0174), so the assertion is the href they carry — which is
+// also what a new-tab open or a copied link would use.
+const hrefOf = (text) => screen.getByText(text).closest('a')?.getAttribute('href') ?? null
 
 beforeEach(() => navigate.mockClear())
 
@@ -80,8 +83,7 @@ describe('a task entry opens the task, not just its project', () => {
 
   it('Next up', () => {
     wrap(<NextUp command={deriveCommandCenter(projects, activities, goals, decisions)} />)
-    clickText('Late task')
-    expect(navigate).toHaveBeenCalledWith('/projects/p1?focus=t-late')
+    expect(hrefOf('Late task')).toBe('/projects/p1?focus=t-late')
   })
 })
 
@@ -90,52 +92,48 @@ describe('the numbers are ways to see the work they count', () => {
   // was made with, so the list a card opens is the list it counted.
   it('every stat card leads to its own slice', () => {
     const { metrics } = deriveCommandCenter(projects, activities, goals, decisions)
-    wrap(<StatCards metrics={metrics} completions={[0, 0, 0, 0, 0, 0, 0]} />)
+    wrap(<StatCards metrics={metrics} />)
     const targets = {
-      'dashboard.overdueCount': '?tab=tasks&only=overdue',
-      failed: '?tab=tasks&only=failed',
-      'dashboard.dueThisWeek': '?tab=tasks&only=due_week',
-      'dashboard.doneToday': '?tab=tasks&only=done_today',
+      'dashboard.overdueCount': '/?tab=tasks&only=overdue',
+      failed: '/?tab=tasks&only=failed',
+      'dashboard.dueThisWeek': '/?tab=tasks&only=due_week',
+      'dashboard.doneToday': '/?tab=tasks&only=done_today',
     }
-    expect(screen.getAllByRole('button')).toHaveLength(4)
-    for (const [label, to] of Object.entries(targets)) {
-      fireEvent.click(screen.getByText(label).closest('button'))
-      expect(navigate).toHaveBeenLastCalledWith(to)
-    }
+    expect(screen.getAllByRole('link')).toHaveLength(4)
+    for (const [label, to] of Object.entries(targets)) expect(hrefOf(label)).toBe(to)
   })
 
   it('the open-task count leads to the open tasks', () => {
     wrap(<NextUp command={deriveCommandCenter(projects, activities, goals, decisions)} />)
-    clickText('dashboard.openTasks')
-    expect(navigate).toHaveBeenCalledWith('?tab=tasks&only=active')
+    expect(hrefOf('dashboard.openTasks')).toBe('/?tab=tasks&only=active')
   })
 })
 
 describe('the briefing and the feed reach their subjects', () => {
-  const ops = () => wrap(<OpsSidebar command={deriveCommandCenter(projects, activities, goals, decisions)} />)
+  const ops = () => {
+    const command = deriveCommandCenter(projects, activities, goals, decisions)
+    return wrap(<><Briefing command={command} /><LiveSignals command={command} /></>)
+  }
 
   it('an activity row opens what it happened to', () => {
     ops()
-    clickText('Late task moved')
-    expect(navigate).toHaveBeenCalledWith('/projects/p1?focus=t-late')
+    expect(hrefOf('Late task moved')).toBe('/projects/p1?focus=t-late')
   })
 
   // The other half of the rule: a row naming nothing reachable must stay a plain
-  // row. A button that swallows the click and goes nowhere is worse than text.
+  // row. A link that goes nowhere is worse than text.
   it('an activity row naming nothing stays un-clickable', () => {
     ops()
-    expect(screen.getByText('System ready').closest('button')).toBeNull()
+    expect(hrefOf('System ready')).toBeNull()
   })
 
   it('a goal opens its node page', () => {
     ops()
-    clickText('Ship it')
-    expect(navigate).toHaveBeenCalledWith('/n/g1')
+    expect(hrefOf('Ship it')).toBe('/n/g1')
   })
 
   it('a decision opens its node page', () => {
     ops()
-    clickText('Use Postgres')
-    expect(navigate).toHaveBeenCalledWith('/n/d1')
+    expect(hrefOf('Use Postgres')).toBe('/n/d1')
   })
 })

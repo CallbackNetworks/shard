@@ -15,11 +15,11 @@ import s from './PageTourLauncher.module.css'
  * This asks the registry which tour belongs to the current path and draws itself, or
  * does not.
  *
- * Fixed to the bottom-left, which is the last corner still free: the assistant owns
- * bottom-right and the offline indicator owns bottom-centre. It reads `--rail-w`
- * rather than a literal, because the rail's width is a user preference and anything
- * pinned to the left edge that hardcodes 72px sits on top of the rail the moment
- * somebody expands it (ADR-0088).
+ * Fixed to the top-right, beside the notification bell (ADR-0174). It used to sit
+ * bottom-left, over the first column of whatever page was open — on the Overview,
+ * over the reason chip of the first task — because a fixed control in a corner
+ * the page also uses covers the page. The top-right corner is already a band of
+ * fixed controls above the content, so one more there covers nothing new.
  *
  * The dot is the whole reason this is discoverable at all: a tour nobody knows about
  * is a tour nobody takes, and a page you have never had explained is exactly the
@@ -33,18 +33,22 @@ export default function PageTourLauncher() {
   const { start, active, hasSeen } = useTour()
 
   const tour = tourForPath(location.pathname)
-  // Hidden while a tour runs: the button that starts the thing on screen is noise,
-  // and it would sit under the scrim looking disabled.
-  if (!tour || active) return null
+  if (!tour) return null
 
   const unseen = !hasSeen(tour.id)
+  // While a tour runs it stays drawn but inert. Hiding it removed the anchor of the
+  // one step that explains it, so that step spotlighted whatever was there before
+  // and the tour ended early (ADR-0174).
+  const inert = !!active
 
   return (
     <button
       type="button"
       data-tour="page-tour"
       className={s.launcher}
-      onClick={() => start(tour.id)}
+      onClick={inert ? undefined : () => start(tour.id)}
+      tabIndex={inert ? -1 : undefined}
+      aria-disabled={inert || undefined}
       aria-label={t('tour.launch')}
       title={t('tour.launchTitle', { name: t(tour.nameKey) })}
     >

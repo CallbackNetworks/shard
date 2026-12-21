@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { MemoryRouter } from 'react-router'
 
@@ -140,8 +140,7 @@ describe('Dashboard Command Center', () => {
   // one you clicked (ADR-0147).
   it('opens the clicked task, not just its project', () => {
     setup()
-    fireEvent.click(screen.getByText('Build flow').closest('button'))
-    expect(navigate).toHaveBeenCalledWith('/projects/p1?focus=motion')
+    expect(screen.getByText('Build flow').closest('a').getAttribute('href')).toBe('/projects/p1?focus=motion')
   })
 
   // Was asserting `dashboard.gettingStarted`, the panel that appeared only while

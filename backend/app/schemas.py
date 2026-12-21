@@ -742,6 +742,9 @@ class ActivityLogOut(BaseModel):
     # Not an ActivityLog column: the router resolves it from the live ``nodes`` table
     # per entry (ADR-0105), so a watch can filter by type without a schema migration.
     node_type: str | None = None
+    # Whether ``project_id`` still names a live node (ADR-0174). ``None`` when the row
+    # names no project. Resolved by the same router lookup as ``node_type``.
+    project_live: bool | None = None
 
 
 # --- Activity Watches (ADR-0105) ---

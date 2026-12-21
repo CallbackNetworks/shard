@@ -45,26 +45,38 @@ in this order:
 5. **High** — high priority, with none of the above.
 
 The first reason that fits wins, so a task appears once, under the most pressing
-thing true of it. Open work with none of these reasons is not on the list — it is
-behind the "open tasks" link at the top right, with everything else.
+thing true of it. Late work is listed most-recently-late first: something that
+slipped last week is more likely to still matter than something 200 days gone.
+
+Each reason gets a few rows before the next one takes over, so a failed task is
+never buried under a pile of overdue ones. "See all" under the list opens every
+task that has a reason; the line beside it says how many open tasks have none.
+The "open tasks" link at the top right opens all of them.
+
+Press **J** and **K** anywhere on the page to move through the rows, and Enter to
+open one. Every row is an ordinary link, so you can also open it in a new tab.
 
 Click any task and it opens **inside its project**, with that row scrolled to and
 briefly highlighted. If a filter on the project page would have hidden it, the
 filter relaxes — you asked to see that specific task, and seeing it matters more
 than a narrowing you set an hour ago.
 
-Under it sit the tasks due this week, and one line about your agents: how many there
-are, how many were heard from this week, and how many have gone silent. Click the
-line to see each one.
+Under it sit the tasks due this week (only when there are any), and one line about
+your agents — anything that works through an API key: how many there are, how many
+were heard from this week, and how many have gone silent. Click the line to see each
+one. With no agents, the line is not shown at all.
 
-## The live feed
+## The right-hand column
 
-Down the right-hand side: everything that has happened recently. A task finished, a
-build reported back from your CI, a rule that fired. Every line links to the thing
-it names.
+At the top, the **Briefing**: decisions still marked "proposed" and your open goals —
+the two things that quietly stall if nobody looks at them.
 
-Below it sit your open goals and any decisions still marked "proposed" — the two
-things that quietly stall if nobody looks at them.
+Below it, **Live signals**: everything that has happened recently. A task finished,
+a build reported back from your CI, a rule that fired. Every line links to the thing
+it names; a line about something since deleted is plain text.
+
+If you have a focus set, the whole page follows it — the feed, goals and decisions
+too, not only the projects.
 
 ## Your projects
 

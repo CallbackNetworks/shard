@@ -21,13 +21,23 @@ def _with_node_type(db: Session, entries: list[ActivityLog]) -> list[ActivityLog
         subject = e.task_id or (e.meta or {}).get("node_id")
         if subject:
             ids.add(subject)
+        if e.project_id:
+            ids.add(e.project_id)
     types = dict(db.query(Node.id, Node.type).filter(Node.id.in_(ids)).all()) if ids else {}
 
     out = []
     for e in entries:
         subject = e.task_id or (e.meta or {}).get("node_id")
         out.append(
-            ActivityLogOut.model_validate(e, from_attributes=True).model_copy(update={"node_type": types.get(subject)})
+            ActivityLogOut.model_validate(e, from_attributes=True).model_copy(
+                update={
+                    "node_type": types.get(subject),
+                    # Same lookup, other end (ADR-0174): whether the project the row
+                    # names still exists. A row about a deleted project used to be a
+                    # link to a 404; the history stays, the link does not.
+                    "project_live": (e.project_id in types) if e.project_id else None,
+                }
+            )
         )
     return out
 

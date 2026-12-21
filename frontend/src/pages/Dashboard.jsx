@@ -11,15 +11,15 @@ import IdentityChartsView from '../components/IdentityChartsView'
 import { ViewProgress, ViewHealth, ViewTasks, ViewCompare, getPinnedIds, togglePin } from '../components/OverviewViews'
 import ProjectCard from '../components/dashboard/ProjectCard'
 import ActivityFeed from '../components/dashboard/ActivityFeed'
-import { NextUp, OpsSidebar } from '../components/dashboard/CommandPanels'
+import { NextUp, Briefing, LiveSignals } from '../components/dashboard/CommandPanels'
 import StatCards from '../components/dashboard/StatCards'
 import DueSoonPanel from '../components/dashboard/DueSoonPanel'
 import MyWorkSection from '../components/dashboard/MyWorkSection'
 import OnboardingChecklist from '../components/onboarding/OnboardingChecklist'
 import WidgetColumn from '../components/dashboard/WidgetColumn'
-import { BRAND, DARK } from '../constants/theme'
+import { BRAND } from '../constants/theme'
 import { useIdentityFocus } from '../context/IdentityFocusContext'
-import { deriveCommandCenter, completionsByDay } from '../utils/commandCenter'
+import { deriveCommandCenter } from '../utils/commandCenter'
 import { groupProjectsByOwner } from '../utils/projectGroups'
 import { nodeHref, taskHref } from '../utils/nodeHref'
 import { useNodeTypeMap } from '../hooks/useNodeTypeMap'
@@ -38,6 +38,7 @@ const SLICE_LABEL_KEY = {
   done: 'dashboard.sliceDone',
   due_week: 'dashboard.sliceDueWeek',
   done_today: 'dashboard.sliceDoneToday',
+  next_up: 'dashboard.sliceNextUp',
 }
 
 // Above this many projects, owner groups on the Projects tab start closed — the
@@ -47,8 +48,22 @@ const GROUP_AUTO_EXPAND_LIMIT = 24
 
 // The project grid is not a widget any more (ADR-0173): it is the Projects tab,
 // so hiding it is choosing another tab rather than a toggle here.
-const DEFAULT_WIDGETS = { 'stat-cards': true, 'next-up': true, 'agent-tasks': true, 'due-soon': true, 'ops-sidebar': true }
-const WIDGET_CONFIG_IDS = ['stat-cards', 'next-up', 'due-soon', 'agent-tasks', 'ops-sidebar']
+const DEFAULT_WIDGETS = { 'stat-cards': true, 'next-up': true, 'agent-tasks': true, 'due-soon': true, briefing: true, 'live-signals': true }
+const WIDGET_CONFIG_IDS = ['stat-cards', 'next-up', 'due-soon', 'agent-tasks', 'briefing', 'live-signals']
+
+const TABS = ['now', 'projects', 'tasks', 'mywork', 'progress', 'health', 'compare', 'charts']
+
+// A saved visibility map from before ADR-0174 names 'ops-sidebar'; its two halves
+// inherit its setting rather than both reappearing for someone who had hidden it.
+function migrateWidgetVis(saved) {
+  const next = { ...saved }
+  if ('ops-sidebar' in next) {
+    if (!('briefing' in next)) next.briefing = next['ops-sidebar']
+    if (!('live-signals' in next)) next['live-signals'] = next['ops-sidebar']
+    delete next['ops-sidebar']
+  }
+  return next
+}
 
 export default function Dashboard() {
   const { t } = useTranslation()
@@ -61,21 +76,30 @@ export default function Dashboard() {
   const { focusTarget, filterProjects, clearFocus } = useIdentityFocus()
   const { data: allProjects = [], isLoading } = useQuery({ queryKey: qk.projects(), queryFn: getProjects })
   const projects = filterProjects(allProjects)
-  const { data: activities = [] } = useQuery({
+  const { data: allActivities = [] } = useQuery({
     queryKey: qk.activity(),
     queryFn: () => getActivity({ limit: 50 }),
     staleTime: 10000,
   })
-  const { data: goals = [] } = useQuery({
+  const { data: allGoals = [] } = useQuery({
     queryKey: qk.goals('command-center'),
     queryFn: () => getGoals(),
     staleTime: 30000,
   })
-  const { data: decisions = [] } = useQuery({
+  const { data: allDecisions = [] } = useQuery({
     queryKey: qk.decisions('command-center'),
     queryFn: () => getDecisions(),
     staleTime: 30000,
   })
+  // Focus narrows the whole page, not only its project half (ADR-0174). Before, a
+  // focused Overview listed the focused projects beside everyone's feed, goals and
+  // decisions — and a page that is half-filtered says nothing about which half.
+  const focusIds = focusTarget ? new Set(projects.map(p => p.id)) : null
+  const activities = focusIds ? allActivities.filter(a => a.project_id && focusIds.has(a.project_id)) : allActivities
+  const decisions = focusIds ? allDecisions.filter(d => d.project_id && focusIds.has(d.project_id)) : allDecisions
+  const goals = focusIds
+    ? allGoals.filter(g => (g.projects || []).some(p => focusIds.has(p?.id ?? p)))
+    : allGoals
   const { data: hubStats } = useQuery({
     queryKey: qk.identityHubStats(),
     queryFn: getIdentityHubStats,
@@ -89,7 +113,7 @@ export default function Dashboard() {
   const [widgetVis, setWidgetVis] = useState(DEFAULT_WIDGETS)
   const [showWidgetConfig, setShowWidgetConfig] = useState(false)
   useEffect(() => {
-    if (savedWidgets?.value) setWidgetVis({ ...DEFAULT_WIDGETS, ...savedWidgets.value })
+    if (savedWidgets?.value) setWidgetVis({ ...DEFAULT_WIDGETS, ...migrateWidgetVis(savedWidgets.value) })
   }, [savedWidgets])
   const toggleWidget = useCallback((id) => {
     setWidgetVis(prev => {
@@ -203,7 +227,6 @@ export default function Dashboard() {
   // work is live — the same set the tasks tab lists, so each count can be checked
   // by clicking it (ADR-0173).
   const command = deriveCommandCenter(active, activities, goals, decisions)
-  const completions = completionsByDay(active)
   const groupsStartClosed = showGroups && displayed.length > GROUP_AUTO_EXPAND_LIMIT
 
   const widgetLabels = {
@@ -211,7 +234,8 @@ export default function Dashboard() {
     'next-up': t('dashboard.nextUp'),
     'agent-tasks': t('dashboard.widgetAgentTasks'),
     'due-soon': t('dashboard.dueThisWeek'),
-    'ops-sidebar': t('dashboard.widgetSignalsBriefing'),
+    briefing: t('dashboard.briefing'),
+    'live-signals': t('dashboard.liveSignals'),
   }
   // Only the widgets inside the two-column layout are drag-reorderable; stat-cards
   // (page header, spans full width above the tabs) stays fixed — still hide-able above.
@@ -219,7 +243,8 @@ export default function Dashboard() {
     'next-up': { label: widgetLabels['next-up'], node: <div data-tour="next-up"><NextUp command={command} /></div> },
     'agent-tasks': { label: widgetLabels['agent-tasks'], node: <AgentTasksPanel /> },
     'due-soon': { label: widgetLabels['due-soon'], node: <DueSoonPanel projects={projects} /> },
-    'ops-sidebar': { label: widgetLabels['ops-sidebar'], node: <div data-tour="ops-sidebar"><OpsSidebar command={command} /></div> },
+    briefing: { label: widgetLabels.briefing, node: <div data-tour="briefing"><Briefing command={command} /></div> },
+    'live-signals': { label: widgetLabels['live-signals'], node: <div data-tour="live-signals"><LiveSignals command={command} /></div> },
   }
 
   const projectsSection = (
@@ -311,8 +336,14 @@ export default function Dashboard() {
           <div className={s.headerStats}>
             {/* "62 active" beside a "124 active" in the hero read as one word for two
                 things (ADR-0173); the noun is part of the number now. */}
-            <span className={s.headerStatsActive}>{t('dashboard.activeProjects', { count: active.length })}</span>
-            {archived.length > 0 && <> · {t('dashboard.archivedProjects', { count: archived.length })}</>}
+            {/* Nothing until the list has arrived: "0 active projects" while loading
+                was a wrong answer, not a placeholder (ADR-0174). */}
+            {!isLoading && (
+              <>
+                <span className={s.headerStatsActive}>{t('dashboard.activeProjects', { count: active.length })}</span>
+                {archived.length > 0 && <> · {t('dashboard.archivedProjects', { count: archived.length })}</>}
+              </>
+            )}
             {focusTarget && (
               <button
                 onClick={clearFocus}
@@ -327,27 +358,22 @@ export default function Dashboard() {
             )}
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div className={s.headerActions}>
           <button
+            type="button"
             onClick={() => setShowWidgetConfig(v => !v)}
             title={t('dashboard.configureWidgets')}
             aria-label={t('dashboard.configureWidgets')}
             aria-pressed={showWidgetConfig}
-            style={{
-              background: showWidgetConfig ? 'rgba(var(--kt-ink-rgb), 0.1)' : 'transparent',
-              border: '1px solid rgba(var(--kt-ink-rgb), 0.15)', borderRadius: 8,
-              padding: '7px 10px', cursor: 'pointer', color: DARK.textMid,
-              display: 'flex', alignItems: 'center', gap: 4, fontSize: 12,
-            }}
+            className={s.gearBtn}
           >
-            <Settings size={14} />
+            <Settings size={14} aria-hidden="true" />
           </button>
           <button
+            type="button"
             onClick={() => setShowForm(v => !v)}
             data-tour="new-project"
             className={s.newProjectBtn}
-            onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.04)'; e.currentTarget.style.background = 'var(--accent-2, #c8ccd1)' }}
-            onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.background = BRAND }}
           >
             <Plus size={14} /> {t('dashboard.newProject')}
           </button>
@@ -356,30 +382,23 @@ export default function Dashboard() {
 
       {/* Widget configuration panel */}
       {showWidgetConfig && (
-        <div style={{
-          background: DARK.surface, border: `1px solid ${DARK.border}`, borderRadius: 10,
-          padding: '12px 16px', margin: '0 0 16px',
-        }}>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <span style={{ fontSize: 12, color: DARK.textMid, fontWeight: 600, marginRight: 8 }}>{t('dashboard.widgetsLabel')}</span>
+        <div className={s.widgetConfig}>
+          <div className={s.widgetConfigRow}>
+            <span className={s.widgetConfigLabel}>{t('dashboard.widgetsLabel')}</span>
             {WIDGET_CONFIG_IDS.map(id => (
               <button
                 key={id}
+                type="button"
+                aria-pressed={w(id)}
                 onClick={() => toggleWidget(id)}
-                style={{
-                  background: w(id) ? 'color-mix(in srgb, var(--kt-hit) 12%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.076)',
-                  border: `1px solid ${w(id) ? 'color-mix(in srgb, var(--kt-hit) 30%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.1)'}`,
-                  borderRadius: 6, padding: '4px 10px', cursor: 'pointer',
-                  fontSize: 11, color: w(id) ? BRAND : DARK.textDim,
-                  display: 'flex', alignItems: 'center', gap: 4, transition: 'all 0.15s',
-                }}
+                className={`${s.widgetToggle} ${w(id) ? s.widgetToggleOn : ''}`}
               >
-                {w(id) ? <Eye size={11} /> : <EyeOff size={11} />}
+                {w(id) ? <Eye size={11} aria-hidden="true" /> : <EyeOff size={11} aria-hidden="true" />}
                 {widgetLabels[id]}
               </button>
             ))}
           </div>
-          <div style={{ fontSize: 11, color: DARK.textDim, marginTop: 8 }}>{t('dashboard.widgetDragHint')}</div>
+          <div className={s.widgetConfigHint}>{t('dashboard.widgetDragHint')}</div>
         </div>
       )}
 
@@ -410,17 +429,32 @@ export default function Dashboard() {
           knowing (ADR-0148). This one is derived from live data and removes itself
           when complete. */}
       {!isLoading && (
-        <OnboardingChecklist projects={projects} decisions={decisions} />
+        // Unfocused on purpose: the checklist is about the instance, and a focus
+        // narrowed to one identity used to report "create a project" as undone.
+        <OnboardingChecklist projects={allProjects} decisions={allDecisions} />
       )}
 
       {w('stat-cards') && !isLoading && projects.length > 0 && (
         <div data-tour="stat-cards">
-          <StatCards metrics={command.metrics} completions={completions} />
+          <StatCards metrics={command.metrics} />
         </div>
       )}
 
-      {/* Tab bar */}
-      <div className={s.tabBar}>
+      {/* Tab bar — a real tablist (ADR-0174): the selected tab was a style only, so a
+          screen reader heard eight identical buttons. Arrow keys move between tabs,
+          as they do in every other tablist. */}
+      <div
+        className={s.tabBar}
+        role="tablist"
+        aria-label={t('dashboard.title')}
+        onKeyDown={e => {
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+          const i = TABS.indexOf(tab)
+          const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]
+          setTab(next)
+          requestAnimationFrame(() => document.getElementById(`dash-tab-${next}`)?.focus())
+        }}
+      >
         {[
           { key: 'now',      label: t('dashboard.tabNow'),   icon: <Crosshair size={13} /> },
           { key: 'projects', label: t('nav.projects'),       icon: <FolderOpen size={13} /> },
@@ -431,15 +465,29 @@ export default function Dashboard() {
           { key: 'compare',  label: t('dashboard.compare'),  icon: <GitCompare size={13} /> },
           { key: 'charts',   label: t('dashboard.charts'),   icon: <BarChart2 size={13} /> },
         ].map(tabItem => (
-          <button key={tabItem.key} onClick={() => setTab(tabItem.key)}
-            className={`${s.tabBtn} ${tab === tabItem.key ? s.tabBtnActive : s.tabBtnInactive}`}>
+          <button
+            key={tabItem.key}
+            id={`dash-tab-${tabItem.key}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === tabItem.key}
+            aria-controls="dash-tabpanel"
+            tabIndex={tab === tabItem.key ? 0 : -1}
+            onClick={() => setTab(tabItem.key)}
+            className={`${s.tabBtn} ${tab === tabItem.key ? s.tabBtnActive : s.tabBtnInactive}`}
+          >
             {tabItem.icon}{tabItem.label}
           </button>
         ))}
       </div>
 
       {/* Content */}
-      <div className={`${s.contentArea} ${isMobile ? s.contentPadMobile : s.contentPadDesktop}`}>
+      <div
+        id="dash-tabpanel"
+        role="tabpanel"
+        aria-labelledby={`dash-tab-${tab}`}
+        className={`${s.contentArea} ${isMobile ? s.contentPadMobile : s.contentPadDesktop}`}
+      >
         {isLoading ? (
           <div className={s.loadingWrap}>
             <div className={s.loadingSpinner} />
@@ -511,21 +559,21 @@ export default function Dashboard() {
                     editing emptyLabel={t('dashboard.widgetColumnEmpty')}
                   />
                 </div>
-                <div className={s.commandSidebarColumn}>
+                <aside className={s.commandSidebarColumn} aria-label={t('dashboard.sideColumn')}>
                   <WidgetColumn
                     colKey="sidebar" ids={widgetOrder.sidebar.filter(w)} widgets={widgetsById}
                     editing emptyLabel={t('dashboard.widgetColumnEmpty')}
                   />
-                </div>
+                </aside>
               </DndContext>
             ) : (
               <>
                 <div className={s.commandMainColumn}>
                   <WidgetColumn colKey="main" ids={widgetOrder.main.filter(w)} widgets={widgetsById} editing={false} />
                 </div>
-                <div className={s.commandSidebarColumn}>
+                <aside className={s.commandSidebarColumn} aria-label={t('dashboard.sideColumn')}>
                   <WidgetColumn colKey="sidebar" ids={widgetOrder.sidebar.filter(w)} widgets={widgetsById} editing={false} />
-                </div>
+                </aside>
               </>
             )}
           </div>

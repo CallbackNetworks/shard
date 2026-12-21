@@ -1,19 +1,15 @@
-/* Bottom-left, beside the rail (ADR-0152). `--rail-w` and not a literal: the rail's
-   width is a persisted preference, so a hardcoded offset sits on top of it as soon
-   as somebody expands the rail (ADR-0088). */
+/* Top-right, beside the bell (ADR-0152 → ADR-0174). */
 .launcher {
   position: fixed;
-  /* Above the activity ticker, which is fixed to the bottom edge at `min-height:
-     40px` and runs the full width from the rail rightwards. The assistant's round
-     button sits at 20px and clips a corner of it; a pill with words in it covers a
-     readable strip of the feed instead, which is a different bargain. */
-  bottom: 56px;
-  left: calc(var(--rail-w, 72px) + 16px);
-  z-index: 280;
+  /* Left of the notification bell, which is fixed at top: 12px; right: 12px and
+     34px wide (ADR-0174). Same height as the bell so the two read as one group. */
+  top: 12px;
+  right: 54px;
+  z-index: 300;
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 13px;
+  height: 34px;
   border: 1px solid var(--kt-line);
   background: var(--kt-elev);
   color: var(--kt-muted);
@@ -23,7 +19,6 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
   transition: color 0.14s, border-color 0.14s, background 0.14s;
 }
 
@@ -41,12 +36,11 @@
   flex-shrink: 0;
 }
 
-/* The label shows on hover and focus only (ADR-0173). Spelled out at rest, the pill
-   sat on top of the Overview's first task row at every width — a pill wide enough
-   to read is a pill wide enough to cover the content. The compass plus the dot
-   still say there is something here, and the accessible name is on the button. */
+/* The label shows on hover and focus only (ADR-0173): spelled out at rest it is a
+   pill wide enough to cover content. The compass plus the dot still say there is
+   something here, and the accessible name is on the button. */
 .launcher {
-  padding: 9px;
+  padding: 0 9px;
 }
 .label {
   display: none;
@@ -55,10 +49,14 @@
 .launcher:focus-visible .label {
   display: inline;
 }
+.launcher[aria-disabled='true'] {
+  cursor: default;
+}
 
-@media (max-width: 900px) {
+/* On a phone the bell moves to right: 52px (the menu sits top-left). */
+@media (max-width: 768px) {
   .launcher {
-    left: 12px;
-    bottom: 76px;
+    top: 8px;
+    right: 94px;
   }
 }

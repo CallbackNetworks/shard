@@ -202,13 +202,12 @@
   animation: fadeIn 0.3s ease backwards;
 }
 
-/* A feed row whose subject is reachable is a <button> (ADR-0147), so it has to be
-   un-styled back to looking like the row it replaced — a button brings its own
-   background, border, centred text and inherited-nothing font. `text-align: left`
-   is the one that shows immediately; the rest show up as a 1px shift between a
-   clickable row and a non-clickable one in the same list. */
+/* A feed row whose subject is reachable is a link (ADR-0147 → ADR-0174), styled
+   back to looking like the plain row beside it: no underline, inherited colour,
+   the same box, so a clickable row and a non-clickable one line up exactly. */
 .activityItemLink {
   width: 100%;
+  text-decoration: none;
   background: none;
   border: none;
   font: inherit;
@@ -318,25 +317,22 @@
   gap: 3px;
 }
 
-/* ── Sparkline ───────────────────────────────────────────────────── */
-.sparkline {
-  display: block;
-  margin-top: 6px;
-}
-
 /* ── StatCards ────────────────────────────────────────────────────── */
+/* A strip, not four tiles (ADR-0174): each card was 345×130 for a number about
+   85×50, and three reviewers independently said the first screen went to it. One
+   gutter (16px) for the strip and the columns below, so their edges line up. */
 .statCardsGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  padding: 0 24px 16px;
+  gap: 16px;
+  padding: 16px 24px;
 }
 
 .statCard {
   background: var(--kt-surface);
   border: 1px solid var(--kt-line);
   border-radius: 0;
-  padding: 14px 16px;
+  padding: 10px 14px;
   animation: kineticHit 0.35s ease backwards;
   box-shadow: none;
   position: relative;
@@ -352,11 +348,14 @@
      its label higher than its neighbours'. Stacked from the top, every label and
      number lines up across the row whatever sits under them. */
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 56px;
   width: 100%;
   text-align: left;
+  text-decoration: none;
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -368,30 +367,15 @@
   background: color-mix(in srgb, var(--accent) 5%, var(--kt-surface));
 }
 
-.statCard::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 3px;
-  height: 100%;
-  background: var(--kt-hit);
-  transform: scaleY(0);
-  transform-origin: top;
-  animation: kineticUnderline 0.28s ease forwards;
-  animation-delay: inherit;
-}
-
 .statCardLabel {
   font-size: 11px;
   color: var(--kt-muted);
-  margin-bottom: 4px;
   text-transform: uppercase;
   letter-spacing: 0;
 }
 
 .statCardValue {
-  font-size: 32px;
+  font-size: 30px;
   line-height: 1;
   font-weight: 400;
   font-family: var(--kt-display);
@@ -427,9 +411,17 @@
   cursor: default;
 }
 
+.dueSoonHeading {
+  margin: 0;
+}
+
+/* The page's one panel-title style (ADR-0174). */
 .dueSoonTitle {
-  font-size: 13px;
-  font-weight: 600;
+  font-family: var(--kt-display);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1;
+  text-transform: uppercase;
   color: var(--kt-ink);
   flex: 1;
   text-align: left;
@@ -562,6 +554,7 @@
   padding: 22px 24px 18px;
   border-bottom: 1px solid var(--kt-line);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
   background: rgba(var(--kt-bg-rgb), 0.94);
@@ -586,7 +579,8 @@
 
 .headerTitle {
   margin: 0;
-  font-size: clamp(28px, 3.4vw, 46px);
+  /* The same clamp as every other page's title (ADR-0174). */
+  font-size: clamp(26px, 3vw, 42px);
   line-height: 1;
   font-weight: 400;
   color: var(--kt-ink);
@@ -647,13 +641,92 @@
   text-transform: uppercase;
   letter-spacing: 0;
   box-shadow: none;
-  transition: opacity 0.15s, transform 0.15s, background 0.15s;
+  transition: opacity 0.15s, background 0.15s;
   position: relative;
   z-index: 1;
 }
 
-.newProjectBtn:hover {
-  opacity: 0.85;
+/* Colour only (ADR-0133): the scale-on-hover this replaced was set from JS. */
+.newProjectBtn:hover,
+.newProjectBtn:focus-visible {
+  background: var(--accent-2, #c8ccd1);
+}
+
+.headerActions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.gearBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  background: transparent;
+  border: 1px solid rgba(var(--kt-ink-rgb), 0.15);
+  color: var(--kt-muted);
+  cursor: pointer;
+}
+.gearBtn:hover,
+.gearBtn:focus-visible,
+.gearBtn[aria-pressed='true'] {
+  background: rgba(var(--kt-ink-rgb), 0.1);
+  color: var(--kt-ink);
+}
+
+/* On the narrowest phones the actions go under the title instead of squeezing it
+   until "OVERVIEW" broke inside the word (ADR-0174). */
+@media (max-width: 420px) {
+  .headerContent {
+    flex-basis: 100%;
+  }
+  .headerTitle {
+    overflow-wrap: normal;
+    word-break: keep-all;
+  }
+}
+
+.widgetConfig {
+  background: var(--kt-surface);
+  border: 1px solid var(--kt-line);
+  padding: 12px 16px;
+  margin: 0 24px 16px;
+}
+.widgetConfigRow {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.widgetConfigLabel {
+  font-size: 12px;
+  color: var(--kt-muted);
+  font-weight: 600;
+  margin-right: 8px;
+}
+.widgetToggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 11px;
+  color: var(--kt-muted);
+  background: rgba(var(--kt-ink-rgb), 0.076);
+  border: 1px solid rgba(var(--kt-ink-rgb), 0.1);
+  cursor: pointer;
+}
+.widgetToggleOn {
+  color: var(--kt-ink);
+  background: color-mix(in srgb, var(--kt-hit) 12%, transparent);
+  border-color: color-mix(in srgb, var(--kt-hit) 30%, transparent);
+}
+.widgetConfigHint {
+  font-size: 11px;
+  color: var(--kt-muted);
+  margin-top: 8px;
 }
 
 /* ── Create form ─────────────────────────────────────────────────── */
@@ -827,7 +900,7 @@
 .commandLayout {
   display: grid;
   align-items: start;
-  gap: 18px;
+  gap: 16px;
 }
 
 .commandLayoutDesktop {
@@ -895,27 +968,25 @@
   cursor: grabbing;
 }
 
-.opsSidebar {
-  position: sticky;
-  top: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .opsPanel {
   border: 1px solid var(--kt-line);
   background: var(--kt-surface);
   padding: 12px;
+  margin-bottom: 16px;
   overflow: hidden;
 }
 
+/* One panel-title style for the page (ADR-0174): Next up, Briefing, Live signals
+   and Due this week were three different faces, sizes and casings. Same values as
+   NextUp.module.css's .title. */
 .opsPanelTitle {
-  color: var(--kt-hit);
+  margin: 0 0 10px;
+  color: var(--kt-ink);
   font-family: var(--kt-display);
-  font-size: 24px;
+  font-size: 22px;
+  font-weight: 400;
   line-height: 1;
-  margin-bottom: 8px;
+  text-transform: uppercase;
 }
 
 .briefingGrid {
@@ -934,13 +1005,13 @@
   padding-top: 0;
 }
 
-.briefingGrid b {
-  display: block;
+.briefingHeading {
+  margin: 0 0 7px;
   color: var(--kt-muted);
   font-size: 10px;
-  font-weight: 900;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  margin-bottom: 7px;
 }
 
 .briefingList {
@@ -965,6 +1036,7 @@
    sits narrower than the non-clickable ones beside it. */
 .briefingItemLink {
   width: 100%;
+  text-decoration: none;
   font: inherit;
   color: inherit;
   text-align: left;
@@ -980,18 +1052,22 @@
 .briefingItem span {
   min-width: 0;
   overflow: hidden;
-  color: var(--kt-muted);
-  font-size: 11px;
+  color: var(--kt-ink);
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.briefingItem em {
-  color: var(--kt-hit);
-  font-size: 9px;
+/* The state chip: translated, 10px, and for a decision the decisions page's own
+   colours for the same word (ADR-0174) — it was 9px white "PROPOSED" in English. */
+.briefingState {
+  padding: 1px 6px;
+  border: 1px solid var(--kt-line);
+  color: var(--kt-muted);
+  font-size: 10px;
   font-style: normal;
-  font-weight: 900;
-  text-transform: uppercase;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .briefingEmpty {
@@ -1000,24 +1076,50 @@
   padding: 4px 0 2px;
 }
 
-/* On a phone four of the eight tabs start off-screen, and a row that simply ends
-   at the edge does not say it scrolls (ADR-0173). The fade does. */
-@media (max-width: 640px) {
+/* Wherever the eight tabs can overflow — measured at 894px of tabs, so up to a
+   1100px window once the rail takes its share — a row that simply ends at the edge
+   does not say it scrolls (ADR-0173 → ADR-0174). The fade does. */
+@media (max-width: 1100px) {
   .tabBar {
-    padding: 0 12px;
     scrollbar-width: none;
-    mask-image: linear-gradient(to right, #000 82%, transparent);
+    mask-image: linear-gradient(to right, #000 85%, transparent);
   }
   .tabBar::-webkit-scrollbar {
     display: none;
   }
 }
 
-@media (max-width: 900px) {
-  .statCardsGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 640px) {
+  .tabBar {
+    padding: 0 12px;
   }
+  /* Still one row of four on a phone: label over number, so the strip is about
+     64px instead of two rows of 112px pushing Next up below the fold. */
+  .statCardsGrid {
+    gap: 6px;
+    padding: 12px;
+  }
+  .statCardLink {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 4px;
+    min-height: 0;
+    padding: 8px;
+  }
+  .statCardLabel {
+    font-size: 10px;
+    line-height: 1.15;
+  }
+  .statCardValue {
+    font-size: 22px;
+  }
+}
 
+@media (pointer: coarse) {
+  .tabBtn {
+    min-height: 44px;
+  }
 }
 
 /* ── Filter buttons ──────────────────────────────────────────────── */
@@ -1191,10 +1293,6 @@
   0% { opacity: 0; transform: translateX(-18px) skewX(-7deg); clip-path: inset(0 100% 0 0); }
   72% { opacity: 1; transform: translateX(2px) skewX(-2deg); clip-path: inset(0 0 0 0); }
   100% { opacity: 1; transform: translateX(0) skewX(0); clip-path: inset(0 0 0 0); }
-}
-@keyframes kineticUnderline {
-  from { transform: scaleY(0); }
-  to { transform: scaleY(1); }
 }
 @keyframes shimmerSlide {
   0% { transform: translateX(-100%); }

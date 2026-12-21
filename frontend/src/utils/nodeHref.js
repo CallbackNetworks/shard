@@ -45,15 +45,24 @@ export function taskHref(task) {
  */
 export function activityHref(activity, typeByKey) {
   if (!activity) return null
-  const subject = activity.task_id
+  // A delete names something that is no longer there; the row is history, not a way in.
+  if (/\.deleted$/.test(activity.action || '')) return null
+  // `task_id` for tasks, `meta.node_id` for every other type (ADR-0105). A decision's
+  // "created" row carried its id only in `meta`, so it was the one row that named a
+  // live record and could not be clicked (ADR-0174).
+  const subject = activity.task_id || activity.meta?.node_id
+  const resolved = 'node_type' in activity
   if (subject) {
-    const type = activity.node_type
-    // A node id in `task_id` that is not task-like belongs on its own page.
+    const type = activity.node_type || activity.meta?.type
+    // The server resolves `node_type` from the live nodes table: present but null
+    // means the subject has since been deleted, and a link to it would be a 404.
+    if (resolved && !activity.node_type) return null
+    // A node id that is not task-like belongs on its own page.
     if (type && type !== 'task' && !hasNodeRole(typeByKey?.get(type), 'task')) {
       return nodeHref({ id: subject, type }, typeByKey)
     }
     return taskHref({ id: subject, project_id: activity.project_id })
   }
-  if (activity.project_id) return `/projects/${activity.project_id}`
+  if (activity.project_id && activity.project_live !== false) return `/projects/${activity.project_id}`
   return null
 }

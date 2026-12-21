@@ -2,6 +2,10 @@
    the largest text in the panel — the opposite of the headline this replaced,
    where a total was 150px and the work it counted was 13px and truncated. */
 .panel {
+  /* Sized by its own width, not the window's (ADR-0174): at 768–1024px the window
+     is "desktop" but this column is narrow, and the three-column row left the
+     title 68px — the content was the smallest thing in its own row. */
+  container-type: inline-size;
   border: 1px solid var(--kt-line);
   background: var(--kt-surface);
   margin-bottom: 16px;
@@ -30,9 +34,11 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: 32px;
+  text-decoration: none;
   background: none;
   border: none;
-  padding: 0;
+  padding: 0 2px;
   font: inherit;
   font-size: 12px;
   color: var(--kt-muted);
@@ -55,6 +61,7 @@
 }
 
 .row {
+  text-decoration: none;
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr) auto;
   align-items: baseline;
@@ -99,7 +106,8 @@
 
 .project {
   font-size: 11px;
-  color: var(--kt-faint);
+  /* --kt-faint was 3.2:1 on the panel; muted clears 4.5:1 in both themes. */
+  color: var(--kt-muted);
   max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -115,12 +123,27 @@
 }
 
 .footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
   border-top: 1px solid rgba(var(--kt-ink-rgb), 0.06);
 }
 
-/* On a phone the reason sits above the title, and the project under it, so the
+.footerLink {
+  color: var(--kt-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--kt-line);
+}
+
+.footerLink:hover,
+.footerLink:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+/* In a narrow column the reason sits above the title, and the project under it, so the
    title gets the whole width instead of a third of it. */
-@media (max-width: 640px) {
+@container (max-width: 640px) {
   .row {
     grid-template-columns: minmax(0, 1fr);
     gap: 3px;
@@ -130,5 +153,12 @@
   }
   .project {
     max-width: none;
+  }
+}
+
+/* A thumb, not a cursor (ADR-0174): the only way into the full queue was 98×15. */
+@media (pointer: coarse) {
+  .openLink {
+    min-height: 44px;
   }
 }

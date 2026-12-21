@@ -1,34 +1,17 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
+import { stillNow } from '../../hooks/useStillMotion'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
 import { DARK, PRIORITY, STATUS_COLOR } from '../../constants/theme'
 import s from '../../pages/Dashboard.module.css'
 
-/* ── Sparkline SVG ────────────────────────────────────────────────── */
-function Sparkline({ series, color }) {
-  const maxVal = Math.max(...series, 1)
-  const last = series.length - 1 || 1
-  const points = series.map((v, i) =>
-    `${(i / last) * 76 + 2},${22 - (v / maxVal) * 20}`
-  ).join(' ')
-  return (
-    <svg width={80} height={24} className={s.sparkline} aria-hidden="true">
-      <polyline
-        points={points}
-        fill="none"
-        stroke={color}
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
 function CountUpValue({ value }) {
-  const [shown, setShown] = useState(0)
+  // Under reduced motion the number is simply there (ADR-0174); counting up was
+  // the one animation on the page that no motion setting reached.
+  const [shown, setShown] = useState(() => (stillNow() ? value : 0))
 
   useEffect(() => {
+    if (stillNow()) { setShown(value); return undefined }
     let raf = 0
     const start = performance.now()
     const duration = 620
@@ -64,9 +47,8 @@ function CountUpValue({ value }) {
  * answer to "what is overdue", and a card that silently stops responding at zero is
  * the more confusing of the two.
  */
-export default function StatCards({ metrics, completions = [] }) {
+export default function StatCards({ metrics }) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
 
   const cards = [
     {
@@ -96,32 +78,27 @@ export default function StatCards({ metrics, completions = [] }) {
       value: metrics.doneToday,
       color: metrics.doneToday > 0 ? STATUS_COLOR.done : DARK.text,
       to: '?tab=tasks&only=done_today',
-      sparkline: true,
     },
   ]
 
   return (
     <div className={s.statCardsGrid}>
       {cards.map((card, idx) => (
-        // A button, not a <div onClick>: four of the page's most obvious targets
-        // sitting above the fold, and as divs none of them was reachable by Tab.
-        <button
-          type="button"
+        // A link (ADR-0174): it can be opened in a new tab, which a button calling
+        // navigate() could not, and it is still reachable by Tab like the button was.
+        <Link
           key={card.key}
+          to={card.to}
           data-stat={card.key}
-          onClick={() => navigate(card.to)}
           title={t('dashboard.statCardHint', { label: card.label })}
           className={`${s.statCard} ${s.statCardLink}`}
           style={{ animationDelay: `${idx * 0.06}s` }}
         >
-          <div className={s.statCardLabel}>{card.label}</div>
-          <div className={s.statCardValue} style={{ color: card.color }}>
+          <span className={s.statCardLabel}>{card.label}</span>
+          <span className={s.statCardValue} style={{ color: card.color }}>
             <CountUpValue value={card.value} />
-          </div>
-          {card.sparkline && completions.length > 0 && (
-            <Sparkline series={completions} color={STATUS_COLOR.done} />
-          )}
-        </button>
+          </span>
+        </Link>
       ))}
     </div>
   )

@@ -66,6 +66,7 @@ export const DEFAULT_UI_PREFS = {
   uiScale: 1.0,
   railExpanded: true, // rail shows labels and reserves its own gutter
   watchPanelOpen: false, // the activity footer's watch legend + picker row
+  tickerPaused: false, // the top activity marquee, stopped by its own pause button (ADR-0174)
   sidebarHidden: [], // list of nav `to` paths to hide
   sidebarOrder: [], // list of nav `to` paths giving explicit order
   assistantFabHidden: false, // hide the floating assistant toggle (Assistant page/rail entry stay)
@@ -133,7 +134,12 @@ export function resolveDisplayFont(prefs = current) {
 export function applyUiPrefs(prefs = current) {
   try {
     const root = document.documentElement
-    root.setAttribute('data-motion', prefs.reduceMotion ? 'reduced' : 'full')
+    // `reduced` when the user asked for it here; otherwise no attribute at all, so
+    // the system's prefers-reduced-motion decides (ADR-0174). Writing `full` for
+    // "not asked" — the default — meant every `:root:not([data-motion="full"])`
+    // rule in the stylesheet never matched, and the OS setting was ignored app-wide.
+    if (prefs.reduceMotion) root.setAttribute('data-motion', 'reduced')
+    else root.removeAttribute('data-motion')
     // Drives --rail-w, which sizes the rail *and* the gutter the layout keeps
     // for it, so an expanded rail can never sit on top of the page (ADR-0088).
     root.setAttribute('data-rail', prefs.railExpanded ? 'expanded' : 'collapsed')

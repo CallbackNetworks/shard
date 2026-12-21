@@ -112,11 +112,13 @@ export default function NotificationCenter() {
           color: '#9ca3af',
           transition: 'background 0.15s',
         }}
-        title="Notifications"
+        title={t('notifications.bell')}
+        // The badge text used to become the whole accessible name ("9+").
+        aria-label={unread > 0 ? t('notifications.bellUnread', { count: unread }) : t('notifications.bell')}
       >
-        <Bell size={15} />
+        <Bell size={15} aria-hidden="true" />
         {unread > 0 && (
-          <span style={{
+          <span aria-hidden="true" style={{
             position: 'absolute', top: -4, right: -4,
             background: BRAND, color: 'var(--kt-bg)',
             borderRadius: 0, fontSize: 9, fontWeight: 700,
