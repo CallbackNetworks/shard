@@ -362,10 +362,18 @@ jobs:
           docker compose -f docker-compose.ci.yml --profile integration \
             run --rm --no-deps e2e npx playwright test --reporter=line
 
+      # On a push to main the two prod images are the artifact `publish` and
+      # `publish-public` re-tag, so they outlive this job and `release-cleanup` removes
+      # them once both have run. Removing them here (`b740e8b`) left publish with
+      # "No such image" and blocked every deploy after it.
       - name: Cleanup
         if: always()
         run: |
-          docker compose -f docker-compose.ci.yml --profile integration down -v --rmi local
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            docker compose -f docker-compose.ci.yml --profile integration down -v
+          else
+            docker compose -f docker-compose.ci.yml --profile integration down -v --rmi local
+          fi
           docker image prune -f
           docker builder prune -f --filter until=48h
 
@@ -589,6 +597,24 @@ jobs:
               docker tag "$src" "$PREFIX-$svc:$VERSION"
               docker push "$PREFIX-$svc:$VERSION"
             fi
+          done
+
+  # Removes what the integration job kept for the two publish jobs, whether they
+  # succeeded or not — 140 run-tagged images had filled the runner's disk by
+  # 2026-12-21. The per-commit registry tags go too; `latest` stays, so the layers
+  # the next build reuses are still cached.
+  release-cleanup:
+    name: Remove this run's release images
+    needs: [publish, publish-public]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    steps:
+      - name: Remove the integration images and per-commit tags
+        run: |
+          project="ci-integration-${GITHUB_RUN_ID:?no run id in the environment}"
+          prefix=$(echo '${{ vars.REGISTRY_URL }}/${{ github.repository }}' | tr '[:upper:]' '[:lower:]')
+          for svc in backend frontend; do
+            docker image rm "$project-$svc-prod:latest" "$prefix/$svc:${{ github.sha }}" 2>/dev/null || true
           done
 
   deploy:
