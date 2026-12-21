@@ -984,9 +984,10 @@ html:has(.kt-share-page) {
   color: var(--kt-ink);
 }
 .kt-wind-views button:focus-visible,
+/* Focus draws the same corner frame round the storm that pointing at it does. */
+.kt-wind-storm:focus,
 .kt-wind-storm:focus-visible {
-  outline: 1px solid var(--share-signal, #ffb224);
-  outline-offset: 2px;
+  outline: none;
 }
 .kt-wind-action {
   margin-right: 12px;

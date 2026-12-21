@@ -115,7 +115,7 @@ export function cellsOf(projects, W, H, { size = 1, spread = 0, edge = 1.9 } = {
 // project's storm is one eddy among many rather than the only shape on an empty sea.
 
 // Wind speed, calm to violent, in the page's own restraint: slate deepening to dark
-// where the air is still, lightening toward white where it is strongest. No hue: the
+// where the air is still, lightening toward a pale grey where it is strongest (the painter stops at SURFACE_MAX). No hue: the
 // map spends none (ADR-0088 gives colours to the state machine).
 const WIND_RAMP = [
   [0.0, [20, 27, 35]],
@@ -125,7 +125,7 @@ const WIND_RAMP = [
   [1.85, [132, 154, 172]],
   [2.4, [206, 216, 226]],
 ]
-export const WIND_LEGEND = 'linear-gradient(90deg, #141b23, #202c38, #324454, #50687a, #849aac, #ced8e2)'
+export const WIND_LEGEND = 'linear-gradient(90deg, #141b23, #202c38, #324454, #50687a, #607789)'
 
 function windColour(v) {
   let lo = WIND_RAMP[0], hi = WIND_RAMP[WIND_RAMP.length - 1]
@@ -283,9 +283,12 @@ function paintCoast(ctx, W, H, seed, proj) {
   ctx.stroke()
 }
 
+// Where the surface stops brightening, and how far the grain swings either side of it.
+const SURFACE_MAX = 1.5, GRAIN = 0.75
+
 function windPainter(cells, field, W, H, step) {
   // The surface: wind speed everywhere, its grain streaked along the flow so fast air
-  // shows as bands rather than as a glow.
+  // shows as streaks rather than as a glow.
   // One sample per `step` units. The grain is streaks a few units across, so the
   // finished surface needs every unit: sampled more coarsely and drawn back up it
   // turns to blocks. That is millions of samples on the cover, so the painter works a
@@ -295,7 +298,9 @@ function windPainter(cells, field, W, H, step) {
   // The ramp looked up from a table rather than interpolated per sample.
   const LUT_MAX = 2.6, LUT_N = 1024
   const lut = new Uint8ClampedArray(LUT_N * 3)
-  for (let k = 0; k < LUT_N; k++) lut.set(windColour((k / (LUT_N - 1)) * LUT_MAX), k * 3)
+  // The ramp stops short of white: a storm's core is the brightest grey on the map,
+  // never a glow, and its strength shows in the grain rather than in how much it shines.
+  for (let k = 0; k < LUT_N; k++) lut.set(windColour(Math.min((k / (LUT_N - 1)) * LUT_MAX, SURFACE_MAX)), k * 3)
   let row = 0
   const paintRow = () => {
     const sy = row * step
@@ -305,7 +310,8 @@ function windPainter(cells, field, W, H, step) {
       const ux = vx / sp, uy = vy / sp
       const along = ((sx * ux + sy * uy) / 70), across = ((sy * ux - sx * uy) / 7)
       // Three octaves: the finer ones fall under a pixel and only add aliasing.
-      const grain = 0.9 + 0.2 * ((grainNoise(along, across) * 0.5 + grainNoise(along * 2.03, across * 2.03) * 0.25 + grainNoise(along * 4.12, across * 4.12) * 0.125) / 0.875)
+      // A wide swing, so fast air reads as streaked texture, not a smooth wash.
+      const grain = 1 - GRAIN / 2 + GRAIN * ((grainNoise(along, across) * 0.5 + grainNoise(along * 2.03, across * 2.03) * 0.25 + grainNoise(along * 4.12, across * 4.12) * 0.125) / 0.875)
       const li = Math.min(LUT_N - 1, Math.round((sp * grain / LUT_MAX) * (LUT_N - 1))) * 3
       const r = lut[li], g = lut[li + 1], b = lut[li + 2]
       const o = (row * iw + sx / step) * 4
@@ -485,6 +491,9 @@ function useStreamlines(ref, field, W, H, on, focus = null, fade = null, still =
 // A label is a small dark plate: two lines of type with room round them.
 const LABEL_PAD_X = 8, LABEL_PAD_Y = 6, LABEL_H = 32 + LABEL_PAD_Y * 2
 const COMPACT_H = 14
+// A desktop label is the name alone: what the storm holds is drawn at its eye, and
+// read in full on hover.
+const NAME_H = 22
 const c_name = ({ c }) => c.name.toUpperCase()
 function segsCross(a, b, c, d) {
   const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]))
@@ -587,6 +596,7 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
   const flowRef = useRef(null)
   const [view, setView] = useState('wind')
   const [keyOpen, setKeyOpen] = useState(false)
+  const [hot, setHot] = useState(null)
   const bTop = bleed?.top ?? 0, bRight = bleed?.right ?? 0, bBottom = bleed?.bottom ?? 0, bLeft = bleed?.left ?? 0
   // The drawn area: the frame plus whatever bleeds past it. Labels stay in frame units.
   const EW = W + bLeft + bRight, EH = H + bTop + bBottom
@@ -618,7 +628,7 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
     // wide berth round every other eye, so a name is never read as its neighbour's.
     const spots = compact
       ? placeLabels(cells, texts.map(x => textRoom(c_name(x), 6.2)), W, H, 4, { h: COMPACT_H, padX: 2, rings: [8, 18, 32, 50], eye: 26 })
-      : placeLabels(cells, texts.map(x => Math.max(textRoom(x.name, 8.4), textRoom(x.data, 6.8))), W, H)
+      : placeLabels(cells, texts.map(x => textRoom(x.name, 7.6)), W, H, 6, { h: NAME_H, padX: 6 })
     return texts.map((x, i) => ({ ...x, spot: spots[i] }))
   }, [cells, t, W, H, compact])
   // Listed top to bottom, then left to right, so the list reads in the map's order.
@@ -724,9 +734,32 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
                 <rect x={spot.box.x} y={spot.box.y} width={spot.box.w} height={spot.box.h} fill="var(--kt-bg, #070b10)" fillOpacity="0.62" />
                 <text x={spot.box.x + 2} y={spot.box.y + COMPACT_H - 4} fontSize={10} letterSpacing={0.6} fill="var(--kt-ink)">{c_name({ c })}</text>
               </g>
-            )) : labels.map(({ c, name, data, spot }) => {
+            )) : [...labels].sort((a, b) => (a.c.id === hot) - (b.c.id === hot)).map(({ c, name, data, spot }) => {
               const { box, end } = spot
-              const lx = box.x + LABEL_PAD_X, ly = box.y + LABEL_PAD_Y + 12
+              const lit = hot === c.id
+              const trouble = c.late + c.failed > 0
+              // The frame round the storm's reach, in corners only, drawn while it is pointed at.
+              const r = c.sigma * 0.95, k = Math.min(14, r * 0.3)
+              const fx = c.x - r, fy = c.y - r, fw = r * 2
+              const corners = [[fx, fy, 1, 1], [fx + fw, fy, -1, 1], [fx, fy + fw, 1, -1], [fx + fw, fy + fw, -1, -1]]
+                .map(([x, y, sx, sy]) => `M${x},${y + sy * k}V${y}H${x + sx * k}`).join('')
+              // The card opens beside the frame, on whichever side has room.
+              const lines = [
+                t('share.wind.stormData', { open: String(c.open).padStart(2, '0'), total: String(c.tasks.length).padStart(2, '0'), pct: Math.round(c.progress * 100) }),
+                ...(c.late ? [t('share.wind.stormLate', { late: c.late })] : []),
+                ...(c.failed ? [t('share.wind.stormFailed', { failed: c.failed })] : []),
+              ]
+              const cw = Math.max(textRoom(name, 7.6), ...lines.map(l => textRoom(l, 6.6))) + 20
+              const ch = 30 + lines.length * 15
+              const right = fx + fw + 10 + cw <= W
+              const cx0 = right ? fx + fw + 10 : fx - 10 - cw
+              const cy0 = Math.max(4, Math.min(H - ch - 4, fy))
+              const arc = Math.max(0, Math.min(1, c.progress))
+              const RR = 6
+              const a1 = -Math.PI / 2 + arc * Math.PI * 2
+              const arcPath = arc >= 0.999
+                ? `M${c.x},${c.y - RR}a${RR},${RR} 0 1 1 0,${RR * 2}a${RR},${RR} 0 1 1 0,${-RR * 2}`
+                : `M${c.x},${c.y - RR}A${RR},${RR} 0 ${arc > 0.5 ? 1 : 0} 1 ${c.x + RR * Math.cos(a1)},${c.y + RR * Math.sin(a1)}`
               return (
                 <g
                   key={c.id}
@@ -735,6 +768,10 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
                   data-ask={`project:${c.name}`}
                   style={{ cursor: onOpen ? 'pointer' : 'default' }}
                   onClick={() => onOpen?.(c.id)}
+                  onMouseEnter={() => setHot(c.id)}
+                  onMouseLeave={() => setHot(h => (h === c.id ? null : h))}
+                  onFocus={() => setHot(c.id)}
+                  onBlur={() => setHot(h => (h === c.id ? null : h))}
                   {...(onOpen && {
                     role: 'button',
                     tabIndex: 0,
@@ -746,13 +783,26 @@ export default function WindMap({ projects, width = 960, height = 560, onOpen, a
                     },
                   })}
                 >
-                  <circle cx={c.x} cy={c.y} r={c.sigma * 1.1} fill="transparent" />
-                  <line x1={c.x} y1={c.y} x2={end[0]} y2={end[1]} stroke="var(--kt-ink)" strokeOpacity="0.6" strokeWidth="1" />
-                  <circle cx={c.x} cy={c.y} r="3" fill="none" stroke="var(--kt-ink)" strokeWidth="1.2" />
-                  {/* A plate under the type: over a storm's white core a halo alone left it unreadable. */}
-                  <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="var(--kt-bg, #070b10)" fillOpacity="0.82" stroke="var(--kt-ink)" strokeOpacity="0.28" strokeWidth="1" />
-                  <text x={lx} y={ly} fontSize={13} fontWeight={700} letterSpacing={0.6} fill="var(--kt-ink)">{name}</text>
-                  <text x={lx} y={ly + 16} fontSize={11} fill="var(--kt-ink)" fillOpacity={0.85}>{data}</text>
+                  <circle cx={c.x} cy={c.y} r={c.sigma * 0.95} fill="transparent" />
+                  <line x1={c.x} y1={c.y} x2={end[0]} y2={end[1]} stroke="var(--kt-ink)" strokeOpacity={lit ? 0.9 : 0.45} strokeWidth="1" />
+                  {/* At the eye, how much is done: a ring that closes as the work does. */}
+                  <circle cx={c.x} cy={c.y} r={RR + 3} fill="var(--kt-bg, #070b10)" fillOpacity="0.7" />
+                  <circle cx={c.x} cy={c.y} r={RR} fill="none" stroke="var(--kt-ink)" strokeOpacity="0.3" strokeWidth="1.6" />
+                  {arc > 0 && <path d={arcPath} fill="none" stroke="var(--kt-ink)" strokeWidth="1.6" />}
+                  {/* Work that failed or ran late: one red mark, the state machine's own colour. */}
+                  {trouble && <rect x={c.x + RR + 4} y={c.y - RR - 6} width="5" height="5" fill="var(--kt-status-failed, #fb7185)" />}
+                  <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="var(--kt-bg, #070b10)" fillOpacity={lit ? 0.85 : 0.55} />
+                  <text x={box.x + 6} y={box.y + 15} fontSize={12} fontWeight={600} letterSpacing={0.6} fill="var(--kt-ink)">{name}</text>
+                  {lit && (
+                    <g pointerEvents="none">
+                      <path d={corners} fill="none" stroke="var(--kt-ink)" strokeWidth="1" />
+                      <rect x={cx0} y={cy0} width={cw} height={ch} fill="var(--kt-bg, #070b10)" fillOpacity="0.92" stroke="var(--kt-ink)" strokeOpacity="0.35" strokeWidth="1" />
+                      <text x={cx0 + 10} y={cy0 + 18} fontSize={12} fontWeight={700} letterSpacing={0.6} fill="var(--kt-ink)">{name}</text>
+                      {lines.map((l, i) => (
+                        <text key={l} x={cx0 + 10} y={cy0 + 36 + i * 15} fontSize={10.5} letterSpacing={0.4} fill={i > 0 ? 'var(--kt-status-failed, #fb7185)' : 'var(--kt-ink)'} fillOpacity={i > 0 ? 1 : 0.8}>{l}</text>
+                      ))}
+                    </g>
+                  )}
                 </g>
               )
             })}
