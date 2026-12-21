@@ -140,6 +140,42 @@ async def test_update_task():
 
 
 @pytest.mark.asyncio
+async def test_update_task_assign_to_me_lets_the_server_resolve_the_key():
+    with _patch_client("patch", _mock_response(json_data={"id": "t1"})) as mock_cls:
+        await _call("update_task", {"project_id": "p1", "task_id": "t1", "assign_to_me": True})
+        assert mock_cls.return_value.patch.call_args[1]["json"] == {"assigned_agent_key_id": "me"}
+    with _patch_client("patch", _mock_response(json_data={"id": "t1"})) as mock_cls:
+        await _call("update_task", {"project_id": "p1", "task_id": "t1", "assign_to_me": False})
+        assert mock_cls.return_value.patch.call_args[1]["json"] == {"assigned_agent_key_id": None}
+
+
+@pytest.mark.asyncio
+async def test_create_decision_writes_a_decision_node():
+    with _patch_client("post", _mock_response(json_data={"id": "d1"})) as mock_cls:
+        await _call("create_decision", {"project_id": "p1", "name": "Use SQLite", "description": "why"})
+        client = mock_cls.return_value
+        assert client.post.call_args[0][0].endswith("/nodes")
+        assert client.post.call_args[1]["json"] == {
+            "type": "decision",
+            "container_id": "p1",
+            "title": "Use SQLite",
+            "status": "proposed",
+            "data": {"description": "why"},
+        }
+
+
+@pytest.mark.asyncio
+async def test_get_next_up_and_whoami_read_their_endpoints():
+    with _patch_client("get", _mock_response(json_data={"items": []})) as mock_cls:
+        await _call("get_next_up", {"limit": 3})
+        assert mock_cls.return_value.get.call_args[0][0].endswith("/next-up")
+        assert mock_cls.return_value.get.call_args[1]["params"] == {"limit": 3}
+    with _patch_client("get", _mock_response(json_data={"id": "k1"})) as mock_cls:
+        await _call("whoami")
+        assert mock_cls.return_value.get.call_args[0][0].endswith("/me")
+
+
+@pytest.mark.asyncio
 async def test_update_task_no_fields():
     text = await _call("update_task", {"project_id": "p1", "task_id": "t1"})
     assert "No fields to update" in text
@@ -1119,7 +1155,7 @@ async def test_manage_attachments_upload_without_bytes_says_so():
 @pytest.mark.asyncio
 async def test_list_tools_count():
     tools = await mcp_server.mcp.list_tools()
-    assert len(tools) == 52
+    assert len(tools) == 55
 
 
 @pytest.mark.asyncio
@@ -1181,6 +1217,9 @@ async def test_list_tools_names():
         "create_external_issue",
         "manage_unfiled",
         "list_decisions",
+        "create_decision",
+        "get_next_up",
+        "whoami",
         "export_decision",
         # ADR-0118: a decision is its own node type with relations of its own; supersession
         # and "what was decided about this work" had no tool because they had no data.

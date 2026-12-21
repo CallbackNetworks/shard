@@ -31,7 +31,7 @@ id search
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Query, Session
 
-from app.models import Node
+from app.models import Node, NodeType
 from app.services import graph
 from app.services.errors import Unprocessable
 
@@ -73,6 +73,29 @@ def parse_statuses(status: str | None) -> list[str | None] | None:
     return values or None
 
 
+def refuse_undeclared_statuses(db: Session, type: str | None, status: str | None) -> None:
+    """A filter for a state the type cannot hold is a mistake, not an empty answer.
+
+    ``?type=task&status=overdue`` returned ``[]`` with 200 — an agent reads that as
+    "nothing is overdue" (ADR-0175). Checked only where the type declares its states as
+    an enum: a custom type with free-form statuses has no vocabulary to be outside of.
+    """
+    wanted = parse_statuses(status)
+    if type is None or not wanted:
+        return
+    row = db.get(NodeType, type)
+    spec = next((f for f in (row.fields or []) if f.get("key") == "status"), None) if row else None
+    options = spec.get("options") if spec and spec.get("kind") == "enum" else None
+    if not options:
+        return
+    unknown = [v for v in wanted if v is not None and v not in options]
+    if unknown:
+        raise Unprocessable(
+            f"'{unknown[0]}' is not a {type} status; filter by one of: "
+            f"{', '.join(options)}, or '{NULL_STATUS}' for no status"
+        )
+
+
 def listing_query(
     db: Session,
     *,
@@ -93,6 +116,8 @@ def listing_query(
     """
     if sort not in SORTS:
         raise Unprocessable(f"unknown sort '{sort}' — one of {', '.join(SORTS)}")
+
+    refuse_undeclared_statuses(db, type, status)
 
     q = db.query(Node)
     if type is not None:

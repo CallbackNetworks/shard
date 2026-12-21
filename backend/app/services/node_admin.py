@@ -91,7 +91,14 @@ async def create(
     # input to the node event, not a second event. Dispatching them logs a membership
     # *change* for a node that was created there, which test_edge_dispatch pins at
     # exactly one entry. See the EDGE_ALLOWED note in test_task_pipeline_guard.
-    for edge_source in (body.container_id, body.parent_id):
+    containers = [body.container_id] if body.container_id is not None else []
+    # A subtask sent with only its parent inherits the parent's containers (ADR-0175).
+    # Filed under the parent alone it belonged to no project: absent from the project's
+    # task list and every count, while the activity log said "created in <project>" —
+    # the MCP tool always sent both, so only a raw API caller ever hit it.
+    if body.container_id is None and body.parent_id is not None and body.type in graph.task_type_keys(db):
+        containers = graph.member_container_ids(db, body.parent_id)
+    for edge_source in (*containers, body.parent_id):
         if edge_source is not None:
             graph.add_edge(db, edge_source, node.id, graph.REL_CONTAINS)
 

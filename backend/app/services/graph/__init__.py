@@ -11,6 +11,9 @@ labels/identities/goals/decision_records build on core (+ projects).
 ``tasks.delete_container`` reaches labels/cycles via deferred imports.
 """
 
+# Imported for its registrations: the write rules read each type's declared fields
+# (ADR-0175). Nothing is re-exported from it.
+from app.services.graph import declared_fields  # noqa: F401
 from app.services.graph.core import (
     _TASK_DATA_SCALARS,
     CLOSED_STATUSES,

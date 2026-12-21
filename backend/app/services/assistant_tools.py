@@ -31,6 +31,7 @@ from app.services import (
     cycle_admin,
     decision_admin,
     graph,
+    next_up,
     recurrence_admin,
     task_filing,
     task_import,
@@ -56,6 +57,16 @@ TOOLS = [
             "type": "object",
             "properties": {},
             "required": [],
+        },
+    },
+    {
+        "name": "get_next_up",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "project_id": {"type": "string", "description": "Narrow to one project"},
+                "limit": {"type": "integer", "description": "How many to return; 0 for every ranked task"},
+            },
         },
     },
     {
@@ -630,6 +641,8 @@ async def dispatch_tool(tool_name: str, tool_input: dict, db: Session) -> str:
             return _tool_get_activity(db, tool_input.get("limit", 20))
         elif tool_name == "analyze_decisions":
             return _tool_analyze_decisions(db, tool_input["project_id"])
+        elif tool_name == "get_next_up":
+            return _tool_get_next_up(db, **tool_input)
         elif tool_name == "create_decision":
             return _tool_create_decision(db, **tool_input)
         elif tool_name == "tag_task_with_decision":
@@ -714,6 +727,14 @@ async def _tool_get_summary(db: Session) -> str:
             }
         )
     return json.dumps(result, default=str)
+
+
+def _tool_get_next_up(db: Session, project_id: str | None = None, limit: int = next_up.DEFAULT_LIMIT) -> str:
+    """The Overview's ranking (ADR-0175) — the same service `/api/v1/next-up` serves."""
+    projects = graph.all_projects(db, status="active")
+    if project_id:
+        projects = [p for p in projects if p.id == project_id]
+    return json.dumps(next_up.compute(db, projects, limit=limit or None), default=str)
 
 
 def _tool_list_tasks(db: Session, project_id: str, status: str | None = None, priority: str | None = None) -> str:

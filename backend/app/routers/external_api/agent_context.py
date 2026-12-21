@@ -4,17 +4,49 @@ External API v1 — Agent context (onboarding) endpoint.
 
 import os
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import ApiKey
-from app.routers.external_api.auth import _auth_errors, _get_api_key, _projects_in_scope, _require_scope
-from app.schemas import AgentContextOut, AgentProjectInfo, AgentProjectTaskInfo
+from app.routers.external_api.auth import (
+    _auth_errors,
+    _build_actor,
+    _get_api_key,
+    _projects_in_scope,
+    _require_scope,
+)
+from app.schemas import AgentContextOut, AgentProjectInfo, AgentProjectTaskInfo, AgentSelfOut
 from app.services import graph
 from app.services.graph_registry import relation_vocabulary, type_vocabulary
 
 sub_router = APIRouter()
+
+
+@sub_router.get(
+    "/me",
+    summary="Who this key is",
+    description="The calling key's id, name, scopes and container scope, and the actor string its "
+    'writes are logged under. To claim a task, send `assigned_agent_key_id: "me"` (or this `id`) '
+    "on `PATCH /nodes/{id}`; `GET /projects/{id}/tasks?assigned_to=me` lists what is yours. "
+    "Requires `read` scope.",
+    response_model=AgentSelfOut,
+    responses=_auth_errors,
+)
+def api_me(
+    api_key: ApiKey = Depends(_get_api_key),
+    x_agent_id: str | None = Header(None, alias="X-Agent-Id"),
+):
+    # Claiming a task needs the key's own UUID and nothing served it: `"me"` returned
+    # "Agent API key not found" (ADR-0175).
+    _require_scope(api_key, "read")
+    return AgentSelfOut(
+        id=api_key.id,
+        name=api_key.name,
+        scopes=list(api_key.scopes or []),
+        container_id=api_key.container_id,
+        actor=_build_actor(api_key, x_agent_id),
+    )
 
 
 @sub_router.get(
@@ -123,10 +155,12 @@ def api_agent_context(
         projects=project_infos,
         quick_start=(
             "1. Call GET /api/v1/agent-context (this endpoint) to understand the platform. "
-            "2. Call GET /api/v1/summary for current state of all projects and tasks. "
+            "2. Call GET /api/v1/next-up for what to work on next, ranked the way the owner "
+            "sees it, or GET /api/v1/summary for the state of every project. "
             '3. Create a task with POST /api/v1/nodes {"type": "task", "title": "...", '
             '"container_id": "<project id>"}. '
-            '4. Update it with PATCH /api/v1/nodes/{node_id} {"status": "in_progress"}. '
+            '4. Claim and start it with PATCH /api/v1/nodes/{node_id} {"assigned_agent_key_id": "me", '
+            '"status": "in_progress"}; GET /api/v1/me says who "me" is. '
             "5. Use POST /api/v1/projects/{id}/tasks/{id}/progress to report progress."
         ),
     )

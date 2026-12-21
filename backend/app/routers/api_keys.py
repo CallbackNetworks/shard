@@ -147,7 +147,9 @@ def get_agent_summary(db: Session = Depends(get_db)):
         counts: dict[str, int] = {"todo": 0, "in_progress": 0, "done": 0, "failed": 0}
         enriched_tasks = []
         for t in tasks:
-            counts[t.status] += 1
+            # A state outside the four is refused on write now (ADR-0175), but a row
+            # stored before that must cost one miscounted task, not the whole panel.
+            counts[t.status] = counts.get(t.status, 0) + 1
             out = TaskOut.model_validate(t)
             out.labels = [LabelOut.model_validate(lb) for lb in labels_by_task.get(t.id, [])]
             out.subtask_count = len(subtasks_by_task.get(t.id, []))

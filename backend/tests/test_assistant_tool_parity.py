@@ -45,11 +45,11 @@ MCP_ONLY = {
     "list_edge_types": "relation vocabulary (ADR-0078)",
     "manage_edges": "raw edge writes; the assistant works through named operations",
     "create_external_issue": "publishes outward (ADR-0092); not an assistant act",
+    "whoami": "names the calling API key (ADR-0175); the assistant acts as itself, not as a key",
 }
 
 # Assistant tools with no MCP counterpart, and why.
 ASSISTANT_ONLY = {
-    "create_decision": "decisions are POST /nodes on v1, so MCP needs no tool (ADR-0092)",
     "tag_task_with_decision": "an edge write; MCP reaches it through manage_edges",
     "analyze_decisions": "assembled in-process from data MCP can already read",
     "batch_create_tasks": "MCP batches through import_tasks",
@@ -68,6 +68,9 @@ PARAM_DIFFS = {
     "get_graph_map": {"include"},  # cannot ask for the data payload
     "add_comment": {"author"},  # the assistant always writes as "assistant"
     "manage_attachments": {"content_base64", "content_type", "filename"},  # cannot upload
+    "create_decision": {"status"},  # the assistant always proposes; settling one is the owner's act
+    "list_tasks": {"assigned_to_me"},  # "me" is an API key (ADR-0175); the assistant is not one
+    "update_task": {"assign_to_me"},  # same
 }
 
 # A shared tool takes its description from the MCP registry (ADR-0161). These are the
@@ -78,6 +81,7 @@ PARAM_DIFFS = {
 LOCAL_PROSE = {
     "get_analytics": "MCP's names velocity/heatmap/status_trend, which are not reachable here",
     "manage_attachments": "MCP's describes uploading via content_base64; this door lists and deletes",
+    "create_decision": "MCP's offers status=accepted; the assistant only proposes, for the owner to settle",
 }
 
 

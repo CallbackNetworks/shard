@@ -1568,8 +1568,21 @@ full reaction pipeline (activity, workflow rules, notifications, broadcast).
 
 404 if `container_id`/`parent_id` does not exist, 422 for an unknown node type.
 
+A write is checked against what the type declares (ADR-0175):
+
+- An `enum` field takes one of its `options` — `{"status": "blocked"}` on a task is a 422
+  listing `todo, in_progress, done, failed`. This holds for every type, custom ones
+  included.
+- A task-role node takes only the keys it knows: the node columns, the task fields the
+  engine reads (`description`, `assignee`, `time_estimate`, …) and the type's declared
+  `fields`. Anything else, flat or inside `data`, is a 422 naming the nearest known field
+  (`stauts` → `status`). Other types keep a free-form `data` bag.
+- A task sent with `parent_id` and no `container_id` is filed in its parent's projects too.
+- `assigned_agent_key_id: "me"` assigns the task to the calling key.
+
 #### `PATCH /api/v1/nodes/{id}` — requires `write`
-Partial update. Status changes on a task fire outbound notifications.
+Partial update, under the same field rules as `POST`. Status changes on a task fire
+outbound notifications.
 
 #### `DELETE /api/v1/nodes/{id}` — requires `write` (`admin` for containers)
 Task-role nodes tear down their subtree. Container-role nodes cascade their exclusively-owned
@@ -1635,8 +1648,10 @@ Project **writes** go through `/api/v1/nodes` with `"type": "project"` — see a
 
 #### `GET /api/v1/projects/{pid}/tasks`
 Query parameters:
-- `status_filter` — comma-separated statuses (e.g., `todo,in_progress`)
+- `status_filter` (or `status`) — comma-separated statuses (e.g., `todo,in_progress`);
+  `none` matches a task with no status. A value no task can hold is a 422, not `[]`.
 - `priority` — `low | medium | high`
+- `assigned_to` — `me` for the tasks assigned to the calling key, or an agent key id
 
 #### `GET /api/v1/projects/{pid}/tasks/{tid}`
 
@@ -1746,6 +1761,31 @@ Query parameters: `project_id`, `limit` (default 50)
 active tasks, and a quick-start sequence. Global instructions come from the
 `AGENT_CONTEXT_INSTRUCTIONS` environment variable.
 
+#### `GET /api/v1/me` — requires `read`
+Who the calling key is: `id`, `name`, `scopes`, `container_id`, and the `actor` string its
+writes are logged under (including `X-Agent-Id`). `id` is what `assigned_agent_key_id`
+takes; `"me"` is accepted in its place.
+
+#### `GET /api/v1/next-up?project_id=&limit=` — requires `read`
+The owner's Overview ranking (ADR-0173/0174/0175). Every open task directly in an active
+project gets at most one `reason` — `overdue` → `failed` → `due_soon` (within 7 days) →
+`in_progress` → `high`, first match wins. `items` is the top `limit` (default 7) with a
+per-reason quota — overdue 3, failed 2, due_soon 2, in_progress 1, high 1, unused slots
+returned in rank order — and `limit=0` returns every ranked task without quotas.
+
+```json
+{
+  "metrics": { "open": 116, "overdue": 84, "failed": 9, "due_soon": 0, "in_progress": 6, "done_today": 0 },
+  "by_reason": { "overdue": 84, "failed": 9, "due_soon": 0, "in_progress": 2, "high": 9 },
+  "ranked_total": 104,
+  "items": [ { "reason": "overdue", "id": "…", "title": "…", "status": "todo", "priority": "high",
+               "due_date": "2026-12-20T00:00:00+00:00", "project_id": "…", "project_name": "…" } ],
+  "generated_at": "2026-12-21T12:00:00+00:00"
+}
+```
+
+`done_today` uses the UTC date of the task's last update; no task records a completion time.
+
 #### `GET /api/v1/tools-schema` — requires `read`
 Machine-readable tool definitions for LLM function calling / tool use.
 
@@ -1779,6 +1819,8 @@ Agent progress reporting — percentage, notes, and an optional comment in one c
 ```json
 { "progress_pct": 60, "agent_notes": "string (optional)", "comment": "string (optional)" }
 ```
+
+Any other field, or none of the three, is a 422.
 
 Send `X-Agent-Id` alongside the API key to attribute the update to a specific agent.
 

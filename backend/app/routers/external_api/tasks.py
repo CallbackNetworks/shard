@@ -3,6 +3,7 @@ External API v1 — Task CRUD and bulk operations.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -16,8 +17,9 @@ from app.routers.external_api.auth import (
     _require_scope,
 )
 from app.schemas import TaskCreate, TaskOut
-from app.services import graph
+from app.services import graph, node_listing
 from app.services.enrichment import enrich_task
+from app.services.rules_engine import ACTION_VALUE_ENUMS
 from app.services.task_mutations import apply_task_update, finalize_task_create
 from app.services.ws_manager import ws_manager
 
@@ -34,18 +36,38 @@ sub_router = APIRouter()
 def api_list_tasks(
     project_id: str,
     status_filter: str | None = Query(None, description="Filter by status: todo, in_progress, done, or failed"),
+    status: str | None = Query(None, description="Same as `status_filter`, under the name `/nodes` uses"),
     priority: str | None = Query(None, description="Filter by priority: low, medium, or high"),
+    assigned_to: str | None = Query(None, description="`me` for tasks assigned to the calling key, or an agent key id"),
     db: Session = Depends(get_db),
     api_key: ApiKey = Depends(_get_api_key),
 ):
     _require_scope(api_key, "read")
     _check_project_access(db, api_key, project_id)
+    # `?status=` was silently ignored here — the parameter is `status_filter` — so the
+    # name every other listing uses returned every task. And a value no task can hold
+    # returned `[]`, which reads as "none" (ADR-0175). Both are refusals now.
+    status_filter = status_filter or status
+    node_listing.refuse_undeclared_statuses(db, graph.NODE_TASK, status_filter)
+    if priority and priority not in ACTION_VALUE_ENUMS["set_priority"]:
+        raise HTTPException(
+            status_code=422,
+            detail=f"'{priority}' is not a task priority; filter by one of: "
+            + ", ".join(ACTION_VALUE_ENUMS["set_priority"]),
+        )
     query = db.query(Node).filter(graph.task_type_filter(db), Node.id.in_(graph.contained_task_ids(db, project_id)))
-    if status_filter:
-        query = query.filter(Node.status == status_filter)
+    # Comma-separated, as the docs always said: compared as one string, `todo,in_progress`
+    # matched nothing and answered `[]` (ADR-0175).
+    wanted = node_listing.parse_statuses(status_filter)
+    if wanted:
+        query = query.filter(or_(*[Node.status.is_(None) if v is None else Node.status == v for v in wanted]))
     if priority:
         query = query.filter(Node.priority == priority)
-    return [enrich_task(graph.task_view(n, db), db) for n in query.order_by(Node.created_at.asc()).all()]
+    views = [graph.task_view(n, db) for n in query.order_by(Node.created_at.asc()).all()]
+    if assigned_to:
+        key_id = api_key.id if assigned_to == "me" else assigned_to
+        views = [v for v in views if v.assigned_agent_key_id == key_id]
+    return [enrich_task(v, db) for v in views]
 
 
 @sub_router.get(

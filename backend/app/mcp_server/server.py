@@ -38,6 +38,9 @@ BackupAction = Literal["status", "run", "restore"]
 ImportSource = Literal["github", "linear", "trello"]
 UnfiledAction = Literal["list", "file"]
 DecisionLinkAction = Literal["supersede", "unsupersede", "governing"]
+# `superseded` is left out on purpose: it is what a supersedes edge sets, and typed on
+# its own it is refused (ADR-0159). Use manage_decision_links action=supersede.
+NewDecisionStatus = Literal["proposed", "accepted", "deprecated"]
 CrudAction = Literal["create", "update", "delete"]
 CycleAction = Literal["list", "get", "compare", "duplicate"]
 RecurrenceAction = Literal["get", "create", "update", "delete"]
@@ -142,12 +145,16 @@ async def _get_summary() -> str:
     return json.dumps(result) if not isinstance(result, str) else result
 
 
-async def _list_tasks(project_id: str, status: str | None = None, priority: str | None = None) -> str:
+async def _list_tasks(
+    project_id: str, status: str | None = None, priority: str | None = None, assigned_to_me: bool = False
+) -> str:
     params = {}
     if status:
         params["status_filter"] = status
     if priority:
         params["priority"] = priority
+    if assigned_to_me:
+        params["assigned_to"] = "me"
     result = await _get(f"/projects/{project_id}/tasks", params=params)
     return json.dumps(result) if not isinstance(result, str) else result
 
@@ -172,8 +179,12 @@ async def _create_task(
     return json.dumps(result) if not isinstance(result, str) else result
 
 
-async def _update_task(project_id: str, task_id: str, **kwargs) -> str:
+async def _update_task(project_id: str, task_id: str, assign_to_me: bool | None = None, **kwargs) -> str:
     body = {k: v for k, v in kwargs.items() if v is not None}
+    # True claims the task for the calling key, False releases it (ADR-0175). The server
+    # resolves "me", so the tool never needs the key's own id.
+    if assign_to_me is not None:
+        body["assigned_agent_key_id"] = "me" if assign_to_me else None
     if not body:
         return "No fields to update"
     result = await _patch(f"/nodes/{task_id}", body)
@@ -612,6 +623,32 @@ async def _manage_unfiled(action: str, task_id: str | None = None, project_id: s
     return json.dumps(result) if not isinstance(result, str) else result
 
 
+async def _whoami() -> str:
+    result = await _get("/me")
+    return json.dumps(result) if not isinstance(result, str) else result
+
+
+async def _get_next_up(project_id: str | None = None, limit: int = 7) -> str:
+    params: dict = {"limit": limit}
+    if project_id:
+        params["project_id"] = project_id
+    result = await _get("/next-up", params=params)
+    return json.dumps(result) if not isinstance(result, str) else result
+
+
+async def _create_decision(project_id: str, name: str, status: str = "proposed", description: str | None = None) -> str:
+    """A decision is a node (ADR-0118) with its state on the status column (ADR-0130).
+
+    ``name``, not ``title``: it is what every decision read calls the field, and what the
+    in-process assistant's tool of the same name takes (ADR-0161).
+    """
+    body: dict = {"type": "decision", "container_id": project_id, "title": name, "status": status}
+    if description:
+        body["data"] = {"description": description}
+    result = await _post("/nodes", body)
+    return json.dumps(result) if not isinstance(result, str) else result
+
+
 async def _list_decisions(project_id: str | None = None, status: str | None = None) -> str:
     params = {k: v for k, v in {"project_id": project_id, "status": status}.items() if v}
     result = await _get("/decisions", params=params or None)
@@ -865,13 +902,42 @@ async def get_summary() -> str:
     return await _get_summary()
 
 
-@mcp.tool(description="List tasks for a project, optionally filtered by status and/or priority.")
+@mcp.tool(
+    description=(
+        "List tasks for a project, optionally filtered by status and/or priority. "
+        "assigned_to_me=true lists only the tasks assigned to this key."
+    )
+)
 async def list_tasks(
     project_id: str,
     status: TaskStatus | None = None,
     priority: Priority | None = None,
+    assigned_to_me: bool = False,
 ) -> str:
-    return await _list_tasks(project_id, status, priority)
+    return await _list_tasks(project_id, status, priority, assigned_to_me)
+
+
+@mcp.tool(
+    description=(
+        "What to work on next: the same ranking the owner's Overview shows. Each open task in "
+        "an active project gets one reason — overdue, failed, due_soon (7 days), in_progress, "
+        "high — first match wins; items are the top `limit` with a per-reason quota so every "
+        "kind of urgent work is seen. Also returns the counts (overdue, failed, due_soon, "
+        "done_today, open, in_progress). limit=0 returns every ranked task."
+    )
+)
+async def get_next_up(project_id: str | None = None, limit: int = 7) -> str:
+    return await _get_next_up(project_id=project_id, limit=limit)
+
+
+@mcp.tool(
+    description=(
+        "Who this API key is: its id, name, scopes and container scope, and the actor name "
+        "its writes are logged under. To claim a task use update_task(assign_to_me=true)."
+    )
+)
+async def whoami() -> str:
+    return await _whoami()
 
 
 @mcp.tool(description="Create a new task in a project.")
@@ -896,7 +962,9 @@ async def create_task(
 
 @mcp.tool(
     description=(
-        "Update task fields: status, priority, title, description, assignee, " "due_date, time_estimate, time_spent."
+        "Update task fields: status, priority, title, description, assignee, "
+        "due_date, time_estimate, time_spent. assign_to_me=true claims the task for this "
+        "key (it then appears under list_tasks(assigned_to_me=true)); false releases it."
     )
 )
 async def update_task(
@@ -910,11 +978,13 @@ async def update_task(
     due_date: str | None = None,
     time_estimate: int | None = None,
     time_spent: int | None = None,
+    assign_to_me: bool | None = None,
 ) -> str:
     """due_date is YYYY-MM-DD; time_estimate and time_spent are minutes."""
     return await _update_task(
         project_id,
         task_id,
+        assign_to_me=assign_to_me,
         status=status,
         priority=priority,
         title=title,
@@ -1358,14 +1428,32 @@ async def manage_unfiled(action: UnfiledAction, task_id: str | None = None, proj
         "(proposed/accepted/deprecated/superseded), what each one supersedes and is "
         "superseded by, and the work each governs. Read this before proposing a decision "
         "somebody already made, and read the supersession chain before treating an old one "
-        "as current. Writing one is create_node with type='decision' and the state in "
-        "status= (ADR-0118, ADR-0130). Both older shapes — a label carrying "
+        "as current. Writing one is create_decision (ADR-0175). Both older shapes — a label carrying "
         "data.type='decision', and data.decision_status on a decision — are refused with a "
         "422 naming this one, because each used to be accepted and land where nothing reads."
     )
 )
 async def list_decisions(project_id: str | None = None, status: str | None = None) -> str:
     return await _list_decisions(project_id=project_id, status=status)
+
+
+@mcp.tool(
+    description=(
+        "Record a decision in a project: what was decided (name), why (description, "
+        "markdown) and its state — proposed, or accepted if it is already settled. To say it "
+        "replaces an older one, follow with manage_decision_links(action='supersede'); to "
+        "attach it to the work it decides, manage_edges with rel_type='governs', "
+        "source=decision, target=task or container. list_decisions first, so the same "
+        "decision is not recorded twice."
+    )
+)
+async def create_decision(
+    project_id: str,
+    name: str,
+    status: NewDecisionStatus = "proposed",
+    description: str | None = None,
+) -> str:
+    return await _create_decision(project_id=project_id, name=name, status=status, description=description)
 
 
 @mcp.tool(

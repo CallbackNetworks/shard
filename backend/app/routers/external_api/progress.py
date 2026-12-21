@@ -2,7 +2,7 @@
 External API v1 — Task progress reporting endpoint.
 """
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -48,6 +48,11 @@ async def api_report_progress(
     _require_scope(api_key, "write")
     _check_project_access(db, api_key, project_id)
     task = _get_task_or_404(project_id, task_id, db)
+    if body.progress_pct is None and body.agent_notes is None and not body.comment:
+        raise HTTPException(
+            status_code=422,
+            detail="nothing to report: send progress_pct, agent_notes or comment",
+        )
 
     progress_changes: dict = {}
     if body.progress_pct is not None:

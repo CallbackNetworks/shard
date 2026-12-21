@@ -37,14 +37,25 @@ function compareTasks(a, b) {
   return 0
 }
 
+// Each task once, under the first project that holds it (ADR-0175): a task in two
+// active projects was counted twice and listed twice, and the server's copy of this
+// rule (`/api/v1/next-up`) counts it once.
 export function flattenProjectTasks(projects = []) {
+  const seen = new Set()
   return projects.flatMap(project =>
-    (project.tasks || []).map(task => ({
-      ...task,
-      projectId: project.id,
-      projectName: project.name,
-      projectStatus: project.status,
-    }))
+    (project.tasks || [])
+      .filter(task => {
+        if (task?.id == null) return true
+        if (seen.has(task.id)) return false
+        seen.add(task.id)
+        return true
+      })
+      .map(task => ({
+        ...task,
+        projectId: project.id,
+        projectName: project.name,
+        projectStatus: project.status,
+      }))
   )
 }
 

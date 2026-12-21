@@ -127,3 +127,45 @@ describe('pickNextUp (ADR-0174)', () => {
     expect(result.nextUp.map(t => t.id)).toEqual(['recent', 'ancient'])
   })
 })
+
+// The same cases as REASON_CASES in backend/tests/test_agent_experience.py (ADR-0175).
+// The rule has a server copy that `/api/v1/next-up` serves to agents; the two are kept
+// in step by these mirrored tables, so change both or one of them fails. The server
+// spells the reasons in snake_case (`due_soon`, `in_progress`).
+describe('nextUpReason agrees with the server (ADR-0175)', () => {
+  const REF = new Date('2026-12-21T12:00:00Z')
+  const days = n => new Date(REF.getTime() + n * 86400000).toISOString()
+  const SNAKE = { dueSoon: 'due_soon', inProgress: 'in_progress' }
+  const CASES = [
+    ['done is never next', { status: 'done', due: -3, priority: 'high' }, null],
+    ['late and open is overdue', { status: 'todo', due: -1 }, 'overdue'],
+    ['late and failed is failed, not overdue', { status: 'failed', due: -1 }, 'failed'],
+    ['failed with no date', { status: 'failed' }, 'failed'],
+    ['due in three days', { status: 'todo', due: 3 }, 'due_soon'],
+    ['due in ten days is not this week', { status: 'todo', due: 10, priority: 'low' }, null],
+    ['in progress, no date', { status: 'in_progress' }, 'in_progress'],
+    ['in progress and due this week is due this week', { status: 'in_progress', due: 2 }, 'due_soon'],
+    ['high priority alone', { status: 'todo', priority: 'high' }, 'high'],
+    ['medium priority, nothing else', { status: 'todo', priority: 'medium' }, null],
+  ]
+  it.each(CASES)('%s', (_name, spec, expected) => {
+    const task = {
+      status: spec.status,
+      priority: spec.priority ?? 'medium',
+      due_date: spec.due === undefined ? null : days(spec.due),
+    }
+    const got = nextUpReason(task, REF)
+    expect(got === null ? null : (SNAKE[got] ?? got)).toBe(expected)
+  })
+})
+
+describe('a task in two active projects is counted once (ADR-0175)', () => {
+  it('flattenProjectTasks keeps the first occurrence', () => {
+    const shared = { id: 't1', status: 'failed' }
+    const flat = flattenProjectTasks([
+      { id: 'a', name: 'A', tasks: [shared] },
+      { id: 'b', name: 'B', tasks: [shared] },
+    ])
+    expect(flat.map(t => t.projectId)).toEqual(['a'])
+  })
+})

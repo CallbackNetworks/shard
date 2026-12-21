@@ -224,6 +224,10 @@ class TaskWithSubtasksOut(TaskOut):
 
 
 class TaskProgressUpdate(BaseModel):
+    # Forbid, not ignore (ADR-0175): `{"percent": 40}` used to return 200, change
+    # nothing and log "agent notes updated" — an agent cannot tell that from success.
+    model_config = ConfigDict(extra="forbid")
+
     progress_pct: int | None = Field(None, ge=0, le=100, description="Progress percentage (0-100)")
     agent_notes: str | None = Field(None, description="Agent status notes (markdown)")
     comment: str | None = Field(None, description="Optional comment to add to the task")
@@ -879,6 +883,17 @@ class AgentProjectInfo(BaseModel):
     agent_instructions: str | None = None
     label_names: list[str] = []
     active_tasks: list[AgentProjectTaskInfo] = []
+
+
+class AgentSelfOut(BaseModel):
+    """Who the calling key is (ADR-0175). ``id`` is what ``assigned_agent_key_id`` takes,
+    and ``"me"`` is accepted in its place on the v1 node writes."""
+
+    id: str
+    name: str
+    scopes: list[str]
+    container_id: str | None = None
+    actor: str
 
 
 class AgentContextOut(BaseModel):

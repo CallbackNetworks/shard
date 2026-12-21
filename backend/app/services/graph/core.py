@@ -571,6 +571,15 @@ def check_edge_endpoints(db: Session, source: Node, target: Node, rel_type: str)
         else f"'{rel_type}' does not accept these endpoint types"
     )
     detail = f"{source.type} -> {target.type} is not valid for '{rel_type}' ({reason})"
+    # A reversed edge is the commonest wrong guess, and the right answer then is the
+    # same relation the other way round — not another relation that happens to accept
+    # this direction. `task governs decision` used to be told "use 'contains'", which
+    # files the decision inside the task.
+    if _accepts_endpoints(db, et, target.type, source.type):
+        raise ValueError(
+            f"{detail}; reverse it: '{rel_type}' points {target.type} -> {source.type}, "
+            f"so create it from {target.id} with target_id={source.id}"
+        )
     alternatives = _suggest_relations(db, source.type, target.type, rel_type)
     if alternatives:
         detail += "; use " + " or ".join(f"'{k}'" for k in alternatives) + " instead"

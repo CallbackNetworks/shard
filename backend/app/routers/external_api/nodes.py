@@ -206,6 +206,10 @@ async def api_create_node(
     x_agent_id: str | None = Header(None, alias="X-Agent-Id"),
 ):
     _require_scope(api_key, "write")
+    if body.data:
+        _resolve_me(body.data, api_key)
+    if body.model_extra:
+        _resolve_me(body.model_extra, api_key)
     # What differs between the doors is the permission, not the act. The containment
     # hints are validated first so a key is not told "forbidden" about a container that
     # does not exist — that ordering is the internal door's 404 contract too, which is
@@ -233,6 +237,16 @@ def api_get_node(
     return node
 
 
+def _resolve_me(fields: dict, api_key: ApiKey) -> None:
+    """``assigned_agent_key_id: "me"`` means the calling key (ADR-0175).
+
+    The only other way to claim a task was to know your own key's UUID, which nothing
+    served until ``GET /me``; ``"me"`` came back "Agent API key not found".
+    """
+    if fields.get("assigned_agent_key_id") == "me":
+        fields["assigned_agent_key_id"] = api_key.id
+
+
 @sub_router.patch(
     "/nodes/{node_id}",
     summary="Update a node",
@@ -255,6 +269,7 @@ async def api_update_node(
     data = fields.pop("data", None)
     if data is not None:
         fields.update(data)
+    _resolve_me(fields, api_key)
     new_parent_id = fields.pop("parent_id", None)
     if new_parent_id is not None and node.type in graph.task_type_keys(db):
         project_id = graph.project_id_of_task(db, node_id)

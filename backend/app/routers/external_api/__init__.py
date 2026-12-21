@@ -18,6 +18,7 @@ from app.routers.external_api.email import sub_router as email_router
 from app.routers.external_api.intake import sub_router as intake_router
 from app.routers.external_api.integrations import sub_router as integrations_router
 from app.routers.external_api.labels import sub_router as labels_router
+from app.routers.external_api.next_up import sub_router as next_up_router
 from app.routers.external_api.node_types import sub_router as node_types_router
 from app.routers.external_api.nodes import sub_router as nodes_router
 from app.routers.external_api.notifications import sub_router as notifications_router
@@ -50,6 +51,7 @@ router.include_router(tasks_router)
 router.include_router(stats_router)
 router.include_router(email_router)
 router.include_router(summary_router)
+router.include_router(next_up_router)
 router.include_router(activity_router)
 router.include_router(search_router)
 router.include_router(comments_router)
