@@ -49,6 +49,9 @@ def declared_routes(app_jsx: Path) -> set[str]:
 
 
 def matches(path: str, routes: set[str]) -> bool:
+    # A query string or fragment selects state inside a page (`/?tab=projects`), never
+    # the route, so only the path takes part in the match.
+    path = re.split(r"[?#]", path, maxsplit=1)[0] or "/"
     if path in routes:
         return True
     given = [p for p in path.split("/") if p]
