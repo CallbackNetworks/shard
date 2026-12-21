@@ -124,10 +124,14 @@ jobs:
       # package now (ADR-0080), so `tests/test_mcp_server.py` runs in the backend
       # test jobs below — against both databases rather than once here.
 
+      # `--rmi local` removes the images this run built: every one is tagged
+      # ci-<job>-<run id>-<service>, so `image prune` (dangling only) never matched
+      # them, and 140 of them had filled the runner's disk by 2026-12-21. Images a
+      # service names with `image:` (postgres) are pulled, not built, and stay cached.
       - name: Cleanup
         if: always()
         run: |
-          docker compose -f docker-compose.ci.yml down -v
+          docker compose -f docker-compose.ci.yml down -v --rmi local
           docker image prune -f
 
   # The two databases are first-class, symmetric test targets: same suite,
@@ -154,7 +158,7 @@ jobs:
       - name: Cleanup
         if: always()
         run: |
-          docker compose -f docker-compose.ci.yml down -v
+          docker compose -f docker-compose.ci.yml down -v --rmi local
           docker image prune -f
 
   backend-postgres:
@@ -193,7 +197,7 @@ jobs:
       - name: Cleanup
         if: always()
         run: |
-          docker compose -f docker-compose.ci.yml --profile pgtest down -v
+          docker compose -f docker-compose.ci.yml --profile pgtest down -v --rmi local
           docker image prune -f
 
   frontend:
@@ -260,7 +264,7 @@ jobs:
       - name: Cleanup
         if: always()
         run: |
-          docker compose -f docker-compose.ci.yml down -v
+          docker compose -f docker-compose.ci.yml down -v --rmi local
           docker image prune -f
 
   integration:
@@ -361,7 +365,7 @@ jobs:
       - name: Cleanup
         if: always()
         run: |
-          docker compose -f docker-compose.ci.yml --profile integration down -v
+          docker compose -f docker-compose.ci.yml --profile integration down -v --rmi local
           docker image prune -f
           docker builder prune -f --filter until=48h
 
