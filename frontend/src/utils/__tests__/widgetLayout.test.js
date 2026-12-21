@@ -7,19 +7,26 @@ describe('normalizeWidgetOrder', () => {
   })
 
   it('keeps a saved order that already covers every known widget', () => {
-    const saved = { main: ['priority-wall', 'command-hero'], sidebar: ['ops-sidebar', 'agent-tasks', 'due-soon'] }
+    const saved = { main: ['due-soon', 'next-up'], sidebar: ['ops-sidebar', 'agent-tasks'] }
     expect(normalizeWidgetOrder(saved)).toEqual(saved)
   })
 
   it('appends a widget missing from the saved order to main', () => {
-    const saved = { main: ['command-hero'], sidebar: ['ops-sidebar'] }
+    const saved = { main: ['next-up'], sidebar: ['ops-sidebar'] }
     const next = normalizeWidgetOrder(saved)
-    expect(next.main).toEqual(['command-hero', 'priority-wall', 'agent-tasks', 'due-soon'])
+    expect(next.main).toEqual(['next-up', 'due-soon', 'agent-tasks'])
     expect(next.sidebar).toEqual(['ops-sidebar'])
   })
 
+  // ADR-0173 folded the hero and the lanes into Next up. A saved order naming
+  // them keeps its shape, with the new widget where the first old one was.
+  it('maps folded widget ids onto the widget that replaced them', () => {
+    const saved = { main: ['agent-tasks', 'command-hero', 'priority-wall', 'due-soon'], sidebar: ['ops-sidebar'] }
+    expect(normalizeWidgetOrder(saved).main).toEqual(['agent-tasks', 'next-up', 'due-soon'])
+  })
+
   it('drops a stale id no longer in the default set', () => {
-    const saved = { main: ['command-hero', 'ghost-widget'], sidebar: ['ops-sidebar'] }
+    const saved = { main: ['next-up', 'ghost-widget'], sidebar: ['ops-sidebar'] }
     const next = normalizeWidgetOrder(saved)
     expect(next.main).not.toContain('ghost-widget')
   })

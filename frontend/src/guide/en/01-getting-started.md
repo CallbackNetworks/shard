@@ -37,8 +37,8 @@ built-in one everywhere. See the chapter on data and item types.
    you can add a due date and a priority later, or never.
 3. **Move one along.** Click a task's status to change it, or switch to the *Board*
    tab and drag the card into another column.
-4. **Come back to the Overview.** The task you started now appears under *In
-   Motion*, and the counts at the top have moved.
+4. **Come back to the Overview.** The task you started now appears in *Next up*,
+   marked *In progress*. Mark it done and it moves into the *Done today* count.
 
 That is the whole loop. Everything else in this guide is an addition to it.
 

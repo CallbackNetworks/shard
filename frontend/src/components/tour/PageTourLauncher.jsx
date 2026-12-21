@@ -45,6 +45,7 @@ export default function PageTourLauncher() {
       data-tour="page-tour"
       className={s.launcher}
       onClick={() => start(tour.id)}
+      aria-label={t('tour.launch')}
       title={t('tour.launchTitle', { name: t(tour.nameKey) })}
     >
       <Compass size={14} />

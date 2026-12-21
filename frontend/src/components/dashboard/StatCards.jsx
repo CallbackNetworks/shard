@@ -1,38 +1,22 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { BRAND, DARK, STATUS_COLOR } from '../../constants/theme'
+import { DARK, PRIORITY, STATUS_COLOR } from '../../constants/theme'
 import s from '../../pages/Dashboard.module.css'
-import { countOverdue } from '../../utils/overdue'
 
 /* ── Sparkline SVG ────────────────────────────────────────────────── */
-function computeSparkline(activities) {
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date()
-    d.setDate(d.getDate() - (6 - i))
-    return d.toDateString()
-  })
-  return days.map(day =>
-    activities.filter(a =>
-      a.action === 'task.status_changed' &&
-      a.detail?.includes('done') &&
-      new Date(a.created_at).toDateString() === day
-    ).length
-  )
-}
-
-function Sparkline({ activities }) {
-  const sparkData = computeSparkline(activities)
-  const maxVal = Math.max(...sparkData, 1)
-  const points = sparkData.map((v, i) =>
-    `${(i / 6) * 76 + 2},${22 - (v / maxVal) * 20}`
+function Sparkline({ series, color }) {
+  const maxVal = Math.max(...series, 1)
+  const last = series.length - 1 || 1
+  const points = series.map((v, i) =>
+    `${(i / last) * 76 + 2},${22 - (v / maxVal) * 20}`
   ).join(' ')
   return (
-    <svg width={80} height={24} className={s.sparkline}>
+    <svg width={80} height={24} className={s.sparkline} aria-hidden="true">
       <polyline
         points={points}
         fill="none"
-        stroke={BRAND}
+        stroke={color}
         strokeWidth={1.5}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -42,92 +26,77 @@ function Sparkline({ activities }) {
 }
 
 function CountUpValue({ value }) {
-  const numeric = typeof value === 'number'
-    ? value
-    : typeof value === 'string' && /^\d+%?$/.test(value)
-    ? Number(value.replace('%', ''))
-    : null
-  const suffix = typeof value === 'string' && value.endsWith('%') ? '%' : ''
   const [shown, setShown] = useState(0)
 
   useEffect(() => {
-    if (numeric == null) return
     let raf = 0
     const start = performance.now()
     const duration = 620
     const tick = (now) => {
       const t = Math.min(1, (now - start) / duration)
       const eased = 1 - Math.pow(1 - t, 3)
-      setShown(Math.round(numeric * eased))
+      setShown(Math.round(value * eased))
       if (t < 1) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [numeric])
+  }, [value])
 
-  return numeric == null ? value : `${shown}${suffix}`
+  return shown
 }
 
 /* ── Summary stat cards ───────────────────────────────────────────── */
 /**
- * The four numbers at the top of the Overview (ADR-0147).
+ * The four numbers at the top of the Overview (ADR-0147 → ADR-0173).
  *
- * Each one is a question with an answer elsewhere in the app — "12 overdue" is only
- * useful if it is a way to *see* the twelve — and every one of them used to be
- * un-clickable text. The targets are URLs on this same page (`?tab=…&only=…`)
- * rather than a separate screen: the reader asked to see a slice of their own work,
- * not to leave the place they were reading it from.
+ * Each is a question about today with an answer one click away — the card is a
+ * link to `?tab=tasks&only=<slice>`, and every slice applies the predicate the
+ * count was made with, because both come from `deriveCommandCenter`. Before
+ * ADR-0173 the cards were "total tasks" and "completion rate" (how much there is,
+ * not what to do — and both live on the Progress tab) beside a "completed today"
+ * read from activity text that disagreed with the lane under it.
+ *
+ * Colour follows ADR-0088: overdue is urgency (the priority family), failed and
+ * done are states (the status family), and a zero is never coloured — a red 0
+ * says something is wrong when nothing is.
  *
  * A card whose number is zero keeps its target. Landing on an empty list is a real
- * answer to "what is overdue" and a card that silently stops responding at zero is
+ * answer to "what is overdue", and a card that silently stops responding at zero is
  * the more confusing of the two.
  */
-export default function StatCards({ projects, activities }) {
+export default function StatCards({ metrics, completions = [] }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
 
-  const allTasks = projects.flatMap(p => p.tasks || [])
-  const totalTasks = allTasks.length
-  const doneTasks = allTasks.filter(task => task.status === 'done').length
-  const overdueTasks = countOverdue(allTasks)
-  const completionRate = totalTasks > 0 ? Math.round(doneTasks / totalTasks * 100) : 0
-
-  const today = new Date().toDateString()
-  const completedToday = activities.filter(a =>
-    a.action === 'task.status_changed' &&
-    a.detail?.includes('done') &&
-    new Date(a.created_at).toDateString() === today
-  ).length
-
   const cards = [
     {
-      label: t('dashboard.totalTasks'),
-      value: totalTasks,
-      color: DARK.text,
-      delay: 0,
-      to: '?tab=tasks',
-    },
-    {
-      label: t('dashboard.completedToday'),
-      value: completedToday,
-      color: DARK.success,
-      delay: 0.06,
-      to: '?tab=tasks&only=done',
-    },
-    {
+      key: 'overdue',
       label: t('dashboard.overdueCount'),
-      value: overdueTasks,
-      color: overdueTasks > 0 ? STATUS_COLOR.failed : DARK.text,
-      delay: 0.12,
+      value: metrics.overdue,
+      color: metrics.overdue > 0 ? PRIORITY.high.color : DARK.text,
       to: '?tab=tasks&only=overdue',
     },
     {
-      label: t('dashboard.completionRate'),
-      value: `${completionRate}%`,
-      color: completionRate === 100 ? BRAND : DARK.text,
-      delay: 0.18,
+      key: 'failed',
+      label: t('failed'),
+      value: metrics.failed,
+      color: metrics.failed > 0 ? STATUS_COLOR.failed : DARK.text,
+      to: '?tab=tasks&only=failed',
+    },
+    {
+      key: 'dueSoon',
+      label: t('dashboard.dueThisWeek'),
+      value: metrics.dueSoon,
+      color: DARK.text,
+      to: '?tab=tasks&only=due_week',
+    },
+    {
+      key: 'doneToday',
+      label: t('dashboard.doneToday'),
+      value: metrics.doneToday,
+      color: metrics.doneToday > 0 ? STATUS_COLOR.done : DARK.text,
+      to: '?tab=tasks&only=done_today',
       sparkline: true,
-      to: '?tab=progress',
     },
   ]
 
@@ -138,17 +107,20 @@ export default function StatCards({ projects, activities }) {
         // sitting above the fold, and as divs none of them was reachable by Tab.
         <button
           type="button"
-          key={idx}
+          key={card.key}
+          data-stat={card.key}
           onClick={() => navigate(card.to)}
           title={t('dashboard.statCardHint', { label: card.label })}
           className={`${s.statCard} ${s.statCardLink}`}
-          style={{ animationDelay: `${card.delay}s` }}
+          style={{ animationDelay: `${idx * 0.06}s` }}
         >
           <div className={s.statCardLabel}>{card.label}</div>
           <div className={s.statCardValue} style={{ color: card.color }}>
             <CountUpValue value={card.value} />
           </div>
-          {card.sparkline && <Sparkline activities={activities} />}
+          {card.sparkline && completions.length > 0 && (
+            <Sparkline series={completions} color={STATUS_COLOR.done} />
+          )}
         </button>
       ))}
     </div>

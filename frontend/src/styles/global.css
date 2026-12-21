@@ -474,12 +474,6 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   30%, 100% { opacity: 0; transform: translateY(-10px); }
 }
 
-/* Share page animations */
-@keyframes slideInLeft {
-  from { opacity: 0; transform: translateX(-16px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-
 /* The share page has one look of its own, whatever theme the app is in: a visitor
    holding a link has no preferences here, and the page is built around one picture
    (the terrain) that is drawn for a dark ground. It sets the app's own tokens for

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { DndContext, PointerSensor, useSensor, useSensors, closestCenter } from '@dnd-kit/core'
-import { Plus, FolderOpen, Archive, User, Activity, BarChart2, TrendingUp, Shield, ListChecks, GitCompare, Settings, Eye, EyeOff } from 'lucide-react'
+import { Plus, FolderOpen, Archive, User, Activity, BarChart2, TrendingUp, Shield, ListChecks, GitCompare, Settings, Eye, EyeOff, Crosshair, ChevronDown, ChevronRight } from 'lucide-react'
 import { getProjects, createProject, deleteProject, getActivity, getIdentityHubStats, getGoals, getDecisions, getPreference, setPreference, getAncestry } from '../api/client'
 import { qk } from '../api/queryKeys'
 import AgentTasksPanel from '../components/AgentTasksPanel'
@@ -11,7 +11,7 @@ import IdentityChartsView from '../components/IdentityChartsView'
 import { ViewProgress, ViewHealth, ViewTasks, ViewCompare, getPinnedIds, togglePin } from '../components/OverviewViews'
 import ProjectCard from '../components/dashboard/ProjectCard'
 import ActivityFeed from '../components/dashboard/ActivityFeed'
-import { CommandHero, PriorityWall, OpsSidebar } from '../components/dashboard/CommandPanels'
+import { NextUp, OpsSidebar } from '../components/dashboard/CommandPanels'
 import StatCards from '../components/dashboard/StatCards'
 import DueSoonPanel from '../components/dashboard/DueSoonPanel'
 import MyWorkSection from '../components/dashboard/MyWorkSection'
@@ -19,7 +19,7 @@ import OnboardingChecklist from '../components/onboarding/OnboardingChecklist'
 import WidgetColumn from '../components/dashboard/WidgetColumn'
 import { BRAND, DARK } from '../constants/theme'
 import { useIdentityFocus } from '../context/IdentityFocusContext'
-import { deriveCommandCenter } from '../utils/commandCenter'
+import { deriveCommandCenter, completionsByDay } from '../utils/commandCenter'
 import { groupProjectsByOwner } from '../utils/projectGroups'
 import { nodeHref, taskHref } from '../utils/nodeHref'
 import { useNodeTypeMap } from '../hooks/useNodeTypeMap'
@@ -36,10 +36,19 @@ const SLICE_LABEL_KEY = {
   failed: 'dashboard.sliceFailed',
   in_progress: 'dashboard.sliceInProgress',
   done: 'dashboard.sliceDone',
+  due_week: 'dashboard.sliceDueWeek',
+  done_today: 'dashboard.sliceDoneToday',
 }
 
-const DEFAULT_WIDGETS = { 'stat-cards': true, 'command-hero': true, 'priority-wall': true, 'agent-tasks': true, 'due-soon': true, 'ops-sidebar': true, 'projects-grid': true }
-const WIDGET_CONFIG_IDS = ['stat-cards', 'command-hero', 'priority-wall', 'agent-tasks', 'due-soon', 'ops-sidebar', 'projects-grid']
+// Above this many projects, owner groups on the Projects tab start closed — the
+// same threshold, for the same reason, as the decisions page (ADR-0126): the
+// largest group is exactly the one whose cards would otherwise fill the screen.
+const GROUP_AUTO_EXPAND_LIMIT = 24
+
+// The project grid is not a widget any more (ADR-0173): it is the Projects tab,
+// so hiding it is choosing another tab rather than a toggle here.
+const DEFAULT_WIDGETS = { 'stat-cards': true, 'next-up': true, 'agent-tasks': true, 'due-soon': true, 'ops-sidebar': true }
+const WIDGET_CONFIG_IDS = ['stat-cards', 'next-up', 'due-soon', 'agent-tasks', 'ops-sidebar']
 
 export default function Dashboard() {
   const { t } = useTranslation()
@@ -136,7 +145,10 @@ export default function Dashboard() {
      to overdue" is a URL. It also means a bookmark, a tour step and the Back
      button all land on the tab they were pointed at. */
   const filter = searchParams.get('scope') || 'active'
-  const tab = searchParams.get('tab') || 'projects'
+  // `now` is the default tab: what to do next. The grid of every project used to be
+  // the bottom two-thirds of it, under a tab named "Projects" that was really the
+  // whole command center (ADR-0173).
+  const tab = searchParams.get('tab') || 'now'
   const only = searchParams.get('only') || 'all'
   // `all`/`''` are the absence of a setting, so they are dropped rather than
   // written — same convention as the project page, so the URL carries only what
@@ -156,6 +168,7 @@ export default function Dashboard() {
   // onto a tab that does not read it, where nothing shows it is still set.
   const setTab = useCallback((next) => patchDashParams({ tab: next, only: null }, { replace: false }), [patchDashParams])
   const setFilter = useCallback((next) => patchDashParams({ scope: next }), [patchDashParams])
+  const [groupOpen, setGroupOpen] = useState({})
   const [pinned, setPinned] = useState(() => getPinnedIds())
   const handleTogglePin = useCallback((projectId) => {
     setPinned(togglePin(projectId))
@@ -186,29 +199,30 @@ export default function Dashboard() {
   // A heading that would say the same thing for every card is noise: with one group
   // (or none identified) the grid stays flat, which is also every small instance.
   const showGroups = projectGroups.length > 1
-  const command = deriveCommandCenter(projects, activities, goals, decisions)
+  // Every number on the page comes from this one call, over the projects whose
+  // work is live — the same set the tasks tab lists, so each count can be checked
+  // by clicking it (ADR-0173).
+  const command = deriveCommandCenter(active, activities, goals, decisions)
+  const completions = completionsByDay(active)
+  const groupsStartClosed = showGroups && displayed.length > GROUP_AUTO_EXPAND_LIMIT
 
   const widgetLabels = {
     'stat-cards': t('dashboard.widgetStats'),
-    'command-hero': t('dashboard.widgetOverview'),
-    'priority-wall': t('dashboard.widgetPriorityLanes'),
+    'next-up': t('dashboard.nextUp'),
     'agent-tasks': t('dashboard.widgetAgentTasks'),
-    'due-soon': t('dashboard.widgetDueSoon'),
+    'due-soon': t('dashboard.dueThisWeek'),
     'ops-sidebar': t('dashboard.widgetSignalsBriefing'),
-    'projects-grid': t('dashboard.widgetProjects'),
   }
-  // Only the widgets inside the two-column command layout are drag-reorderable; stat-cards
-  // (page header, spans full width above the tabs) and projects-grid (the tab's own content,
-  // tied to the filter buttons) stay fixed in position — still individually hide-able above.
+  // Only the widgets inside the two-column layout are drag-reorderable; stat-cards
+  // (page header, spans full width above the tabs) stays fixed — still hide-able above.
   const widgetsById = {
-    'command-hero': { label: widgetLabels['command-hero'], node: <CommandHero command={command} /> },
-    'priority-wall': { label: widgetLabels['priority-wall'], node: <div data-tour="priority-wall"><PriorityWall command={command} /></div> },
+    'next-up': { label: widgetLabels['next-up'], node: <div data-tour="next-up"><NextUp command={command} /></div> },
     'agent-tasks': { label: widgetLabels['agent-tasks'], node: <AgentTasksPanel /> },
     'due-soon': { label: widgetLabels['due-soon'], node: <DueSoonPanel projects={projects} /> },
     'ops-sidebar': { label: widgetLabels['ops-sidebar'], node: <div data-tour="ops-sidebar"><OpsSidebar command={command} /></div> },
   }
 
-  const projectsSection = w('projects-grid') && (
+  const projectsSection = (
     <>
       {/* Filter buttons */}
       <div className={s.filterRow}>
@@ -232,10 +246,18 @@ export default function Dashboard() {
           <p className={s.emptySubtitle}>{focusTarget ? t('focus.focusedOn', { name: focusTarget.name }) : t('dashboard.createFirstProject')}</p>
         </div>
       ) : (
-        projectGroups.map(group => (
+        projectGroups.map(group => {
+          const isOpen = !showGroups || (groupOpen[group.key] ?? !groupsStartClosed)
+          return (
           <div key={group.key} className={s.projectGroup}>
             {showGroups && (
-              <div className={s.groupHeading}>
+              <button
+                type="button"
+                className={s.groupHeading}
+                aria-expanded={isOpen}
+                onClick={() => setGroupOpen(prev => ({ ...prev, [group.key]: !isOpen }))}
+              >
+                {isOpen ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
                 {group.owner?.color && (
                   <span className={s.groupDot} style={{ background: group.owner.color }} />
                 )}
@@ -245,21 +267,27 @@ export default function Dashboard() {
                 <span className={s.groupName}>{group.owner?.title || t('dashboard.unowned')}</span>
                 <span className={s.groupCount}>{group.projects.length}</span>
                 <span className={s.groupLine} />
-              </div>
+              </button>
             )}
+            {isOpen && (
             <div className={`${s.projectGrid} ${isMobile ? s.projectGridMobile : s.projectGridDesktop}`}>
               {group.projects.map((p, i) => (
                 <ProjectCard
                   key={p.id}
                   project={p}
                   owners={ancestry[p.id]?.owners || []}
+                  // Under a heading that already names the owner, the chip on every
+                  // card says it again (ADR-0173); flat, the card is the only place.
+                  showOwners={!showGroups}
                   index={i}
                   onDelete={id => deleteMut.mutate(id)}
                 />
               ))}
             </div>
+            )}
           </div>
-        ))
+          )
+        })
       )}
     </>
   )
@@ -281,23 +309,18 @@ export default function Dashboard() {
           <div className={s.headerGreeting}>{greeting}</div>
           <h1 className={s.headerTitle}>{t('dashboard.title')}</h1>
           <div className={s.headerStats}>
-            <span className={s.headerStatsActive}>{active.length}</span> {t('active')} ·{' '}
-            <span className={s.headerStatsArchived}>{archived.length}</span> {t('archived')}
+            {/* "62 active" beside a "124 active" in the hero read as one word for two
+                things (ADR-0173); the noun is part of the number now. */}
+            <span className={s.headerStatsActive}>{t('dashboard.activeProjects', { count: active.length })}</span>
+            {archived.length > 0 && <> · {t('dashboard.archivedProjects', { count: archived.length })}</>}
             {focusTarget && (
               <button
                 onClick={clearFocus}
                 title={t('focus.clear')}
-                style={{
-                  marginLeft: 10, display: 'inline-flex', alignItems: 'center', gap: 6,
-                  background: `${focusTarget.color}1a`, border: `1px solid ${focusTarget.color}55`,
-                  borderRadius: 9999, padding: '2px 10px', cursor: 'pointer',
-                  fontSize: 11, fontWeight: 700, color: focusTarget.color,
-                }}
+                className={s.focusChip}
+                style={{ '--focus-color': focusTarget.color }}
               >
-                <span style={{
-                  width: 8, height: 8, borderRadius: '50%',
-                  background: focusTarget.color, boxShadow: `0 0 6px ${focusTarget.color}`,
-                }} />
+                <span className={s.focusChipDot} />
                 {t('focus.focusedOn', { name: focusTarget.name })}
                 <span aria-hidden="true">✕</span>
               </button>
@@ -308,6 +331,8 @@ export default function Dashboard() {
           <button
             onClick={() => setShowWidgetConfig(v => !v)}
             title={t('dashboard.configureWidgets')}
+            aria-label={t('dashboard.configureWidgets')}
+            aria-pressed={showWidgetConfig}
             style={{
               background: showWidgetConfig ? 'rgba(var(--kt-ink-rgb), 0.1)' : 'transparent',
               border: '1px solid rgba(var(--kt-ink-rgb), 0.15)', borderRadius: 8,
@@ -390,19 +415,20 @@ export default function Dashboard() {
 
       {w('stat-cards') && !isLoading && projects.length > 0 && (
         <div data-tour="stat-cards">
-          <StatCards projects={projects} activities={activities} />
+          <StatCards metrics={command.metrics} completions={completions} />
         </div>
       )}
 
       {/* Tab bar */}
       <div className={s.tabBar}>
         {[
-          { key: 'projects', label: t('nav.projects'), icon: <FolderOpen size={13} /> },
+          { key: 'now',      label: t('dashboard.tabNow'),   icon: <Crosshair size={13} /> },
+          { key: 'projects', label: t('nav.projects'),       icon: <FolderOpen size={13} /> },
+          { key: 'tasks',    label: t('dashboard.allTasks'), icon: <ListChecks size={13} /> },
+          { key: 'mywork',   label: t('dashboard.myWork'),   icon: <User size={13} /> },
           { key: 'progress', label: t('dashboard.progress'), icon: <TrendingUp size={13} /> },
           { key: 'health',   label: t('dashboard.health'),   icon: <Shield size={13} /> },
-          { key: 'tasks',    label: t('dashboard.allTasks'), icon: <ListChecks size={13} /> },
           { key: 'compare',  label: t('dashboard.compare'),  icon: <GitCompare size={13} /> },
-          { key: 'mywork',   label: t('dashboard.myWork'),   icon: <User size={13} /> },
           { key: 'charts',   label: t('dashboard.charts'),   icon: <BarChart2 size={13} /> },
         ].map(tabItem => (
           <button key={tabItem.key} onClick={() => setTab(tabItem.key)}
@@ -419,6 +445,8 @@ export default function Dashboard() {
             <div className={s.loadingSpinner} />
             {t('loading')}
           </div>
+        ) : tab === 'projects' ? (
+          projectsSection
         ) : tab === 'progress' ? (
           <ViewProgress projects={active} pinned={pinned} onTogglePin={handleTogglePin} />
         ) : tab === 'health' ? (
@@ -482,7 +510,6 @@ export default function Dashboard() {
                     colKey="main" ids={widgetOrder.main.filter(w)} widgets={widgetsById}
                     editing emptyLabel={t('dashboard.widgetColumnEmpty')}
                   />
-                  {projectsSection}
                 </div>
                 <div className={s.commandSidebarColumn}>
                   <WidgetColumn
@@ -495,7 +522,6 @@ export default function Dashboard() {
               <>
                 <div className={s.commandMainColumn}>
                   <WidgetColumn colKey="main" ids={widgetOrder.main.filter(w)} widgets={widgetsById} editing={false} />
-                  {projectsSection}
                 </div>
                 <div className={s.commandSidebarColumn}>
                   <WidgetColumn colKey="sidebar" ids={widgetOrder.sidebar.filter(w)} widgets={widgetsById} editing={false} />

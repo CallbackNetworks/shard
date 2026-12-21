@@ -8,13 +8,16 @@ line on it is a way to reach the thing it names.**
 
 ## The cards at the top
 
-Overdue, In progress, Done this week, and so on. Each one is a question, and
-clicking it answers the question with the actual work rather than a chart.
+Four numbers about today: **Overdue**, **Failed**, **Due this week** and **Done
+today**. Each one is a question, and clicking it answers the question with the
+actual work rather than a chart.
 
 ![The Overview narrowed to overdue work](/guide/02-overview-overdue.png)
 
 Click *Overdue* and the list below shrinks to exactly those tasks. The page says so
-in a strip that also offers the way back out.
+in a strip that also offers the way back out. The number and the list are worked
+out by the same rule, so the list a card opens always has as many rows as the card
+said.
 
 That narrowing lives in the web address. So it survives a page reload, the browser's
 Back button undoes it, and you can send the link to someone else and they will see
@@ -26,19 +29,33 @@ Past its due date, and not finished and not failed. That is the definition
 everywhere in the app — the Overview, Analytics, the emails, the API all use it. A
 failed task is not late; it is failed, and it is counted under failed instead.
 
-## The lanes
+"Due this week" starts where overdue stops: due between now and seven days from now.
+A task is one or the other, never both.
 
-Four groups of actual tasks:
+## Next up
 
-- **Critical** — overdue or high priority. Start here.
-- **In Motion** — someone has started it.
-- **Waiting** — nobody has picked it up.
-- **Done today** — what you finished, so the day has a visible bottom line.
+The page opens on the **Now** tab, and the first thing on it is one ranked list of
+the work that needs you. Every open task gets at most one reason to be there, checked
+in this order:
+
+1. **Late** — past its due date. The label says how many days.
+2. **Failed** — it was tried and did not work.
+3. **Due soon** — due within the week.
+4. **In progress** — someone has started it.
+5. **High** — high priority, with none of the above.
+
+The first reason that fits wins, so a task appears once, under the most pressing
+thing true of it. Open work with none of these reasons is not on the list — it is
+behind the "open tasks" link at the top right, with everything else.
 
 Click any task and it opens **inside its project**, with that row scrolled to and
 briefly highlighted. If a filter on the project page would have hidden it, the
 filter relaxes — you asked to see that specific task, and seeing it matters more
 than a narrowing you set an hour ago.
+
+Under it sit the tasks due this week, and one line about your agents: how many there
+are, how many were heard from this week, and how many have gone silent. Click the
+line to see each one.
 
 ## The live feed
 
@@ -49,9 +66,15 @@ it names.
 Below it sit your open goals and any decisions still marked "proposed" — the two
 things that quietly stall if nobody looks at them.
 
+## Your projects
+
+The grid of every project has its own tab, **Projects**, grouped by who owns them.
+With many projects the groups start closed; click a heading to open it.
+
 ## Rearranging it
 
-Each block on this page is a widget you can hide in **Settings**. If you never use
+Each block on the Now tab is a widget you can hide or drag to the other column —
+the gear button beside *New project* turns on editing. If you never use
 goals, turn that block off and the page gets shorter. Nothing is lost — the Goals
 page is still in the menu.
 

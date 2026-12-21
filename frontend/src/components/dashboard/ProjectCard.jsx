@@ -33,7 +33,16 @@ function GlowBar({ done, inProgress, failed, total }) {
 }
 
 /* ── Project card ─────────────────────────────────────────────────── */
-export default function ProjectCard({ project, owners = [], onDelete, index }) {
+/**
+ * The letter on a card's square: the first letter or digit of the name, not its
+ * first character — "[DEMO] Payments" drew a "[" (ADR-0173).
+ */
+export function monogram(name = '') {
+  const m = String(name).match(/[\p{L}\p{N}]/u)
+  return (m ? m[0] : '?').toUpperCase()
+}
+
+export default function ProjectCard({ project, owners = [], showOwners = true, onDelete, index }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const typeByKey = useNodeTypeMap()
@@ -67,7 +76,7 @@ export default function ProjectCard({ project, owners = [], onDelete, index }) {
           background: `linear-gradient(135deg, ${identColor}cc, ${identColor}66)`,
           boxShadow: `0 0 12px ${identColor}44`,
         }}>
-          {project.name.charAt(0).toUpperCase()}
+          {monogram(project.name)}
         </div>
         <div className={s.cardInfo}>
           <div className={s.cardTitle}>
@@ -80,7 +89,7 @@ export default function ProjectCard({ project, owners = [], onDelete, index }) {
           )}
           {/* Whose project this is (ADR-0094). Named, not merely tinted — a colour is
               not a label, which is how a wall of 38 cards said nothing about ownership. */}
-          {owners.length > 0 && (
+          {showOwners && owners.length > 0 && (
             <div className={s.cardOwners}>
               {owners.map(o => (
                 <span key={o.id} className={s.cardOwner} title={`${o.type_label}: ${o.title}`}>

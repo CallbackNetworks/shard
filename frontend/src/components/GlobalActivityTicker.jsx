@@ -138,7 +138,7 @@ function buildActivityHeat(activities, axis = null) {
   return { cells, total, minTime, maxTime: now }
 }
 
-export default function GlobalActivityTicker() {
+export default function GlobalActivityTicker({ hideAlerts = false }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const prefs = useUiPrefs()
@@ -215,7 +215,7 @@ export default function GlobalActivityTicker() {
   return (
     <>
       <div className="kt-notice-stack">
-        {alerts.length > 0 && (
+        {!hideAlerts && alerts.length > 0 && (
           <div className="kt-alert-strip" aria-label="Alerts">
             <span className="kt-sr-only" role="status" aria-live="polite">
               {alerts.join(' · ')}

@@ -1,135 +1,83 @@
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { Clock, Activity, AlertTriangle, CheckCircle2, Radio } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { densityCount } from '../../utils/uiPrefs'
 import ActivityFeed from './ActivityFeed'
 import s from '../../pages/Dashboard.module.css'
-import { taskHref, activityHref, nodeHref } from '../../utils/nodeHref'
+import n from './NextUp.module.css'
+import { taskHref, nodeHref } from '../../utils/nodeHref'
 import { useNodeTypeMap } from '../../hooks/useNodeTypeMap'
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** The words on a row's reason chip — the reason plus, where it has one, how far. */
+function reasonLabel(task, t, now) {
+  const due = task.due_date ? new Date(task.due_date).getTime() : null
+  switch (task.reason) {
+    case 'overdue':
+      return t('dashboard.reasonOverdue', { count: Math.max(1, Math.floor((now - due) / DAY_MS)) })
+    case 'dueSoon': {
+      const days = Math.floor((due - now) / DAY_MS)
+      return days <= 0 ? t('dashboard.reasonDueToday') : t('dashboard.reasonDueIn', { count: days })
+    }
+    case 'failed':
+      return t('failed')
+    case 'inProgress':
+      return t('inProgress')
+    case 'high':
+      return t('dashboard.reasonHigh')
+    default:
+      return ''
+  }
+}
+
 /**
- * The hero's numbers are the same four questions the stat cards ask, phrased as a
- * headline — so they lead to the same slices (ADR-0147). Before this the whole
- * panel was un-clickable text, including "latest signal", which names one specific
- * thing that just happened and was the one line on the page most obviously asking
- * to be followed.
+ * The one list on the Overview that names work (ADR-0173).
+ *
+ * It replaces a 150px "124 ACTIVE" headline and four lanes. The headline was the
+ * largest thing on the page and was a total, not an action; the lanes overlapped
+ * and the first of them held 106 of 124 open tasks, so it ranked nothing. Here
+ * each open task gets at most one reason (`nextUpReason`) and the list is sorted
+ * by it — so the top row is the answer to "what should I do now", and the chip on
+ * it says why. The rest of the queue is one link away, not on this screen.
  */
-function HeroCount({ to, count, label, navigate }) {
-  return (
-    <button type="button" className={s.commandSublineLink} onClick={() => navigate(to)}>
-      {count} {label}
-    </button>
-  )
-}
-
-export function CommandHero({ command }) {
+export function NextUp({ command }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const typeByKey = useNodeTypeMap()
-  const { metrics } = command
-  const signalHref = activityHref(metrics.latestActivity, typeByKey)
+  const { nextUp, metrics } = command
+  const now = Date.now()
+  const shown = nextUp.slice(0, densityCount(7))
+
   return (
-    <div className={s.commandHero}>
-      <div className={s.commandHeroMain}>
-        <div className={s.commandEyebrow}>
-          <Radio size={12} />
-          {t('dashboard.commandCenter')}
-        </div>
-        <button type="button" className={`${s.commandHeadline} ${s.commandHeadlineLink}`} onClick={() => navigate('?tab=tasks&only=active')}>
-          <span>{metrics.activeTasks}</span>
-          <em>ACTIVE</em>
+    <section className={n.panel} aria-labelledby="next-up-title">
+      <header className={n.header}>
+        <h2 id="next-up-title" className={n.title}>{t('dashboard.nextUp')}</h2>
+        <button type="button" className={n.openLink} onClick={() => navigate('?tab=tasks&only=active')}>
+          {t('dashboard.openTasks', { count: metrics.open })}
+          <ArrowRight size={12} aria-hidden="true" />
         </button>
-        <div className={s.commandSubline}>
-          <HeroCount to="?tab=tasks&only=overdue" count={metrics.overdue} label={t('overdue')} navigate={navigate} />
-          <span aria-hidden="true">/</span>
-          <HeroCount to="?tab=tasks&only=failed" count={metrics.failed} label={t('failed')} navigate={navigate} />
-          <span aria-hidden="true">/</span>
-          <HeroCount to="?tab=tasks&only=in_progress" count={metrics.inMotion} label={t('dashboard.inMotion')} navigate={navigate} />
-        </div>
-      </div>
-      <div className={s.commandMetrics}>
-        <div className={s.commandMetricWide}>
-          <small>{t('dashboard.latestSignal')}</small>
-          {signalHref ? (
-            <button type="button" className={s.commandSignalLink} onClick={() => navigate(signalHref)}>
-              {metrics.latestSignal}
-            </button>
-          ) : (
-            <strong>{metrics.latestSignal}</strong>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function PriorityLane({ title, tone, icon, tasks, empty, navigate }) {
-  return (
-    <div className={`${s.priorityLane} ${s[`priorityLane${tone}`] || ''}`}>
-      <div className={s.priorityLaneHeader}>
-        {icon}
-        <span>{title}</span>
-        <b>{tasks.length}</b>
-      </div>
-      <div className={s.priorityLaneList}>
-        {tasks.length === 0 ? (
-          <div className={s.priorityLaneEmpty}>{empty}</div>
-        ) : tasks.slice(0, densityCount(5)).map((task, index) => (
-          <button
-            key={`${task.projectId}-${task.id}`}
-            className={s.priorityTask}
-            onClick={() => navigate(taskHref(task))}
-            style={{ animationDelay: `${index * 0.045}s` }}
-          >
-            <span className={s.priorityTaskTitle}>{task.title}</span>
-            <span className={s.priorityTaskMeta}>{task.projectName}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-export function PriorityWall({ command }) {
-  const { t } = useTranslation()
-  const navigate = useNavigate()
-  const { lanes } = command
-
-  return (
-    <div className={s.priorityWall}>
-      <PriorityLane
-        title={t('dashboard.critical')}
-        tone="Risk"
-        icon={<AlertTriangle size={14} />}
-        tasks={lanes.critical}
-        empty={t('dashboard.noCritical')}
-        navigate={navigate}
-      />
-      <PriorityLane
-        title={t('dashboard.inMotion')}
-        tone="Motion"
-        icon={<Activity size={14} />}
-        tasks={lanes.inMotion}
-        empty={t('dashboard.noInMotion')}
-        navigate={navigate}
-      />
-      <PriorityLane
-        title={t('dashboard.waiting')}
-        tone="Waiting"
-        icon={<Clock size={14} />}
-        tasks={lanes.waiting}
-        empty={t('dashboard.noWaiting')}
-        navigate={navigate}
-      />
-      <PriorityLane
-        title={t('dashboard.doneToday')}
-        tone="Shipped"
-        icon={<CheckCircle2 size={14} />}
-        tasks={lanes.doneToday}
-        empty={t('dashboard.noDoneToday')}
-        navigate={navigate}
-      />
-    </div>
+      </header>
+      {shown.length === 0 ? (
+        <p className={n.empty}>{t('dashboard.nextUpEmpty')}</p>
+      ) : (
+        <ol className={n.list}>
+          {shown.map(task => (
+            <li key={`${task.projectId}-${task.id}`}>
+              <button type="button" className={n.row} onClick={() => navigate(taskHref(task))}>
+                <span className={`${n.reason} ${n[task.reason] || ''}`}>{reasonLabel(task, t, now)}</span>
+                <span className={n.taskTitle}>{task.title}</span>
+                <span className={n.project}>{task.projectName}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      {nextUp.length > shown.length && (
+        <footer className={n.footer}>
+          {t('dashboard.nextUpMore', { shown: shown.length, count: nextUp.length })}
+        </footer>
+      )}
+    </section>
   )
 }
 

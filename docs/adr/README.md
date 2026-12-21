@@ -174,3 +174,4 @@
 | [0170](0170-the-share-page-uses-the-apps-own-faces.md) | 分享頁拿掉 Space Grotesk，改用 app 自己的 Anton（標題與大數字）與 Inter（內文），加 JetBrains Mono（取代 ADR-0164 第 2 點） | Accepted | 2026-12-12 |
 | [0171](0171-the-share-picture-is-a-wind-map.md) | 分享頁主圖改成低飽和風場（取代地形圖預設，刪掉三種雷達試做版）；跑馬燈、完成度圓環、By project 長條、空的 In progress 框拿掉；沒有任務的專案寫 No tasks yet；同時只亮一個入口 | Accepted | 2026-12-14 |
 | [0172](0172-the-share-page-reads-in-the-visitors-language.md) | 分享頁用訪客的語言顯示：分享頁專用翻譯器（getFixedT，不動擁有者的 app 語言）、依過往選擇→app 語言→瀏覽器語言決定、頁首 EN/中文 切換；coverage 測試不再排除分享頁 | Accepted | 2026-12-14 |
+| [0173](0173-the-overview-answers-what-to-do-next.md) | 總覽回答「接下來做什麼」：數字只算一次（逾期/失敗/本週到期/今日完成，各自連到同判斷式的切片）、「即將到期」加下界、「下一步」排序清單取代 hero 與四條泳道、預設分頁「現在」、專案網格自成分頁、agent 縮成一行 | Accepted | 2026-12-21 |

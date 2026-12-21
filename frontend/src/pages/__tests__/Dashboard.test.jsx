@@ -118,27 +118,27 @@ describe('Dashboard Command Center', () => {
     vi.clearAllMocks()
   })
 
-  it('renders the Command Center hero and lanes', () => {
+  // ADR-0173: the default tab is "now" — the ranked list, not the project grid.
+  it('opens on the Next up list, not the project grid', () => {
     setup()
-    expect(screen.getAllByText('dashboard.commandCenter').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('dashboard.critical').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('dashboard.inMotion').length).toBeGreaterThan(0)
-    expect(screen.getByText('dashboard.waiting')).toBeTruthy()
-    expect(screen.getByText('dashboard.doneToday')).toBeTruthy()
+    expect(screen.getByText('dashboard.nextUp')).toBeTruthy()
+    expect(screen.queryByText('Alpha', { selector: '[class*=cardTitle]' })).toBeNull()
   })
 
-  it('classifies tasks into visible command lanes', () => {
+  it('lists pressing work once each, and leaves out what is not pressing', () => {
     setup()
-    expect(screen.getByText('Late issue')).toBeTruthy()
-    expect(screen.getByText('Build flow')).toBeTruthy()
-    expect(screen.getByText('Queued review')).toBeTruthy()
-    expect(screen.getByText('Shipped change')).toBeTruthy()
+    expect(screen.getAllByText('Late issue')).toHaveLength(1)
+    expect(screen.getAllByText('Build flow')).toHaveLength(1)
+    // Queued, medium priority, no date: nothing pressing about it.
+    expect(screen.queryByText('Queued review')).toBeNull()
+    // Finished work is not something to do next.
+    expect(screen.queryByText('Shipped change')).toBeNull()
   })
 
   // Was `/projects/p1`. Landing on the project was the whole of the old behaviour
   // and the whole of the defect: a board of forty cards with nothing saying which
   // one you clicked (ADR-0147).
-  it('opens the clicked lane task, not just its project', () => {
+  it('opens the clicked task, not just its project', () => {
     setup()
     fireEvent.click(screen.getByText('Build flow').closest('button'))
     expect(navigate).toHaveBeenCalledWith('/projects/p1?focus=motion')

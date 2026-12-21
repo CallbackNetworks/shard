@@ -38,7 +38,7 @@ vi.mock('../../../hooks/useNodeTypeMap', () => ({
 
 import StatCards from '../StatCards'
 import DueSoonPanel from '../DueSoonPanel'
-import { CommandHero, PriorityWall, OpsSidebar } from '../CommandPanels'
+import { NextUp, OpsSidebar } from '../CommandPanels'
 import { deriveCommandCenter } from '../../../utils/commandCenter'
 
 const soon = new Date(Date.now() + 2 * 86400000).toISOString()
@@ -72,41 +72,42 @@ beforeEach(() => navigate.mockClear())
 describe('a task entry opens the task, not just its project', () => {
   it('Due Soon', () => {
     wrap(<DueSoonPanel projects={projects} />)
-    fireEvent.click(screen.getByText('dashboard.dueSoon').closest('button'))
     clickText('Soon task')
     // The project page alone was the old behaviour: it lands you on a board of
     // forty cards with no indication which one you asked about.
     expect(navigate).toHaveBeenCalledWith('/projects/p1?focus=t-soon')
   })
 
-  it('Priority Wall', () => {
-    wrap(<PriorityWall command={deriveCommandCenter(projects, activities, goals, decisions)} />)
+  it('Next up', () => {
+    wrap(<NextUp command={deriveCommandCenter(projects, activities, goals, decisions)} />)
     clickText('Late task')
     expect(navigate).toHaveBeenCalledWith('/projects/p1?focus=t-late')
   })
 })
 
 describe('the numbers are ways to see the work they count', () => {
-  it('every stat card leads somewhere', () => {
-    wrap(<StatCards projects={projects} activities={activities} />)
-    const cards = screen.getAllByRole('button')
-    expect(cards).toHaveLength(4)
-    fireEvent.click(screen.getByText('dashboard.overdueCount').closest('button'))
-    expect(navigate).toHaveBeenCalledWith('?tab=tasks&only=overdue')
+  // ADR-0173: each card's target is a slice that applies the predicate its count
+  // was made with, so the list a card opens is the list it counted.
+  it('every stat card leads to its own slice', () => {
+    const { metrics } = deriveCommandCenter(projects, activities, goals, decisions)
+    wrap(<StatCards metrics={metrics} completions={[0, 0, 0, 0, 0, 0, 0]} />)
+    const targets = {
+      'dashboard.overdueCount': '?tab=tasks&only=overdue',
+      failed: '?tab=tasks&only=failed',
+      'dashboard.dueThisWeek': '?tab=tasks&only=due_week',
+      'dashboard.doneToday': '?tab=tasks&only=done_today',
+    }
+    expect(screen.getAllByRole('button')).toHaveLength(4)
+    for (const [label, to] of Object.entries(targets)) {
+      fireEvent.click(screen.getByText(label).closest('button'))
+      expect(navigate).toHaveBeenLastCalledWith(to)
+    }
   })
 
-  it('the hero counts lead to the same slices', () => {
-    wrap(<CommandHero command={deriveCommandCenter(projects, activities, goals, decisions)} />)
-    // By accessible name, not by text: the count and its label are separate text
-    // nodes inside the button, so getByText('overdue') matches neither.
-    fireEvent.click(screen.getByRole('button', { name: '1 overdue' }))
-    expect(navigate).toHaveBeenCalledWith('?tab=tasks&only=overdue')
-  })
-
-  it('the latest signal leads to the thing that happened', () => {
-    wrap(<CommandHero command={deriveCommandCenter(projects, activities, goals, decisions)} />)
-    clickText('Late task moved')
-    expect(navigate).toHaveBeenCalledWith('/projects/p1?focus=t-late')
+  it('the open-task count leads to the open tasks', () => {
+    wrap(<NextUp command={deriveCommandCenter(projects, activities, goals, decisions)} />)
+    clickText('dashboard.openTasks')
+    expect(navigate).toHaveBeenCalledWith('?tab=tasks&only=active')
   })
 })
 

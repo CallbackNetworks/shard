@@ -25,11 +25,19 @@ export function countOverdue(tasks = [], now = new Date()) {
   return tasks.reduce((n, task) => (isOverdue(task, now) ? n + 1 : n), 0)
 }
 
-/** Due within `days` and still open — "due soon", the other side of the same line. */
+/**
+ * Due within the next `days` and still open — "due soon", the other side of the
+ * same line. Both edges are part of the rule: with only the upper one, everything
+ * already overdue also counted as "due soon", and the Overview's "Due Soon 84"
+ * was the overdue list a second time while nothing actually due that week
+ * existed (ADR-0173). A task is overdue *or* due soon, never both.
+ */
 export function isDueWithin(task, days, now = new Date()) {
   if (!task?.due_date) return false
   if (NOT_OVERDUE_STATUSES.has(task.status)) return false
+  const due = new Date(task.due_date)
+  if (Number.isNaN(due.getTime()) || due < now) return false
   const limit = new Date(now)
   limit.setDate(limit.getDate() + days)
-  return new Date(task.due_date) <= limit
+  return due <= limit
 }

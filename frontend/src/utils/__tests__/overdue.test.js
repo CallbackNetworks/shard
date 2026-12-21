@@ -61,6 +61,13 @@ describe('"due soon" closes over the same statuses', () => {
     expect(isDueWithin({ due_date: '2026-08-20T00:00:00Z', status: 'failed' }, 7, NOW)).toBe(false)
     expect(isDueWithin({ due_date: '2026-09-30T00:00:00Z', status: 'todo' }, 7, NOW)).toBe(false)
   })
+
+  // ADR-0173: without the lower edge every overdue task was also "due soon".
+  it('excludes what is already overdue, so the two counts never overlap', () => {
+    const late = { ...past, status: 'todo' }
+    expect(isOverdue(late, NOW)).toBe(true)
+    expect(isDueWithin(late, 7, NOW)).toBe(false)
+  })
 })
 
 /**

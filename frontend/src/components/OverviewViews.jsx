@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { ExternalLink } from 'lucide-react'
 import { DARK, STATUS_COLOR, PRIORITY } from '../constants/theme'
 import { formatMinutes } from '../utils/formatTime'
-import { isOverdue as taskIsOverdue, countOverdue } from '../utils/overdue'
+import { isOverdue as taskIsOverdue, countOverdue, isDueWithin } from '../utils/overdue'
+import { isDoneToday, DUE_SOON_DAYS } from '../utils/commandCenter'
 import { formatTimestamp } from '../utils/datetime'
 import QuickAddTask from './overview/QuickAddTask'
 import PinButton from './overview/PinButton'
@@ -304,6 +305,10 @@ const TASK_SLICES = {
   failed: (t) => t.status === 'failed',
   in_progress: (t) => t.status === 'in_progress',
   done: (t) => t.status === 'done',
+  // The Overview's two time-bound counts (ADR-0173). Same predicates the counts
+  // use, imported rather than restated, so the number and the list cannot differ.
+  due_week: (t) => isDueWithin(t, DUE_SOON_DAYS),
+  done_today: (t) => isDoneToday(t),
 }
 
 export function ViewTasks({ projects, only = 'all', onOpenTask }) {

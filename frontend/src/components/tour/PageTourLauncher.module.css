@@ -41,16 +41,24 @@
   flex-shrink: 0;
 }
 
-/* Below the width where the rail collapses to icons, the label is the first thing
-   worth dropping — the compass plus the dot still says there is something here, and
-   a pill wide enough to read is a pill wide enough to cover the content. */
+/* The label shows on hover and focus only (ADR-0173). Spelled out at rest, the pill
+   sat on top of the Overview's first task row at every width — a pill wide enough
+   to read is a pill wide enough to cover the content. The compass plus the dot
+   still say there is something here, and the accessible name is on the button. */
+.launcher {
+  padding: 9px;
+}
+.label {
+  display: none;
+}
+.launcher:hover .label,
+.launcher:focus-visible .label {
+  display: inline;
+}
+
 @media (max-width: 900px) {
   .launcher {
     left: 12px;
     bottom: 76px;
-    padding: 9px;
-  }
-  .label {
-    display: none;
   }
 }

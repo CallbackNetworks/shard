@@ -191,7 +191,7 @@
 .activityEmpty {
   text-align: center;
   padding: 28px 0;
-  color: #4b5563;
+  color: var(--kt-muted);
   font-size: 12px;
 }
 
@@ -243,7 +243,7 @@
 
 .activityMeta {
   font-size: 10px;
-  color: #4b5563;
+  color: var(--kt-muted);
   margin-top: 2px;
   display: flex;
   gap: 8px;
@@ -306,7 +306,7 @@
 
 .taskProject {
   font-size: 10px;
-  color: #4b5563;
+  color: var(--kt-muted);
   flex-shrink: 0;
 }
 
@@ -348,7 +348,13 @@
    `width: 100%` are the two that show up immediately; `font: inherit` is the one
    that silently shrinks every number if you forget it. */
 .statCardLink {
-  display: block;
+  /* A <button> centres its content vertically, so a card carrying a sparkline put
+     its label higher than its neighbours'. Stacked from the top, every label and
+     number lines up across the row whatever sits under them. */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
   width: 100%;
   text-align: left;
   font: inherit;
@@ -378,7 +384,7 @@
 
 .statCardLabel {
   font-size: 11px;
-  color: #4b5563;
+  color: var(--kt-muted);
   margin-bottom: 4px;
   text-transform: uppercase;
   letter-spacing: 0;
@@ -434,9 +440,10 @@
   padding: 1px 7px;
   border-radius: 0;
   font-weight: 700;
-  background: rgba(245, 158, 11, 0.15);
-  color: #f59e0b;
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  /* Neutral (ADR-0088/0173): amber is the brand, and a week's schedule is not an alarm. */
+  background: rgba(var(--kt-ink-rgb), 0.06);
+  color: var(--kt-ink);
+  border: 1px solid var(--kt-line);
   box-shadow: none;
 }
 
@@ -447,7 +454,7 @@
 }
 
 .dueSoonEmpty {
-  color: #4b5563;
+  color: var(--kt-muted);
   font-size: 12px;
   padding: 0 14px 14px 36px;
 }
@@ -487,7 +494,7 @@
 
 .identityGroupOpen {
   font-size: 10px;
-  color: #4b5563;
+  color: var(--kt-muted);
 }
 
 .identityShowMore {
@@ -504,7 +511,7 @@
 .myWorkEmpty {
   text-align: center;
   padding: 20px 0;
-  color: #4b5563;
+  color: var(--kt-muted);
   font-size: 12px;
 }
 
@@ -517,107 +524,8 @@
 .otherLabel {
   font-size: 11px;
   font-weight: 600;
-  color: #4b5563;
+  color: var(--kt-muted);
   margin-bottom: 8px;
-}
-
-/* ── GettingStarted ──────────────────────────────────────────────── */
-.gettingStartedWrap {
-  animation: fadeIn 0.4s ease;
-  padding: 20px 0;
-}
-
-.gettingStartedHeader {
-  text-align: center;
-  margin-bottom: 28px;
-}
-
-.gettingStartedTitle {
-  font-size: 34px;
-  line-height: 1;
-  font-weight: 400;
-  color: var(--kt-ink);
-  margin-bottom: 6px;
-  font-family: var(--kt-display);
-  font-synthesis-weight: none;
-  text-transform: uppercase;
-  animation: kineticCutIn 0.42s ease both;
-}
-
-.gettingStartedSubtitle {
-  font-size: 13px;
-  color: var(--kt-muted);
-}
-
-.stepsGrid {
-  display: grid;
-  gap: 14px;
-}
-
-.stepsGridDesktop {
-  grid-template-columns: repeat(4, 1fr);
-}
-
-.stepsGridMobile {
-  grid-template-columns: 1fr;
-}
-
-.stepCard {
-  background: var(--kt-surface);
-  border: 1px solid var(--kt-line);
-  border-radius: 0;
-  padding: 20px 16px;
-  animation: kineticHit 0.35s ease backwards;
-  position: relative;
-  overflow: hidden;
-}
-
-.stepNumber {
-  width: 32px;
-  height: 32px;
-  border-radius: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--kt-bg);
-  margin-bottom: 12px;
-  box-shadow: none;
-  font-family: var(--kt-display);
-  font-synthesis-weight: none;
-}
-
-.stepTitle {
-  font-size: 16px;
-  line-height: 1.15;
-  font-weight: 400;
-  color: var(--kt-ink);
-  margin-bottom: 6px;
-  font-family: var(--kt-display);
-  font-synthesis-weight: none;
-  text-transform: uppercase;
-}
-
-.stepDesc {
-  font-size: 12px;
-  color: var(--kt-muted);
-  line-height: 1.5;
-}
-
-.stepActionBtn {
-  margin-top: 10px;
-  padding: 7px 16px;
-  border: none;
-  border-radius: 0;
-  background: var(--kt-hit);
-  color: var(--kt-bg);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  text-transform: uppercase;
-  letter-spacing: 0;
-  box-shadow: none;
 }
 
 /* ── Input style ─────────────────────────────────────────────────── */
@@ -669,7 +577,7 @@
 
 .headerGreeting {
   font-size: 11px;
-  color: #4b5563;
+  color: var(--kt-muted);
   margin-bottom: 2px;
   text-transform: uppercase;
   letter-spacing: 0;
@@ -691,17 +599,37 @@
 
 .headerStats {
   font-size: 12px;
-  color: #4b5563;
+  color: var(--kt-muted);
   margin-top: 2px;
 }
 
 .headerStatsActive {
-  color: var(--kt-hit);
+  color: var(--kt-ink);
   font-weight: 600;
 }
 
-.headerStatsArchived {
-  color: var(--kt-muted);
+/* The identity-focus chip: its colour is the focused node's, passed in as
+   --focus-color, so only that one value stays inline (ADR-0012). */
+.focusChip {
+  margin-left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: color-mix(in srgb, var(--focus-color) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--focus-color) 33%, transparent);
+  padding: 2px 10px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--focus-color);
+}
+
+.focusChipDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--focus-color);
 }
 
 .newProjectBtn {
@@ -814,7 +742,7 @@
 
 .tabBtnInactive {
   font-weight: 400;
-  color: #4b5563;
+  color: var(--kt-muted);
   border-bottom: 2px solid transparent;
 }
 
@@ -967,248 +895,6 @@
   cursor: grabbing;
 }
 
-.commandHero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.75fr);
-  gap: 14px;
-  margin-bottom: 16px;
-  border: 1px solid var(--kt-line);
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--kt-hit) 13%, transparent), transparent 36%),
-    var(--kt-surface);
-  position: relative;
-  overflow: hidden;
-  animation: kineticCutIn 0.38s cubic-bezier(.2,.8,.2,1) both;
-}
-
-.commandHeroMain {
-  padding: 22px 24px;
-  position: relative;
-  z-index: 1;
-}
-
-.commandEyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--kt-hit);
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-  margin-bottom: 8px;
-}
-
-.commandHeadline {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  font-family: var(--kt-display);
-  text-transform: uppercase;
-  line-height: 0.82;
-}
-
-.commandHeadline span {
-  font-size: clamp(76px, 12vw, 148px);
-  color: var(--kt-ink);
-}
-
-.commandHeadline em {
-  font-style: normal;
-  color: var(--kt-hit);
-  font-size: clamp(34px, 6vw, 72px);
-  padding-bottom: 8px;
-}
-
-.commandSubline {
-  margin-top: 12px;
-  color: var(--kt-muted);
-  font-size: 13px;
-  text-transform: uppercase;
-  /* Three links and two separators now, rather than one sentence (ADR-0147).
-     `flex-wrap` because the three counts plus their labels are translated, and
-     zh-TW's are shorter while a longer locale would push the row past the column. */
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px;
-}
-
-.commandMetrics {
-  border-left: 1px solid var(--kt-line);
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-content: stretch;
-  position: relative;
-  z-index: 1;
-}
-
-.commandMetric,
-.commandMetricWide {
-  padding: 16px;
-  border-bottom: 1px solid var(--kt-line);
-  min-width: 0;
-}
-
-.commandMetric:nth-child(odd) {
-  border-right: 1px solid var(--kt-line);
-}
-
-.commandMetric span {
-  display: block;
-  color: var(--kt-ink);
-  font-family: var(--kt-display);
-  font-size: 38px;
-  line-height: 0.9;
-}
-
-.commandMetric small,
-.commandMetricWide small {
-  display: block;
-  color: #4b5563;
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.commandMetricWide {
-  grid-column: 1 / -1;
-}
-
-.commandMetricWide strong,
-.commandMetricWide .commandSignalLink {
-  display: block;
-  margin-top: 6px;
-  color: var(--kt-muted);
-  font-size: 12px;
-  line-height: 1.35;
-  max-height: 34px;
-  overflow: hidden;
-}
-
-.commandAction {
-  grid-column: 1 / -1;
-  border: none;
-  background: var(--kt-hit);
-  color: var(--kt-bg);
-  padding: 13px 16px;
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  cursor: pointer;
-}
-
-.priorityWall {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.priorityLane {
-  border: 1px solid var(--kt-line);
-  background: var(--kt-surface);
-  min-width: 0;
-  overflow: hidden;
-  animation: fadeUpIn 0.28s ease both;
-}
-
-.priorityLaneRisk {
-  border-color: color-mix(in srgb, var(--kt-hit) 44%, transparent);
-}
-
-.priorityLaneWaiting {
-  border-color: rgba(var(--kt-ink-rgb), 0.12);
-}
-
-.priorityLaneHeader {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--kt-line);
-  color: var(--kt-ink);
-  font-family: var(--kt-display);
-  font-size: 22px;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.priorityLaneHeader svg {
-  color: var(--kt-hit);
-}
-
-.priorityLaneHeader span {
-  flex: 1;
-}
-
-.priorityLaneHeader b {
-  color: var(--kt-hit);
-  font-weight: 400;
-}
-
-.priorityLaneList {
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.priorityLaneEmpty {
-  color: #4b5563;
-  font-size: 12px;
-  padding: 10px 4px 12px;
-}
-
-.priorityTask {
-  width: 100%;
-  text-align: left;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.06);
-  background: rgba(var(--kt-ink-rgb), 0.048);
-  padding: 8px 9px;
-  cursor: pointer;
-  animation: slideInLeft 0.26s ease both;
-}
-
-.priorityTask:hover {
-  border-color: var(--kt-hit);
-  background: color-mix(in srgb, var(--kt-hit) 11%, transparent);
-}
-
-/* Twenty of these stack under each lane heading, and both lines used to be grey
-   at 12px and 10px with no tracking — a 1.2 ratio between the task and the
-   project it belongs to, which is not enough for either to be read first. The
-   title is the content, so it takes the ink; the project is a caption, so it
-   goes down a step and opens up. Contrast does as much of the separating here
-   as size does: everything on this page was speaking in --kt-muted. */
-.priorityTaskTitle {
-  display: block;
-  color: var(--kt-ink);
-  font-size: var(--kt-t-body);
-  letter-spacing: var(--kt-tr-body);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.priorityTaskMeta {
-  display: block;
-  color: var(--kt-faint);
-  font-size: var(--kt-t-micro);
-  letter-spacing: var(--kt-tr-micro);
-  margin-top: 3px;
-  text-transform: uppercase;
-  /* Tracking widens the caption enough that a long project name wraps, and a
-     wrapped second line makes one row taller than the four beside it. Clipped,
-     like the title above it, so the lane stays an even column. */
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .opsSidebar {
   position: sticky;
   top: 16px;
@@ -1230,41 +916,6 @@
   font-size: 24px;
   line-height: 1;
   margin-bottom: 8px;
-}
-
-.pressureRows {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.pressureRows div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  border-bottom: 1px solid rgba(var(--kt-ink-rgb), 0.05);
-  padding-bottom: 7px;
-}
-
-.pressureRows div:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.pressureRows span {
-  color: var(--kt-ink);
-  font-family: var(--kt-display);
-  font-size: 36px;
-  line-height: 0.9;
-}
-
-.pressureRows em {
-  color: var(--kt-faint);
-  font-size: 11px;
-  font-style: normal;
-  text-transform: uppercase;
-  text-align: right;
 }
 
 .briefingGrid {
@@ -1326,51 +977,6 @@
   background: color-mix(in srgb, var(--accent) 7%, transparent);
 }
 
-/* The hero's counts and its "latest signal" are links now, drawn as the text they
-   replaced rather than as buttons: the headline is a 40px numeral and a button's
-   own background under it would read as a chip. */
-.commandHeadlineLink,
-.commandSublineLink,
-.commandSignalLink {
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.commandSublineLink {
-  border-bottom: 1px solid transparent;
-}
-.commandSublineLink:hover,
-.commandSublineLink:focus-visible,
-.commandSignalLink:hover,
-.commandSignalLink:focus-visible {
-  color: var(--accent);
-  border-bottom-color: color-mix(in srgb, var(--accent) 50%, transparent);
-}
-/* `font: inherit` in the group above is the right reset for a <button> that
-   *wraps* styled content — `.statCardLink` above says so, and it is true there
-   because the number inside carries its own family. It is wrong here: this
-   class lands on the same element as `.commandHeadline`, which is what sets the
-   display face, and the shorthand resets `font-family` along with the rest. It
-   is declared later, so it won. The largest piece of type in the app — the
-   headline count — has been rendering in Inter, verified with
-   `CSS.getPlatformFontsForNode`, since the headline became clickable. */
-.commandHeadlineLink {
-  font-family: var(--kt-display);
-  font-synthesis-weight: none;
-}
-
-.commandHeadlineLink:hover span,
-.commandHeadlineLink:focus-visible span {
-  color: var(--accent);
-}
-.commandSignalLink {
-  font-weight: 700;
-}
-
 .briefingItem span {
   min-width: 0;
   overflow: hidden;
@@ -1389,9 +995,22 @@
 }
 
 .briefingEmpty {
-  color: #4b5563;
+  color: var(--kt-muted);
   font-size: 11px;
   padding: 4px 0 2px;
+}
+
+/* On a phone four of the eight tabs start off-screen, and a row that simply ends
+   at the edge does not say it scrolls (ADR-0173). The fade does. */
+@media (max-width: 640px) {
+  .tabBar {
+    padding: 0 12px;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 82%, transparent);
+  }
+  .tabBar::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @media (max-width: 900px) {
@@ -1399,18 +1018,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .commandHero {
-    grid-template-columns: 1fr;
-  }
-
-  .commandMetrics {
-    border-left: none;
-    border-top: 1px solid var(--kt-line);
-  }
-
-  .priorityWall {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* ── Filter buttons ──────────────────────────────────────────────── */
@@ -1454,7 +1061,7 @@
 .emptyState {
   text-align: center;
   padding: 60px;
-  color: #4b5563;
+  color: var(--kt-muted);
   animation: fadeIn 0.4s ease;
 }
 
@@ -1492,10 +1099,22 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
   margin-bottom: 8px;
+  padding: 4px 0;
+  background: none;
+  border: none;
+  font: inherit;
   font-size: 11px;
-  color: rgba(var(--kt-ink-rgb), 0.45);
+  color: var(--kt-muted);
   flex-wrap: wrap;
+  text-align: left;
+  cursor: pointer;
+}
+
+.groupHeading:hover .groupName,
+.groupHeading:focus-visible .groupName {
+  color: var(--kt-ink);
 }
 
 .groupDot {
@@ -1509,12 +1128,12 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(var(--kt-ink-rgb), 0.6);
+  color: var(--kt-muted);
 }
 
 .groupAbove,
 .groupCount {
-  color: rgba(var(--kt-ink-rgb), 0.3);
+  color: var(--kt-faint);
 }
 
 .groupLine {
@@ -1580,10 +1199,6 @@
 @keyframes shimmerSlide {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(500%); }
-}
-@keyframes slideInLeft {
-  from { opacity: 0; transform: translateX(-16px); }
-  to   { opacity: 1; transform: translateX(0); }
 }
 @keyframes spin {
   0%, 100% { opacity: 1; transform: scale(1); }

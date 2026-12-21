@@ -172,7 +172,10 @@ function Layout() {
         <Sidebar onOpenPalette={openPalette} />
       </div>
       <main id="main-content" className="layout-main" role="main" style={{ flex: 1, overflow: 'auto', background: theme.bgAlt }}>
-        <GlobalActivityTicker />
+        {/* The Overview states these counts itself, once, and each is a link — a
+            scrolling strip above it saying "84 overdue" again was the third copy
+            of the same number on one screen (ADR-0173). Every other page keeps it. */}
+        <GlobalActivityTicker hideAlerts={location.pathname === '/'} />
         <div key={location.pathname} className="kt-route-shell">
           <Suspense fallback={<LoadingSpinner />}>
             <Routes>
