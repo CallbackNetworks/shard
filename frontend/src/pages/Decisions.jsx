@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowUp, GitFork, List, Network, Plus, Search, X } from 'lucide-react'
+import { Search } from 'lucide-react'
 import {
-  getDecisions, getProjects, getAncestry, getNodeTypes,
+  getDecisions, getProjects,
   createDecision, updateDecision, deleteDecision,
   exportDecision, supersedeDecision, unsupersedeDecision,
   linkDecisionToWork, unlinkDecisionFromWork,
@@ -11,29 +11,21 @@ import {
 } from '../api/client'
 import { qk } from '../api/queryKeys'
 import MarkdownEditor from '../components/MarkdownEditor'
+import DecisionAsk from '../components/decisions/DecisionAsk'
 import DecisionCard from '../components/decisions/DecisionCard'
 import DecisionGraph from '../components/decisions/DecisionGraph'
-import DecisionGroup from '../components/decisions/DecisionGroup'
+import DecisionLog from '../components/decisions/DecisionLog'
 import GovernPicker from '../components/decisions/GovernPicker'
 import { BRAND } from '../constants/theme'
-import {
-  buildDecisionGroups, buildDecisionLineages, decisionMatches,
-  deriveDecisionRoom, soloLineages, splitLineages,
-} from '../utils/decisionRoom'
-import useBreakpoint from '../hooks/useBreakpoint'
+import { chainOf, isSettled, orderDecisions } from '../utils/decisionLanes'
+import { decisionMatches } from '../utils/decisionRoom'
 import FormModal from '../components/shared/FormModal'
-import EmptyState from '../components/shared/EmptyState'
+import { stillNow } from '../hooks/useStillMotion'
 import { useInvalidatingMutation } from '../hooks/useCrudMutations'
 import FormField from '../components/shared/FormField'
 import s from './Decisions.module.css'
 
 const TEMPLATE_DESC = `## Context\n\n\n## Decision\n\n\n## Consequences\n`
-
-// How many records a section may hold before its groups start closed. Below it the page
-// looks as it always did, only filed; above it the column is a list of containers you
-// open one at a time. Production's outcomes column is 91 records under 16 trails, which
-// is the state this number exists for.
-const AUTO_EXPAND_LIMIT = 24
 
 const DECISION_SNIPPETS = [
   { key: 'context', text: '## Context\n\n' },
@@ -162,8 +154,6 @@ function DecisionLinkPicker({ decision, relType, candidates, projectMap, onPick,
 
 export default function Decisions() {
   const { t } = useTranslation()
-  const bp = useBreakpoint()
-  const isMobile = bp === 'mobile'
   const [showForm, setShowForm] = useState(false)
   const [editTarget, setEditTarget] = useState(null)
   // `{ decision, relType }` — one bit of state for all three decision -> decision
@@ -171,24 +161,22 @@ export default function Decisions() {
   const [linkTarget, setLinkTarget] = useState(null)
   const [governTarget, setGovernTarget] = useState(null)
   const [filterProject, setFilterProject] = useState('')
-  const [filterStatus, setFilterStatus] = useState('')
   const [query, setQuery] = useState('')
-  // Which groups the reader has opened or closed, against the section's own default.
-  // Keyed by `<section>:<group path>` because the same container heads a group in more
-  // than one section and the two are not the same disclosure.
-  const [groupOverrides, setGroupOverrides] = useState({})
-  // 'list' | 'graph' (ADR-0128). The list is the default because it is the mode that
-  // answers "what is here"; the graph answers "how does it hang together", which is only
-  // a question once there are edges.
-  const [mode, setMode] = useState('list')
+  // 'history' | 'replaced' | 'waiting' | 'graph'. The history is the page; the graph
+  // (ADR-0128) answers how records hang together through every relation, not only
+  // replacement, which is a question once there are edges.
+  const [tab, setTab] = useState('history')
+  const [openId, setOpenId] = useState(null)
+  // The answer just given: named beside the count, because an old proposal takes its
+  // place far down the history rather than under your eyes.
+  const [answered, setAnswered] = useState(null)
   const [includeUnconnected, setIncludeUnconnected] = useState(false)
   const [graphSelection, setGraphSelection] = useState(null)
 
   const { data: allDecisions = [], isLoading } = useQuery({
-    queryKey: qk.decisions(filterProject, filterStatus),
+    queryKey: qk.decisions(filterProject, ''),
     queryFn: () => getDecisions({
       ...(filterProject ? { project_id: filterProject } : {}),
-      ...(filterStatus ? { status: filterStatus } : {}),
     }),
   })
 
@@ -197,61 +185,42 @@ export default function Decisions() {
     queryFn: getProjects,
   })
 
-  const { data: nodeTypes = [] } = useQuery({
-    queryKey: qk.nodeTypes(),
-    queryFn: getNodeTypes,
-    staleTime: 300000,
-  })
-  const typeByKey = useMemo(() => new Map(nodeTypes.map(nt => [nt.key, nt])), [nodeTypes])
-
   const projectMap = useMemo(
     () => Object.fromEntries(projects.map(p => [p.id, p.name])),
     [projects],
   )
 
-  // The text filter narrows the *set*, and everything below — the scoreboard, the
-  // lineages, the groups — is derived from it. A count beside a list it does not
-  // describe is the disagreement ADR-0068 exists to prevent, applied to one page.
-  const decisions = useMemo(
-    () => allDecisions.filter(d => decisionMatches(d, query, projectMap[d.project_id])),
-    [allDecisions, query, projectMap],
-  )
-
-  // Where each decision lives (ADR-0094). Batched over the whole set — one request per
-  // card is how a page ends up not asking, which is how this one drew a project's *name*
-  // and never the organization above it. Keyed on the *unfiltered* ids on purpose: keying
-  // it on what the search box has narrowed to would fire a request per keystroke and
-  // answer each one with a subset of what the previous answer already held.
-  const ancestryIds = useMemo(
-    () => allDecisions.map(d => d.id).sort(),
-    [allDecisions],
-  )
-  const { data: ancestry = {} } = useQuery({
-    queryKey: qk.ancestry(ancestryIds.join(',')),
-    queryFn: () => getAncestry(ancestryIds),
-    enabled: ancestryIds.length > 0,
-    staleTime: 30000,
-  })
-
-  const decisionById = useMemo(() => new Map(decisions.map(d => [d.id, d])), [decisions])
+  const decisionById = useMemo(() => new Map(allDecisions.map(d => [d.id, d])), [allDecisions])
   // Resolved through the live map rather than held in state: a card built from a stale
   // copy would keep showing the relation you just cut.
   const selectedDecision = graphSelection ? decisionById.get(graphSelection) : null
 
-  const room = deriveDecisionRoom(decisions)
-  const pendingCount = room.counts.proposed
-  // Lineages are built over *every* decision, then the ones that are purely a queue item
-  // are dropped. Building them over the outcomes alone decapitated any chain whose newest
-  // record was still proposed — the replaced decision showed up as its own head while its
-  // own card said it had been replaced. A pending decision that heads a chain earns its
-  // place here; a pending decision with no relations is only an action, and stays in the
-  // queue rather than appearing twice on one screen.
-  const lineages = buildDecisionLineages(decisions)
-    .filter(l => l.chain.length > 1 || (l.head.decision_status || 'proposed') !== 'proposed')
-  // A chain of one is a record, not a history. Kept apart so the chain count is the
-  // number of chains: production has 103 decisions and one supersession, and a single
-  // section listing both made the one real chain indistinguishable from the 102.
-  const { chains, singles } = splitLineages(lineages)
+  const ordered = useMemo(() => orderDecisions(allDecisions), [allDecisions])
+  const queue = useMemo(() => ordered.filter(d => !isSettled(d)), [ordered])
+  const settled = useMemo(() => ordered.filter(isSettled), [ordered])
+  const chains = useMemo(() => chainOf(settled), [settled])
+
+  // A search keeps whole chains: a line that ran off to a row the search had hidden
+  // would say a decision was replaced and not by what.
+  const search = useCallback((list) => {
+    if (!query.trim()) return list
+    const hit = new Set(list.filter(d => decisionMatches(d, query, projectMap[d.project_id])).map(d => chains.get(d.id) ?? d.id))
+    return list.filter(d => hit.has(chains.get(d.id) ?? d.id))
+  }, [query, projectMap, chains])
+
+  const history = useMemo(() => search(settled), [search, settled])
+  // Every chain, newest member first, one after another; then what was simply dropped.
+  const replaced = useMemo(() => {
+    const groups = new Map()
+    for (const d of history) {
+      const id = chains.get(d.id)
+      if (!groups.has(id)) groups.set(id, [])
+      groups.get(id).push(d)
+    }
+    return [...groups.values()].filter(g => g.length > 1 || (g[0].decision_status !== 'accepted')).flat()
+  }, [history, chains])
+  const waiting = useMemo(() => search(queue), [search, queue])
+  const retiredCount = history.filter(d => d.decision_status !== 'accepted').length
 
   const createDecisionMut = useInvalidatingMutation({
     mutationFn: (form) => createDecision(form.project_id, {
@@ -319,6 +288,22 @@ export default function Decisions() {
   // status is reachable from every other one except `superseded`, which the supersession
   // edge owns — the card offers no button that would contradict an edge.
   const handleStatus = (d, status) => editDecision.mutate({ id: d.id, data: { decision_status: status } })
+
+  const handleAnswer = (d, status) => {
+    handleStatus(d, status)
+    setAnswered({ id: d.id, name: d.name, status })
+  }
+
+  const jump = (id) => {
+    const target = decisionById.get(id)
+    if (!target) return
+    setQuery('')
+    setTab(isSettled(target) ? 'history' : 'waiting')
+    setOpenId(id)
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.getElementById(`decision-${id}`)?.scrollIntoView({ block: 'center', behavior: stillNow() ? 'auto' : 'smooth' })
+    }))
+  }
 
   const handleEdit = (d) => setEditTarget(d)
 
@@ -402,237 +387,98 @@ export default function Decisions() {
     onUngovern: handleUngovern,
   }
 
-  const renderLineage = (lineage, i) => (
-    <div key={lineage.id} className={s.lineage}
-      style={{ animation: 'fadeUpIn 0.35s ease forwards', animationDelay: `${i * 0.04}s`, opacity: 0 }}>
-      {lineage.chain.map(({ decision, depth, parentId }) => (
-        <div key={decision.id} className={s.chainRow} data-depth={depth} style={{ '--depth': depth }}>
-          {depth > 0 && (
-            // The connector *is* the supersession edge, so the control that withdraws it
-            // sits on the connector. The card inside a chain drops the matching chip:
-            // an indent, a caption and a chip were three renderings of one edge.
-            <div className={s.chainLink}>
-              <ArrowUp size={10} />
-              <span>{t('decisions.replacedByAbove')}</span>
-              <button type="button" className={s.chainLinkDrop}
-                aria-label={t('decisions.unsupersede')} title={t('decisions.unsupersede')}
-                onClick={() => handleUnsupersede(decisionById.get(parentId), decision)}>
-                <X size={10} />
-              </button>
-            </div>
-          )}
-          <DecisionCard
-            decision={decision}
-            projectName={projectMap[decision.project_id] || ''}
-            chainIds={lineage.chainIds}
-            {...cardProps}
-          />
-        </div>
-      ))}
-    </div>
-  )
+  const renderOpen = (d) => <DecisionCard decision={d} bare {...cardProps} />
+  const tabs = [
+    ['history', t('decisions.tabHistory'), history.length],
+    ['replaced', t('decisions.tabReplaced'), retiredCount],
+    ['waiting', t('decisions.tabWaiting'), waiting.length],
+    ['graph', t('decisions.tabRelations'), null],
+  ]
+  const shown = { history, replaced, waiting }[tab]
+  const variant = { history: 'history', replaced: 'chains', waiting: 'open' }[tab]
 
-  /**
-   * One section of the room, filed under the containers its records live in (ADR-0126).
-   *
-   * Every section takes the same treatment because the reason is the same in all three:
-   * a column of N cards in creation order says nothing about what belongs with what, and
-   * stops being readable somewhere around a screenful. The groups carry the structure and
-   * the counts; opening one is what puts cards on screen.
-   */
-  const renderSection = (sectionKey, lineages, emptyText) => {
-    const { groups, loose, total } = buildDecisionGroups(lineages, ancestry)
-    // One rule for the whole section, at every level: below the limit everything starts
-    // open, so a small set reads as it always did; above it everything starts closed and
-    // the column is a list of containers. Deciding it per *group* instead reads better
-    // while you drill and worse where it matters — the largest project is exactly the
-    // one whose 24 cards would greet you at the top of the column.
-    const defaultOpen = total <= AUTO_EXPAND_LIMIT
-    const isOpen = (id) => groupOverrides[`${sectionKey}:${id}`] ?? defaultOpen
-    const onToggle = (id) => setGroupOverrides(o => ({
-      ...o,
-      [`${sectionKey}:${id}`]: !(o[`${sectionKey}:${id}`] ?? defaultOpen),
-    }))
-
-    if (total === 0) return <div className="kt-empty kt-decision-empty">{emptyText}</div>
-    return (
-      <div className={s.groups}>
-        {groups.map(group => (
-          <DecisionGroup
-            key={group.id}
-            group={group}
-            isOpen={isOpen}
-            onToggle={onToggle}
-            typeByKey={typeByKey}
-            renderLineage={renderLineage}
-          />
-        ))}
-        {/* Nothing contains these. They are not filed under an invented parent, and they
-            are not hidden either — an unfiled decision is a real state of the graph. */}
-        {loose.length > 0 && (
-          <div className={s.loose}>
-            <div className={s.looseHead}>{t('decisions.unfiledGroup')}</div>
-            {loose.map(renderLineage)}
-          </div>
-        )}
-      </div>
-    )
-  }
+  if (isLoading) return <div className={s.pending} role="status" aria-label={t('loading')} />
 
   return (
-    <div className="kt-page kt-decision-room-page">
-      <div className="kt-page-header">
-        <div className="kt-page-heading">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <h1 className="kt-page-title">{t('decisions.title')}</h1>
-            {pendingCount > 0 && (
-              <span className="kt-badge kt-badge-accent" style={{ padding: '2px 8px' }}>
-                {t('decisions.pendingReview', { count: pendingCount })}
-              </span>
-            )}
-          </div>
-          <div className="kt-page-subtitle">
-            {t('decisions.subtitle')}
-          </div>
+    <div>
+      <DecisionAsk
+        queue={queue}
+        projectMap={projectMap}
+        onAnswer={handleAnswer}
+        said={answered && (
+          <span>
+            {t(answered.status === 'accepted' ? 'decisions.saidAccepted' : 'decisions.saidTurnedDown')}{' '}
+            <button type="button" onClick={() => jump(answered.id)}>{answered.name}</button>
+          </span>
+        )}
+      >
+        <button type="button" onClick={() => setShowForm(true)} data-tour="decisions-new">{t('decisions.new')}</button>
+      </DecisionAsk>
+
+      <div className={s.bar}>
+        <div className={s.tabs} data-tour="decisions-mode">
+          {tabs.map(([key, label, count]) => (
+            <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} className={tab === key ? s.on : undefined} onClick={() => { setTab(key); setOpenId(null) }}>
+              {label}{count != null && <span> {count}</span>}
+            </button>
+          ))}
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <div className="kt-map-segment" data-tour="decisions-mode" aria-label={t('decisions.mode')}>
-            <button type="button" onClick={() => setMode('list')} className={mode === 'list' ? 'is-active' : ''}>
-              <List size={12} /> {t('decisions.modeList')}
-            </button>
-            <button type="button" onClick={() => setMode('graph')} className={mode === 'graph' ? 'is-active' : ''}>
-              <Network size={12} /> {t('decisions.modeGraph')}
-            </button>
-          </div>
-          <button onClick={() => setShowForm(true)} data-tour="decisions-new" className="kt-btn kt-btn-primary">
-            <Plus size={13} /> {t('decisions.new')}
-          </button>
+        <div className={s.narrow} data-tour="decisions-console">
+          <select value={filterProject} onChange={e => setFilterProject(e.target.value)} aria-label={t('decisions.projectLabel')}>
+            <option value="">{t('decisions.allProjects')}</option>
+            {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <input
+            type="search"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder={t('decisions.searchPlaceholder')}
+            aria-label={t('decisions.searchPlaceholder')}
+          />
         </div>
       </div>
 
-      {isLoading ? (
-        <div style={{ textAlign: 'center', padding: 48, color: '#4b5563', fontSize: 13 }}>{t('loading')}</div>
-      ) : allDecisions.length === 0 ? (
-        // Only when there is genuinely nothing. A search that matches nothing must not
-        // offer "create your first decision" over the top of a hundred of them.
-        <EmptyState
-          icon={<GitFork size={36} className="kt-empty-icon" />}
-          message={t('decisions.empty')}
-          hint={t('decisions.emptyHint')}
-          action={(
-            <button onClick={() => setShowForm(true)} className="kt-btn kt-btn-primary">
-              {t('decisions.new')}
-            </button>
-          )}
-        />
-      ) : (
-        <div className={[
-          isMobile ? 'kt-decision-room is-mobile' : 'kt-decision-room',
-          // The graph replaces the two card columns and keeps the console: the filters
-          // and the scoreboard describe the same set in either mode, so duplicating them
-          // into a graph-only sidebar would be two copies of one control.
-          mode === 'graph' ? 'is-graph' : '',
-        ].filter(Boolean).join(' ')}>
-          <aside className="kt-decision-console" data-tour="decisions-console">
-            <div className="kt-decision-console-title">
-              <GitFork size={13} />
-              {t('decisions.room')}
-            </div>
-
-            <div className="kt-decision-scoreboard">
-              <div><span>{room.counts.proposed}</span><b>{t('decisions.proposed')}</b></div>
-              <div><span>{room.counts.accepted}</span><b>{t('decisions.accepted')}</b></div>
-              <div><span>{room.counts.superseded + room.counts.deprecated}</span><b>{t('decisions.archived')}</b></div>
-              <div><span>{room.counts.governing}</span><b>{t('decisions.governingCount')}</b></div>
-            </div>
-
-            <div className="kt-decision-filter-stack">
-              {/* Narrowing by typing is the only filter that reaches a record whose
-                  project you cannot remember — which, at a hundred records, is most. */}
-              <label className={s.search}>
-                <Search size={12} />
-                <input
-                  value={query}
-                  onChange={e => setQuery(e.target.value)}
-                  placeholder={t('decisions.searchPlaceholder')}
-                  aria-label={t('decisions.searchPlaceholder')}
-                />
-                {query && (
-                  <button type="button" aria-label={t('decisions.searchClear')} onClick={() => setQuery('')}>
-                    <X size={11} />
-                  </button>
-                )}
-              </label>
-              <select value={filterProject} onChange={e => setFilterProject(e.target.value)} className="kt-input">
-                <option value="">{t('decisions.allProjects')}</option>
-                {projects.map(p => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
-              <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="kt-input">
-                <option value="">{t('decisions.allStatuses')}</option>
-                <option value="proposed">{t('decisions.proposed')}</option>
-                <option value="accepted">{t('decisions.accepted')}</option>
-                <option value="deprecated">{t('decisions.deprecated')}</option>
-                <option value="superseded">{t('decisions.superseded')}</option>
-              </select>
-            </div>
-          </aside>
-
-          {mode === 'graph' ? (
-            <section className="kt-decision-outcomes kt-decision-graph-pane" data-tour="decisions-groups">
-              <div className="kt-decision-section-head">
-                <span>{t('decisions.modeGraph')}</span>
-                <b>{room.counts.total}</b>
+      <div className={s.list} data-tour="decisions-groups">
+        {tab === 'graph' ? (
+          <>
+            <DecisionGraph
+              decisions={search(allDecisions)}
+              includeUnconnected={includeUnconnected}
+              onToggleUnconnected={() => setIncludeUnconnected(v => !v)}
+              selectedId={graphSelection}
+              onSelect={setGraphSelection}
+              projectMap={projectMap}
+            />
+            {/* Selecting a node has to give you the record's own controls, or the graph
+                is a picture you cannot act on (ADR-0128). */}
+            {selectedDecision && (
+              <div className={s.selected}>
+                <DecisionCard decision={selectedDecision} projectName={projectMap[selectedDecision.project_id] || ''} {...cardProps} />
               </div>
-              <DecisionGraph
-                decisions={decisions}
-                includeUnconnected={includeUnconnected}
-                onToggleUnconnected={() => setIncludeUnconnected(v => !v)}
-                selectedId={graphSelection}
-                onSelect={setGraphSelection}
-                projectMap={projectMap}
-              />
-              {/* The same card as the list draws. Selecting a node has to give you the
-                  record's own controls, or the graph is a picture you cannot act on —
-                  which is what `governs` was for the whole of ADR-0118's life. */}
-              {selectedDecision && (
-                <div className={s.graphSelection}>
-                  <DecisionCard
-                    decision={selectedDecision}
-                    projectName={projectMap[selectedDecision.project_id] || ''}
-                    {...cardProps}
-                  />
-                </div>
-              )}
-            </section>
-          ) : (
-            <>
-              <section className="kt-decision-queue">
-                <div className="kt-decision-section-head">
-                  <span>{t('decisions.pendingQueue')}</span>
-                  <b>{room.queue.length}</b>
-                </div>
-                {renderSection('queue', soloLineages(room.queue), t('decisions.noPendingQueue'))}
-              </section>
-
-              <section className="kt-decision-outcomes" data-tour="decisions-groups">
-                <div className="kt-decision-section-head">
-                  <span>{t('decisions.lineage')}</span>
-                  <b>{chains.length}</b>
-                </div>
-                {renderSection('chains', chains, t('decisions.noChains'))}
-
-                <div className="kt-decision-section-head">
-                  <span>{t('decisions.standalone')}</span>
-                  <b>{singles.length}</b>
-                </div>
-                {renderSection('singles', singles, t('decisions.noOutcomes'))}
-              </section>
-            </>
-          )}
-        </div>
-      )}
+            )}
+          </>
+        ) : shown.length === 0 ? (
+          // Only when there is genuinely nothing. A search that matches nothing must
+          // not offer "create your first decision" over the top of a hundred of them.
+          <p className={s.empty}>
+            {allDecisions.length === 0 ? t('decisions.empty')
+              : query.trim() ? t('decisions.noMatch')
+                : t({ history: 'decisions.noOutcomes', replaced: 'decisions.noChains', waiting: 'decisions.noPendingQueue' }[tab])}
+          </p>
+        ) : (
+          <DecisionLog
+            key={tab}
+            decisions={shown}
+            variant={variant}
+            projectMap={projectMap}
+            openId={openId}
+            onToggle={id => setOpenId(cur => (cur === id ? null : id))}
+            onJump={jump}
+            renderOpen={renderOpen}
+            fresh={answered?.id}
+          />
+        )}
+      </div>
 
       {(showForm || editTarget) && (
         <DecisionForm

@@ -26,12 +26,15 @@ export function LabelChip({ label, onRemove }) {
  * dropdown, so the writes live here rather than being declared on the page and
  * passed back down.
  */
-export default function LabelManager({ labels, projectId }) {
+export default function LabelManager({ labels, projectId, shown }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [newName, setNewName] = useState('')
   const [newColor, setNewColor] = useState(LABEL_PALETTE[0])
-  const [open, setOpen] = useState(false)
+  const [opened, setOpen] = useState(false)
+  // `shown` hands the switch to the page, which keeps it in a menu; without it the
+  // component carries its own button.
+  const open = shown ?? opened
 
   // Labels arrive inside the project payload, and the project list shows them
   // on its cards.
@@ -52,14 +55,16 @@ export default function LabelManager({ labels, projectId }) {
 
   return (
     <div>
-      <button
-        onClick={() => setOpen(v => !v)}
-        className={s.labelManagerToggle}
-      >
-        <Tag size={12} /> {t('project.labelsCount', { count: labels.length })}
-      </button>
+      {shown === undefined && (
+        <button
+          onClick={() => setOpen(v => !v)}
+          className={s.labelManagerToggle}
+        >
+          <Tag size={12} /> {t('project.labelsCount', { count: labels.length })}
+        </button>
+      )}
       {open && (
-        <div className={s.labelManagerDropdown}>
+        <div className={shown === undefined ? s.labelManagerDropdown : 'kt-inline-panel'}>
           <div className={s.labelManagerTitle}>{t('project.projectLabels')}</div>
           {labels.length === 0 && (
             <div className={s.labelManagerEmpty}>{t('project.noLabels')}</div>

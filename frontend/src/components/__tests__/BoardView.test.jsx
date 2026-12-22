@@ -41,7 +41,7 @@ describe('BoardView', () => {
 
   it('names the parent on each subtask card', () => {
     renderBoard()
-    expect(screen.getAllByText('↳ Deploy the workflow')).toHaveLength(2)
+    expect(screen.getAllByText('board.partOf:{"title":"Deploy the workflow"}')).toHaveLength(2)
   })
 
   it('leaves a top-level card unattributed', () => {

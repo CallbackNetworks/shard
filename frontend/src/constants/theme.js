@@ -18,14 +18,14 @@ export const STATUS_COLOR = {
   todo: 'var(--kt-status-todo, #9ca3af)',
   in_progress: 'var(--kt-status-progress, #60a5fa)',
   done: 'var(--kt-status-done, #34d399)',
-  failed: 'var(--kt-status-failed, #fb7185)',
+  failed: 'var(--kt-status-failed, #f0808d)',
 }
 
 export const STATUS_BG = {
   todo: 'var(--kt-status-todo-bg, rgba(156,163,175,0.14))',
   in_progress: 'var(--kt-status-progress-bg, rgba(96,165,250,0.14))',
   done: 'var(--kt-status-done-bg, rgba(52,211,153,0.14))',
-  failed: 'var(--kt-status-failed-bg, rgba(251,113,133,0.14))',
+  failed: 'var(--kt-status-failed-bg, rgba(240,128,141,0.14))',
 }
 
 export const SHADOW_SM = '0 1px 2px rgba(0,0,0,0.3)'
@@ -71,10 +71,10 @@ export const SPACE = {
 }
 
 export const FONT = {
-  family: "'Inter', 'Arial Narrow', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-  // Resolves through --kt-display so the runtime `displayFont` UI pref recolors
-  // every inline usage at once (see utils/uiPrefs.js), mirroring the accent system.
-  display: "var(--kt-display, 'Anton', 'Bebas Neue', 'Impact', 'Arial Narrow', sans-serif)",
+  // One family (ADR-0176). `display` stays as a name for call sites that mean
+  // "a heading"; both resolve to the same face through global.css.
+  family: "var(--kt-body, 'Archivo', 'Noto Sans TC', Arial, sans-serif)",
+  display: "var(--kt-display, 'Archivo', 'Noto Sans TC', Arial, sans-serif)",
   mono: "'JetBrains Mono', 'Fira Code', 'Consolas', monospace",
   xs: 10,
   sm: 11,
@@ -119,7 +119,7 @@ export const STATUS_MAP = Object.fromEntries(STATUS_COLS.map(s => [s.key, s]))
 // `labelKey` is the translation key; `label` stays as the fallback for the few
 // callers that build a chart series outside a component and have no `t`.
 export const PRIORITY = {
-  high:   { label: 'High',   labelKey: 'high',   color: 'var(--kt-prio-high, #fb923c)',   bg: 'var(--kt-prio-high-bg, rgba(251,146,60,0.16))',    icon: '▲', weight: 'solid' },
+  high:   { label: 'High',   labelKey: 'high',   color: 'var(--kt-prio-high, #eceeef)',   bg: 'var(--kt-prio-high-bg, rgba(236,238,239,0.12))',    icon: '▲', weight: 'solid' },
   medium: { label: 'Medium', labelKey: 'medium', color: 'var(--kt-prio-medium, #9ca3af)', bg: 'var(--kt-prio-medium-bg, rgba(156,163,175,0.10))', icon: '■', weight: 'outline' },
   low:    { label: 'Low',    labelKey: 'low',    color: 'var(--kt-prio-low, #6b7280)',    bg: 'var(--kt-prio-low-bg, rgba(107,114,128,0.08))',    icon: '▼', weight: 'ghost' },
 }

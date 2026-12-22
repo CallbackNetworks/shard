@@ -1,0 +1,137 @@
+.ask {
+  display: flex;
+  flex-direction: column;
+  min-height: min(42vh, 430px);
+  padding: 32px 48px 40px 36px;
+  background: radial-gradient(120% 130% at 78% -10%, color-mix(in srgb, var(--kt-ink) 13%, var(--kt-bg)) 0, color-mix(in srgb, var(--kt-ink) 6%, var(--kt-bg)) 38%, var(--kt-bg) 78%);
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  /* Clear of the tour and bell buttons fixed in the corner. */
+  padding-right: 76px;
+}
+.count {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 14px;
+  color: var(--kt-muted);
+}
+.count b {
+  font-weight: 500;
+  color: var(--kt-ink);
+}
+.count button,
+.pageActions button,
+.gist button,
+.answers button {
+  white-space: nowrap;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  color: var(--kt-muted);
+  cursor: pointer;
+}
+.count button:hover,
+.pageActions button:hover,
+.gist button:hover,
+.answers button:hover {
+  color: var(--kt-ink);
+}
+.count button {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.question {
+  margin-top: auto;
+  padding-top: 40px;
+  animation: ask 0.32s ease-out backwards;
+}
+@keyframes ask {
+  from { opacity: 0; transform: translateY(8px); }
+}
+.question h1 {
+  margin: 0 0 0 -2px;
+  max-width: 20ch;
+  font-size: clamp(34px, 3.9vw, 66px);
+  line-height: 1.05;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+.question h1.long {
+  max-width: 32ch;
+  font-size: clamp(28px, 2.7vw, 44px);
+}
+.foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 30px 60px;
+  align-items: end;
+  margin-top: 24px;
+}
+.gist {
+  max-width: 62ch;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.gist > p {
+  margin: 0 0 5px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.gist > .why {
+  color: var(--kt-muted);
+}
+.gist button {
+  margin-top: 6px;
+}
+.answers {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+.answers button {
+  font-size: 15px;
+  color: var(--kt-soft);
+}
+.answers button[data-primary] {
+  padding: 11px 22px;
+  background: var(--kt-ink);
+  color: var(--kt-bg);
+  font-weight: 500;
+}
+.answers button[data-primary]:hover {
+  color: var(--kt-bg);
+  background: color-mix(in srgb, var(--kt-ink) 88%, var(--kt-bg));
+}
+
+@media (max-width: 768px) {
+  .ask {
+    padding: 64px 16px 30px;
+    min-height: 0;
+  }
+  .top {
+    padding-right: 0;
+  }
+  .question {
+    padding-top: 30px;
+  }
+  .foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gist {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(:root:not([data-motion='full'])) .question { animation: none; }
+}
+:global(:root[data-motion='reduced']) .question {
+  animation: none;
+}

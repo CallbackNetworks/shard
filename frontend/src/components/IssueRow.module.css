@@ -1,0 +1,223 @@
+/* A task as a line of the project's list (ADR-0176): the state as a mark, the title,
+   and only the facts that are true of it, each in its own column. */
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, auto) minmax(0, 1fr) 96px 108px 58px 58px 82px;
+  align-items: center;
+  min-height: 42px;
+  margin-left: calc(var(--depth, 0) * 26px);
+  border-top: 1px solid var(--kt-line);
+}
+.row:focus-visible {
+  outline: 1px solid var(--kt-muted);
+  outline-offset: 2px;
+}
+.row:hover,
+.row:focus-within {
+  background: linear-gradient(90deg, rgba(var(--kt-ink-rgb), 0.045), rgba(var(--kt-ink-rgb), 0.02));
+}
+.mark {
+  display: flex;
+  align-items: center;
+}
+.fold {
+  position: absolute;
+  left: -20px;
+  top: 0;
+  bottom: 0;
+  width: 18px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--kt-faint);
+  cursor: pointer;
+}
+.fold:hover {
+  color: var(--kt-ink);
+}
+.title {
+  padding: 0 18px 0 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  font-size: 15.5px;
+  color: var(--kt-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.high .title {
+  color: var(--kt-ink);
+  font-weight: 500;
+}
+.done .title {
+  color: var(--kt-faint);
+  font-weight: 400;
+}
+.note {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13.5px;
+  color: var(--kt-muted);
+  white-space: nowrap;
+}
+.note > * {
+  flex-shrink: 0;
+}
+.note > .stretch {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cell,
+.note button,
+.who,
+.prio,
+.late {
+  font-size: 13.5px;
+  color: var(--kt-muted);
+  white-space: nowrap;
+}
+.cell,
+.note button {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.cell:hover,
+.note button:hover {
+  color: var(--kt-ink);
+}
+.who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.prio {
+  color: var(--kt-faint);
+}
+.high:not(.done) .prio {
+  color: var(--kt-ink);
+}
+.due {
+  text-align: right;
+}
+.late {
+  text-align: right;
+  color: var(--kt-late);
+}
+.empty {
+  color: var(--kt-faint);
+}
+.date {
+  width: 118px;
+  justify-self: end;
+  padding: 2px 4px;
+  border: 1px solid var(--kt-line);
+  background: var(--kt-elev);
+  color: var(--kt-ink);
+  font-size: 13px;
+  color-scheme: dark;
+}
+:global([data-theme='light']) .date {
+  color-scheme: light;
+}
+/* Everything that can be done to the row, over the two columns that matter least
+   while it is being done. */
+.tools {
+  position: absolute;
+  right: 206px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 40px;
+  background: linear-gradient(90deg, transparent, var(--kt-bg) 36px);
+}
+.tools button,
+.tools a {
+  display: inline-flex;
+  padding: 7px 6px;
+  border: 0;
+  background: none;
+  color: var(--kt-muted);
+  cursor: pointer;
+}
+.tools button:hover,
+.tools a:hover,
+.tools .on {
+  color: var(--kt-ink);
+}
+.tools .danger:hover {
+  color: var(--kt-failed);
+}
+.touch {
+  display: none;
+}
+.panel {
+  margin-left: calc(var(--depth, 0) * 26px);
+  padding: 4px 0 16px 26px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--kt-muted);
+}
+.adding {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-left: calc((var(--depth, 0) + 1) * 26px);
+  padding: 8px 0;
+  border-top: 1px solid var(--kt-line);
+}
+.adding input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 11px;
+  border: 0;
+  background: rgba(var(--kt-ink-rgb), 0.055);
+  color: var(--kt-ink);
+  font-size: 15px;
+}
+
+@media (max-width: 900px) {
+  .row {
+    grid-template-columns: 26px minmax(0, 1fr) auto auto;
+  }
+  .title {
+    padding: 10px 12px 10px 0;
+    white-space: normal;
+  }
+  .note,
+  .cell:not(.due),
+  .who,
+  .prio {
+    display: none;
+  }
+  .late + .due,
+  .row:has(.late:not(:empty)) .due {
+    display: none;
+  }
+  .tools {
+    display: none;
+  }
+  .touch {
+    display: inline-flex;
+    padding: 8px 0 8px 12px;
+    border: 0;
+    background: none;
+    color: var(--kt-muted);
+  }
+  .fold {
+    left: -14px;
+    width: 14px;
+  }
+}

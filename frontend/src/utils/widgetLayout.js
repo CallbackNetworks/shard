@@ -4,19 +4,16 @@
 export const WIDGET_COLUMN_KEYS = ['main', 'sidebar']
 
 export const DEFAULT_WIDGET_ORDER = {
-  main: ['next-up', 'due-soon', 'agent-tasks'],
-  sidebar: ['briefing', 'live-signals'],
+  main: ['due-soon', 'briefing', 'agent-tasks'],
+  sidebar: ['live-signals'],
 }
 
-// Widgets that were folded into another (ADR-0173: the hero and the four lanes
-// became one Next up list). A saved order naming the old ids keeps its place —
-// the new widget lands where the first of them was — instead of the new one
-// being appended last, under everything the old ones used to sit above.
-// ADR-0174 split 'ops-sidebar' in two, briefing first: the proposed decisions it
-// held were below the fold, under the feed.
+// Widgets that were replaced by others. A saved order naming the old id keeps its
+// place: the new widgets land where it was, instead of being appended last under
+// everything it used to sit above. ADR-0174 split 'ops-sidebar' in two, briefing
+// first. Ids that became part of the opening scene ('command-hero', 'priority-wall',
+// 'next-up', ADR-0176) are simply unknown now and drop out.
 export const LEGACY_WIDGET_IDS = {
-  'command-hero': ['next-up'],
-  'priority-wall': ['next-up'],
   'ops-sidebar': ['briefing', 'live-signals'],
 }
 

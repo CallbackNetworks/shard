@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ExternalLink } from 'lucide-react'
+import { Link } from 'react-router'
 import { DARK, STATUS_COLOR, PRIORITY } from '../constants/theme'
-import { formatMinutes } from '../utils/formatTime'
 import { isOverdue as taskIsOverdue, countOverdue, isDueWithin } from '../utils/overdue'
 import { isDoneToday, nextUpReason, DUE_SOON_DAYS } from '../utils/commandCenter'
 import { formatTimestamp } from '../utils/datetime'
+import { nodeHref, taskHref } from '../utils/nodeHref'
+import { useNodeTypeMap } from '../hooks/useNodeTypeMap'
+import { StatusIcon } from './TaskIcons'
+import l from './overview/TaskLines.module.css'
 import QuickAddTask from './overview/QuickAddTask'
 import PinButton from './overview/PinButton'
 
@@ -287,8 +290,6 @@ export function ViewHealth({ projects, pinned, onTogglePin }) {
 }
 
 /* ── ViewTasks ─────────────────────────────────────────────────────── */
-const STATUS_COLOR_MAP = STATUS_COLOR
-const STATUS_LABEL_KEY = { done: 'done', in_progress: 'inProgress', failed: 'failed', todo: 'todo' }
 
 /**
  * Which slice of the work a stat card asked for (ADR-0147).
@@ -313,237 +314,42 @@ const TASK_SLICES = {
   next_up: (t) => nextUpReason(t) != null,
 }
 
-export function ViewTasks({ projects, only = 'all', onOpenTask }) {
-  // `t` is the map callback's task in this file, so the translator is `tr`.
-  const { t: tr, i18n } = useTranslation()
-  const locale = i18n.language
-  const [open, setOpen] = useState({})
-  const [expandedTask, setExpandedTask] = useState(null)
+/**
+ * Every task of every live project, or the slice a count linked to, as rows that go
+ * straight to the work (ADR-0147, ADR-0176).
+ */
+export function ViewTasks({ projects, only = 'all' }) {
+  const { t, i18n } = useTranslation()
+  const typeByKey = useNodeTypeMap()
   const slice = TASK_SLICES[only]
   return (
-    <div style={{ paddingTop: 8 }}>
+    <div>
       {projects.map(p => {
-        const allTasks = p.tasks || []
-        // The slice is applied before the parent filter, not after: narrowing to
-        // "overdue" and then keeping only top-level tasks would drop every overdue
-        // subtask, which is exactly the class of vanishing work ADR-0094 fixed.
-        const sliced = slice ? allTasks.filter(slice) : allTasks
-        const topTasks = slice ? sliced : sliced.filter(t => !t.parent_id)
-        // A narrowed view lists the projects that have any of it. Left in, a project
-        // with nothing overdue renders as a header claiming "0 tasks" — a wall of
-        // headings between the reader and the handful of rows they asked for.
-        if (slice && topTasks.length === 0) return null
-        const isOpen = open[p.id] !== false
-        const u      = urgencyScore(p)
-        const color  = urgencyColor(u)
+        const all = p.tasks || []
+        // The slice is applied before the nesting, not after: narrowing to "overdue"
+        // and then keeping only top-level tasks would drop every overdue subtask,
+        // which is exactly the class of vanishing work ADR-0094 fixed.
+        const rows = slice
+          ? all.filter(slice).map(task => [task, 0])
+          : all.filter(task => !task.parent_id).flatMap(task => [[task, 0], ...all.filter(sub => sub.parent_id === task.id).map(sub => [sub, 1])])
+        // A project with nothing in the slice would be a heading over no rows.
+        if (rows.length === 0) return null
         return (
-          <div key={p.id} style={{ marginBottom: 6 }}>
-            {/* Project header row */}
-            <div
-              onClick={() => setOpen(s => ({ ...s, [p.id]: !isOpen }))}
-              style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                padding: '12px 20px 12px 24px',
-                background: 'rgba(var(--kt-ink-rgb), 0.048)',
-                borderTop: '1px solid rgba(var(--kt-ink-rgb), 0.08)',
-                clipPath: PARA_R(14),
-                cursor: 'pointer', userSelect: 'none',
-                position: 'relative',
-              }}
-            >
-              <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, background: color }} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ fontSize: 10, color: DIM }}>{isOpen ? '▾' : '▸'}</span>
-                  <span style={{ fontSize: 12, fontWeight: 800, color: HI, letterSpacing: '0.06em', textTransform: 'uppercase' }}>{p.name}</span>
-                </div>
-                {p.description && (
-                  <div style={{
-                    fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.3)', marginTop: 2, marginLeft: 20,
-                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 500,
-                  }}>
-                    {p.description}
-                  </div>
-                )}
-              </div>
-              <span style={{ fontSize: 11, color: DIM, flexShrink: 0 }}>{tr('overview.taskCount', { count: topTasks.length })}</span>
-            </div>
-            {/* Task rows */}
-            {isOpen && topTasks.map((t, i) => {
-              const sc = STATUS_COLOR_MAP[t.status] || DIM
-              const isOverdue = taskIsOverdue(t)
-              const isExpanded = expandedTask === t.id
-              const subtasks = allTasks.filter(sub => sub.parent_id === t.id)
-              const hasDetail = t.description || t.progress_pct != null || t.start_date ||
-                t.time_estimate || t.time_spent || subtasks.length > 0 ||
-                (t.blocked_by && t.blocked_by.length > 0) || (t.blocking && t.blocking.length > 0)
+          <section key={p.id} className={l.group}>
+            <h2><Link to={nodeHref({ id: p.id, type: 'project' }, typeByKey)}>{p.name}</Link> <span>{rows.length}</span></h2>
+            {rows.map(([task, depth]) => {
+              const late = taskIsOverdue(task) ? Math.max(1, Math.floor((Date.now() - new Date(task.due_date).getTime()) / 864e5)) : 0
               return (
-                <div key={t.id}>
-                  <div
-                    onClick={hasDetail ? () => setExpandedTask(isExpanded ? null : t.id) : undefined}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 12,
-                      padding: '8px 20px 8px 32px',
-                      background: i % 2 === 0 ? 'rgba(var(--kt-ink-rgb), 0.015)' : 'transparent',
-                      borderLeft: `2px solid ${sc}22`,
-                      cursor: hasDetail ? 'pointer' : 'default',
-                      transition: 'background 0.15s',
-                    }}
-                  >
-                    {hasDetail && (
-                      <span style={{ fontSize: 9, color: DIM, flexShrink: 0, width: 8 }}>
-                        {isExpanded ? '▾' : '▸'}
-                      </span>
-                    )}
-                    <span style={{
-                      width: 8, height: 8, flexShrink: 0,
-                      background: sc,
-                      clipPath: PARA(3),
-                    }} />
-                    <span style={{
-                      flex: 1, fontSize: 12,
-                      color: t.status === 'done' ? 'rgba(var(--kt-ink-rgb), 0.2)' : MID,
-                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                      textDecoration: t.status === 'done' ? 'line-through' : 'none',
-                    }}>
-                      {t.title}
-                    </span>
-                    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0 }}>
-                      {isOverdue && <Label color={STATUS_COLOR.failed}>{tr('overview.overdueTag')}</Label>}
-                      <span style={{ fontSize: 10, fontWeight: 700, color: (PRIORITY[t.priority] || {}).color || DIM, letterSpacing: '0.06em' }}>
-                        {PRIORITY[t.priority] ? tr(PRIORITY[t.priority].labelKey) : t.priority}
-                      </span>
-                      <span style={{
-                        fontSize: 10, fontWeight: 700, color: sc, letterSpacing: '0.06em',
-                        minWidth: 48, textAlign: 'right',
-                      }}>
-                        {STATUS_LABEL_KEY[t.status] ? tr(STATUS_LABEL_KEY[t.status]) : t.status}
-                      </span>
-                      {/* Expanding shows the detail; it does not take you to the work.
-                          The row had only the first of those, so the tasks tab was a
-                          place to read a list and never a way into it (ADR-0147).
-                          `stopPropagation` because the row itself toggles. */}
-                      <button
-                        type="button"
-                        title={tr('overview.openTask')}
-                        aria-label={tr('overview.openTask')}
-                        onClick={(e) => { e.stopPropagation(); onOpenTask?.({ ...t, projectId: p.id }) }}
-                        style={{
-                          background: 'none', border: 'none', padding: '0 2px', cursor: 'pointer',
-                          color: DIM, display: 'flex', alignItems: 'center', flexShrink: 0,
-                        }}
-                      >
-                        <ExternalLink size={12} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Expanded detail panel */}
-                  {isExpanded && (
-                    <div style={{
-                      padding: '10px 20px 12px 52px',
-                      background: 'rgba(var(--kt-ink-rgb), 0.028)',
-                      borderLeft: `2px solid ${sc}33`,
-                      borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.04)',
-                    }}>
-                      {t.description && (
-                        <div style={{
-                          fontSize: 12, color: 'rgba(var(--kt-ink-rgb), 0.4)', lineHeight: 1.5, marginBottom: 8,
-                        }}>
-                          {t.description.length > 200 ? t.description.slice(0, 200) + '...' : t.description}
-                        </div>
-                      )}
-
-                      {/* Metadata row */}
-                      <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 8, fontSize: 11 }}>
-                        {t.start_date && (
-                          <span style={{ color: DIM }}>{tr('overview.startLabel')} <span style={{ color: MID }}>{formatDate(t.start_date, locale)}</span></span>
-                        )}
-                        {t.due_date && (
-                          <span style={{ color: DIM }}>{tr('overview.dueLabel')} <span style={{ color: isOverdue ? STATUS_COLOR.failed : MID }}>{formatDate(t.due_date, locale)}</span></span>
-                        )}
-                        {t.progress_pct != null && (
-                          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span style={{ width: 60 }}>
-                              <Bar pct={t.progress_pct} color={sc} height={3} bg="rgba(var(--kt-ink-rgb), 0.06)" />
-                            </span>
-                            <span style={{ color: MID, fontSize: 11 }}>{t.progress_pct}%</span>
-                          </span>
-                        )}
-                        {(t.time_estimate || t.time_spent) && (
-                          <span style={{ color: DIM }}>
-                            Time: <span style={{ color: MID }}>{formatMinutes(t.time_spent || 0)}</span>
-                            {t.time_estimate && <span> / {formatMinutes(t.time_estimate)} est</span>}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Subtask list */}
-                      {subtasks.length > 0 && (
-                        <div style={{ marginBottom: 8 }}>
-                          <div style={{
-                            fontSize: 9, fontWeight: 800, letterSpacing: '0.14em',
-                            textTransform: 'uppercase', color: DIM, marginBottom: 4,
-                          }}>
-                            SUBTASKS ({subtasks.length})
-                          </div>
-                          {subtasks.map(s => {
-                            const sColor = STATUS_COLOR_MAP[s.status] || DIM
-                            return (
-                              <div key={s.id} style={{
-                                display: 'flex', alignItems: 'center', gap: 8,
-                                padding: '3px 0', fontSize: 11,
-                              }}>
-                                <span style={{
-                                  width: 6, height: 6, flexShrink: 0,
-                                  background: sColor, clipPath: PARA(2),
-                                }} />
-                                <span style={{
-                                  flex: 1, color: s.status === 'done' ? 'rgba(var(--kt-ink-rgb), 0.2)' : 'rgba(var(--kt-ink-rgb), 0.45)',
-                                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                                  textDecoration: s.status === 'done' ? 'line-through' : 'none',
-                                }}>
-                                  {s.title}
-                                </span>
-                                <span style={{
-                                  fontSize: 9, fontWeight: 700, color: sColor,
-                                  letterSpacing: '0.06em', flexShrink: 0,
-                                }}>
-                                  {STATUS_LABEL_KEY[s.status] ? tr(STATUS_LABEL_KEY[s.status]) : s.status}
-                                </span>
-                              </div>
-                            )
-                          })}
-                        </div>
-                      )}
-
-                      {/* Dependencies */}
-                      {(t.blocked_by?.length > 0 || t.blocking?.length > 0) && (
-                        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 11 }}>
-                          {t.blocked_by?.length > 0 && (
-                            <span style={{ color: '#ffa42b' }}>
-                              Blocked by: {t.blocked_by.map(id => {
-                                const blocker = allTasks.find(bt => bt.id === id)
-                                return blocker ? blocker.title : id.slice(-8)
-                              }).join(', ')}
-                            </span>
-                          )}
-                          {t.blocking?.length > 0 && (
-                            <span style={{ color: STATUS_COLOR.in_progress }}>
-                              Blocking: {t.blocking.map(id => {
-                                const blocked = allTasks.find(bt => bt.id === id)
-                                return blocked ? blocked.title : id.slice(-8)
-                              }).join(', ')}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                <Link key={task.id} to={taskHref({ ...task, projectId: p.id })} className={`${l.row} ${task.priority === 'high' ? l.high : ''} ${task.status === 'done' ? l.done : ''}`} style={{ '--depth': depth }}>
+                  <StatusIcon status={task.status} />
+                  <span className={l.title}>{task.title}</span>
+                  <span className={l.prio}>{PRIORITY[task.priority] ? t(PRIORITY[task.priority].labelKey) : task.priority}</span>
+                  <span className={l.due}>{formatDate(task.due_date, i18n.language)}</span>
+                  <span className={l.late}>{late > 0 ? t('scene.days', { count: late }) : ''}</span>
+                </Link>
               )
             })}
-          </div>
+          </section>
         )
       })}
     </div>

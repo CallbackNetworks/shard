@@ -7,22 +7,20 @@ describe('normalizeWidgetOrder', () => {
   })
 
   it('keeps a saved order that already covers every known widget', () => {
-    const saved = { main: ['due-soon', 'next-up'], sidebar: ['live-signals', 'agent-tasks', 'briefing'] }
+    const saved = { main: ['due-soon'], sidebar: ['live-signals', 'agent-tasks', 'briefing'] }
     expect(normalizeWidgetOrder(saved)).toEqual(saved)
   })
 
   it('appends a widget missing from the saved order to main', () => {
-    const saved = { main: ['next-up'], sidebar: ['briefing', 'live-signals'] }
-    const next = normalizeWidgetOrder(saved)
-    expect(next.main).toEqual(['next-up', 'due-soon', 'agent-tasks'])
+    const next = normalizeWidgetOrder({ main: ['agent-tasks'], sidebar: ['briefing', 'live-signals'] })
+    expect(next.main).toEqual(['agent-tasks', 'due-soon'])
     expect(next.sidebar).toEqual(['briefing', 'live-signals'])
   })
 
-  // ADR-0173 folded the hero and the lanes into Next up. A saved order naming
-  // them keeps its shape, with the new widget where the first old one was.
-  it('maps folded widget ids onto the widget that replaced them', () => {
-    const saved = { main: ['agent-tasks', 'command-hero', 'priority-wall', 'due-soon'], sidebar: ['ops-sidebar'] }
-    expect(normalizeWidgetOrder(saved).main).toEqual(['agent-tasks', 'next-up', 'due-soon'])
+  // ADR-0176: the counts and the Next up list are the opening scene, not widgets.
+  it('drops what became part of the opening scene, and keeps the rest in place', () => {
+    const saved = { main: ['agent-tasks', 'command-hero', 'next-up', 'due-soon'], sidebar: ['ops-sidebar'] }
+    expect(normalizeWidgetOrder(saved).main).toEqual(['agent-tasks', 'due-soon'])
   })
 
   // ADR-0174 split the right column's one widget in two, briefing first.

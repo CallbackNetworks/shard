@@ -33,7 +33,7 @@ export default function Sidebar({ onOpenPalette }) {
     >
       <div className="kt-mini-brand" title="Shard">
         <span className="kt-rail-logo">S</span>
-        <b className="kt-rail-word">SHARD</b>
+        <b className="kt-rail-word">Shard</b>
       </div>
 
       <button
@@ -57,7 +57,6 @@ export default function Sidebar({ onOpenPalette }) {
       <nav className="kt-mini-nav" aria-label="Rail module groups">
         {groups.map(group => (
           <div key={group.labelKey} className="kt-mini-group">
-            <div className="kt-rail-grouplabel" aria-hidden="true">{t(group.labelKey)}</div>
             {group.items.map(({ to, icon: Icon, labelKey, tour }) => (
               <Link
                 key={to}

@@ -8,20 +8,17 @@
 
 .root {
   display: grid;
-  gap: 8px;
-  padding: 10px;
+  gap: 12px;
+  padding: 20px 0;
 }
 
 .legend {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
-  color: var(--kt-faint);
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  gap: 22px;
+  color: var(--kt-muted);
+  font-size: 13.5px;
 }
 
 .legendItem {
@@ -51,18 +48,15 @@
 
 .unconnected {
   margin-left: auto;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.14);
-  background: transparent;
-  color: var(--kt-faint);
-  cursor: pointer;
-  padding: 3px 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--kt-muted);
   font: inherit;
-  text-transform: inherit;
-  letter-spacing: inherit;
+  cursor: pointer;
 }
 
 .unconnected:hover {
-  border-color: var(--accent);
   color: var(--kt-ink);
 }
 
@@ -71,11 +65,7 @@
    the three-column room around it. */
 .scroll {
   overflow: auto;
-  max-height: 62vh;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.08);
-  background:
-    linear-gradient(rgba(var(--kt-ink-rgb), 0.025) 1px, transparent 1px) 0 0 / 100% 28px,
-    linear-gradient(90deg, rgba(var(--kt-ink-rgb), 0.025) 1px, transparent 1px) 0 0 / 28px 100%;
+  max-height: 70vh;
 }
 
 .canvas {
@@ -124,8 +114,8 @@
   display: grid;
   align-content: center;
   gap: 2px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.14);
-  background: var(--kt-surface);
+  border: 0;
+  background: var(--kt-elev);
   color: var(--kt-ink);
   cursor: pointer;
   padding: 6px 9px;
@@ -140,7 +130,7 @@
 /* Status is the node's own colour, exactly as on the card — the graph must not be a
    second vocabulary for the same fact. */
 .decision {
-  border-left: 3px solid var(--node-color, var(--kt-line));
+  border-left: 2px solid var(--node-color, var(--kt-line));
 }
 
 .work {
@@ -161,27 +151,24 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .nodeMeta {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--kt-faint);
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  color: var(--kt-muted);
+  font-size: 12px;
 }
 
 .axis {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: var(--kt-faint);
-  font-size: 10px;
+  color: var(--kt-muted);
+  font-size: 13px;
 }
 
 .emptyHint {

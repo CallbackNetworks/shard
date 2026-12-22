@@ -1,191 +1,89 @@
-/* Issues filter bar + advanced filters (extracted from ProjectDetail). */
-
+/* Filters are words in the bar beside the tabs; the rest of the axes open below it. */
 .filterBar {
   display: flex;
-  gap: 4px;
-  padding: 8px 16px;
-  border-bottom: 1px solid rgba(var(--kt-ink-rgb), 0.07);
+  align-items: center;
+  gap: 20px;
   flex-wrap: wrap;
-  align-items: center;
-  background: rgba(var(--kt-ink-rgb), 0.019);
 }
-
-.filterBtn {
-  padding: 4px 14px;
-  border-radius: 0;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.filterBtnActive {
-  font-weight: 700;
-  border: none;
-  background: var(--kt-elev);
-  color: var(--kt-ink);
-}
-
-.filterBtnInactive {
-  font-weight: 400;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.1);
-  background: transparent;
-  color: var(--kt-muted);
-}
-
-.filterCount {
-  font-size: 11px;
-  opacity: 0.7;
-}
-
-.filterRight {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.advancedFilterBtn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 12px;
-  border-radius: 0;
-  font-size: 12px;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.advancedFilterActive {
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.15);
-  background: rgba(var(--kt-ink-rgb), 0.095);
-  color: var(--kt-hit);
-}
-
-.advancedFilterInactive {
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.1);
-  background: transparent;
-  color: var(--kt-muted);
-}
-
-.activeFilterBadge {
-  background: var(--kt-hit);
-  color: var(--kt-bg);
-  border-radius: 0;
-  font-size: 9px;
-  padding: 1px 5px;
-  font-weight: 700;
-}
-
-.searchInput {
-  padding: 6px 14px;
-  border-radius: 0;
-  font-size: 13px;
-  border: none;
-  outline: none;
-  background: var(--kt-elev);
-  color: var(--kt-ink);
-  width: 160px;
-  box-shadow: rgb(18, 18, 18) 0px 1px 0px, rgb(124, 124, 124) 0px 0px 0px 1px inset;
-}
-
-.clearSearchBtn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: rgba(var(--kt-ink-rgb), 0.3);
+.filterBtn,
+.wordBtn,
+.clearAllFiltersBtn {
   padding: 0;
-  display: flex;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  color: var(--kt-muted);
+  white-space: nowrap;
+  cursor: pointer;
 }
-
+.filterBtn:hover,
+.wordBtn:hover,
+.wordBtn[aria-pressed='true'],
+.wordBtn[aria-expanded='true'],
+.clearAllFiltersBtn:hover,
+.filterBtnActive {
+  color: var(--kt-ink);
+}
+.filterBtnActive {
+  font-weight: 500;
+}
+.filterCount {
+  font-weight: 400;
+  color: var(--kt-faint);
+}
+.filterRight,
+.naming {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.searchInput {
+  width: 170px;
+  padding: 8px 11px;
+  border: 0;
+  background: rgba(var(--kt-ink-rgb), 0.055);
+  color: var(--kt-ink);
+  font-size: 14px;
+  -webkit-appearance: none;
+}
+.searchInput::placeholder {
+  color: var(--kt-faint);
+}
 .advancedFilterBar {
   display: flex;
-  gap: 8px;
-  padding: 8px 16px;
   flex-wrap: wrap;
   align-items: center;
-  border-bottom: 1px solid rgba(var(--kt-ink-rgb), 0.07);
-  background: rgba(var(--kt-ink-rgb), 0.038);
+  gap: 10px 14px;
+  width: 100%;
+  padding-top: 12px;
 }
-
-.advancedFilterLabel {
-  font-size: 11px;
-  color: rgba(var(--kt-ink-rgb), 0.3);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0;
-}
-
 .filterSelect {
-  padding: 4px 8px;
-  border-radius: 0;
-  font-size: 11px;
-  border: 1px solid var(--kt-line);
+  padding: 7px 9px;
+  border: 0;
+  background: rgba(var(--kt-ink-rgb), 0.055);
+  color: var(--kt-muted);
+  font-size: 14px;
+}
+.filterSelect option {
+  background: var(--kt-elev);
   color: var(--kt-ink);
-  outline: none;
 }
-
-.filterSelectDefault {
-  background: rgba(var(--kt-ink-rgb), 0.057);
-}
-
-.filterSelectActive {
-  background: rgba(var(--kt-ink-rgb), 0.095);
-}
-
+.filterSelectActive,
 .filterSelectAgent {
-  background: var(--kt-line);
-  color: var(--kt-hit);
-}
-
-.filterSelectAgentDefault {
-  background: rgba(var(--kt-ink-rgb), 0.057);
   color: var(--kt-ink);
 }
 
-.clearAllFiltersBtn {
-  padding: 3px 10px;
-  border-radius: 0;
-  border: 1px solid color-mix(in srgb, var(--kt-hit) 30%, transparent);
-  background: transparent;
-  font-size: 11px;
-  cursor: pointer;
-  color: var(--kt-hit);
-  font-weight: 600;
-}
-
-/* ── Narrow screens ──
-   The strip is the one control surface shared by every task view, so it has to
-   stay usable at 360px. The fixed 160px search box and the right-aligned action
-   cluster are what pushed it past the viewport. */
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .filterBar {
-    padding: 8px 12px;
-    gap: 6px;
-  }
-
-  /* The action cluster stops hugging the right edge and becomes its own row. */
-  .filterRight {
-    margin-left: 0;
-    width: 100%;
     flex-wrap: wrap;
+    gap: 12px 18px;
   }
-
+  .filterRight {
+    width: 100%;
+  }
   .searchInput {
-    flex: 1 1 120px;
-    width: auto;
+    flex: 1;
     min-width: 0;
-  }
-
-  /* Advanced filters scroll sideways rather than stacking into a tall wall. */
-  .advancedFilterBar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .advancedFilterBar::-webkit-scrollbar {
-    display: none;
-  }
-  .filterSelect {
-    flex-shrink: 0;
+    order: -1;
   }
 }

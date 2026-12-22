@@ -1,0 +1,246 @@
+.scene {
+  --ink: #eceeef;
+  --mut: #979fa5;
+  position: sticky;
+  /* Scrolls away until only its last 104px are left, then stays. */
+  --hero: clamp(300px, 46vh, 430px);
+  top: calc(104px - var(--hero));
+  z-index: 30;
+  height: var(--hero);
+  margin-left: calc(-1 * var(--rail-w));
+  background: #0e1012;
+  color: var(--ink);
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.plain {
+  --hero: 250px;
+}
+/* Held at the top of the window while the box around it slides up past it. */
+.pinned {
+  position: absolute;
+  inset: 0;
+  transform: translateY(var(--y, 0));
+}
+.canvas,
+.lines,
+.shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.plain .canvas,
+.plain .lines {
+  display: none;
+}
+.plain .shade {
+  background: radial-gradient(120% 130% at 78% -10%, #2b2f33 0, #1b1e21 38%, #0e1012 78%);
+}
+.lines {
+  overflow: visible;
+}
+.shade {
+  background: linear-gradient(90deg, rgba(4, 5, 6, 0.8) 0, rgba(4, 5, 6, 0.5) 150px, transparent 300px);
+}
+/* The picture runs out into the page rather than stopping at an edge. */
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 44px;
+  background: linear-gradient(180deg, transparent, #0e1012);
+  pointer-events: none;
+}
+.back,
+.scene h1,
+.about,
+.state {
+  position: absolute;
+  left: calc(var(--rail-w) + 36px);
+  margin: 0;
+}
+.back {
+  top: 32px;
+  z-index: 1;
+  display: flex;
+  gap: 22px;
+  font-size: 14px;
+  transform: translateY(calc(-12px * var(--fold, 0)));
+}
+.back a {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--mut);
+  text-decoration: none;
+}
+.back > a::before {
+  content: '\2190\00a0\00a0';
+}
+.back a:hover {
+  color: var(--ink);
+}
+.trail :global(nav) {
+  font-size: 14px;
+}
+.trail span {
+  color: var(--mut);
+}
+.scene h1 {
+  top: 0;
+  font-size: 64px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  transform-origin: 0 0;
+  transform: translate(-2px, calc(78px - 26px * var(--fold, 0))) scale(calc(1 - 0.62 * var(--fold, 0)));
+}
+.scene h1.long {
+  font-size: clamp(30px, 3.1vw, 46px);
+  transform: translate(-2px, calc(84px - 32px * var(--fold, 0))) scale(calc(1 - 0.46 * var(--fold, 0)));
+}
+.about {
+  top: 166px;
+  width: min(46ch, 38vw);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--mut);
+  opacity: calc(1 - 2.6 * var(--fold, 0));
+}
+.state {
+  bottom: 58px;
+  width: min(44ch, 42vw);
+  font-size: 20px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  opacity: calc(1 - 2.6 * var(--fold, 0));
+}
+.plain .about {
+  top: 158px;
+  width: min(80ch, 60vw);
+  -webkit-line-clamp: 1;
+}
+.plain .state {
+  bottom: 26px;
+  width: auto;
+}
+.state b {
+  font-weight: 500;
+}
+.late {
+  color: #ff9a4a;
+}
+.failed {
+  color: #f0808d;
+}
+.quiet {
+  color: var(--mut);
+}
+.actions {
+  position: absolute;
+  /* Clear of the tour and bell buttons fixed in the corner. */
+  right: 124px;
+  top: 24px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.actions button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  color: var(--mut);
+  cursor: pointer;
+}
+.actions button:hover,
+.actions button[aria-expanded='true'] {
+  color: var(--ink);
+}
+.actions button[data-primary] {
+  padding: 9px 16px;
+  background: var(--ink);
+  color: #0b0c0e;
+  font-weight: 500;
+}
+.actions button[data-primary]:hover {
+  background: #fff;
+}
+.scene :focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+}
+
+:global([data-theme='light']) .scene {
+  margin-left: 0;
+}
+:global([data-theme='light']) :is(.back, .scene h1, .about, .state) {
+  left: 36px;
+}
+:global([data-theme='light']) .scene::after {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .scene {
+    --hero: 330px;
+    margin-left: 0;
+  }
+  .plain {
+    --hero: 250px;
+  }
+  .back,
+  .scene h1,
+  .about,
+  .state {
+    left: 16px !important;
+  }
+  .back {
+    top: 60px;
+    transform: translateY(calc(-42px * var(--fold, 0)));
+    opacity: calc(1 - 2.6 * var(--fold, 0));
+  }
+  .trail,
+  .about {
+    display: none;
+  }
+  .scene h1,
+  .scene h1.long {
+    max-width: calc(100vw - 32px);
+    overflow: hidden;
+    font-size: 30px;
+    text-overflow: ellipsis;
+    transform: translate(-1px, calc(86px - 26px * var(--fold, 0))) scale(calc(1 - 0.4 * var(--fold, 0)));
+  }
+  .state,
+  .plain .state {
+    top: 130px;
+    bottom: auto;
+    width: 215px;
+    font-size: 16px;
+  }
+  .plain .state {
+    width: calc(100vw - 32px);
+  }
+  /* Beside the way back, under the fixed buttons; it goes with it when folded. */
+  .actions {
+    top: 54px;
+    right: 16px;
+    gap: 16px;
+    opacity: calc(1 - 2.6 * var(--fold, 0));
+  }
+  .actions button[data-primary] {
+    padding: 7px 12px;
+  }
+}

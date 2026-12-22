@@ -29,7 +29,6 @@ const INK = /(?<![A-Za-z-])color\s*[:=]\s*['"]?(#(?:fff|ffffff|000|000000)\b)/i
 // ours to reason about; making it correct needs a luminance rule, not a token.
 const ON_A_USER_COLOUR = new Set([
   'pages/Dashboard.module.css',        // .cardAvatar, .identityGroupAvatar
-  'pages/ProjectDetail.module.css',    // .projectIcon
   'pages/Identities.jsx',              // identity avatar tile
   'pages/Settings.jsx',                // the tick on the chosen accent swatch
   'components/IdentityChartsView.jsx', // value drawn inside a coloured bar

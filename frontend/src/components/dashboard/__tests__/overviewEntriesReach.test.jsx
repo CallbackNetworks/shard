@@ -36,9 +36,9 @@ vi.mock('../../../hooks/useNodeTypeMap', () => ({
   default: () => new Map(),
 }))
 
-import StatCards from '../StatCards'
 import DueSoonPanel from '../DueSoonPanel'
-import { NextUp, Briefing, LiveSignals } from '../CommandPanels'
+import { Briefing, LiveSignals } from '../CommandPanels'
+import OverviewScene from '../../overview/OverviewScene'
 import { deriveCommandCenter } from '../../../utils/commandCenter'
 
 const soon = new Date(Date.now() + 2 * 86400000).toISOString()
@@ -64,6 +64,7 @@ const activities = [
 const goals = [{ id: 'g1', title: 'Ship it', status: 'active', type: 'goal' }]
 const decisions = [{ id: 'd1', name: 'Use Postgres', decision_status: 'proposed', type: 'decision' }]
 
+const scene = (list = projects) => <OverviewScene projects={list} command={deriveCommandCenter(list, activities, goals, decisions)} />
 const wrap = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>)
 const clickText = (text) => fireEvent.click(screen.getByText(text).closest('button'))
 // Rows are links now (ADR-0174), so the assertion is the href they carry — which is
@@ -81,31 +82,33 @@ describe('a task entry opens the task, not just its project', () => {
     expect(navigate).toHaveBeenCalledWith('/projects/p1?focus=t-soon')
   })
 
-  it('Next up', () => {
-    wrap(<NextUp command={deriveCommandCenter(projects, activities, goals, decisions)} />)
+  it('the one large statement', () => {
+    wrap(scene())
+    expect(hrefOf('Late task')).toBe('/projects/p1?focus=t-late')
+  })
+
+  it('the rows waiting beside it, which are links even though a click brings them up', () => {
+    wrap(scene())
+    expect(hrefOf('Soon task')).toBe('/projects/p1?focus=t-soon')
+    fireEvent.click(screen.getByText('Soon task'))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Soon task')
     expect(hrefOf('Late task')).toBe('/projects/p1?focus=t-late')
   })
 })
 
 describe('the numbers are ways to see the work they count', () => {
-  // ADR-0173: each card's target is a slice that applies the predicate its count
-  // was made with, so the list a card opens is the list it counted.
-  it('every stat card leads to its own slice', () => {
-    const { metrics } = deriveCommandCenter(projects, activities, goals, decisions)
-    wrap(<StatCards metrics={metrics} />)
-    const targets = {
-      'dashboard.overdueCount': '/?tab=tasks&only=overdue',
-      failed: '/?tab=tasks&only=failed',
-      'dashboard.dueThisWeek': '/?tab=tasks&only=due_week',
-      'dashboard.doneToday': '/?tab=tasks&only=done_today',
-    }
-    expect(screen.getAllByRole('link')).toHaveLength(4)
-    for (const [label, to] of Object.entries(targets)) expect(hrefOf(label)).toBe(to)
+  // ADR-0173: each target is a slice that applies the predicate its count was made
+  // with, so the list a number opens is the list it counted.
+  it('every count leads to its own slice', () => {
+    wrap(scene([{ ...projects[0], tasks: [...projects[0].tasks, { id: 't-bad', title: 'Broken', status: 'failed' }] }]))
+    expect(hrefOf('scene.late')).toBe('/?tab=tasks&only=overdue')
+    expect(hrefOf('scene.failed')).toBe('/?tab=tasks&only=failed')
+    expect(hrefOf('scene.dueWeek')).toBe('/?tab=tasks&only=due_week')
   })
 
-  it('the open-task count leads to the open tasks', () => {
-    wrap(<NextUp command={deriveCommandCenter(projects, activities, goals, decisions)} />)
-    expect(hrefOf('dashboard.openTasks')).toBe('/?tab=tasks&only=active')
+  it('says so in words when there is nothing to do', () => {
+    wrap(scene([{ id: 'p1', name: 'Alpha', status: 'active', tasks: [] }]))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('scene.clear')
   })
 })
 

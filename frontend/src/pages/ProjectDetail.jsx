@@ -3,15 +3,15 @@ import { qk } from '../api/queryKeys'
 import { useParams, useNavigate, useSearchParams } from 'react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation, Trans } from 'react-i18next'
-import { ArrowLeft, Plus, Zap, Bot, Share2, Webhook } from 'lucide-react'
 import {
   getProject, createTask, updateTask, deleteTask, updateProject,
   reorderTasks,
   exportTasks,
 } from '../api/client'
 import IssueRow from '../components/IssueRow'
-import AncestryTrail from '../components/shared/AncestryTrail'
-import LabelManager, { LabelChip } from '../components/project/LabelManager'
+import OverflowMenu from '../components/shared/OverflowMenu'
+import ProjectScene from '../components/project/ProjectScene'
+import LabelManager from '../components/project/LabelManager'
 import TaskFiltersPanel from '../components/project/TaskFiltersPanel'
 import BulkToolbar from '../components/project/BulkToolbar'
 import NodeShareFacet from '../components/NodeShareFacet'
@@ -28,20 +28,17 @@ import TaskCreateForm from '../components/TaskCreateForm'
 import CyclePanel from '../components/CyclePanel'
 import AgentInstructionsPanel from '../components/project/AgentInstructionsPanel'
 import ImportPanel from '../components/project/ImportPanel'
-import { BRAND, DARK } from '../constants/theme'
-import useBreakpoint from '../hooks/useBreakpoint'
+import { STATUS_MAP } from '../constants/theme'
 import useBulkSelection from '../hooks/useBulkSelection'
 import { getUiPrefs } from '../utils/uiPrefs'
 import { touchProject } from '../utils/recentProjects'
 import { filterTasks } from '../utils/taskFilters'
 import s from './ProjectDetail.module.css'
 
-// ── Main Component ────────────────────────────────────────────────────────────
+const GROUP_ORDER = ['failed', 'in_progress', 'todo', 'done']
 
 export default function ProjectDetail() {
   const { t } = useTranslation()
-  const bp = useBreakpoint()
-  const isMobile = bp === 'mobile'
   const { id } = useParams()
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -84,11 +81,11 @@ export default function ProjectDetail() {
 
   const [showFilters, setShowFilters] = useState(false)
   const [showForm, setShowForm] = useState(false)
-  const [showAgentInstr, setShowAgentInstr] = useState(false)
-  const [showImport, setShowImport] = useState(false)
+  // One panel at a time: each is a page's worth of controls, and two open at once
+  // push the work off the screen.
+  const [panel, setPanel] = useState(null)
+  const [hot, setHot] = useState(null)
   const bulk = useBulkSelection(id)
-  const [shareSettingsOpen, setShareSettingsOpen] = useState(false)
-  const [cicdOpen, setCicdOpen] = useState(false)
 
   const { data: project, isLoading } = useQuery({
     queryKey: qk.project(id),
@@ -139,7 +136,6 @@ export default function ProjectDetail() {
   const handleCreateSubtask = (parentId, title) => createSubtaskMut.mutate({ parentId, title })
   const handleReorder = (taskIds) => reorderMut.mutate(taskIds)
 
-  const projectCode = project?.name?.replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'TSK'
   const assignees = [...new Set(tasks.map(t => t.assignee).filter(Boolean))].sort()
 
   const agentNames = [...new Set(tasks.map(t => t.assigned_agent_name).filter(Boolean))].sort()
@@ -180,6 +176,14 @@ export default function ProjectDetail() {
   // subtasks too. Board/Timeline/Calendar/Table used to receive the *unfiltered*
   // list, so switching view silently changed what you were looking at.
   const filteredTasks = applyFilters(searchFiltered || tasks)
+
+  // What went wrong first, then what is moving, then what is next. Within a state the
+  // earliest due date leads, and undated work keeps the order it was given.
+  const groups = GROUP_ORDER
+    .map(status => [status, filteredTopTasks
+      .filter(task => (GROUP_ORDER.includes(task.status) ? task.status : 'todo') === status)
+      .sort((a, b) => (a.due_date || '9').localeCompare(b.due_date || '9') || (a.position ?? 0) - (b.position ?? 0))])
+    .filter(([, list]) => list.length)
 
   const openQuickAdd = useCallback(() => {
     setShowForm(true)
@@ -241,174 +245,121 @@ export default function ProjectDetail() {
   })
 
   if (isLoading) return (
-    <div className={s.loadingWrapper}>
-      <div className={s.loadingSpinner} />
-      Loading…
-    </div>
+    <div className={s.loadingWrapper} role="status" aria-label={t('loading')} />
   )
 
   if (!project) return <div className={s.notFound}>{t('project.notFound')}</div>
 
-  // The project's own colour first (ADR-0074). Falling back to a linked identity's
-  // keeps every existing project looking the same, but 'first identity' is edge-creation
-  // order — an arbitrary one of the two when a project has two.
-  const identColor = project.color || project.identities?.[0]?.color || BRAND
+  const shareNote = [
+    project.share_pin_set ? t('project.sharePinProtected') : null,
+    project.share_expires_at ? t('project.shareExpires', { when: new Date(project.share_expires_at).toLocaleString() }) : null,
+  ].filter(Boolean).join(' · ')
+  const activeCycles = cycles.filter(c => c.status === 'active').length
+  const showOnly = (panel) => () => setPanel(cur => (cur === panel ? null : panel))
 
   return (
     <div className={s.container}>
-      {/* Header */}
-      <div className={`${s.header} ${isMobile ? s.headerMobile : s.headerDesktop}`}>
-        <button
-          onClick={() => navigate('/')}
-          className={s.backBtn}
-        >
-          <ArrowLeft size={12} /> {t('project.myIssues')}
+      <ProjectScene project={project} hot={hot}>
+        {/* One button, one panel: link, calendar feed, PIN, expiry, guest notes and
+            view count all live in the shared share panel (ADR-0073). */}
+        <button type="button" onClick={showOnly('share')} aria-expanded={panel === 'share'} data-tour="project-share" title={shareNote || t('project.shareHint')}>
+          {t('project.share')}
         </button>
+        <span data-tour="project-agent">
+          <OverflowMenu
+            text={t('project.more')}
+            label={t('project.more')}
+            icon={<span />}
+            items={[
+              { key: 'cicd', label: t('project.cicd'), onClick: showOnly('cicd') },
+              { key: 'labels', label: t('project.labelsMenu'), onClick: showOnly('labels') },
+              { key: 'agent', label: t('project.agent'), onClick: showOnly('agent') },
+              { key: 'relations', label: t('project.relations'), onClick: showOnly('relations') },
+              { key: 'import', label: t('project.importExport'), onClick: showOnly('import') },
+              { key: 'export', label: t('project.exportFile'), onClick: exportTasksToFile },
+              { key: 'archive', label: project.status === 'archived' ? t('project.unarchive') : t('project.archive'), onClick: () => archiveMut.mutate() },
+            ]}
+          />
+        </span>
+        <button type="button" data-primary onClick={() => setShowForm(v => !v)} data-tour="project-new-issue">
+          {t('project.newIssue')}
+        </button>
+      </ProjectScene>
 
-        <div className={s.headerRow}>
-          <div className={s.projectIcon} style={{
-            background: `linear-gradient(135deg, ${identColor}cc, ${identColor}66)`,
-            boxShadow: `0 0 14px ${identColor}44`,
-          }}>
-            {project.name.charAt(0).toUpperCase()}
-          </div>
-
-          <div className={s.projectInfo}>
-            {/* Whose project this is, and where it sits (ADR-0094). The identity used to
-                reach this page as a colour and nothing else. */}
-            {/* The subject travels with the path (ADR-0156): without it the strip
-                names the ancestors and stops one short of you, which reads as a row of
-                chips rather than a place. It also carries the up control. */}
-            <AncestryTrail nodeId={id} className="kt-ancestry" self={{ id, title: project.name, type: 'project' }} />
-            <div className={s.projectNameRow}>
-              <h1 className={s.projectName}>{project.name}</h1>
-              <span className={`${s.statusBadge} ${project.status === 'archived' ? s.statusArchived : s.statusActive}`}>
-                {project.status === 'archived' ? t('archived') : t('active')}
-              </span>
-            </div>
-            {project.description && (
-              <p className={s.projectDescription}>{project.description}</p>
-            )}
-            {labels.length > 0 && (
-              <div className={s.projectLabels}>
-                {labels.map(lb => <LabelChip key={lb.id} label={lb} />)}
-              </div>
-            )}
-          </div>
-
-          <div className={s.headerActions}>
-            <div className={s.progressInfo} data-tour="project-progress">
-              <div className={s.progressText}>{project.done_tasks}/{project.total_tasks} {t('project.done')}</div>
-              {/* Counts roll up the whole subtree (ADR-0065), so say when part of the
-                  work is not on the list below — the sub-container panel names where. */}
-              {project.total_tasks > project.direct_task_count && (
-                <div className={s.progressNote}>
-                  {t('project.inSubContainers', { count: project.total_tasks - project.direct_task_count })}
-                </div>
-              )}
-              <div className={s.progressBarTrack}>
-                <div className={s.progressBarFill} style={{ width: `${project.progress}%` }} />
-              </div>
-            </div>
-            {/* One button, one panel: link, calendar feed, PIN, expiry, guest notes and
-                view count all live in the shared share panel (ADR-0073). */}
-            <button
-              onClick={() => setShareSettingsOpen(v => !v)}
-              data-tour="project-share"
-              className={`${s.archiveBtn}${project.share_expires_at || project.share_pin_set ? ` ${s.archiveBtnActive}` : ''}`}
-              title={[
-                project.share_pin_set ? t('project.sharePinProtected') : null,
-                project.share_expires_at ? t('project.shareExpires', { when: new Date(project.share_expires_at).toLocaleString() }) : null,
-              ].filter(Boolean).join(' · ') || t('project.shareHint')}
-            >
-              <Share2 size={12} />
-              {t('project.share')}
+      <div className={s.bar}>
+        <div className={s.tabRow} data-tour="project-tabs">
+          {[
+            ['issues', t('project.issues')], ['board', t('project.board')], ['timeline', t('project.timeline')],
+            ['calendar', t('project.calendar')], ['table', t('project.table')], ['cycles', t('project.cycles')],
+          ].map(([key, label]) => (
+            <button key={key} type="button" className={`${s.tab} ${tab === key ? s.tabActive : ''}`} aria-current={tab === key ? 'page' : undefined} onClick={() => setTab(key)}>
+              {label}{key === 'cycles' && activeCycles > 0 && <span className={s.tabCount}> {activeCycles}</span>}
             </button>
-            <button
-              onClick={() => setCicdOpen(v => !v)}
-              className={`${s.archiveBtn}${cicdOpen ? ` ${s.archiveBtnActive}` : ''}`}
-              title={t('project.cicdHint')}
-            >
-              <Webhook size={12} />
-              {t('project.cicd')}
-            </button>
-            <LabelManager labels={labels} projectId={id} />
-            <button
-              onClick={() => setShowAgentInstr(v => !v)}
-              data-tour="project-agent"
-              className={`${s.agentBtn} ${showAgentInstr ? s.agentBtnActive : s.agentBtnInactive}`}
-            >
-              <Bot size={12} /> {t('project.agent')}
-            </button>
-            <button
-              onClick={() => archiveMut.mutate()}
-              className={s.archiveBtn}
-            >
-              {project.status === 'archived' ? t('project.unarchive') : t('project.archive')}
-            </button>
-            <button
-              onClick={() => setShowForm(v => !v)}
-              data-tour="project-new-issue"
-              className={s.newIssueBtn}
-            >
-              <Plus size={13} /> {t('project.newIssue')}
-            </button>
-          </div>
+          ))}
         </div>
-
-        {shareSettingsOpen && (
-          <NodeShareFacet node={project} subscribable invalidateKeys={[['project', id]]} />
+        {/* The filter strip belongs to the project's tasks, not to one view of them:
+            it is drawn for every task tab so switching view can never silently drop
+            the filter you set. Cycles are not tasks. */}
+        {tab !== 'cycles' && (
+          <div className={s.filters} data-tour="project-filters">
+            <TaskFiltersPanel
+              projectId={id}
+              filters={{ status: filter, priority: filterPriority, label: filterLabel, assignee: filterAssignee, due: filterDue, agent: filterAgent }}
+              setFilters={applyFilterPatch}
+              searchQ={searchQ}
+              setSearchQ={setSearchQ}
+              showFilters={showFilters}
+              setShowFilters={setShowFilters}
+              activeFilterCount={activeFilterCount}
+              // The strip counts what the view below it draws. The Issues list nests
+              // subtasks under their parent and the other views give each one a row of
+              // its own (ADR-0094), so a single set here would have the strip saying 6
+              // beside a board holding 10 cards.
+              topTasks={tab === 'issues' ? topTasks : tasks}
+              labels={labels}
+              assignees={assignees}
+              agentNames={agentNames}
+              bulkMode={bulk.active}
+              onToggleBulk={bulk.toggleActive}
+              // Bulk selection needs the checkbox column, which only the Issues
+              // list draws — offering the toggle elsewhere would do nothing.
+              showBulk={tab === 'issues'}
+            />
+          </div>
         )}
+      </div>
 
-        {cicdOpen && (
+      <div className={s.panels}>
+        {panel === 'share' && <NodeShareFacet node={project} subscribable invalidateKeys={[['project', id]]} />}
+        {panel === 'cicd' && (
           <div className="kt-inline-panel">
-            <div className={s.cicdTitle}>{t('project.cicd')}</div>
-            <div className={s.cicdDesc}>{t('project.cicdHint')}</div>
+            <h2 className={s.panelTitle}>{t('project.cicd')}</h2>
+            <p className={s.panelNote}>{t('project.cicdHint')}</p>
             <WebhookPanel taskId={project.id} />
             <div style={{ marginTop: 12 }}>
               <BuildHistoryPanel taskId={project.id} />
             </div>
           </div>
         )}
+        {panel === 'labels' && <LabelManager labels={labels} projectId={id} shown />}
+        <AgentInstructionsPanel open={panel === 'agent'} project={project} />
+        {panel === 'import' && <ImportPanel projectId={id} onClose={() => setPanel(null)} />}
 
-        <AgentInstructionsPanel open={showAgentInstr} project={project} />
-
-        {/* Tabs */}
-        <div className={s.tabRow} data-tour="project-tabs">
-          <button className={`${s.tab} ${tab === 'issues' ? s.tabActive : ''}`} onClick={() => setTab('issues')}>{t('project.issues')}</button>
-          <button className={`${s.tab} ${tab === 'board' ? s.tabActive : ''}`} onClick={() => setTab('board')}>{t('project.board')}</button>
-          <button className={`${s.tab} ${tab === 'timeline' ? s.tabActive : ''}`} onClick={() => setTab('timeline')}>{t('project.timeline')}</button>
-          <button className={`${s.tab} ${tab === 'calendar' ? s.tabActive : ''}`} onClick={() => setTab('calendar')}>{t('project.calendar')}</button>
-          <button className={`${s.tab} ${tab === 'table' ? s.tabActive : ''}`} onClick={() => setTab('table')}>{t('project.table')}</button>
-          <button className={`${s.tab} ${tab === 'cycles' ? s.tabActive : ''}`} onClick={() => setTab('cycles')}>
-            <span className={s.cycleTabContent}>
-              <Zap size={12} /> {t('project.cycles')}
-              {cycles.filter(c => c.status === 'active').length > 0 && (
-                <span className={s.cycleActiveBadge}>
-                  {cycles.filter(c => c.status === 'active').length}
-                </span>
-              )}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* Containers nested under this project (ADR-0065): their tasks are counted in
-          the header total but are not on this page's list. */}
-      <div className={s.childContainers}>
+        {/* Containers nested under this project (ADR-0065): their tasks are counted in
+            the header total but are not on this page's list. */}
         <ChildContainersPanel nodeId={id} />
 
         {/* And what the project itself is attached to (ADR-0155). `nodeHref` sends a
             project to this page, never to `/n/{id}`, so until now nothing in the app
             linked a project to its own relations — filing it under an identity meant
-            finding it on the Data page. Closed by default; the work comes first. */}
-        <NodeRelationsPanel
-          nodeId={id}
-          nodeType="project"
-          collapsible
-          defaultOpen={false}
-          onChanged={() => qc.invalidateQueries({ queryKey: qk.project(id) })}
-        />
+            finding it on the Data page. Kept in the menu; the work comes first. */}
+        {panel === 'relations' && (
+          <NodeRelationsPanel
+            nodeId={id}
+            nodeType="project"
+            onChanged={() => qc.invalidateQueries({ queryKey: qk.project(id) })}
+          />
+        )}
       </div>
 
       {/* New issue form */}
@@ -422,41 +373,9 @@ export default function ProjectDetail() {
       {/* Tab content */}
       <div className={s.tabContent}>
 
-        {/* The filter strip belongs to the project's tasks, not to one view of
-            them: it is rendered above every task tab so switching view can
-            never silently drop the filter you set. Cycles are not tasks. */}
-        {tab !== 'cycles' && (
-          <div data-tour="project-filters"><TaskFiltersPanel
-            projectId={id}
-            filters={{ status: filter, priority: filterPriority, label: filterLabel, assignee: filterAssignee, due: filterDue, agent: filterAgent }}
-            setFilters={applyFilterPatch}
-            searchQ={searchQ}
-            setSearchQ={setSearchQ}
-            showFilters={showFilters}
-            setShowFilters={setShowFilters}
-            activeFilterCount={activeFilterCount}
-            // The strip counts what the view below it draws. The Issues list nests
-            // subtasks under their parent and the other views give each one a row of
-            // its own (ADR-0094), so a single set here would have the strip saying 6
-            // beside a board holding 10 cards.
-            topTasks={tab === 'issues' ? topTasks : tasks}
-            labels={labels}
-            assignees={assignees}
-            agentNames={agentNames}
-            bulkMode={bulk.active}
-            onToggleBulk={bulk.toggleActive}
-            // Bulk selection needs the checkbox column, which only the Issues
-            // list draws — offering the toggle elsewhere would do nothing.
-            showBulk={tab === 'issues'}
-            onExport={exportTasksToFile}
-            showImport={showImport}
-            onToggleImport={() => setShowImport(v => !v)}
-          /></div>
-        )}
-
         {/* Issues */}
         {tab === 'issues' && (
-          <div>
+          <div data-tour="project-rows">
             {/* Bulk action bar */}
             {bulk.active && bulk.count > 0 && (
               <BulkToolbar
@@ -468,21 +387,6 @@ export default function ProjectDetail() {
               />
             )}
 
-            {showImport && (
-              <ImportPanel projectId={id} onClose={() => setShowImport(false)} />
-            )}
-
-            {filteredTopTasks.length > 0 && (
-              <div className={s.tableHeader} data-tour="project-rows">
-                <span className={s.colSpacer12} /><span className={s.colSpacer22} /><span className={s.colSpacer14} />
-                <span className={`${s.colHeader} ${s.colHeaderId}`}>{t('project.colId')}</span>
-                <span className={`${s.colHeader} ${s.colHeaderTitle}`}>{t('project.colTitle')}</span>
-                <span className={`${s.colHeader} ${s.colHeaderDue}`}>{t('project.colDue')}</span>
-                <span className={`${s.colHeader} ${s.colHeaderPriority}`}>{t('project.colPriority')}</span>
-                <span className={s.colSpacer88} />
-              </div>
-            )}
-
             {filteredTopTasks.length === 0 ? (
               <div className={s.emptyState}>
                 {filter === 'all'
@@ -490,37 +394,33 @@ export default function ProjectDetail() {
                   : t('project.noIssuesWithStatus', { status: filter === 'in_progress' ? t('inProgress') : t(filter) })}
               </div>
             ) : (
-              filteredTopTasks.map(task => (
-                <div key={task.id} style={{ display: 'flex', alignItems: 'stretch' }}>
-                  {bulk.active && (
-                    <label style={{ display: 'flex', alignItems: 'center', paddingLeft: 12, cursor: 'pointer' }}>
-                      <input
-                        type="checkbox"
-                        checked={bulk.isSelected(task.id)}
-                        onChange={e => bulk.toggleTask(task.id, e.target.checked)}
-                        style={{ accentColor: DARK.info }}
+              groups.map(([status, list]) => (
+                <section key={status}>
+                  <h2 className={s.groupTitle}>{t(STATUS_MAP[status]?.labelKey || status)}</h2>
+                  {list.map(task => (
+                    <div key={task.id} className={s.line}>
+                      {bulk.active && (
+                        <input
+                          type="checkbox"
+                          aria-label={task.title}
+                          checked={bulk.isSelected(task.id)}
+                          onChange={e => bulk.toggleTask(task.id, e.target.checked)}
+                        />
+                      )}
+                      <IssueRow
+                        task={task}
+                        projectId={id}
+                        onUpdate={handleUpdate}
+                        onDelete={handleDelete}
+                        onCreateSubtask={handleCreateSubtask}
+                        allTasks={tasks}
+                        projectLabels={labels}
+                        focusId={focusId}
+                        onHover={setHot}
                       />
-                    </label>
-                  )}
-                  {/* minWidth:0 — a flex item defaults to min-width:auto, so
-                      this one refused to shrink below the row's min-content
-                      (862px). On a phone every row was laid out at 862 and
-                      clipped by an ancestor with no scrollbar, so the end of
-                      every task title was simply unreachable (ADR-0088). */}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <IssueRow
-                      task={task}
-                      projectId={id}
-                      projectCode={projectCode}
-                      onUpdate={handleUpdate}
-                      onDelete={handleDelete}
-                      onCreateSubtask={handleCreateSubtask}
-                      allTasks={tasks}
-                      projectLabels={labels}
-                      focusId={focusId}
-                    />
-                  </div>
-                </div>
+                    </div>
+                  ))}
+                </section>
               ))
             )}
           </div>
@@ -528,7 +428,7 @@ export default function ProjectDetail() {
 
         {/* Board */}
         {tab === 'board' && (
-          <BoardView tasks={filteredTasks} projectCode={projectCode} onUpdate={handleUpdate} onDelete={handleDelete} onReorder={handleReorder} wipLimits={project?.wip_limits || {}} />
+          <BoardView tasks={filteredTasks} onHover={setHot} onUpdate={handleUpdate} onDelete={handleDelete} onReorder={handleReorder} wipLimits={project?.wip_limits || {}} />
         )}
 
         {/* Calendar */}
@@ -560,14 +460,6 @@ export default function ProjectDetail() {
         )}
       </div>
 
-      {/* Floating Quick-Add button */}
-      <button
-        onClick={openQuickAdd}
-        title={t('project.newIssue')}
-        className={s.fab}
-      >
-        <Plus size={22} />
-      </button>
     </div>
   )
 }

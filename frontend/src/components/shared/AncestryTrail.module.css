@@ -6,9 +6,9 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
-  font-size: 11px;
-  line-height: 1.6;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.4;
   min-width: 0;
 }
 
@@ -20,21 +20,16 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 1px 7px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.12);
-  background: rgba(var(--kt-ink-rgb), 0.057);
-  color: rgba(var(--kt-ink-rgb), 0.55);
+  color: var(--kt-muted);
   text-decoration: none;
   max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: border-color 0.15s ease, color 0.15s ease;
 }
 
 .chip:hover {
-  border-color: var(--kt-hit);
-  color: rgba(var(--kt-ink-rgb), 0.85);
+  color: var(--kt-ink);
 }
 
 .dot {
@@ -52,11 +47,7 @@
 /* Ownership is the other axis (ADR-0078) and must not read as one more level of
    containment, so it is labelled rather than chained. */
 .ownerLabel {
-  color: rgba(var(--kt-ink-rgb), 0.3);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 10px;
-  font-weight: 700;
+  color: var(--kt-faint);
 }
 
 .more {
@@ -64,15 +55,14 @@
   background: none;
   border: none;
   padding: 0 2px;
-  font-size: 11px;
+  font-size: 14px;
   cursor: help;
 }
 
 /* The page's own subject at the tail of its path (ADR-0156). Plain text, not a chip:
    it is where you already are, so it must not look like somewhere you can go. */
 .self {
-  color: rgba(var(--kt-ink-rgb), 0.78);
-  font-weight: 600;
+  color: var(--kt-soft);
   max-width: 260px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -84,24 +74,17 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 1px 8px 1px 6px;
-  margin-right: 2px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.14);
+  margin-right: 6px;
   color: var(--kt-muted);
   text-decoration: none;
   flex-shrink: 0;
 }
 
 .up:hover {
-  border-color: rgba(var(--kt-ink-rgb), 0.3);
   color: var(--kt-ink);
 }
 
 /* "Nothing contains this" is an answer, and the strip says it rather than vanishing. */
 .rootMark {
-  color: rgba(var(--kt-ink-rgb), 0.32);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 10px;
-  font-weight: 700;
+  color: var(--kt-faint);
 }

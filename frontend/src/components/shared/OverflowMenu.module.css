@@ -25,12 +25,11 @@
 .menu {
   position: fixed;
   z-index: 60;
-  min-width: 168px;
+  min-width: 190px;
   display: grid;
-  padding: 4px;
-  background: var(--kt-elev-2);
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.14);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  padding: 8px 0;
+  background: var(--kt-elev);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
 }
 
 .item {
@@ -38,11 +37,11 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 6px 9px;
+  padding: 8px 18px;
   border: none;
   background: transparent;
   color: var(--kt-ink);
-  font-size: 12px;
+  font-size: 14px;
   text-align: left;
   text-decoration: none;
   cursor: pointer;

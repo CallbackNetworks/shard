@@ -3,7 +3,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { MemoryRouter } from 'react-router'
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (k) => k }),
+  useTranslation: () => ({ t: (k) => k, i18n: { language: 'en' } }),
 }))
 
 vi.mock('../../hooks/useBreakpoint', () => ({
@@ -119,9 +119,9 @@ describe('Dashboard Command Center', () => {
   })
 
   // ADR-0173: the default tab is "now" — the ranked list, not the project grid.
-  it('opens on the Next up list, not the project grid', () => {
+  it('opens on the one thing to do, not the project list', () => {
     setup()
-    expect(screen.getByText('dashboard.nextUp')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Late issue')
     expect(screen.queryByText('Alpha', { selector: '[class*=cardTitle]' })).toBeNull()
   })
 
@@ -149,6 +149,6 @@ describe('Dashboard Command Center', () => {
   // renders" — which is what this test was actually for.
   it('handles empty projects without crashing', () => {
     setup({ projectData: [], activityData: [] })
-    expect(screen.getByText('dashboard.title')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('scene.clear')
   })
 })

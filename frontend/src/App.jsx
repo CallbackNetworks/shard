@@ -43,6 +43,9 @@ const TypeNodesPage = lazy(() => import('./pages/TypeNodesPage'))
 const ShareView = lazy(() => import('./pages/ShareView'))
 const Login = lazy(() => import('./pages/Login'))
 
+// Pages that carry their own opening statement and therefore no ticker or footer.
+const QUIET_PAGE = /^\/(?:$|projects\/[^/]+\/?$|decisions\/?$)/
+
 function LoadingSpinner() {
   return (
     <div className="kt-loading" style={{
@@ -172,10 +175,10 @@ function Layout() {
         <Sidebar onOpenPalette={openPalette} />
       </div>
       <main id="main-content" className="layout-main" role="main" style={{ flex: 1, overflow: 'auto', background: theme.bgAlt }}>
-        {/* The Overview states these counts itself, once, and each is a link — a
-            scrolling strip above it saying "84 overdue" again was the third copy
-            of the same number on one screen (ADR-0173). Every other page keeps it. */}
-        <GlobalActivityTicker hideAlerts={location.pathname === '/'} />
+        {/* The Overview, a project and the decisions page each open on one large
+            statement of their own; a strip of scrolling text above it and a chart
+            below it would be two more things saying "look here" (ADR-0176). */}
+        {!QUIET_PAGE.test(location.pathname) && <GlobalActivityTicker />}
         <div key={location.pathname} className="kt-route-shell">
           <Suspense fallback={<LoadingSpinner />}>
             <Routes>

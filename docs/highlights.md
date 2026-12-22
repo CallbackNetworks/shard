@@ -192,9 +192,9 @@ Define rules that trigger on any change to the graph and execute actions automat
 
 ## 10. Customizable Dashboard
 
-The dashboard is a command center, not just a list:
+The dashboard opens on the one task that most needs you, over a landscape built from your late work:
 
-- **Widget toggle:** Show/hide any section (stats overview, command center, priority lanes, agent tasks, due soon, live signals, projects grid)
+- **Widget toggle:** Show/hide any section (due this week, briefing, agent tasks, live signals)
 - **Server-persisted preferences:** Widget configuration survives across devices
 - **Time tracking:** Inline start/stop timer on every task with elapsed time display
 - **Activity ticker:** Real-time feed of recent activity across all projects

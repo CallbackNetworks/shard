@@ -47,7 +47,7 @@ vi.mock('@tanstack/react-query', () => ({
 }))
 
 vi.mock('../../api/client', () => ({
-  getProject: vi.fn(), createTask: vi.fn(), updateTask: vi.fn(), deleteTask: vi.fn(),
+  getProject: vi.fn(), getProjects: vi.fn(), createTask: vi.fn(), updateTask: vi.fn(), deleteTask: vi.fn(),
   updateProject: vi.fn(), createLabel: vi.fn(), deleteLabel: vi.fn(), addLabelToTask: vi.fn(),
   createCycle: vi.fn(), updateCycle: vi.fn(), deleteCycle: vi.fn(),
   addTaskToCycle: vi.fn(), removeTaskFromCycle: vi.fn(), reorderTasks: vi.fn(),
@@ -138,7 +138,7 @@ describe('ProjectDetail — one filtered set for every view', () => {
     renderAt('/projects/p1?tab=board&status=todo')
 
     // The strip's search box is what proves the control is still on screen.
-    expect(screen.getByPlaceholderText('Search issues…')).toBeTruthy()
+    expect(screen.getByPlaceholderText('Find a task')).toBeTruthy()
   })
 
   it('restores the view and the filter from the URL', () => {
@@ -167,11 +167,11 @@ describe('ProjectDetail — one filtered set for every view', () => {
   it('writes a chosen filter into the URL and drops it again when cleared', () => {
     renderAt('/projects/p1')
 
-    fireEvent.click(screen.getByText(/^Done/))
+    fireEvent.click(screen.getByText(/^Done/, { selector: 'button' }))
     expect(currentSearch()).toContain('status=done')
 
     // `all` is the absence of a filter, so it leaves rather than being written.
-    fireEvent.click(screen.getByText(/^All/))
+    fireEvent.click(screen.getByText(/^All/, { selector: 'button' }))
     expect(currentSearch()).not.toContain('status=')
   })
 

@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { PRIORITY, STATUS_COLOR } from '../constants/theme'
+import { PRIORITY, STATUS_COLOR, STATUS_MAP } from '../constants/theme'
 import { alpha } from '../utils/color'
 import { getNodeTypes } from '../api/client'
 import { qk } from '../api/queryKeys'
@@ -71,32 +71,19 @@ export const PriorityChip = memo(function PriorityChip({ priority, compact = fal
   )
 })
 
+/**
+ * A task's state as one square (ADR-0176): empty, half, filled and faded, or rose.
+ * How full it is carries the state, so it reads without colour, and the only colour
+ * is the one that means something went wrong.
+ */
 export const StatusIcon = memo(function StatusIcon({ status }) {
-  const size = 14
-  if (status === 'done') return (
-    <svg width={size} height={size} viewBox="0 0 14 14" style={{ flexShrink: 0 }}>
-      <circle cx="7" cy="7" r="6.5" fill={STATUS_COLOR.done} />
-      {/* Knocked out of the page background, not black: in light mode the
-          filled circle is a dark green and a black tick vanishes into it. */}
-      <polyline points="4,7 6.5,9.5 10,5" fill="none" stroke="var(--kt-bg, #171717)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-  if (status === 'in_progress') return (
-    <svg width={size} height={size} viewBox="0 0 14 14" style={{ flexShrink: 0 }}>
-      <circle cx="7" cy="7" r="5.5" fill="none" stroke={STATUS_COLOR.in_progress} strokeWidth="1.5" />
-      <path d="M7 1.5 A5.5 5.5 0 0 1 12.5 7" stroke={STATUS_COLOR.in_progress} strokeWidth="3" strokeLinecap="round" fill="none" />
-    </svg>
-  )
-  if (status === 'failed') return (
-    <svg width={size} height={size} viewBox="0 0 14 14" style={{ flexShrink: 0 }}>
-      <circle cx="7" cy="7" r="5.5" fill="none" stroke={STATUS_COLOR.failed} strokeWidth="1.5" />
-      <line x1="5" y1="5" x2="9" y2="9" stroke={STATUS_COLOR.failed} strokeWidth="1.5" strokeLinecap="round" />
-      <line x1="9" y1="5" x2="5" y2="9" stroke={STATUS_COLOR.failed} strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  )
+  const { t } = useTranslation()
+  const ink = { todo: 'var(--kt-faint)', in_progress: 'var(--kt-ink)', done: 'var(--kt-faint)', failed: STATUS_COLOR.failed }[status] || 'var(--kt-faint)'
+  const fill = status === 'done' || status === 'failed' ? 9 : status === 'in_progress' ? 4.5 : 0
   return (
-    <svg width={size} height={size} viewBox="0 0 14 14" style={{ flexShrink: 0 }}>
-      <circle cx="7" cy="7" r="5.5" fill="none" stroke={STATUS_COLOR.todo} strokeWidth="1.5" strokeDasharray="3.5 2" />
+    <svg width="11" height="11" viewBox="0 0 11 11" role="img" aria-label={t(STATUS_MAP[status]?.labelKey || 'todo')} data-status={status} style={{ flexShrink: 0 }}>
+      <rect x="0.75" y="0.75" width="9.5" height="9.5" fill="none" stroke={ink} strokeWidth="1.5" />
+      {fill > 0 && <rect x="1" y={10 - fill} width="9" height={fill} fill={ink} />}
     </svg>
   )
 })

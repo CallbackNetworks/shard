@@ -2,14 +2,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import {
-  Anchor, ArrowDown, ArrowUp, Bot, Check, Download, Edit2, GitFork, GitMerge,
-  Gavel, Link2, RotateCcw, Trash2, TriangleAlert, User, X, XCircle,
+  Anchor, ArrowDown, ArrowUp, Bot, Download, Edit2, Link2, Trash2, TriangleAlert, User, X,
 } from 'lucide-react'
 import MarkdownPreview from '../MarkdownPreview'
 import OverflowMenu from '../shared/OverflowMenu'
 import { nodeHref } from '../../utils/nodeHref'
 import { useNodeTypeMap } from '../../hooks/useNodeTypeMap'
-import { BRAND, DECISION_STATUS_COLORS as STATUS_COLORS } from '../../constants/theme'
 import s from './DecisionCard.module.css'
 
 // `superseded` is not in this table on purpose: that status is a consequence of the
@@ -19,14 +17,14 @@ import s from './DecisionCard.module.css'
 // button contradicts nothing, and it gets `UNBACKED_ACTIONS` instead (ADR-0159).
 const STATUS_ACTIONS = {
   proposed: [
-    { key: 'accept', to: 'accepted', icon: <Check size={11} />, cls: 'kt-btn-accept' },
-    { key: 'reject', to: 'deprecated', icon: <XCircle size={11} />, cls: 'kt-btn-danger' },
+    { key: 'accept', to: 'accepted' },
+    { key: 'reject', to: 'deprecated' },
   ],
   accepted: [
-    { key: 'deprecate', to: 'deprecated', icon: <XCircle size={11} />, cls: 'kt-btn-danger' },
+    { key: 'deprecate', to: 'deprecated' },
   ],
   deprecated: [
-    { key: 'reopen', to: 'proposed', icon: <RotateCcw size={11} />, cls: '' },
+    { key: 'reopen', to: 'proposed' },
   ],
   superseded: [],
 }
@@ -34,8 +32,19 @@ const STATUS_ACTIONS = {
 // The repair for a dead end: nothing names a replacement, so the record is live and the
 // only honest thing to do with it is put it back in a state it can leave.
 const UNBACKED_ACTIONS = [
-  { key: 'reopen', to: 'proposed', icon: <RotateCcw size={11} />, cls: '' },
+  { key: 'reopen', to: 'proposed' },
 ]
+
+/** The record itself, whole: opening a row is asking to read it. */
+function DecisionText({ decision, unbacked }) {
+  const { t } = useTranslation()
+  return (
+    <div className={s.text}>
+      {unbacked && <p className={s.unbacked}>{t('decisions.unbackedHint')}</p>}
+      {decision.description ? <MarkdownPreview content={decision.description} /> : <p>{t('decisions.noReason')}</p>}
+    </div>
+  )
+}
 
 const RETIRED = new Set(['deprecated', 'superseded'])
 
@@ -56,13 +65,12 @@ const RETIRED = new Set(['deprecated', 'superseded'])
 export default function DecisionCard({
   decision, projectName, chainIds,
   onStatus, onEdit, onDelete, onExport, onSupersede, onUnsupersede, onGovern, onUngovern,
-  onLink, onUnlink,
+  onLink, onUnlink, bare = false,
 }) {
   const { t } = useTranslation()
   const typeByKey = useNodeTypeMap()
   const [expanded, setExpanded] = useState(false)
   const status = decision.decision_status || 'proposed'
-  const statusStyle = STATUS_COLORS[status] || STATUS_COLORS.proposed
   const inChain = (id) => !!chainIds?.has(id)
   const supersedes = (decision.supersedes || []).filter(n => !inChain(n.id))
   const supersededBy = (decision.superseded_by || []).filter(n => !inChain(n.id))
@@ -82,18 +90,15 @@ export default function DecisionCard({
   const conflicts = decision.conflicts_with || []
 
   return (
-    <div className={`kt-card kt-decision-card ${s.card} is-${status}`} style={{
-      borderStyle: status === 'proposed' ? 'dashed' : 'solid',
-      borderColor: status === 'proposed' ? BRAND : undefined,
-    }}>
-      <div className={s.head}>
-        <GitFork size={14} style={{ color: statusStyle.color, marginTop: 2, flexShrink: 0 }} />
+    <div className={s.card}>
+      {/* Opened inside a row, the row is already the heading. */}
+      {bare ? <DecisionText decision={decision} unbacked={unbacked} /> : <div className={s.head}>
         <div className={s.body} onClick={() => setExpanded(v => !v)}>
           <div className={s.titleRow}>
             <span className={`kt-card-title ${RETIRED.has(status) ? s.retired : ''}`}>
               {decision.name}
             </span>
-            <span className="kt-badge" style={{ background: statusStyle.bg, color: statusStyle.color }}>
+            <span className={s.state}>
               {t(`decisions.${status}`)}
             </span>
             {unbacked && (
@@ -121,16 +126,17 @@ export default function DecisionCard({
             )}
           </div>
         </div>
-      </div>
+      </div>}
 
       <div className={s.actions}>
         {(unbacked ? UNBACKED_ACTIONS : STATUS_ACTIONS[status] || []).map(action => (
           <button
             key={action.key}
             onClick={() => onStatus(decision, action.to)}
-            className={`kt-btn ${action.cls} ${s.statusBtn}`}
+            type="button"
+            className={s.word}
           >
-            {action.icon} {t(`decisions.${action.key}`)}
+            {t(`decisions.${action.key}`)}
           </button>
         ))}
 
@@ -138,12 +144,12 @@ export default function DecisionCard({
             this page, and `governs` had no control at all — its client helpers existed
             with zero callers, so a decision could be linked to work by nothing. */}
         {!RETIRED.has(status) && (
-          <button onClick={() => onSupersede(decision)} className={`kt-btn ${s.relBtn}`} title={t('decisions.supersede')}>
-            <GitMerge size={11} /> {t('decisions.supersedeAction')}
+          <button onClick={() => onSupersede(decision)} className={s.word} title={t('decisions.supersede')}>
+            {t('decisions.supersedeAction')}
           </button>
         )}
-        <button onClick={() => onGovern(decision)} className={`kt-btn ${s.relBtn}`} title={t('decisions.governHint')}>
-          <Gavel size={11} /> {t('decisions.governAction')}
+        <button onClick={() => onGovern(decision)} className={s.word} title={t('decisions.governHint')}>
+          {t('decisions.governAction')}
         </button>
 
         <OverflowMenu
@@ -224,7 +230,7 @@ export default function DecisionCard({
         </div>
       )}
 
-      {expanded && decision.description && (
+      {!bare && expanded && decision.description && (
         <div className="kt-decision-preview">
           <MarkdownPreview content={decision.description} />
         </div>

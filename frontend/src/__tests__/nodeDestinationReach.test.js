@@ -79,7 +79,6 @@ describe('one rule decides where a node opens', () => {
       'components/ChildContainersPanel.jsx',
       'components/shared/AncestryTrail.jsx',
       'components/NodeRelationsPanel.jsx',
-      'components/decisions/DecisionGroup.jsx',
       'components/decisions/DecisionCard.jsx',
       'components/decisions/GovernPicker.jsx',
       'pages/TypeNodesPage.jsx',
@@ -88,6 +87,7 @@ describe('one rule decides where a node opens', () => {
       'components/CommandPalette.jsx',
       'components/GoverningDecisions.jsx',
       'components/dashboard/ProjectCard.jsx',
+      'components/overview/OverviewScene.jsx',
     ]
     for (const rel of callers) {
       expect(readFileSync(join(SRC, rel), 'utf8')).toMatch(/\bnodeHref\s*\(/)

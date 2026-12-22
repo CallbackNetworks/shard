@@ -30,7 +30,7 @@ You can also **duplicate** a cycle, which copies its shape for the next round.
 
 ## Bulk edits
 
-On the Issues tab, turn on selection mode from the filter strip. Checkboxes appear
+On the List tab, click *Select* beside the filters. Checkboxes appear
 on every row. Select several and a toolbar appears offering: set status, set
 priority, pin.
 

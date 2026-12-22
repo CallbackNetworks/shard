@@ -48,14 +48,13 @@ export default function AssistantPanel() {
         title={t('assistant.title')}
         aria-label={t('assistant.title')}
         style={{
-          position: 'fixed', bottom: 20, right: 20, zIndex: 290,
-          width: 44, height: 44, background: BRAND,
-          border: 'none', cursor: 'pointer', color: 'var(--kt-bg)',
+          position: 'fixed', bottom: 8, right: 8, zIndex: 290,
+          width: 36, height: 36, background: DARK.elevated,
+          border: 'none', cursor: 'pointer', color: DARK.textMid,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          boxShadow: '6px 6px 0 rgba(0,0,0,0.45)',
         }}
       >
-        <MessageCircle size={20} />
+        <MessageCircle size={17} />
       </button>
     )
   }
@@ -66,7 +65,7 @@ export default function AssistantPanel() {
       width: 380, maxWidth: 'calc(100vw - 32px)', height: 560, maxHeight: 'calc(100vh - 40px)',
       display: 'flex', flexDirection: 'column',
       background: DARK.surface, border: `1px solid ${DARK.border}`,
-      boxShadow: '10px 10px 0 rgba(0,0,0,0.42)',
+      boxShadow: '0 18px 44px rgba(0,0,0,0.5)',
       animation: 'fadeUpIn 0.2s ease',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderBottom: `1px solid ${DARK.border}` }}>

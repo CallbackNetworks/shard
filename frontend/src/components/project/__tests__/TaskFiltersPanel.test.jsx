@@ -42,7 +42,7 @@ function renderPanel(filters = ALL, activeFilterCount = 0) {
         setFilters={setFilters}
         searchQ=""
         setSearchQ={() => {}}
-        showFilters={false}
+        showFilters
         setShowFilters={setShowFilters}
         activeFilterCount={activeFilterCount}
         topTasks={[]}
@@ -51,9 +51,6 @@ function renderPanel(filters = ALL, activeFilterCount = 0) {
         agentNames={[]}
         bulkMode={false}
         onToggleBulk={() => {}}
-        onExport={() => {}}
-        showImport={false}
-        onToggleImport={() => {}}
       />
     </QueryClientProvider>
   )
@@ -68,7 +65,7 @@ describe('TaskFiltersPanel saved views', () => {
 
   it('stores only the axes that are actually filtering, under the stored names', async () => {
     renderPanel({ ...ALL, status: 'todo', label: 'l1', agent: 'ci' }, 2)
-    fireEvent.click(screen.getByTitle('project.saveView'))
+    fireEvent.click(screen.getByText('project.saveView'))
     fireEvent.change(screen.getByLabelText('project.viewName'), { target: { value: 'My view' } })
     fireEvent.click(screen.getByText('save'))
 
@@ -93,7 +90,7 @@ describe('TaskFiltersPanel saved views', () => {
 
   it('refuses a blank name', () => {
     renderPanel({ ...ALL, status: 'todo' }, 1)
-    fireEvent.click(screen.getByTitle('project.saveView'))
+    fireEvent.click(screen.getByText('project.saveView'))
     fireEvent.change(screen.getByLabelText('project.viewName'), { target: { value: '   ' } })
     expect(screen.getByText('save')).toBeDisabled()
   })
@@ -105,7 +102,7 @@ describe('TaskFiltersPanel saved views', () => {
     renderPanel({ ...ALL, priority: 'high', assignee: 'me' }, 2)
 
     await screen.findByText('Blocked work')
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'sf1' } })
+    fireEvent.change(screen.getByText('Blocked work').closest('select'), { target: { value: 'sf1' } })
 
     // priority and assignee were set and the view does not mention them, so they
     // are reset rather than carried over — applying a view is a replacement.
@@ -124,7 +121,7 @@ describe('TaskFiltersPanel saved views', () => {
     mocks.getSavedFilters.mockResolvedValue([{ id: 'sf1', name: 'Blocked work', filters: {} }])
     renderPanel()
     await screen.findByText('Blocked work')
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: '' } })
+    fireEvent.change(screen.getByText('Blocked work').closest('select'), { target: { value: '' } })
     expect(setFilters).not.toHaveBeenCalled()
   })
 })

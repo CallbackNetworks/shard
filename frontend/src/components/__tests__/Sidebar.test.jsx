@@ -32,7 +32,7 @@ function setup(options = {}) {
 describe('Sidebar', () => {
   it('renders the brand text', () => {
     setup()
-    expect(screen.getByText('SHARD')).toBeTruthy()
+    expect(screen.getByText('Shard')).toBeTruthy()
   })
 
   it('renders nav links for main sections', () => {

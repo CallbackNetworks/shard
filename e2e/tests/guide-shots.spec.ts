@@ -81,6 +81,12 @@ async function open(page: Page, path: string) {
       timeout: 15000,
     })
     .toBeGreaterThan(50)
+  // The land under the Overview and a project takes seconds to rise and says when it is
+  // done (ADR-0176). Without this the guide shipped a picture of an empty sky.
+  await page.waitForFunction(() => {
+    const scene = document.querySelector('[data-scene-root]')
+    return !scene || !scene.querySelector('canvas') || !!scene.querySelector('[data-settled="1"]')
+  }, undefined, { timeout: 120000 })
   // Entrance animations are staggered per card; a shot mid-stagger shows half the
   // page at partial opacity (ADR-0133 is the same mechanism from the other side).
   await page.waitForTimeout(700)
@@ -107,6 +113,13 @@ test.describe('guide screenshots', () => {
       { title: 'Review the migration', status: 'todo', priority: 'high', due_date: new Date(now + 2 * 86400000).toISOString() },
       { title: 'Chase the missing invoice', status: 'todo', priority: 'low', due_date: new Date(now - 86400000).toISOString() },
       { title: 'Schedule the retro', status: 'todo', priority: 'medium' },
+      // Enough that slipped to raise a mountain worth photographing.
+      { title: 'Rotate the staging keys', status: 'todo', priority: 'high', due_date: new Date(now - 34 * 86400000).toISOString() },
+      { title: 'Answer the security review', status: 'in_progress', priority: 'high', due_date: new Date(now - 31 * 86400000).toISOString() },
+      { title: 'Trim the image size', status: 'todo', priority: 'medium', due_date: new Date(now - 29 * 86400000).toISOString() },
+      { title: 'Replace the flaky upload test', status: 'failed', priority: 'medium', due_date: new Date(now - 27 * 86400000).toISOString() },
+      { title: 'Document the retry policy', status: 'todo', priority: 'low', due_date: new Date(now - 24 * 86400000).toISOString() },
+      { title: 'Agree the support rota', status: 'todo', priority: 'medium', due_date: new Date(now - 20 * 86400000).toISOString() },
     ]
     for (const seed of seeds) {
       const res = await request.post(`${API}/api/nodes`, { data: { type: 'task', container_id: projectId, ...seed } })
@@ -193,14 +206,14 @@ test.describe('guide screenshots', () => {
   /**
    * The decision graph, reached the way a person reaches it.
    *
-   * `/decisions?mode=graph` looks like it should work and does not: the mode is
+   * `/decisions?tab=graph` looks like it should work and does not: the tab is
    * component state, not URL state, so that address renders the list and the capture
    * silently produced a picture of the wrong view under the right filename — which is
    * the exact failure this whole spec exists to prevent, arriving from inside it.
    */
   test('the decision graph', async ({ page }) => {
     await open(page, '/decisions')
-    await page.getByRole('button', { name: /^Graph$/i }).click()
+    await page.getByRole('button', { name: /^Relations$/i }).click()
     await page.waitForTimeout(1200)
     await shoot(page, '22-decisions-graph')
   })

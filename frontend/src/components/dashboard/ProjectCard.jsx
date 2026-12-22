@@ -1,140 +1,50 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
-import { BRAND, STATUS_MAP, DARK } from '../../constants/theme'
+import { Link } from 'react-router'
 import s from '../../pages/Dashboard.module.css'
 import { nodeHref } from '../../utils/nodeHref'
+import { countOverdue } from '../../utils/overdue'
 import { useNodeTypeMap } from '../../hooks/useNodeTypeMap'
 
-/* ── Shimmer progress bar ─────────────────────────────────────────── */
-function GlowBar({ done, inProgress, failed, total }) {
-  if (total === 0) return (
-    <div className={s.glowBarEmpty} />
-  )
-  const pDone = (done / total) * 100
-  const pProg = (inProgress / total) * 100
-  const pFail = (failed / total) * 100
-  return (
-    <div className={s.glowBarTrack}>
-      <div className={s.glowBarInner}>
-        {pDone > 0 && (
-          <div className={s.glowBarDone} style={{
-            width: `${pDone}%`,
-            background: STATUS_MAP.done.color,
-          }}>
-            <div className={s.glowBarShimmer} />
-          </div>
-        )}
-        {pProg > 0 && <div className={s.glowBarProgress} style={{ width: `${pProg}%`, background: STATUS_MAP.in_progress.color }} />}
-        {pFail > 0 && <div className={s.glowBarFailed} style={{ width: `${pFail}%`, background: STATUS_MAP.failed.color }} />}
-      </div>
-    </div>
-  )
-}
-
-/* ── Project card ─────────────────────────────────────────────────── */
 /**
- * The letter on a card's square: the first letter or digit of the name, not its
- * first character — "[DEMO] Payments" drew a "[" (ADR-0173).
+ * One project as a row: what it is, what is wrong with it, how far along (ADR-0176).
+ *
+ * It was a card with a tinted square, a glow, a bar and an "Active" chip that every
+ * card in an active list carried. The row keeps the two facts that differ between
+ * projects and says them in words.
  */
-export function monogram(name = '') {
-  const m = String(name).match(/[\p{L}\p{N}]/u)
-  return (m ? m[0] : '?').toUpperCase()
-}
-
-export default function ProjectCard({ project, owners = [], showOwners = true, onDelete, index }) {
+export default function ProjectCard({ project, owners = [], showOwners = true, onDelete }) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const typeByKey = useNodeTypeMap()
-  const [hovered, setHovered] = useState(false)
-  const tasks = project.tasks || []
-  const inProgress = tasks.filter(t => t.status === 'in_progress').length
-  const failed = tasks.filter(t => t.status === 'failed').length
-  const pct = Math.round(project.progress || 0)
-  // Own colour first, then whoever owns it (ADR-0074, ADR-0094). ``identities`` only
-  // ever held ``owns`` links, so for a project filed under an identity by containment it
-  // was empty and the card fell back to the brand colour — the ancestry the dashboard
-  // now passes in covers both relations.
-  const identColor = project.color || owners[0]?.color || project.identities?.[0]?.color || BRAND
+  const late = countOverdue(project.tasks)
+  const failed = (project.tasks || []).filter(task => task.status === 'failed').length
+  // Named, never merely tinted: a colour is not a label (ADR-0094).
+  const whose = showOwners ? owners.map(o => o.title).join(', ') : ''
+  const about = [whose, project.description].filter(Boolean).join('. ')
 
   return (
-    <div
-      className={`card-hover ${s.projectCard}`}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onClick={() => navigate(nodeHref({ id: project.id, type: 'project' }, typeByKey))}
-      style={{ animationDelay: `${index * 0.055}s` }}
-    >
-      {/* Subtle gradient top accent */}
-      <div className={s.projectCardAccent} style={{
-        background: `linear-gradient(90deg, transparent, ${identColor}66, transparent)`,
-      }} />
-
-      {/* Card header */}
-      <div className={s.cardHeader}>
-        <div className={s.cardAvatar} style={{
-          background: `linear-gradient(135deg, ${identColor}cc, ${identColor}66)`,
-          boxShadow: `0 0 12px ${identColor}44`,
-        }}>
-          {monogram(project.name)}
-        </div>
-        <div className={s.cardInfo}>
-          <div className={s.cardTitle}>
-            {project.name}
-          </div>
-          {project.description && (
-            <div className={s.cardDescription}>
-              {project.description}
-            </div>
-          )}
-          {/* Whose project this is (ADR-0094). Named, not merely tinted — a colour is
-              not a label, which is how a wall of 38 cards said nothing about ownership. */}
-          {showOwners && owners.length > 0 && (
-            <div className={s.cardOwners}>
-              {owners.map(o => (
-                <span key={o.id} className={s.cardOwner} title={`${o.type_label}: ${o.title}`}>
-                  {o.color && <span className={s.groupDot} style={{ background: o.color, width: 6, height: 6 }} />}
-                  {o.title}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-        <span className={`${s.statusBadge} ${project.status === 'archived' ? s.statusBadgeArchived : s.statusBadgeActive}`}>
-          {project.status === 'archived' ? t('archived') : t('active')}
-        </span>
-      </div>
-
-      {/* Progress bar */}
-      <GlowBar total={project.total_tasks} done={project.done_tasks} inProgress={inProgress} failed={failed} />
-
-      {/* Stats row */}
-      <div className={s.statsRow}>
-        <div className={s.statsLeft}>
-          <span className={s.statsDone}>
-            ✓ {project.done_tasks}
-          </span>
-          <span className={s.statsRemaining}>
-            ○ {project.total_tasks - project.done_tasks} {t('dashboard.left')}
-          </span>
-        </div>
-        <span className={s.statsPercent} style={{
-          color: pct === 100 ? DARK.success : DARK.textMid,
-        }}>
-          {pct}%
-        </span>
-        {hovered && (
-          <button
-            onClick={e => {
-              e.stopPropagation()
-              if (confirm(`Delete "${project.name}"?`)) onDelete(project.id)
-            }}
-            className={s.deleteBtn}
-          >
-            {t('delete')}
-          </button>
-        )}
-      </div>
+    <div className={s.projectCard}>
+      <Link to={nodeHref({ id: project.id, type: 'project' }, typeByKey)} className={s.cardTitle} title={about || undefined}>
+        {project.name}
+        {about && <span className={s.cardDescription}>{about}</span>}
+      </Link>
+      <span className={s.cardNote}>
+        {late > 0 && <span className={s.late}>{t('scene.late', { count: late })}</span>}
+        {late > 0 && failed > 0 && t('scene.comma')}
+        {failed > 0 && <span className={s.failed}>{t('scene.failed', { count: failed })}</span>}
+      </span>
+      <span className={s.cardDone}>
+        {project.status === 'archived'
+          ? t('archived')
+          : project.total_tasks ? t('scene.doneOf', { done: project.done_tasks, total: project.total_tasks }) : t('scene.noTasks')}
+      </span>
+      <button
+        type="button"
+        className={s.deleteBtn}
+        aria-label={t('scene.deleteNamed', { name: project.name })}
+        onClick={() => { if (confirm(t('scene.confirmDelete', { name: project.name }))) onDelete(project.id) }}
+      >
+        {t('delete')}
+      </button>
     </div>
   )
 }

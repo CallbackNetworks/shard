@@ -1,7 +1,6 @@
 .panel {
-  border: 1px solid var(--kt-line);
-  background: var(--kt-surface);
-  margin-bottom: 16px;
+  margin-bottom: 44px;
+  border-top: 1px solid var(--kt-line);
 }
 
 .summary {
@@ -9,16 +8,16 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 10px 14px;
+  padding: 12px 0;
   color: var(--kt-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .summaryButton {
   background: none;
   border: none;
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   text-align: left;
   cursor: pointer;
 }
@@ -37,8 +36,8 @@
    would make a single line of status the loudest thing in the column. */
 .summaryTitle {
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 15.5px;
+  font-weight: 500;
   color: var(--kt-ink);
 }
 
@@ -127,8 +126,8 @@
 }
 
 .agentName {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 15.5px;
+  font-weight: 500;
   color: var(--kt-ink);
 }
 

@@ -1,227 +1,161 @@
-/* One decision record. The lineage rail that arranges cards lives with the page
-   (`pages/Decisions.module.css`); everything here is the card itself. */
-
+/* One decision record. Direction and ownership of a relation are said in words and by
+   weight, never by a hue: the page's colours belong to the graph (ADR-0088). */
 .card {
-  min-height: 74px;
+  min-width: 0;
 }
-
 .head {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  margin-bottom: 4px;
 }
-
 .body {
-  flex: 1 1 auto;
   min-width: 0;
   cursor: pointer;
 }
-
 .titleRow {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: baseline;
   flex-wrap: wrap;
+  gap: 4px 14px;
 }
-
+.titleRow > :global(.kt-card-title) {
+  font-size: 20px;
+  font-weight: 500;
+}
 .retired {
+  color: var(--kt-faint);
   text-decoration: line-through;
-  opacity: 0.6;
 }
-
-/* A status not backed by the edge it is supposed to be a consequence of (ADR-0159).
-   Drawn in the failed family rather than a fourth hue: it is a broken state, which is
-   what that family already means (ADR-0088). */
+.state,
+.source,
+.meta,
+.excerpt {
+  font-size: 13.5px;
+  color: var(--kt-muted);
+}
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.excerpt {
+  margin-left: 12px;
+}
+.text {
+  max-width: 76ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--kt-soft);
+}
+/* Headings of the record's own Markdown, sized to a row rather than to a page. */
+.text :is(h1, h2, h3) {
+  margin: 14px 0 3px !important;
+  font-size: 14px !important;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--kt-muted);
+}
+/* A status not backed by the edge it is supposed to be a consequence of (ADR-0159). */
 .unbacked {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font-size: 10px;
-  padding: 1px 5px;
-  color: var(--kt-status-failed, #fb7185);
-  background: var(--kt-status-failed-bg, rgba(251, 113, 133, 0.14));
+  gap: 5px;
+  font-size: 13.5px;
+  color: var(--kt-failed);
 }
-
-.source {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 10px;
-  color: var(--kt-faint);
-}
-
-.meta {
-  font-size: 11px;
-  color: var(--kt-faint);
-  margin-top: 4px;
-}
-
-.excerpt {
-  margin-left: 8px;
-  color: var(--kt-muted);
-}
-
-/* Its own row under the title rather than a squeezed column beside it: this column is
-   320px at its narrowest, and the actions competing with the title for that width is
-   what turned the title into one word per line. */
 .actions {
   display: flex;
   align-items: center;
-  gap: 6px;
   flex-wrap: wrap;
-  margin-top: 10px;
+  gap: 6px 22px;
+  margin-top: 14px;
 }
-
-.statusBtn {
-  padding: 4px 10px;
-}
-
-/* A relation write, weighted below a status change and far above the unlabelled glyph
-   it replaces. Outlined, not filled: creating an edge is not the card's default act. */
-.relBtn {
-  padding: 4px 10px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.16);
-  background: transparent;
-  color: var(--kt-muted);
-}
-
-.relBtn:hover {
-  border-color: rgba(var(--kt-ink-rgb), 0.34);
+.word {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
   color: var(--kt-ink);
+  text-decoration: underline;
+  text-decoration-color: rgba(var(--kt-ink-rgb), 0.25);
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
-
+.word:hover {
+  text-decoration-color: currentColor;
+}
 .relations {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 6px 20px;
+  margin-top: 12px;
 }
-
 .relation {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.1);
-  background: rgba(var(--kt-ink-rgb), 0.038);
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13.5px;
   color: var(--kt-muted);
-  padding: 2px 7px;
-  font-size: 10px;
-  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
 }
-
-/* What this record replaced reads as a solid claim; what replaced it is history, so it
-   is dashed and dimmer. The two used to be one style and one icon, which left the
-   direction of the edge legible only in the sentence. */
-.replaces {
-  border-style: solid;
-  color: var(--kt-ink);
-}
-
-.replacedBy {
-  border-style: dashed;
-  opacity: 0.8;
-}
-
-/* ADR-0127. Same rule as above: the relation is carried by the glyph and the weight, not
-   by a hue — decision *status* is what this page spends colour on (ADR-0088). An edge
-   this end owns is solid; one pointing back at it from elsewhere is dashed. */
-.requires {
-  border-style: solid;
-  color: var(--kt-ink);
-}
-
-.requiredBy {
-  border-style: dashed;
-  opacity: 0.8;
-}
-
-/* A contradiction is the one relation that is a problem rather than a fact, so it is the
-   one that gets weight: a double border reads as "look at this" without borrowing the
-   status family's red, which already means `failed` on this page. */
-.conflicts {
-  border-style: double;
-  border-width: 3px;
-  color: var(--kt-ink);
-}
-
-.requires:hover .relationDrop,
-.conflicts:hover .relationDrop {
-  opacity: 1;
-}
-
 .relation:hover {
-  border-color: rgba(var(--kt-ink-rgb), 0.22);
   color: var(--kt-ink);
 }
-
-.relationDrop {
-  opacity: 0.5;
-  margin-left: 2px;
+.replaces,
+.requires,
+.conflicts {
+  color: var(--kt-soft);
 }
-
-.replaces:hover .relationDrop {
+/* A contradiction is the one relation that is a problem rather than a fact. */
+.conflicts {
+  font-weight: 500;
+  color: var(--kt-ink);
+}
+.replacedBy,
+.requiredBy {
+  color: var(--kt-muted);
+}
+.relationDrop {
+  opacity: 0.45;
+}
+.relation:hover .relationDrop {
   opacity: 1;
 }
-
 .governs {
   display: grid;
-  gap: 3px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(var(--kt-ink-rgb), 0.06);
+  gap: 4px;
+  margin-top: 14px;
 }
-
-.governsHead {
+.governsHead,
+.governsType {
+  font-size: 13.5px;
   color: var(--kt-faint);
-  font-size: 10px;
-  font-weight: 900;
-  text-transform: uppercase;
 }
-
 .governsItem {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  font-size: 14px;
   color: var(--kt-muted);
-  font-size: 11px;
 }
-
 .governsLink {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: inherit;
+  color: var(--kt-soft);
   text-decoration: none;
 }
-
 .governsLink:hover {
   color: var(--kt-ink);
+  text-decoration: underline;
 }
-
-.governsType {
-  color: var(--kt-faint);
-  font-size: 9px;
-  text-transform: uppercase;
-}
-
 .governsDrop {
   display: inline-flex;
-  border: none;
-  background: transparent;
+  padding: 3px;
+  border: 0;
+  background: none;
   color: var(--kt-faint);
   cursor: pointer;
-  padding: 0;
-  opacity: 0.5;
 }
-
-.governsItem:hover .governsDrop {
-  opacity: 1;
-}
-
 .governsDrop:hover {
-  color: var(--kt-status-failed);
+  color: var(--kt-ink);
 }

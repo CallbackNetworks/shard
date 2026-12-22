@@ -177,3 +177,4 @@
 | [0173](0173-the-overview-answers-what-to-do-next.md) | 總覽回答「接下來做什麼」：數字只算一次（逾期/失敗/本週到期/今日完成，各自連到同判斷式的切片）、「即將到期」加下界、「下一步」排序清單取代 hero 與四條泳道、預設分頁「現在」、專案網格自成分頁、agent 縮成一行 | Accepted | 2026-12-21 |
 | [0174](0174-the-overview-as-five-people-use-it.md) | 總覽照五種使用者評測修正：系統減動設定全站生效（兩處強制 full 拿掉）、跑馬燈可暫停、羅盤移右上、「下一步」配額與最近逾期優先、統計改成一條、Focus 套整頁、活動連結略過已刪除、分頁 tablist、面板標題統一 | Accepted | 2026-12-21 |
 | [0175](0175-what-an-agent-meets-at-the-door.md) | agent 在 API 門口的八件事：寫入依型別宣告檢查（enum 值、task 未宣告鍵 422 並提示最近欄位）、`/api/v1/next-up` + MCP `get_next_up`（與總覽同規則、鏡像案例表綁住）、反向邊提示「反過來」、只帶 parent_id 的子任務繼承容器、MCP `create_decision`、`/me` + `"me"` 認領、篩選不存在的狀態回 422 | Accepted | 2026-12-21 |
+| [0176](0176-one-identity-and-the-land-made-of-late-work.md) | 產品自己的樣子：一頁的圖必須回答那頁的問題、總覽與專案頁用逾期工作堆成的地形（Worker + 原生 WebGL2 + IndexedDB 快取）、決策頁一次問一題加取代線路圖、全站單一字體 Archivo、橘色只代表逾期 | Accepted | 2026-12-22 |

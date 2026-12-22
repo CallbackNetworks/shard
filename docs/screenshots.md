@@ -20,15 +20,15 @@ scripts/screenshots.sh
 
 ## Overview
 
-The home screen collects everything asking for attention: stat cards, the command
-hero, priority lanes (Critical / In Motion / Waiting / Done today), agent workload,
-and a briefing of goals and open decisions.
+One thing to do, in large type, over land made of the work that is late: each task
+raises the ground at the day it was due, so a mountain is a pile-up (ADR-0176). The
+four after it wait beside it; decisions, goals, agents and recent activity are below.
 
 Every number and every line on it is a way to reach the thing it names (ADR-0147).
 
 ![Overview](screenshots/01-overview.png)
 
-Clicking a stat card narrows the task list to what that number counted. The
+Clicking a number narrows the task list to what that number counted. The
 narrowing is named on the page and lives in the URL, so it survives a reload and can
 be handed to someone else.
 
@@ -41,7 +41,7 @@ be handed to someone else.
 The same tasks, five ways. The view and the filters live in the URL, so a filtered
 board can be bookmarked and shared.
 
-### Issues
+### List
 ![Issue list](screenshots/03-project-issues.png)
 
 ### Board (kanban with WIP limits)

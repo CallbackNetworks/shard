@@ -3,7 +3,7 @@
 A project's tabs do not hold different data. They are five drawings of one set of
 tasks, and switching between them changes nothing about the work.
 
-## Issues — the list
+## List
 
 ![The issue list](/guide/03-project-issues.png)
 
@@ -73,6 +73,6 @@ The filter and the current tab both live in the web address. That means:
 - You can send that link to someone and they see exactly what you see.
 
 One thing to know: the count in the filter strip matches the rows the view below
-actually draws. The Issues list tucks subtasks under their parents while the other
+actually draws. The list tucks subtasks under their parents while the other
 views give each one its own row, so the number is different between tabs on purpose —
 it is counting what is on your screen.

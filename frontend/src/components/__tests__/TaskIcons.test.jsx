@@ -39,30 +39,29 @@ describe('PriorityIcon', () => {
 })
 
 describe('StatusIcon', () => {
-  it('renders done icon with complete circle', () => {
-    const { container } = render(<StatusIcon status="done" />)
-    const circle = container.querySelector('circle')
-    expect(circle).toBeTruthy()
-    expect(circle.getAttribute('fill')).toBe(STATUS_COLOR.done)
+  // The state has to survive without colour, so the fill is what is asserted.
+  const filled = (status) => {
+    const { container } = render(<StatusIcon status={status} />)
+    return container.querySelectorAll('rect')[1]
+  }
+
+  it('is empty while nothing has started', () => {
+    expect(filled('todo')).toBeUndefined()
   })
 
-  it('renders in_progress icon with active stroke', () => {
-    const { container } = render(<StatusIcon status="in_progress" />)
-    const circle = container.querySelector('circle')
-    expect(circle.getAttribute('stroke')).toBe(STATUS_COLOR.in_progress)
+  it('is half full in progress and full when done', () => {
+    expect(filled('in_progress').getAttribute('height')).toBe('4.5')
+    expect(filled('done').getAttribute('height')).toBe('9')
   })
 
-  it('renders failed icon with failed X lines', () => {
+  it('takes the failed colour, and nothing else does', () => {
+    expect(filled('failed').getAttribute('fill')).toBe(STATUS_COLOR.failed)
+    expect(filled('done').getAttribute('fill')).not.toBe(STATUS_COLOR.failed)
+  })
+
+  it('says its state in words', () => {
     const { container } = render(<StatusIcon status="failed" />)
-    const lines = container.querySelectorAll('line')
-    expect(lines.length).toBe(2)
-    expect(lines[0].getAttribute('stroke')).toBe(STATUS_COLOR.failed)
-  })
-
-  it('renders todo icon with dashed circle', () => {
-    const { container } = render(<StatusIcon status="todo" />)
-    const circle = container.querySelector('circle')
-    expect(circle.getAttribute('stroke-dasharray')).toBeTruthy()
+    expect(container.querySelector('svg').getAttribute('aria-label')).toBeTruthy()
   })
 })
 

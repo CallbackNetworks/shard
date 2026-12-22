@@ -1,0 +1,150 @@
+.log {
+  --lane-trunk: #4a5157;
+  --lane-a: #7f9fbd;
+  --lane-b: #a493bf;
+  --lane-c: #7fae9f;
+  --lane-d: #b7a27d;
+  position: relative;
+  padding-left: var(--gutter);
+}
+:global([data-theme='light']) .log {
+  --lane-trunk: #b9bfc4;
+  --lane-a: #3f6d94;
+  --lane-b: #725a96;
+  --lane-c: #3b7a68;
+  --lane-d: #846a36;
+}
+/* No month heads this list, so it brings its own space under the bar. */
+.tight {
+  padding-top: 14px;
+}
+.graph {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.graph circle {
+  stroke-width: 2;
+}
+.line {
+  fill: none;
+  stroke-width: 2;
+}
+.graph > *,
+.row {
+  transition: opacity 0.18s;
+}
+/* One chain lit: the rest step back rather than disappear. */
+.log[data-lit] .row:not([data-in]) {
+  opacity: 0.34;
+}
+.log[data-lit] .graph > :not([data-in]) {
+  opacity: 0.16;
+}
+/* A decision just accepted draws the line to what it replaced. */
+.drawn {
+  stroke-dasharray: 1;
+  animation: draw 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.month {
+  margin: 0;
+  padding: 32px 0 7px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--kt-muted);
+}
+.apart {
+  padding-top: 24px;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px 70px;
+  gap: 0 24px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-top: 1px solid var(--kt-line);
+}
+.row:hover {
+  background: linear-gradient(90deg, rgba(var(--kt-ink-rgb), 0.035), transparent);
+}
+.name {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 15.5px;
+  line-height: 1.45;
+  text-align: left;
+  color: var(--kt-ink);
+  cursor: pointer;
+}
+.name:hover {
+  text-decoration: underline;
+  text-decoration-color: rgba(var(--kt-ink-rgb), 0.35);
+  text-underline-offset: 4px;
+}
+.open .name {
+  font-weight: 500;
+}
+.retired .name {
+  color: var(--kt-faint);
+  text-decoration: line-through;
+  text-decoration-color: rgba(var(--kt-ink-rgb), 0.28);
+}
+.note {
+  display: block;
+  font-size: 13.5px;
+  color: var(--kt-faint);
+}
+.note button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+  text-align: left;
+  color: var(--kt-muted);
+  cursor: pointer;
+}
+.note button:hover {
+  color: var(--kt-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.where,
+.when {
+  overflow: hidden;
+  font-size: 13.5px;
+  color: var(--kt-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.when {
+  text-align: right;
+}
+.body {
+  grid-column: 1 / -1;
+  padding: 8px 0 14px;
+}
+.row:global(.is-target) {
+  background: linear-gradient(90deg, rgba(var(--kt-ink-rgb), 0.08), transparent);
+}
+
+@media (max-width: 768px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .where {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(:root:not([data-motion='full'])) .drawn { animation: none; }
+}
+:global(:root[data-motion='reduced']) .drawn {
+  animation: none;
+}

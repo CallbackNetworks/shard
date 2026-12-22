@@ -103,13 +103,13 @@ export default function NotificationCenter() {
         onClick={() => setOpen(v => !v)}
         style={{
           position: 'relative',
-          background: open ? 'rgba(var(--kt-ink-rgb), 0.1)' : DARK.hover,
+          background: open ? 'var(--kt-elev-2)' : DARK.elevated,
           border: `1px solid ${DARK.border}`,
           borderRadius: 0,
           width: 34, height: 34,
           cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          color: '#9ca3af',
+          color: DARK.textMid,
           transition: 'background 0.15s',
         }}
         title={t('notifications.bell')}
