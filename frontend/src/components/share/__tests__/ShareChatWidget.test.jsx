@@ -49,7 +49,7 @@ describe('ShareChatWidget', () => {
 
     render(<ShareChatWidget token="tok123" open onOpenChange={() => {}} />)
     fireEvent.change(screen.getByLabelText('Ask a question'), { target: { value: 'How is it going?' } })
-    fireEvent.click(screen.getByText('ASK'))
+    fireEvent.click(screen.getByText('Ask'))
 
     expect(await screen.findByText('How is it going?')).toBeTruthy()
     await waitFor(() => expect(screen.getByText('The project is on track.')).toBeTruthy())
@@ -70,7 +70,7 @@ describe('ShareChatWidget', () => {
 
     render(<ShareChatWidget token="tok123" open onOpenChange={() => {}} />)
     fireEvent.change(screen.getByLabelText('Ask a question'), { target: { value: 'Anything?' } })
-    fireEvent.click(screen.getByText('ASK'))
+    fireEvent.click(screen.getByText('Ask'))
 
     expect(await screen.findByText(/session expired/i)).toBeTruthy()
   })
@@ -83,7 +83,7 @@ describe('ShareChatWidget', () => {
 
     render(<ShareChatWidget token="tok123" open onOpenChange={() => {}} />)
     fireEvent.change(screen.getByLabelText('Ask a question'), { target: { value: 'Hello?' } })
-    fireEvent.click(screen.getByText('ASK'))
+    fireEvent.click(screen.getByText('Ask'))
 
     expect(await screen.findByText('No LLM provider is configured.')).toBeTruthy()
   })

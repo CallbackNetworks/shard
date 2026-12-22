@@ -1,0 +1,17 @@
+/* A titled drawing in a section: a heading, the drawing, and no box around them. */
+.panel {
+  min-width: 0;
+}
+.heading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+  color: var(--kt-ink);
+  font-size: 18px;
+  font-weight: 500;
+}
+.heading b {
+  color: var(--kt-muted);
+  font-weight: 400;
+}

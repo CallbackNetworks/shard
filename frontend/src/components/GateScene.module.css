@@ -1,0 +1,125 @@
+/* Lit for the dark in both themes, like every scene (ADR-0176). */
+.gate {
+  --ink: #eceeef;
+  --mut: #979fa5;
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  background: #0a0b0d;
+  color: var(--ink);
+  font-family: var(--kt-body);
+}
+.canvas,
+.shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.shade {
+  background: linear-gradient(90deg, rgba(6, 7, 8, 0.86) 0, rgba(6, 7, 8, 0.6) 34%, transparent 62%);
+}
+.brand {
+  position: absolute;
+  left: 48px;
+  top: 40px;
+  font-size: 22px;
+  font-weight: 600;
+  font-stretch: 120%;
+  letter-spacing: -0.01em;
+}
+.corner {
+  position: absolute;
+  right: 48px;
+  top: 40px;
+}
+.way {
+  position: absolute;
+  left: 48px;
+  bottom: 14vh;
+  width: min(400px, calc(100vw - 96px));
+}
+.way h1 {
+  margin: 0 0 0 -3px;
+  width: max-content;
+  max-width: min(14ch, calc(100vw - 96px));
+  font-size: clamp(40px, 5vw, 84px);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+.way p {
+  margin: 16px 0 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--mut);
+}
+.way form {
+  display: flex;
+  gap: 8px;
+  margin-top: 28px;
+}
+.way input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid transparent;
+  outline: none;
+  background: rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(18px);
+  color: var(--ink);
+  font: 400 16px var(--kt-body);
+}
+.way input:focus {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+.way input::placeholder {
+  color: var(--mut);
+}
+.way form button {
+  padding: 13px 24px;
+  border: 0;
+  background: var(--ink);
+  color: #0b0c0e;
+  font: 500 16px var(--kt-body);
+  cursor: pointer;
+}
+.way form button:disabled {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--mut);
+  cursor: default;
+}
+.way [role='alert'] {
+  margin-top: 12px;
+  font-size: 15px;
+  color: #f0808d;
+}
+@media (max-width: 768px) {
+  /* The land above, the way in below it. */
+  .canvas {
+    height: 60%;
+  }
+  .brand,
+  .way {
+    left: 20px;
+  }
+  .brand {
+    top: 24px;
+  }
+  .corner {
+    right: 20px;
+    top: 24px;
+  }
+  .way {
+    bottom: 9vh;
+    width: calc(100vw - 40px);
+  }
+  .shade {
+    background: linear-gradient(0deg, #0a0b0d 40%, transparent 58%);
+  }
+}

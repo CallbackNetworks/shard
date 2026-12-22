@@ -14,14 +14,17 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
  *
  * `mode: 'range'` is the Overview: every mountain, one of them lit.
  * `mode: 'peak'` is a project: its own mountain, folding up as the page scrolls.
+ * `mode: 'bare'` is the land alone, with no names and no dates.
+ * `look` moves the picture aside for words beside it: `{ at, zoom }`, the lit mountain's
+ * place across the width and how much closer to stand.
  */
 export class RidgeStage {
-  constructor({ host, svg, tags, mode, still = false, onPick, onReady }) {
+  constructor({ host, svg, tags, mode, look = null, still = false, onPick, onReady }) {
     // The stage makes its own canvas: a context handed back on `destroy` stays lost
     // for the life of its element, so a remount needs a fresh one.
     const canvas = document.createElement('canvas')
     host.replaceChildren(canvas)
-    Object.assign(this, { host, canvas, svg, tags, mode, still, onPick, onReady })
+    Object.assign(this, { host, canvas, svg, tags, mode, look, still, onPick, onReady })
     this.renderer = createRenderer(canvas)
     this.ready = false
     this.fold = 0
@@ -31,7 +34,7 @@ export class RidgeStage {
     this.lead = { now: [0, 0], to: [0, 0] }
     this.onResize = () => (this.ready ? this.resize() : this.drawSky())
     this.onPointer = e => {
-      if (!this.ready || this.still || this.mode !== 'range') return
+      if (!this.ready || this.still || this.mode === 'peak') return
       this.lead.to[0] = -(e.clientX / window.innerWidth - 0.5) * 0.05
       this.kick()
     }
@@ -139,7 +142,9 @@ export class RidgeStage {
     const band = this.host.closest('[data-scene-root]')?.querySelector('[data-band]')
     this.box = {
       w: rect.width, h: rect.height, small, project: this.mode === 'peak', hero: rect.height,
-      inset: rail ? Math.max(0, rail.right - rect.left) : 0,
+      // With no rail the picture keeps the page's own margin instead.
+      inset: rail ? Math.max(0, rail.right - rect.left) : 43,
+      look: small ? null : this.look,
       foot: rect.height - (band && !small ? band.offsetHeight : small ? 14 : 0),
     }
     this.canvas.width = rect.width * dpr
@@ -161,7 +166,7 @@ export class RidgeStage {
 
   aim() {
     const p = this.shown
-    this.to = stand(p.peak, { small: this.box.small, project: this.box.project, wide: this.wide })
+    this.to = stand(p.peak, { small: this.box.small, project: this.box.project, look: this.box.look, wide: this.wide })
     const a = p.xs[0], b = p.xs[p.xs.length - 1]
     this.footTo = [Math.max(a, p.peak[0] - 1.3) - 0.62, Math.min(b, p.peak[0] + 1.3) + 0.62, p.z + 0.45, p.peak[1]]
     this.open = this.mode === 'range' ? this.chooseLabels() : {}
@@ -202,7 +207,7 @@ export class RidgeStage {
     if (this.mode !== 'range' || !this.tag) return
     for (const r of this.land.rows) {
       const b = this.tag[r.id], on = r === this.shown, info = this.labels.rows?.[r.id] || {}
-      b.className = `ridge-tag${on ? ' is-on' : this.open?.[r.id] ? '' : ' is-dot'}`
+      b.className = `ridge-tag${on ? ` is-on${info.calm ? ' is-calm' : ''}` : this.open?.[r.id] ? '' : ' is-dot'}`
       b.setAttribute('aria-label', info.full || r.name)
       b.replaceChildren(info.name || r.name, el('span', '', on ? info.note || '' : ` ${info.count ?? ''}`))
     }
@@ -262,7 +267,7 @@ export class RidgeStage {
       spots: lit.xs.map(x => [x, lit.z]), solo: this.box.project ? 1 : 0,
     })
     if (this.box.project) this.drawPeak(c)
-    else this.drawRange(c, rise, same ? Math.min(1, rise) : Math.max(0, (k - 0.45) / 0.55))
+    else if (this.mode === 'range') this.drawRange(c, rise, same ? Math.min(1, rise) : Math.max(0, (k - 0.45) / 0.55))
     if (k < 1 || rise < 0.9995 || Math.abs(this.lead.to[0] - this.lead.now[0]) > 0.0002) this.kick()
     else if (!same) this.before = this.shown
     this.host.dataset.settled = this.raf ? '' : '1'
@@ -272,6 +277,8 @@ export class RidgeStage {
     const { box } = this
     const at = (e, x, y, centred = '') => { e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${centred}` }
     const mid = ' translateX(-50%)'
+    // Orange means late: a project with nothing late is marked in plain ink.
+    const mark = this.labels.rows?.[this.shown.id]?.calm ? '#eceeef' : '#ff9a4a'
     let g = ''
     const line = (a, b, s) => { g += `<path d="M${a[0].toFixed(1)},${a[1].toFixed(1)}L${b[0].toFixed(1)},${b[1].toFixed(1)}" ${s}/>` }
     line(toScreen(c, 0, 0, AXIS_Z), toScreen(c, AXIS, 0, AXIS_Z), 'stroke="#fff" stroke-opacity=".28"')
@@ -290,21 +297,23 @@ export class RidgeStage {
       const q = toScreen(c, r.peak[0], r.peak[1] * rise, r.peak[2])
       if (!box.small || on) {
         const z = dot ? 3 : 5
-        g += `<rect x="${q[0] - z / 2}" y="${q[1] - z / 2}" width="${z}" height="${z}" fill="${on ? '#ff9a4a' : '#d8dcdf'}" fill-opacity="${dot ? 0.3 : 1}"/>`
+        g += `<rect x="${q[0] - z / 2}" y="${q[1] - z / 2}" width="${z}" height="${z}" fill="${on ? mark : '#d8dcdf'}" fill-opacity="${dot ? 0.3 : 1}"/>`
       }
       if (on) at(b, Math.max(box.small ? 6 : box.inset, Math.min(q[0] - b.offsetWidth / 2, box.w - b.offsetWidth - 8)), q[1] - b.offsetHeight - (box.small ? 20 : 24))
       else at(b, q[0] + (dot ? 0 : 2), q[1] - (dot ? 0 : 24))
-      b.style.visibility = box.small && !on ? 'hidden' : 'visible'
+      b.style.visibility = (box.small && !on) || this.labels.nameless ? 'hidden' : 'visible'
     }
 
+    // A mountain on its own needs no pointing out.
+    const alone = this.land.rows.length === 1
     const [x0, x1, z, top] = this.foot, a = toScreen(c, x0, 0, z), d = toScreen(c, x1, 0, z)
     const y0 = Math.min(toScreen(c, (x0 + x1) / 2, top, z)[1] - 26, toScreen(c, ...this.shown.peak)[1] - 14)
     const y1 = Math.max(a[1], d[1]) + 14
-    for (const [x, s] of [[a[0], 1], [d[0], -1]]) for (const [y, v] of [[y0, 1], [y1, -1]]) {
+    if (!alone) for (const [x, s] of [[a[0], 1], [d[0], -1]]) for (const [y, v] of [[y0, 1], [y1, -1]]) {
       g += `<path d="M${x},${y + 15 * v}V${y}H${x + 15 * s}" fill="none" stroke="#fff" stroke-opacity=".8"/>`
     }
     const from = this.shown.xs[0], to = this.shown.xs[this.shown.xs.length - 1], m = (from + to) / 2, w = (to - from) / 2 * grow + 0.01
-    line(toScreen(c, m - w, 0, AXIS_Z), toScreen(c, m + w, 0, AXIS_Z), 'stroke="#ff9a4a" stroke-width="2"')
+    line(toScreen(c, m - w, 0, AXIS_Z), toScreen(c, m + w, 0, AXIS_Z), `stroke="${mark}" stroke-width="2"`)
     this.svg.innerHTML = g
   }
 

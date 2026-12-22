@@ -45,6 +45,8 @@ const NO_PROSE = new Set([
   'components/TaskIcons.jsx',
   // A section frame: its title, count and blurb are props, translated by the page.
   'components/share/ShareSection.jsx',
+  // The frame around the login and the PIN page: every word is a prop from the page.
+  'components/GateScene.jsx',
   'App.jsx',
 ])
 

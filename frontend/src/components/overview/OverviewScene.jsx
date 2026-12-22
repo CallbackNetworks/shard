@@ -60,7 +60,7 @@ export default function OverviewScene({ projects, command }) {
       const said = late ? t('scene.late', { count: late }) : t('scene.open', { count: open })
       // Under the name only what is late: that line is orange, and failed is not late.
       const all = failed ? `${said}${t('scene.comma')}${t('scene.failed', { count: failed })}` : said
-      return [p.id, { name: p.name, count: late || open, note: said, full: `${p.name}, ${all}` }]
+      return [p.id, { name: p.name, count: late || open, calm: !late, note: said, full: `${p.name}, ${all}` }]
     })),
   }), [projects, t, i18n?.language])
 

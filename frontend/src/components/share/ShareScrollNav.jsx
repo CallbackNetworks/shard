@@ -7,9 +7,9 @@ import { useShareT } from './shareLang'
 // own table of contents, which is the only place a visitor learns it exists.
 const SECTIONS = [
   { key: 'overview', label: 'OVERVIEW' },
+  { key: 'decisions', label: 'DECISIONS' },
   { key: 'graph', label: 'MAP' },
   { key: 'analytics', label: 'ANALYTICS' },
-  { key: 'decisions', label: 'DECISIONS' },
   { key: 'activity', label: 'ACTIVITY' },
   { key: 'ask', label: 'ASK', action: true },
 ]

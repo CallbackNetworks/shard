@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { MessageSquare, SquareDashedMousePointer, X } from 'lucide-react'
+import { SquareDashedMousePointer, X } from 'lucide-react'
 import { streamShareChatMessage } from '../../api/client'
 import { askCandidates, selectionOf, withAbout } from './askSelection'
 import { useShareT } from './shareLang'
@@ -104,7 +104,6 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
   if (!open) {
     return (
       <button type="button" className={s.launcher} onClick={() => onOpenChange(true)} aria-label={t('share.chat.askAboutPage')}>
-        <MessageSquare size={14} />
         <span>{t('share.chat.launcher')}</span>
         {messages.length > 0 && <b>{messages.filter(m => m.role === 'user').length}</b>}
       </button>
@@ -129,7 +128,6 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
   return (
     <div className={s.dock} role="dialog" aria-label={t('share.chat.askAboutPage')} onClick={e => e.stopPropagation()}>
       <div className={s.head}>
-        <MessageSquare size={13} />
         <span>{t('share.chat.title')}</span>
         <button type="button" onClick={() => onOpenChange(false)} aria-label={t('share.close')}><X size={14} /></button>
       </div>

@@ -118,6 +118,21 @@ describe('Login', () => {
     })
   })
 
+  it.each([
+    ['/projects/p1?tab=x', '/projects/p1?tab=x'],
+    ['https://elsewhere.example', '/'],
+    ['//elsewhere.example', '/'],
+    ['/\\elsewhere.example', '/'],
+    ['javascript:alert(1)', '/'],
+  ])('goes on to %s only inside the app', async (next, went) => {
+    mockLogin.mockResolvedValueOnce()
+    window.location.search = `?next=${encodeURIComponent(next)}`
+    render(<Login />)
+    fireEvent.change(screen.getByPlaceholderText('Password'), { target: { value: 'correct' } })
+    fireEvent.click(screen.getByRole('button', { name: /enter/i }))
+    await waitFor(() => expect(locationHref).toBe(went))
+  })
+
   it('calls login with the entered password value', async () => {
     mockLogin.mockResolvedValueOnce()
 

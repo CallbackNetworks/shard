@@ -66,6 +66,9 @@
   font-weight: 400;
   color: var(--late);
 }
+.tags :global(.ridge-tag.is-calm span) {
+  color: var(--mut);
+}
 /* A mountain whose name has no clear sky still answers to the pointer. */
 .tags :global(.ridge-tag.is-dot) {
   width: 26px;

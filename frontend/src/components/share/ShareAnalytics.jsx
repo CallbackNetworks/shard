@@ -1,8 +1,9 @@
 import ActivityStrip from '../charts/ActivityStrip'
+import TerrainChart from '../charts/TerrainChart'
 import StatusFlow from '../charts/StatusFlow'
 import BurndownChart from '../charts/BurndownChart'
 import VelocityChart from '../charts/VelocityChart'
-import now from './ShareNow.module.css'
+import now from './SharePanel.module.css'
 import s from './ShareAnalytics.module.css'
 import { useShareT } from './shareLang'
 
@@ -17,6 +18,7 @@ function charted(a) {
     trend: trend.some(d => key(d) !== key(trend[0])) ? trend : [],
     burndown: burndown.filter(b => b.days.length >= 3 && b.days.some(d => d.remaining !== b.days[0].remaining)),
     velocity: velocity.filter(v => v.cycles.length >= 2),
+    timeline: (a?.by_project || []).filter(p => (p.days || []).some(d => d.count > 0)),
   }
 }
 
@@ -25,7 +27,7 @@ function charted(a) {
 export function hasAnalytics(a) {
   if (!a) return false
   const c = charted(a)
-  return c.heatmap.length > 0 || c.trend.length > 0 || c.burndown.length > 0 || c.velocity.length > 0
+  return c.heatmap.length > 0 || c.trend.length > 0 || c.burndown.length > 0 || c.velocity.length > 0 || c.timeline.length > 0
 }
 
 function Panel({ title, sub, wide, children }) {
@@ -39,12 +41,10 @@ function Panel({ title, sub, wide, children }) {
 
 // The analytics page's charts, drawn from the share payload rather than fetched:
 // a guest has no session, and the numbers come from the same service either way.
-// The terrain is not here: it is the overview of the map section (ShareMap), where a
-// summit opens that project's structure.
 export default function ShareAnalytics({ analytics, bp }) {
   const { t } = useShareT()
   const mobile = bp === 'mobile'
-  const { heatmap, trend, burndown, velocity } = charted(analytics)
+  const { heatmap, trend, burndown, velocity, timeline } = charted(analytics)
   const yearTotal = heatmap.reduce((n, d) => n + d.count, 0)
 
   return (
@@ -52,6 +52,12 @@ export default function ShareAnalytics({ analytics, bp }) {
       {heatmap.length > 0 && (
         <Panel title={t('share.analytics.activity')} sub={yearTotal} wide>
           <ActivityStrip data={heatmap} width={mobile ? 380 : 720} />
+        </Panel>
+      )}
+
+      {timeline.length > 1 && (
+        <Panel title={t('share.map.timeline')} wide>
+          <TerrainChart series={timeline} weeks={mobile ? 13 : 26} width={mobile ? 380 : 720} />
         </Panel>
       )}
 

@@ -20,7 +20,7 @@ const HOME_X = 6.15
  * @param box  {w, h, foot, inset, small, project, fold, hero} the space it has to fill
  */
 export function camera(view, box) {
-  const { w, foot, inset, small, project, fold = 0, hero } = box
+  const { w, foot, inset, small, project, look, fold = 0, hero } = box
   const at = [view.x, 0.55, 4]
   const pos = [
     at[0] + DIST * Math.cos(TILT) * Math.sin(view.az),
@@ -34,6 +34,11 @@ export function camera(view, box) {
   let F = (project ? wide : Math.min(wide, (foot - 90) / (small ? 4.2 : 5.1))) * DIST * view.k
   let cx = small ? w / 2 : left + avail * 0.51
   let cy = foot - (small ? 34 : 78)
+  if (look) {
+    // The view follows the lit mountain, so `at` is where that mountain stands.
+    F *= look.zoom
+    cx = w * look.at
+  }
   if (project) {
     F *= mix(1, small ? 0.42 : 0.21, fold)
     cx = mix(w * (small ? 0.66 : 0.735), w - (small ? 70 : 430), fold)
@@ -58,7 +63,8 @@ export function matrix(c) {
 }
 
 /** Where to stand for a given mountain. `wide` frames the whole range. */
-export function stand(peak, { small, project, wide }) {
+export function stand(peak, { small, project, look, wide }) {
+  if (look && !small) return { x: peak[0], az: 0, k: 1 }
   if (project) return { x: peak[0], az: 0.1, k: small ? 1.05 : 1.27 }
   if (small) return { x: peak[0], az: 0, k: 1 }
   if (wide) return { x: HOME_X, az: 0, k: 1 }

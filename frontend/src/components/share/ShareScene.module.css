@@ -1,0 +1,65 @@
+.scene {
+  height: 100vh;
+}
+.top {
+  position: absolute;
+  inset: 32px 48px auto 36px;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--mut);
+}
+.end {
+  display: flex;
+  white-space: nowrap;
+  align-items: baseline;
+  gap: 26px;
+  /* Ask is pinned to the corner after these, and stays there over a panel. */
+  padding-right: 64px;
+}
+.band {
+  padding-bottom: 40px;
+}
+.band h1 {
+  margin-top: 0;
+}
+.lede {
+  margin: 14px 0 0;
+  font-size: 20px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+.about {
+  max-width: 62ch;
+  margin: 10px 0 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--mut);
+}
+.band em {
+  color: var(--mut);
+}
+
+@media (max-width: 768px) {
+  .scene {
+    height: auto;
+    min-height: 0;
+  }
+  .top {
+    inset: 18px 16px auto;
+    font-size: 15.5px;
+  }
+  .end {
+    padding-right: 0;
+  }
+  .when {
+    display: none;
+  }
+}

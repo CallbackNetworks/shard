@@ -8,7 +8,7 @@
 
 .caption {
   color: var(--kt-muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -54,47 +54,38 @@
 
 .late {
   fill: none;
-  stroke: var(--kt-status-failed);
+  stroke: var(--kt-late);
   stroke-width: 1.2;
 }
 
 .name {
   fill: var(--kt-ink);
-  font-family: Georgia, 'Noto Serif TC', 'Songti TC', serif;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 13.5px;
+  font-weight: 500;
 }
 
 .count {
   fill: var(--kt-muted);
-  font-family: var(--share-mono);
   font-weight: 400;
   letter-spacing: 0;
 }
 
 .lotNo {
   fill: var(--kt-muted);
-  font-family: var(--share-mono);
-  font-size: 10px;
+  font-size: 13px;
   pointer-events: none;
 }
 
 .task {
   fill: var(--kt-ink);
   fill-opacity: 0.85;
-  font-family: Georgia, 'Noto Serif TC', 'Songti TC', serif;
-  font-size: 11px;
+  font-size: 13.5px;
   pointer-events: none;
 }
 
 .sheetTitle {
   fill: var(--kt-muted);
-  font-family: var(--share-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 13px;
 }
 
 .key {
@@ -102,7 +93,7 @@
   flex-wrap: wrap;
   gap: 6px 16px;
   color: var(--kt-muted);
-  font-size: 11px;
+  font-size: 13.5px;
 }
 
 .key span {

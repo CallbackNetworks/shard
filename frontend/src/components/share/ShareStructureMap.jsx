@@ -151,7 +151,6 @@ export default function ShareStructureMap({ payload, color, title }) {
           <button type="button" onClick={resetView} title={t('share.structure.fit')} aria-label={t('share.structure.fit')}><Maximize2 size={14} /></button>
         </div>
       </div>
-      <div className={s.blurb}>{t('share.structure.blurb')}</div>
 
       <div
         ref={graphRef}

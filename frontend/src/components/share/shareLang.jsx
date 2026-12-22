@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, useState } from 'react'
+import { I18nextProvider } from 'react-i18next'
 import i18n from '../../i18n'
 
 /**
@@ -42,7 +43,14 @@ export function ShareLangProvider({ children }) {
       setLangState(next)
     },
   }), [lang])
-  return <ShareLangContext.Provider value={value}>{children}</ShareLangContext.Provider>
+  // The components borrowed from the owner's pages call `useTranslation`; a clone in the
+  // visitor's language answers them without touching the app's own.
+  const local = useMemo(() => i18n.cloneInstance({ lng: lang, initAsync: false }), [lang])
+  return (
+    <ShareLangContext.Provider value={value}>
+      <I18nextProvider i18n={local}>{children}</I18nextProvider>
+    </ShareLangContext.Provider>
+  )
 }
 
 // `t` bound to the share page's language, plus the language itself (for dates and

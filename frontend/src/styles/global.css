@@ -112,7 +112,7 @@
      section heading and the label under it differed by a single pixel. The
      measured result on the dashboard was two volumes and nothing between
      them: a 46px title, 32px stat numerals, then a cliff straight to 13/12/11
-     with the whole middle of the scale empty. Anton set at 12px is not a
+     with the whole middle of the scale empty. A display face at 12px is not a
      display face, it is a narrow grey label.
 
      Six steps on a ~1.45 ratio. The ratio is the whole point — adjacent steps
@@ -424,1315 +424,285 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   30%, 100% { opacity: 0; transform: translateY(-10px); }
 }
 
-/* The share page has one look of its own, whatever theme the app is in: a visitor
-   holding a link has no preferences here, and the page is built around one picture
-   (the terrain) that is drawn for a dark ground. It sets the app's own tokens for
-   its subtree, so every share component keeps reading `--kt-*` and none of them
-   needs a second palette. Three faces, each with one job, and the first two are the
-   app's own: Anton for the title and the figures, Inter for everything read, JetBrains
-   Mono for readouts and labels. Space Grotesk stood where Inter does for a while; its
-   round, quirky letters read as soft beside square corners and a condensed title. */
-/* A control the keyboard reaches is never scrolled under the fixed bar at the top or
-   the Ask button at the bottom (WCAG 2.4.11). */
+/* The share page is always the dark one: a visitor holding a link has no preferences
+   here. It sets the app's own tokens for its subtree, so every share component keeps
+   reading `--kt-*` and none of them needs a second palette. */
+/* A control the keyboard reaches is never scrolled under the bar of sections or the
+   Ask button (WCAG 2.4.11). */
 html:has(.kt-share-page) {
-  scroll-padding-top: 36px;
+  scroll-padding-top: 56px;
   scroll-padding-bottom: 72px;
 }
 .kt-share-page {
-  --kt-bg: #070b10;
-  --kt-bg-rgb: 7, 11, 16;
-  --kt-surface: #0b1118;
-  --kt-elev: #101923;
-  --kt-ink: #e4ecf4;
-  --kt-ink-rgb: 228, 236, 244;
-  --kt-muted: #8fa3b8;
-  --kt-faint: #7389a0;
-  --kt-line: #1c2733;
-  --kt-hit: #e4ecf4;
-  --kt-display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --share-figure: 'Anton', 'Bebas Neue', 'Impact', 'Arial Narrow', sans-serif;
-  --share-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --share-signal: #ffb224;
+  /* A visitor has no theme setting here, so the page is always the dark one, with the
+     app's own ink and nothing of its own (ADR-0178). */
+  --kt-bg: #0e1012;
+  --kt-bg-rgb: 14, 16, 18;
+  --kt-surface: color-mix(in srgb, #ffffff 4%, var(--kt-bg));
+  --kt-elev: color-mix(in srgb, #ffffff 8%, var(--kt-bg));
+  --kt-ink: #eceeef;
+  --kt-ink-rgb: 236, 238, 239;
+  --kt-soft: #c9ced2;
+  --kt-muted: #979fa5;
+  --kt-faint: #7d858b;
+  --kt-line: #24272a;
+  --kt-hit: #eceeef;
+  --kt-late: #ff9a4a;
+  --kt-failed: #f0808d;
+  --rail-w: 0px;
   min-height: 100vh;
   background: var(--kt-bg);
   color: var(--kt-ink);
   font-family: var(--kt-body);
 }
-/* The bar across the top of every share page: the newest activity, scrolling.
-   A real element rather than a pseudo-element, because its content is data. The
-   loop is measured by useTickerLoop exactly like the app's own ticker. */
-.kt-share-marquee {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 28px;
-  z-index: 2;
-  overflow: hidden;
-  border-bottom: 1px solid color-mix(in srgb, var(--kt-hit) 18%, transparent);
-  background: rgba(var(--kt-bg-rgb), 0.96);
-  color: var(--kt-faint);
-  font-family: var(--share-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  line-height: 28px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.kt-share-marquee-track {
-  display: flex;
-  width: max-content;
-  height: 100%;
-  animation: kineticTicker 60s linear infinite;
-}
-.kt-share-marquee-track > span {
-  flex-shrink: 0;
-  max-width: 560px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0 22px;
-}
-/* The terrain map's colour fringes (ContourMap) hold still most of the time and
-   jump for a frame or two: a glitch is an interruption, not a vibration. */
-@keyframes ktFringeJump {
-  0%, 30%, 36%, 72%, 100% { transform: none; }
-  31% { transform: translateX(2px); }
-  33% { transform: translate(-3px, 1px); }
-  74% { transform: translateX(-2px); }
-  77% { transform: translateX(4px); }
-  80% { transform: translate(-1px, -1px); }
-}
-/* Breathing (ContourMap): a slow rise and fall of opacity. A task mark sets its own
-   period and depth from how lately it changed; the terrain breathes slowly and
-   shallowly as a whole. Opacity only, so the browser composites it without a repaint. */
-@keyframes ktBreathe {
-  0%, 100% { opacity: var(--breath-lo, 0.6); }
-  50% { opacity: 1; }
-}
-.kt-breathe { animation: ktBreathe var(--breath-period, 4s) ease-in-out infinite; }
-.kt-terrain-breathe { --breath-lo: 0.8; animation: ktBreathe 9s ease-in-out infinite; }
-.kt-glitch-map .kt-fringe-r { animation: ktFringeJump 2.6s steps(1) infinite; }
-.kt-glitch-map .kt-fringe-c { animation: ktFringeJump 3.1s steps(1) infinite reverse; }
-.kt-share-marquee:hover .kt-share-marquee-track,
-.kt-share-marquee:focus-within .kt-share-marquee-track {
-  animation-play-state: paused;
-}
-.kt-share-marquee-pause {
-  position: absolute;
-  z-index: 1;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  min-width: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-right: 1px solid color-mix(in srgb, var(--kt-hit) 18%, transparent);
-  background: rgb(var(--kt-bg-rgb));
-  color: var(--kt-muted);
-  font: inherit;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-}
-.kt-share-marquee-pause:hover,
-.kt-share-marquee-pause[aria-pressed="true"] {
-  color: var(--kt-ink);
-}
-.kt-share-marquee-pause:focus-visible {
-  outline: 1px solid var(--share-signal);
-  outline-offset: -2px;
-}
-.kt-share-marquee-track b {
-  margin-right: 10px;
-  color: var(--kt-ink);
-  font-weight: inherit;
-}
-.kt-share-center {
-  display: grid;
-  place-items: center;
-  padding: 24px;
-}
-.kt-share-shell {
-  position: relative;
-  z-index: 1;
-  /* Wide enough to hold two columns of cards. At 980px every block was stacked in
-     one column with a quarter of a desktop screen empty on each side. */
-  width: min(100%, 1240px);
-  margin: 0 auto;
-  padding: 28px 32px 64px;
-}
-.kt-share-empty-block,
-.kt-share-pin,
-.kt-share-project-head {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid var(--kt-line);
-  background: var(--kt-surface);
-}
-.kt-share-empty-block {
-  z-index: 1;
-  width: min(100%, 420px);
-  padding: 24px;
-  animation: kineticCutIn 0.34s ease both;
-}
-.kt-share-muted,
-.kt-share-loading {
-  color: rgba(var(--kt-ink-rgb), 0.55);
-  font-size: 13px;
-}
-.kt-share-loading {
-  z-index: 1;
-  color: var(--kt-hit);
-  font-family: var(--kt-display);
-  font-size: 24px;
-  text-transform: uppercase;
-  animation: kineticCutIn 0.34s ease both;
-}
-.kt-share-project-head::after,
-.kt-share-pin::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--kt-hit) 10%, transparent), transparent);
-  transform: translateX(-110%);
-  pointer-events: none;
-}
-.kt-share-project-head:hover::after,
-.kt-share-pin:hover::after {
-  animation: kineticScan 0.78s ease both;
-}
-/* The top of the share page is one picture: the copy on the left, the map on the
-   right, and a strip of readouts closing the bottom edge. */
-.kt-share-hero {
-  position: relative;
-  margin: 0 calc(50% - 50vw) 0;
-  overflow: hidden;
-  border-bottom: 1px solid var(--kt-line);
-  animation: kineticCutIn 0.38s ease both;
-}
-.kt-share-hero-in {
-  width: min(100%, 1240px);
-  margin: 0 auto;
-  padding: 28px 32px 0;
-}
-.kt-share-hero-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  align-items: center;
-  gap: 24px 0;
-  padding: 12px 0 24px;
-}
-/* The weather is the cover, not a figure in a column: the picture runs out to the
-   right edge of the window, and the wind map bleeds past it on every side (WindMap
-   `bleed`) until the hero clips it at the page's own edges. It carries its own fade,
-   dimmest under the copy; a mask here would clip the bleed to this box. */
-.kt-share-hero-grid:not(.is-alone) .kt-share-hero-picture:not(.is-plain) {
-  margin-right: calc(-1 * max(32px, (100vw - 1240px) / 2 + 32px));
-  padding-right: 32px;
-}
-.kt-share-hero-grid:not(.is-alone) .kt-share-hero-picture:has(.kt-share-map-open) {
-  padding-left: 32px;
-}
-.kt-share-hero-grid:not(.is-alone) .kt-share-hero-copy {
-  position: relative;
-  z-index: 1;
-}
-/* Once a structure is open the reader is reading the picture, not the headline: the
-   copy folds into a narrow rail (the name on one small line, the figure small, the ways
-   in kept as the navigation they are) and the picture takes the width it gave up.
-   Desktop only; stacked on a phone, nothing is squeezed. */
-@media (min-width: 721px) {
-  .kt-share-hero-grid {
-    transition: grid-template-columns 0.42s var(--kt-ease-out);
-  }
-  .kt-share-hero-grid:not(.is-alone):has(.kt-share-map-open) {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 10fr);
-    align-items: start;
-  }
-  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-title {
-    font-size: 22px;
-    line-height: 1.05;
-  }
-  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-title-cursor,
-  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-lede,
-  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-description {
-    display: none;
-  }
-  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-score {
-    margin-top: 14px;
-  }
-  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-score-num {
-    font-size: 36px;
-  }
-  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-ways {
-    margin-top: 16px;
-    padding-top: 12px;
-  }
-  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-ways button,
-  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-ways span {
-    gap: 6px;
-    font-size: 13px;
-  }
-  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-ways b {
-    min-width: 26px;
-    font-size: 17px;
-  }
-  .kt-share-hero-grid:has(.kt-share-map-open) .kt-share-ways button:not(:has(b)) {
-    padding-left: 32px;
-  }
-  .kt-share-hero-grid:not(.is-alone) .kt-share-hero-picture:has(.kt-share-map-open) {
-    padding-left: 24px;
-  }
-}
-.kt-share-hero-grid.is-alone {
-  grid-template-columns: minmax(0, 1fr);
-  padding: 72px 0 48px;
-}
-.kt-share-hero-copy,
-.kt-share-hero-picture {
-  min-width: 0;
-}
-.kt-share-kicker,
-.kt-share-pin-kicker {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 6px 16px;
-  color: var(--kt-muted);
-  font-family: var(--share-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-.kt-share-time {
-  font-variant-numeric: tabular-nums;
-}
-.kt-share-kicker-end {
-  display: inline-flex;
-  align-items: center;
-  gap: 16px;
-}
-/* The language switch: two words, the one in force marked, nothing else. */
-.kt-share-lang {
-  display: inline-flex;
-  gap: 2px;
-}
-.kt-share-lang button {
-  min-width: 24px;
-  min-height: 24px;
-  padding: 2px 6px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--kt-faint);
-  font: inherit;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-}
-.kt-share-lang button[aria-pressed="true"] {
-  border-color: rgba(var(--kt-ink-rgb), 0.4);
-  color: var(--kt-ink);
-}
-.kt-share-lang button:focus-visible {
-  outline: 1px solid var(--share-signal);
-}
-.kt-share-avatar {
-  width: 52px;
-  height: 52px;
-  display: grid;
-  place-items: center;
-  background: var(--share-signal);
-  color: var(--kt-bg);
-  font-family: var(--kt-display);
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1;
-  text-transform: uppercase;
-}
-.kt-share-signal-dot {
-  width: 8px;
-  height: 8px;
-  flex: 0 0 auto;
-  background: var(--share-signal);
-}
-.kt-share-title {
-  margin: 0;
-  color: var(--kt-ink);
-  /* The app's own kinetic display face, for the one line that names the page. Sized
-     against the window's height as well as its width: the title is the tallest thing
-     in the left column, and that column has to fit one screen. */
-  font-family: 'Anton', 'Bebas Neue', 'Impact', 'Arial Narrow', var(--kt-display);
-  font-size: clamp(40px, min(5.2vw, 8.4vh), 76px);
-  font-weight: 400;
-  line-height: 0.96;
-  letter-spacing: 0.005em;
-  text-transform: uppercase;
-}
-.kt-share-title span {
-  display: inline-block;
-  margin-right: 0.24em;
-  transform-origin: 50% 100%;
-  animation: kineticHit 0.46s var(--kt-ease-out) backwards;
-}
-.kt-share-title-cursor {
-  display: inline-block;
-  width: 0.14em;
-  height: 0.76em;
-  background: var(--share-signal);
-  animation: kineticBlink 2.6s steps(1) infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .kt-share-title span,
-  .kt-share-title-cursor {
-    animation: none;
-  }
-}
-.kt-share-lede {
-  max-width: 480px;
-  margin: 20px 0 0;
-  color: var(--kt-muted);
-  font-family: var(--kt-display);
-  font-size: 18px;
-  line-height: 1.5;
-}
-.kt-share-lede b {
-  color: var(--kt-ink);
-  font-weight: 600;
-}
-.kt-share-lede b.kt-share-lede-failed {
-  color: var(--kt-status-failed, #fb7185);
-}
-.kt-share-description {
-  max-width: 480px;
-  margin: 10px 0 0;
-  color: var(--kt-muted);
-  font-size: 14px;
-  line-height: 1.5;
-}
-.kt-share-score {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  margin: 40px 0 0;
-}
-.kt-share-score-num {
-  font-family: var(--share-figure);
-  font-size: 88px;
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: 0;
-}
-.kt-share-score-num i {
-  margin-left: 4px;
-  color: var(--kt-muted);
-  font-size: 0.4em;
-  font-style: normal;
-  letter-spacing: 0;
-}
-/* Under the completion figure: the ways further in. The left column is everything
-   said in words and numbers; the right is the picture and nothing else, down to the
-   bottom of the screen. The sentence above already says how much is done and whether
-   anything is late, so the work is not counted out a second time here. */
-.kt-share-ways {
-  display: grid;
-  justify-items: start;
-  gap: 2px;
-  margin-top: 34px;
-  padding-top: 20px;
-  border-top: 1px solid rgba(var(--kt-ink-rgb), 0.18);
-}
-.kt-share-ways button,
-.kt-share-ways span {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 3px 0;
-  border: 0;
-  border-bottom: 1px solid transparent;
-  background: none;
-  color: var(--kt-muted);
-  font-family: var(--kt-display);
-  font-size: 17px;
-}
-.kt-share-ways button {
-  cursor: pointer;
-  transition: color var(--kt-dur-1) var(--kt-ease-out), border-color var(--kt-dur-1) var(--kt-ease-out);
-}
-.kt-share-ways b {
-  /* One column of figures, set right, so the nouns after them start on one line —
-     and a way in with no figure starts on that same line. */
-  min-width: 46px;
-  text-align: right;
-  color: var(--kt-ink);
-  font-family: var(--share-figure);
-  font-size: 28px;
-  font-weight: 400;
-  letter-spacing: 0.01em;
-}
-.kt-share-ways button:not(:has(b)) {
-  padding-left: 54px;
-}
-.kt-share-ways i {
-  font-style: normal;
-  transition: transform var(--kt-dur-1) var(--kt-ease-out);
-}
-.kt-share-ways button:hover,
-.kt-share-ways button:focus-visible {
-  color: var(--kt-ink);
-  border-bottom-color: var(--kt-ink);
-}
-.kt-share-ways button:hover i {
-  transform: translateX(4px);
-}
-.kt-share-ways button[aria-pressed='true'],
-.kt-share-ways button[aria-pressed='true'] b {
-  color: var(--share-signal);
-  border-bottom-color: var(--share-signal);
-}
-/* The terrain's key, folded behind one control (ContourMap `compact`). Named apart
-   from `.kt-map-legend`, which is the structure map's own legend further down: sharing
-   the name let that one's boxed spans leak into this popover. */
-.kt-terrain-key {
-  position: absolute;
-  top: 0;
-  right: 0;
-}
-/* The map's own controls. They sit over the weather, and over a storm's white core
-   bare type was a watermark, so each control is on a plate like the storm labels. */
-.kt-wind-views {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-  margin-bottom: 4px;
-  padding-right: 28px;
-}
-.kt-wind-views button {
-  min-height: 24px;
-  padding: 4px 10px;
-  border: 1px solid var(--kt-line);
-  background: rgba(var(--kt-bg-rgb), 0.85);
-  color: var(--kt-muted);
-  font-family: var(--share-mono, monospace);
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.kt-wind-views button[aria-pressed="true"] {
-  border-color: rgba(var(--kt-ink-rgb), 0.5);
-  color: var(--kt-ink);
-}
-.kt-wind-views button:hover {
-  color: var(--kt-ink);
-}
-.kt-wind-views button:focus-visible,
-/* Focus draws the same corner frame round the storm that pointing at it does. */
-.kt-wind-storm:focus,
-.kt-wind-storm:focus-visible {
-  outline: none;
-}
-.kt-wind-action {
-  margin-right: 12px;
-}
-.kt-wind-unmapped {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  font-family: var(--share-mono, monospace);
-  font-size: 11px;
-  color: var(--kt-muted);
-  pointer-events: none;
-}
-.kt-terrain-key-toggle {
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--kt-line);
-  background: rgba(var(--kt-bg-rgb), 0.85);
-  color: var(--kt-muted);
-  cursor: pointer;
-  font-family: var(--share-mono, monospace);
-  font-size: 11px;
-  font-weight: 700;
-}
-.kt-terrain-key-pop {
-  position: absolute;
-  z-index: 6;
-  top: calc(100% + 4px);
-  right: 0;
-  display: grid;
-  gap: 8px;
-  width: min(300px, 78vw);
-  padding: 12px 14px;
-  border: 1px solid var(--kt-line);
-  background: var(--kt-surface);
-  box-shadow: var(--kt-lift-2);
-  color: var(--kt-muted);
-  font-size: 11px;
-  line-height: 1.4;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity var(--kt-dur-2) var(--kt-ease-out), visibility 0s linear var(--kt-dur-2);
-}
-.kt-terrain-key.is-open .kt-terrain-key-pop,
-.kt-terrain-key:focus-within .kt-terrain-key-pop {
-  opacity: 1;
-  visibility: visible;
-  transition-delay: 0s;
-}
-@media (hover: hover) {
-  .kt-terrain-key:hover .kt-terrain-key-pop {
-    opacity: 1;
-    visibility: visible;
-    transition-delay: 0s;
-  }
-}
-.kt-share-peek {
-  position: fixed;
-  z-index: 40;
-  top: 28px;
-  right: 0;
-  bottom: 0;
-  width: min(440px, 100vw);
-  padding: 16px 20px 28px;
-  overflow-y: auto;
-  border-left: 1px solid var(--kt-line);
-  background: var(--kt-bg);
-  box-shadow: var(--kt-lift-2);
-  animation: slideInRight var(--kt-dur-3) var(--kt-ease-out) both;
-}
-/* A section in a panel needs more room than one project does. */
-.kt-share-peek.is-wide {
-  width: min(820px, 64vw);
-}
-.kt-share-peek .kt-share-section {
-  padding-top: 0;
-}
-/* The single screen: exactly the window, nothing below it. */
 .kt-share-page.is-stage {
   height: 100vh;
   min-height: 0;
   overflow: hidden;
 }
-.kt-share-page.is-stage .kt-share-shell {
-  height: 100%;
-  padding-bottom: 0;
+.kt-share-wait {
+  display: grid;
+  place-content: center;
+  font-size: 16px;
+  color: var(--kt-muted);
 }
-.kt-share-page.is-stage .kt-share-hero {
-  height: 100%;
-  border-bottom: 0;
+/* A slow rise and fall of opacity, for the newest mark on the activity strip. */
+@keyframes ktBreathe {
+  0%, 100% { opacity: var(--breath-lo, 0.6); }
+  50% { opacity: 1; }
 }
-.kt-share-page.is-stage .kt-share-hero-in {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+.kt-breathe { animation: ktBreathe var(--breath-period, 4s) ease-in-out infinite; }
+.kt-share-shell {
+  width: min(100%, 1240px);
+  margin: 0 auto;
+  padding: 8px 48px 64px;
 }
-.kt-share-page.is-stage .kt-share-hero-grid {
-  flex: 1;
-  min-height: 0;
+/* The language switch: two words, the one in force in ink. */
+.kt-share-lang {
+  display: inline-flex;
+  gap: 14px;
+}
+.kt-share-lang button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--kt-faint);
+  font: inherit;
+  cursor: pointer;
+}
+.kt-share-lang button:hover,
+.kt-share-lang button[aria-pressed="true"] {
+  color: var(--kt-ink);
+}
+.kt-share-peek {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(680px, 100vw);
+  padding: 84px 48px 96px;
+  overflow-y: auto;
+  background: var(--kt-bg);
+  box-shadow: -40px 0 90px rgba(0, 0, 0, 0.6);
+  animation: slideInRight var(--kt-dur-3) var(--kt-ease-out) both;
+}
+/* A section in a panel needs more room than one project does. */
+.kt-share-peek.is-wide {
+  width: min(1040px, 74vw);
+}
+.kt-share-peek .kt-share-section {
+  padding-top: 0;
 }
 .kt-share-peek-close {
-  display: block;
-  margin: 0 0 14px auto;
-  min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--kt-line);
+  position: absolute;
+  top: 32px;
+  /* Beside Ask, which keeps the corner. */
+  right: 104px;
+  z-index: 1;
+  padding: 0;
+  border: 0;
   background: none;
   color: var(--kt-muted);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
   cursor: pointer;
-  font-family: var(--share-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+}
+.kt-share-peek-close:hover {
+  color: var(--kt-ink);
 }
 .kt-share-nav-sentinel { height: 1px; }
 .kt-share-nav {
   position: sticky;
-  top: 28px;
+  top: 0;
   z-index: 20;
-  /* One row at every width. As a grid of boxed buttons it stacked seven rows deep on
-     a phone and pushed the page's first section a full screen down. */
+  /* One row at every width. */
   display: flex;
+  gap: 24px;
   overflow-x: auto;
   scrollbar-width: none;
-  margin: 0 0 8px;
-  background: rgba(var(--kt-bg-rgb), 0.82);
-  backdrop-filter: blur(10px);
-  animation: kineticCutIn 0.38s ease 0.18s both;
+  background: var(--kt-bg);
 }
 .kt-share-nav::-webkit-scrollbar { display: none; }
-.kt-share-nav.is-stuck {
-  background: rgba(var(--kt-bg-rgb), 0.96);
-}
 .kt-share-nav button {
   flex: none;
-  min-height: 44px;
-  padding: 0 18px;
+  min-height: 48px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--kt-muted);
   cursor: pointer;
-  font-family: var(--share-mono);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 15px;
 }
-.kt-share-nav button:first-child { padding-left: 0; }
+.kt-share-nav button:hover,
 .kt-share-nav button.is-active {
-  color: var(--share-signal);
-}
-.kt-share-projects {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: 12px;
-  align-items: start;
-}
-.kt-share-project {
-  margin-bottom: 0;
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.42s ease, transform 0.42s ease;
-}
-.kt-share-project.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-/* A project card shows its headline and keeps its task list folded away. Pointing
-   at the card previews the list as a layer over whatever is below, so nothing on
-   the page moves under the pointer — an in-flow expansion shifts the next card out
-   from under it and the two start trading places. A click pins the list open in
-   the flow, which is also the only path on a device that cannot hover. */
-.kt-share-project {
-  position: relative;
-}
-.kt-share-project-body {
-  position: absolute;
-  z-index: 5;
-  top: 100%;
-  left: 0;
-  right: 0;
-  border: 1px solid var(--kt-line);
-  border-top: 0;
-  background: var(--kt-bg);
-  box-shadow: var(--kt-lift-2);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-6px);
-  transition:
-    opacity var(--kt-dur-2) var(--kt-ease-out),
-    transform var(--kt-dur-2) var(--kt-ease-out),
-    visibility 0s linear var(--kt-dur-2);
-}
-.kt-share-project.is-open .kt-share-project-body {
-  position: static;
-  box-shadow: none;
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-}
-@media (hover: hover) {
-  .kt-share-project:hover,
-  .kt-share-project:focus-within {
-    z-index: 6;
-  }
-  .kt-share-project:hover .kt-share-project-body,
-  .kt-share-project:focus-within .kt-share-project-body {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    transition-delay: 90ms, 90ms, 90ms;
-  }
-}
-.kt-share-project-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.16);
-  background: none;
   color: var(--kt-ink);
-  cursor: pointer;
-  font-size: 11px;
-  font-weight: 900;
-  text-transform: uppercase;
 }
-.kt-share-project-toggle i {
-  font-style: normal;
-  font-size: 14px;
-  line-height: 1;
+.kt-share-section {
+  padding-top: 48px;
 }
-.kt-share-project-head {
-  padding: 15px 18px;
-}
-.kt-share-project-topline {
+.kt-share-section-head {
   display: flex;
-  align-items: start;
-  justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 10px;
-}
-.kt-share-project-title-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
   flex-wrap: wrap;
-}
-.kt-share-project-name {
-  color: var(--kt-ink);
-  font-family: var(--kt-display);
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-.kt-share-cycle-date {
-  margin-left: 4px;
-  font-size: 10px;
-  opacity: 0.72;
-}
-.kt-share-project-score {
-  display: flex;
   align-items: baseline;
-  gap: 9px;
-  flex: 0 0 auto;
+  gap: 6px 14px;
+  margin-bottom: 26px;
 }
-.kt-share-project-score span {
+.kt-share-section-head h2 {
+  margin: 0;
   color: var(--kt-ink);
-  font-family: var(--share-mono);
-  font-size: 26px;
+  font-size: 34px;
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
 }
-.kt-share-project-score b {
-  color: rgba(var(--kt-ink-rgb), 0.55);
-  font-family: var(--kt-body);
-  font-size: 13px;
-}
-.kt-share-project-score em {
+.kt-share-section-head > span {
   color: var(--kt-muted);
-  font-size: 12px;
-  font-style: normal;
+  font-size: 20px;
 }
-.kt-share-project-description {
-  max-width: 680px;
-  margin-bottom: 10px;
-  color: rgba(var(--kt-ink-rgb), 0.5);
-  font-size: 13px;
-  line-height: 1.5;
-}
-.kt-share-project-counts,
-.kt-share-project-labels,
-.kt-share-task-meta,
-.kt-share-task-detail-grid,
-.kt-share-dependencies {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-}
-.kt-share-project-counts {
-  margin-top: 10px;
-}
-.kt-share-project-counts span,
-.kt-share-task-meta span {
-  font-size: 11px;
-  font-weight: 900;
-  text-transform: uppercase;
-}
-.kt-share-project-counts b {
-  color: rgba(var(--kt-ink-rgb), 0.45);
-  font-weight: 700;
-}
-.kt-share-project-labels,
-.kt-share-repo {
-  margin-top: 8px;
-}
-.kt-share-label {
-  padding: 2px 6px;
-  border: 1px solid color-mix(in srgb, var(--label-color, var(--kt-hit)) 35%, transparent);
-  background: color-mix(in srgb, var(--label-color, var(--kt-hit)) 13%, transparent);
-  color: var(--label-color, var(--kt-hit));
-  font-size: 10.5px;
-  font-weight: 900;
-  text-transform: uppercase;
-}
-.kt-share-repo a {
-  color: rgba(var(--kt-ink-rgb), 0.55);
-  font-size: 11px;
-  text-decoration: none;
-}
-.kt-share-repo a:hover {
-  color: var(--kt-hit);
-}
-.kt-share-task-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 7px 16px;
-  border-left: 2px solid color-mix(in srgb, var(--task-color, var(--kt-hit)) 35%, transparent);
-  border-bottom: 1px solid rgba(var(--kt-ink-rgb), 0.035);
-  background: rgba(var(--kt-ink-rgb), 0.023);
-}
-.kt-share-task-row.is-alt {
-  background: rgba(var(--kt-ink-rgb), 0.042);
-}
-.kt-share-task-row.is-expandable {
-  cursor: pointer;
-}
-.kt-share-task-row:hover {
-  background: color-mix(in srgb, var(--kt-hit) 6%, transparent);
-}
-.kt-share-task-main {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  flex: 1;
-  min-width: 0;
-}
-.kt-share-task-chevron {
-  width: 10px;
+.kt-share-section-head p {
+  flex-basis: 100%;
+  margin: 0;
   color: var(--kt-muted);
-  font-size: 11px;
-}
-.kt-share-task-dot,
-.kt-share-subtask > span {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 auto;
-  background: var(--task-color, var(--share-accent, var(--kt-hit)));
-}
-.kt-share-task-title {
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  color: rgba(var(--kt-ink-rgb), 0.68);
-  font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.kt-share-task-title.is-done,
-.kt-share-subtask .is-done {
-  color: rgba(var(--kt-ink-rgb), 0.4);
-  text-decoration: line-through;
-}
-.kt-share-task-meta {
-  flex: 0 0 auto;
-  justify-content: flex-end;
-}
-.kt-share-task-meta span {
-  color: rgba(var(--kt-ink-rgb), 0.55);
-  font-variant-numeric: tabular-nums;
-}
-.kt-share-task-meta .is-overdue,
-.kt-share-task-detail-grid .is-overdue {
-  color: var(--kt-hit);
-}
-.kt-share-task-status {
-  min-width: 44px;
-  text-align: right;
-}
-.kt-share-task-detail {
-  padding: 10px 18px 12px 38px;
-  border-left: 2px solid color-mix(in srgb, var(--task-color, var(--kt-hit)) 45%, transparent);
-  border-bottom: 1px solid rgba(var(--kt-ink-rgb), 0.04);
-  background: rgba(var(--kt-ink-rgb), 0.038);
-}
-.kt-share-task-description {
-  margin-bottom: 8px;
-  color: rgba(var(--kt-ink-rgb), 0.5);
-  font-size: 13px;
-  line-height: 1.5;
-}
-.kt-share-task-detail-grid {
-  margin-bottom: 8px;
-  color: rgba(var(--kt-ink-rgb), 0.55);
-  font-size: 12px;
-}
-.kt-share-task-detail-grid b {
-  color: rgba(var(--kt-ink-rgb), 0.66);
-  font-weight: 700;
-}
-.kt-share-task-progress {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.kt-share-task-progress > span {
-  width: 62px;
-}
-.kt-share-mini-label {
-  margin-bottom: 4px;
-  color: var(--kt-muted);
-  font-size: 10.5px;
-  font-weight: 900;
-  text-transform: uppercase;
-}
-.kt-share-subtasks {
-  margin-bottom: 8px;
-}
-.kt-share-subtask {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 0;
-}
-.kt-share-subtask b {
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  color: rgba(var(--kt-ink-rgb), 0.5);
-  font-size: 12px;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.kt-share-subtask em {
-  color: var(--task-color, var(--kt-hit));
-  font-size: 10.5px;
-  font-style: normal;
-  font-weight: 900;
-  text-transform: uppercase;
-}
-.kt-share-dependencies {
-  color: var(--kt-hit);
-  font-size: 12px;
-}
-.kt-share-dependencies .is-info {
-  color: #38bdf8;
-}
-.kt-share-task-notes {
-  margin-top: 8px;
-}
-.kt-share-project-notes {
-  padding: 10px 18px 14px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.06);
-  border-top: none;
-  background: rgba(var(--kt-ink-rgb), 0.034);
+  font-size: 16px;
 }
 .kt-share-note {
-  margin-bottom: 4px;
-  padding: 6px 8px;
-  border-left: 2px solid rgba(var(--kt-ink-rgb), 0.12);
-  background: rgba(var(--kt-ink-rgb), 0.038);
-}
-.kt-share-note.is-guest {
-  border-left-color: color-mix(in srgb, var(--share-accent, #818cf8) 55%, transparent);
+  padding: 8px 0;
 }
 .kt-share-note-head {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  margin-bottom: 2px;
-  font-size: 11px;
+  gap: 10px;
+  color: var(--kt-muted);
+  font-size: 14px;
 }
 .kt-share-note-head b {
-  color: rgba(var(--kt-ink-rgb), 0.66);
-  font-weight: 700;
+  color: var(--kt-ink);
+  font-weight: 500;
 }
 .kt-share-note-head em {
-  color: var(--share-accent, #818cf8);
-  font-size: 10px;
   font-style: normal;
-  font-weight: 900;
-}
-.kt-share-note-head span {
-  color: rgba(var(--kt-ink-rgb), 0.55);
 }
 .kt-share-note-body {
   overflow-wrap: anywhere;
-  color: rgba(var(--kt-ink-rgb), 0.5);
-  font-size: 13px;
+  color: var(--kt-soft);
+  font-size: 15px;
   line-height: 1.5;
   white-space: pre-wrap;
 }
-.kt-share-note-form {
+.kt-share-note-form,
+.kt-share-chat-form {
   display: flex;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
-.kt-share-note-form input {
+.kt-share-note-form input,
+.kt-share-chat-form input {
+  flex: 1;
   min-width: 0;
-  padding: 5px 8px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.08);
-  background: rgba(var(--kt-ink-rgb), 0.057);
-  color: rgba(var(--kt-ink-rgb), 0.75);
-  font-size: 13px;
+  padding: 9px 11px;
+  border: 1px solid transparent;
+  outline: none;
+  background: var(--kt-elev);
+  color: var(--kt-ink);
+  font: inherit;
+  font-size: 15px;
+}
+.kt-share-note-form input:focus,
+.kt-share-chat-form input:focus {
+  border-color: var(--kt-faint);
 }
 .kt-share-note-form input:first-child {
   flex: none;
-  width: 110px;
+  width: 130px;
 }
-.kt-share-note-form input + input {
-  flex: 1;
-}
-.kt-share-note-form button {
-  padding: 5px 12px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.1);
-  background: rgba(var(--kt-ink-rgb), 0.095);
-  color: rgba(var(--kt-ink-rgb), 0.6);
+.kt-share-note-form button,
+.kt-share-chat-form button {
+  padding: 9px 14px;
+  border: 0;
+  background: var(--kt-elev);
+  color: var(--kt-ink);
   cursor: pointer;
-  font-size: 11px;
-  font-weight: 900;
+  font: inherit;
+  font-size: 15px;
 }
-.kt-share-note-form button:disabled {
+.kt-share-note-form button:disabled,
+.kt-share-chat-form button:disabled {
+  color: var(--kt-faint);
   cursor: default;
-  opacity: 0.4;
 }
 .kt-share-note-error {
-  margin-top: 4px;
-  color: var(--kt-hit);
-  font-size: 12px;
+  margin-top: 6px;
+  color: var(--kt-failed);
+  font-size: 14px;
 }
 .kt-share-chat-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 320px;
+  gap: 14px;
+  max-height: 380px;
   overflow-y: auto;
-  margin-bottom: 8px;
 }
 .kt-share-chat-msg {
-  align-self: flex-start;
-  max-width: 80%;
-  padding: 8px 10px;
-  border-left: 2px solid rgba(var(--kt-ink-rgb), 0.12);
-  background: rgba(var(--kt-ink-rgb), 0.038);
-  color: rgba(var(--kt-ink-rgb), 0.65);
-  font-size: 13px;
+  color: var(--kt-soft);
+  font-size: 15px;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .kt-share-chat-msg.is-user {
   align-self: flex-end;
-  border-left: none;
-  border-right: 2px solid color-mix(in srgb, var(--share-accent, #818cf8) 55%, transparent);
-  background: rgba(var(--kt-ink-rgb), 0.076);
-  color: rgba(var(--kt-ink-rgb), 0.8);
+  max-width: 85%;
+  padding: 8px 12px;
+  background: var(--kt-elev);
+  color: var(--kt-ink);
 }
 .kt-share-chat-msg.is-pending {
-  color: rgba(var(--kt-ink-rgb), 0.55);
-  font-style: italic;
-}
-.kt-share-chat-form {
-  display: flex;
-  gap: 6px;
-}
-.kt-share-chat-form input {
-  flex: 1;
-  min-width: 0;
-  padding: 5px 8px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.08);
-  background: rgba(var(--kt-ink-rgb), 0.057);
-  color: rgba(var(--kt-ink-rgb), 0.75);
-  font-size: 13px;
-}
-.kt-share-chat-form button {
-  padding: 5px 12px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.1);
-  background: rgba(var(--kt-ink-rgb), 0.095);
-  color: rgba(var(--kt-ink-rgb), 0.6);
-  cursor: pointer;
-  font-size: 11px;
-  font-weight: 900;
-}
-.kt-share-chat-form button:disabled {
-  cursor: default;
-  opacity: 0.4;
-}
-.kt-share-show-more {
-  width: 100%;
-  min-height: 32px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.06);
-  border-top: none;
-  background: rgba(var(--kt-ink-rgb), 0.034);
   color: var(--kt-muted);
-  cursor: pointer;
-  font-size: 11px;
-  font-weight: 900;
-  text-transform: uppercase;
-}
-.kt-share-section {
-  padding-top: 44px;
-}
-.kt-share-section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--kt-line);
-}
-.kt-share-section-head h2 {
-  margin: 0;
-  color: var(--kt-ink);
-  font-family: var(--share-figure);
-  font-size: 30px;
-  font-weight: 400;
-  line-height: 1.05;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-}
-.kt-share-section-head > span {
-  color: var(--kt-faint);
-  font-family: var(--share-mono);
-  font-size: 14px;
-}
-.kt-share-section-head p {
-  flex-basis: 100%;
-  margin: 0;
-  color: var(--kt-muted);
-  font-size: 13px;
 }
 .kt-share-footer {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
   flex-wrap: wrap;
-  padding: 28px 0 42px;
-  border-top: 1px solid rgba(var(--kt-ink-rgb), 0.06);
-  color: rgba(var(--kt-ink-rgb), 0.55);
-}
-.kt-share-live {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 11px;
-  font-weight: 900;
-}
-.kt-share-live > span:first-child {
-  width: 7px;
-  height: 7px;
-  background: var(--kt-hit);
-}
-.kt-share-footer-time {
-  font-size: 11px;
-}
-.kt-share-pin {
-  z-index: 1;
-  width: min(100%, 390px);
-  padding: 36px 34px;
-  animation: kineticCutIn 0.38s ease both;
-}
-.kt-share-pin.is-mobile {
-  padding: 30px 20px;
-}
-.kt-share-pin-avatar-wrap {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 22px;
-}
-.kt-share-pin-kicker,
-.kt-share-pin-name,
-.kt-share-pin-hint {
-  justify-content: center;
-  text-align: center;
-}
-.kt-share-pin-name {
-  margin-bottom: 22px;
-  color: #ffffff;
-  font-family: var(--kt-display);
-  font-size: 34px;
-  line-height: 0.95;
-  text-transform: uppercase;
-}
-.kt-share-pin-hint {
-  margin-bottom: 14px;
-  color: rgba(var(--kt-ink-rgb), 0.55);
-  font-size: 12px;
-}
-.kt-share-pin-input {
-  width: 100%;
-  padding: 12px 16px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.14);
-  background: rgba(var(--kt-ink-rgb), 0.085);
-  color: #ffffff;
-  outline: none;
-  font-size: 18px;
-  font-weight: 800;
-  text-align: center;
-  letter-spacing: 0.26em !important;
-}
-.kt-share-pin-input:focus {
-  border-color: color-mix(in srgb, var(--kt-hit) 50%, transparent);
-}
-.kt-share-pin-input.is-error {
-  border-color: var(--kt-hit);
-}
-.kt-share-pin-error {
-  margin-top: 8px;
-  color: var(--kt-hit);
-  font-size: 12px;
-  font-weight: 800;
-  text-align: center;
-}
-.kt-share-pin-submit {
-  width: 100%;
-  min-height: 36px;
-  margin-top: 16px;
-  border: none;
-  background: var(--share-accent, var(--kt-hit));
-  color: var(--kt-bg);
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 900;
-  text-transform: uppercase;
-}
-.kt-share-pin-submit:disabled {
-  background: rgba(var(--kt-ink-rgb), 0.08);
+  gap: 6px 18px;
+  padding: 56px 0 16px;
   color: var(--kt-muted);
-  cursor: default;
-  opacity: 0.8;
+  font-size: 14px;
 }
 
-@media (max-width: 720px) {
-  .kt-share-marquee {
-    height: 24px;
-    font-size: 13px;
-    line-height: 24px;
-  }
+@media (max-width: 768px) {
   .kt-share-shell {
     /* Room at the end for the Ask button, which is fixed over the bottom corner. */
-    padding: 24px 14px 88px;
+    padding: 4px 16px 88px;
   }
-  .kt-share-hero-in {
-    padding: 22px 14px 0;
+  .kt-share-peek,
+  .kt-share-peek.is-wide {
+    width: 100vw;
+    padding: 64px 16px 88px;
   }
-  .kt-share-hero-grid {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 32px 0 24px;
-  }
-  .kt-share-hero-grid:not(.is-alone) .kt-share-hero-picture:not(.is-plain) {
-    margin: 0;
-    padding: 0;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-  .kt-share-score {
-    margin-top: 28px;
-  }
-  .kt-share-nav {
+  .kt-share-peek-close {
     top: 24px;
-  }
-  .kt-share-project-topline,
-  .kt-share-task-row,
-  .kt-share-task-row.is-mobile {
-    align-items: stretch;
-    flex-direction: column;
-  }
-  .kt-share-project-score {
-    justify-content: space-between;
-  }
-  .kt-share-task-meta {
-    justify-content: flex-start;
-    padding-left: 26px;
-  }
-  .kt-share-task-detail {
-    padding-left: 26px;
+    right: 16px;
   }
 }
 
@@ -2178,7 +1148,7 @@ html:has(.kt-share-page) {
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--kt-body);
   transition: opacity 0.15s;
 }
 .btn-primary:hover { opacity: 0.9; }
@@ -2203,7 +1173,7 @@ html:has(.kt-share-page) {
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--kt-body);
   transition: background 0.15s, color 0.15s;
 }
 .btn-ghost:hover { background: #ffffff; color: #000000; }
@@ -4108,12 +3078,8 @@ html:has(.kt-share-page) {
    Medium: the console stops being a 230px rail and becomes the banner across the top —
    it is filters and a scoreboard, so it reads fine as a wide row and gives both card
    columns the full width back. */
-@media (max-width: 1180px) {
-}
 /* Narrow: one card per row. Two columns of decision cards below this stop leaves a title
    at one word per line, which is the width problem ADR-0122 moved the actions row for. */
-@media (max-width: 860px) {
-}
 /* The canvas manages its own scrolling, so this pane must not clip it. */
 .kt-decision-editor-tools {
   display: flex;
@@ -4219,11 +3185,7 @@ select[style*="border-radius"],
   }
   :root:not([data-motion="full"]) .kt-ticker-track,
   :root:not([data-motion="full"]) .kt-alert-strip-track,
-  :root:not([data-motion="full"]) .kt-share-marquee-track,
-  :root:not([data-motion="full"]) .kt-breathe,
-  :root:not([data-motion="full"]) .kt-terrain-breathe,
-  :root:not([data-motion="full"]) .kt-glitch-map .kt-fringe-r,
-  :root:not([data-motion="full"]) .kt-glitch-map .kt-fringe-c {
+  :root:not([data-motion="full"]) .kt-breathe {
     animation: none !important;
   }
   :root:not([data-motion="full"]) .kt-route-shell {
@@ -4242,11 +3204,7 @@ select[style*="border-radius"],
 }
 :root[data-motion="reduced"] .kt-ticker-track,
 :root[data-motion="reduced"] .kt-alert-strip-track,
-:root[data-motion="reduced"] .kt-share-marquee-track,
 :root[data-motion="reduced"] .kt-breathe,
-:root[data-motion="reduced"] .kt-terrain-breathe,
-:root[data-motion="reduced"] .kt-glitch-map .kt-fringe-r,
-:root[data-motion="reduced"] .kt-glitch-map .kt-fringe-c,
 :root[data-motion="reduced"] .kt-route-shell {
   animation: none !important;
 }
@@ -4565,34 +3523,3 @@ select.kt-select option {
   }
 }
 /* The phone's storm counts, under the map whose labels carry the names alone. */
-.kt-wind-list {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  display: grid;
-  border-top: 1px solid var(--kt-line, rgba(255, 255, 255, 0.12));
-}
-.kt-wind-list button {
-  all: unset;
-  box-sizing: border-box;
-  width: 100%;
-  display: grid;
-  gap: 2px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--kt-line, rgba(255, 255, 255, 0.12));
-  cursor: pointer;
-  font-family: var(--share-mono, monospace);
-  color: var(--kt-ink);
-}
-.kt-wind-list button:focus-visible {
-  outline: 1px solid var(--share-signal, #ffb224);
-  outline-offset: 2px;
-}
-.kt-wind-list span {
-  font-size: 13px;
-  font-weight: 700;
-}
-.kt-wind-list small {
-  font-size: 11px;
-  color: var(--kt-muted);
-}

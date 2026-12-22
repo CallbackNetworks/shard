@@ -10,48 +10,47 @@
   position: fixed;
   right: 18px;
   bottom: 18px;
-  z-index: 40;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 0 14px;
-  border: 1px solid color-mix(in srgb, var(--share-accent, #facc15) 45%, var(--kt-line));
-  background: rgba(var(--kt-bg-rgb), 0.94);
-  backdrop-filter: blur(10px);
+  z-index: 41;
+  padding: 10px 16px;
+  border: 0;
+  background: var(--kt-elev);
   color: var(--kt-ink);
   cursor: pointer;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+}
+/* On the single screen it is the last word of the line along the top. */
+:global(.is-stage) .launcher {
+  right: 48px;
+  top: 32px;
+  bottom: auto;
+  padding: 0;
+  background: none;
 }
 
 .launcher:hover {
-  border-color: color-mix(in srgb, var(--share-accent, #facc15) 80%, transparent);
-  background: color-mix(in srgb, var(--share-accent, #facc15) 12%, rgba(var(--kt-bg-rgb), 0.94));
+  text-decoration: underline;
+  text-underline-offset: 5px;
 }
 
 .launcher b {
-  min-width: 16px;
-  padding: 1px 4px;
-  background: color-mix(in srgb, var(--share-accent, #facc15) 22%, transparent);
-  color: var(--kt-ink);
-  font-size: 10.5px;
+  margin-left: 6px;
+  color: var(--kt-muted);
+  font-weight: 400;
 }
 
 .dock {
   position: fixed;
   right: 18px;
   bottom: 18px;
-  z-index: 40;
+  z-index: 42;
   display: grid;
-  gap: 8px;
-  width: min(360px, calc(100vw - 24px));
+  gap: 12px;
+  width: min(420px, calc(100vw - 24px));
   max-height: min(70vh, 560px);
-  padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--share-accent, #facc15) 34%, var(--kt-line));
-  background: rgba(var(--kt-bg-rgb), 0.97);
-  backdrop-filter: blur(12px);
+  padding: 18px 20px;
+  background: var(--kt-surface);
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
   overflow: hidden;
 }
@@ -61,9 +60,8 @@
   align-items: center;
   gap: 7px;
   color: var(--kt-muted);
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
+  font-size: 13.5px;
+  font-weight: 500;
 }
 
 .head span {
@@ -88,7 +86,7 @@
 
 .hint {
   color: var(--kt-faint);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -116,8 +114,8 @@
 }
 .box {
   position: fixed;
-  border: 1px solid var(--share-signal, #ffb224);
-  background: color-mix(in srgb, var(--share-signal, #ffb224) 12%, transparent);
+  border: 1px solid var(--kt-ink);
+  background: color-mix(in srgb, var(--kt-ink) 12%, transparent);
   pointer-events: none;
 }
 .pickerHint {
@@ -129,7 +127,7 @@
   align-items: center;
   gap: 14px;
   padding: 9px 14px;
-  border: 1px solid var(--share-signal, #ffb224);
+  border: 1px solid var(--kt-ink);
   background: rgba(var(--kt-bg-rgb), 0.96);
   color: var(--kt-ink);
   font-size: 12.5px;
@@ -140,7 +138,7 @@
   background: none;
   color: var(--kt-muted);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 13.5px;
 }
 .about {
   display: flex;
@@ -149,13 +147,13 @@
   gap: 5px;
   padding: 8px 12px 0;
   color: var(--kt-muted);
-  font-size: 11px;
+  font-size: 13.5px;
 }
 .about b {
   max-width: 180px;
   overflow: hidden;
   padding: 2px 7px;
-  border: 1px solid color-mix(in srgb, var(--share-signal, #ffb224) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--kt-ink) 55%, transparent);
   color: var(--kt-ink);
   font-weight: 500;
   text-overflow: ellipsis;

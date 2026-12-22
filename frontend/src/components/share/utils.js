@@ -43,8 +43,10 @@ export function relativeTime(dateStr, t = null) {
 // Which door a change came through ("via API", "by workflow rule") is the owner's
 // plumbing; a visitor reads what changed.
 const SOURCE = /\s+(via (API|bulk update|webhook|assistant|graph API|import|issue sync)|by (pull request|recurrence|workflow rule|cycle duplication))$/
+// ... and neither is the key or agent it was signed with ("by api:<key>").
+const MACHINE = /\s+by (api|visitor|rule|agent|webhook|mcp):[^"]*$/
 export function plainDetail(detail) {
-  return detail ? detail.replace(SOURCE, '') : detail
+  return detail ? detail.replace(MACHINE, '').replace(SOURCE, '') : detail
 }
 
 // Who did it, when that is a person's name. Machine actors ("api:<key>:<agent>",

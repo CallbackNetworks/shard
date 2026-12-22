@@ -237,6 +237,7 @@ test.describe('guide screenshots', () => {
     if (!res.ok()) test.skip(true, `share token could not be minted: ${res.status()}`)
     const token = (await res.json()).share_token
     await page.goto(`/share/n/${token}`)
+    await page.waitForSelector('[data-settled="1"]', { timeout: 60_000 })
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(1200)
     await shoot(page, '25-share-page')

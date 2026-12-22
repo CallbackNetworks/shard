@@ -4,21 +4,20 @@ import { useQuery } from '@tanstack/react-query'
 import { getShareData } from '../api/client'
 import { qk } from '../api/queryKeys'
 
-import ShareHero from '../components/share/ShareHero'
+import GateScene from '../components/GateScene'
+import ShareScene from '../components/share/ShareScene'
 import ShareScrollNav, { SECTIONS } from '../components/share/ShareScrollNav'
-import ShareProjectCard from '../components/share/ShareProjectCard'
+import ShareWork from '../components/share/ShareWork'
 import ShareDecisions from '../components/share/ShareDecisions'
-import ShareDecisionLog from '../components/share/ShareDecisionLog'
 import ShareMap, { hasMap } from '../components/share/ShareMap'
 import ShareActivityFeed, { publicActivity } from '../components/share/ShareActivityFeed'
 import SharePinGate from '../components/share/SharePinGate'
 import ShareChatWidget from '../components/share/ShareChatWidget'
 import ShareFooter from '../components/share/ShareFooter'
-import ShareMarquee from '../components/share/ShareMarquee'
 import ShareAnalytics, { hasAnalytics } from '../components/share/ShareAnalytics'
 import ShareSection from '../components/share/ShareSection'
 import useBreakpoint from '../components/share/useBreakpoint'
-import { ShareLangProvider, useShareT } from '../components/share/shareLang'
+import { ShareLangProvider, ShareLangSwitch, useShareT } from '../components/share/shareLang'
 
 // One public share page for every shareable node (ADR-0071, ADR-0073): the data
 // endpoint dispatches on the token's node type, so this page needs no scope. It reads
@@ -41,23 +40,15 @@ function SharePage() {
   const [askOpen, setAskOpen] = useState(false)
   const [peek, setPeek] = useState(null)
   const [panel, setPanel] = useState(null)
-  const [allDecisions, setAllDecisions] = useState(false)
-  // What the right of the one screen is showing: the work (terrain) or why it is shaped
-  // the way it is (the decisions, to read).
-  const [picture, setPicture] = useState('terrain')
   // One side panel at a time: a project (from a summit) or a section (from a door).
   // Whatever opened the side panel gets focus back when it closes; otherwise the
   // keyboard is left on <body>, at the top of the page (WCAG 2.4.3).
   const opener = useRef(null)
   const remember = () => { if (!peek && !panel) opener.current = document.activeElement }
   const openProject = id => { remember(); setPanel(null); setPeek(id) }
-  // A drawer opened from a door puts the decisions picture back to the map, so only
-  // one door is ever pressed. Reading every decision opens over the decisions it came
-  // from, which is where that reader still is.
   const openPanel = key => {
     remember()
     setPeek(null)
-    if (key !== 'decisions') setPicture('terrain')
     setPanel(p => (p === key ? null : key))
   }
   const closeSide = () => {
@@ -86,10 +77,11 @@ function SharePage() {
     return () => clearInterval(id)
   }, [])
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, error, errorUpdateCount } = useQuery({
     queryKey: qk.share(token),
     queryFn: () => getShareData(token),
-    refetchInterval: pinData ? false : 30000,
+    // A link that never opened is not asked about again every half minute.
+    refetchInterval: query => (pinData || (!query.state.data && query.state.errorUpdateCount > 0) ? false : 30000),
     retry: false,
   })
 
@@ -142,20 +134,11 @@ function SharePage() {
     return true
   })
 
-  // Error state
-  if (isError) {
-    return (
-      <div className="kt-share-page kt-share-center" lang={lang}>
-        <ShareMarquee />
-        <div className="kt-share-empty-block">
-          <div className="kt-share-kicker">
-            {t('share.notFound')}
-          </div>
-          <div className="kt-share-muted">{t('share.notFoundHint')}</div>
-        </div>
-      </div>
-    )
-  }
+  // Asking again puts a failed query back to "pending", so the count is what remembers
+  // that it failed. Once the page is up, only the server turning the link down takes it
+  // away: a dropped connection or a restart leaves what is already on screen.
+  const refused = error?.response?.status >= 400 && error.response.status < 500
+  if (data ? refused : errorUpdateCount > 0) return <GateScene lang={lang} title={t('share.notFound')} hint={t('share.notFoundHint')} corner={<ShareLangSwitch />} />
 
   // PIN gate
   if (requiresPin) {
@@ -168,27 +151,17 @@ function SharePage() {
     )
   }
 
-  // Loading state
-  if (isLoading && !effectiveData) {
-    return (
-      <div className="kt-share-page kt-share-center" lang={lang}>
-        <ShareMarquee />
-        <div className="kt-share-loading">{t('share.loading')}</div>
-      </div>
-    )
-  }
+  // The land is the page's own ground, so waiting for the data is only the word.
+  if (isLoading && !effectiveData) return <div className="kt-share-page kt-share-wait" lang={lang} role="status">{t('share.loading')}</div>
 
   const guestNotes = meta.guest_notes_enabled === true
-  const map = hasGraph && (
-    // The map is the page's picture: the terrain is the overview and a summit opens
-    // that project (ADR-0163, ADR-0165). It keeps the section id the nav scrolls to.
-    <div id="share-section-graph">
-      <ShareMap payload={effectiveData} projects={projects} analytics={analytics} bp={bp} color={color} frameless onPeek={openProject} />
-    </div>
-  )
   // Each section's body, once: the scrolling page lays them out one under another, the
   // single screen opens them one at a time in a panel.
   const bodies = {
+    graph: hasGraph && {
+      title: t('share.section.structure'), blurb: t('share.section.structureBlurb'),
+      body: <ShareMap payload={effectiveData} projects={projects} bp={bp} color={color} />,
+    },
     analytics: hasAnalytics(analytics) && {
       title: t('share.section.analytics'), blurb: t('share.section.analyticsBlurb'),
       body: <ShareAnalytics analytics={analytics} bp={bp} />,
@@ -196,21 +169,13 @@ function SharePage() {
     decisions: summary.total_decisions > 0 && {
       title: t('share.section.decisions'), count: summary.total_decisions, blurb: t('share.section.decisionsBlurb'),
       body: <ShareDecisions projects={projects} />,
-      // On the scrolling page the section opens on what to read, and the full list —
-      // every record, the relation graph — is folded under it.
-      page: (
-        <>
-          <ShareDecisionLog projects={projects} bare listOpen={allDecisions} onList={() => setAllDecisions(v => !v)} />
-          {allDecisions && <ShareDecisions projects={projects} />}
-        </>
-      ),
     },
     activity: publicActivity(recentActivity).length > 0 && {
       title: t('share.section.activity'), blurb: t('share.section.activityBlurb'),
       body: <ShareActivityFeed activity={recentActivity} projects={projects} />,
     },
   }
-  const order = ['analytics', 'decisions', 'activity'].filter(k => bodies[k])
+  const order = ['decisions', 'graph', 'analytics', 'activity'].filter(k => bodies[k])
   const opened = panel && bodies[panel]
 
   const side = (peekProject || opened) && (
@@ -225,7 +190,7 @@ function SharePage() {
         {t('share.close')}
       </button>
       {peekProject ? (
-        <ShareProjectCard key={peekProject.id} project={peekProject} index={0} bp="mobile" token={token} guestNotesEnabled={guestNotes} defaultOpen />
+        <ShareWork key={peekProject.id} project={peekProject} token={token} guestNotesEnabled={guestNotes} />
       ) : (
         <ShareSection id={panel} title={opened.title} count={opened.count} blurb={opened.blurb}>
           {opened.body}
@@ -234,74 +199,41 @@ function SharePage() {
     </aside>
   )
 
-  // One screen, nothing to scroll: the name, where things stand, and the terrain. The
-  // rest of the page is a row of doors along the bottom edge, each opening a panel.
-  // Only where there is room for it — a phone or a short window gets the page below.
-  if (stage) {
-    return (
-      <div className="kt-share-page is-stage" lang={lang} style={{ '--share-accent': color }}>
-        <ShareMarquee activity={recentActivity} />
-        <div className="kt-share-shell">
-          <ShareHero
-            identity={identity}
-            summary={summary}
-            now={now}
-            picture={picture === 'decisions' && bodies.decisions ? (
-              <ShareDecisionLog
-                projects={projects}
-                onBack={() => setPicture('terrain')}
-                onList={() => openPanel('decisions')}
-              />
-            ) : map}
-            plain={picture === 'decisions' && !!bodies.decisions}
-            // Decisions open from their own figure and projects from the map's; the row
-            // beside them holds only the sections that have no figure to stand on.
-            doors={{
-              pressed: picture === 'decisions' ? 'decisions' : panel,
-              decisions: bodies.decisions && (() => { closeSide(); setPicture(p => (p === 'decisions' ? 'terrain' : 'decisions')) }),
-            }}
-            footer={order.filter(k => k !== 'decisions').map(k => (
-              <button key={k} type="button" aria-pressed={panel === k} onClick={() => openPanel(k)}>
-                {bodies[k].title}<i aria-hidden="true">→</i>
-              </button>
-            ))}
-          />
-        </div>
-        {side}
-        <ShareChatWidget token={token} open={askOpen} onOpenChange={setAskOpen} />
-      </div>
-    )
-  }
+  const alone = projects.length === 1 ? projects[0] : null
+  const go = key => () => (stage ? openPanel(key) : document.getElementById(`share-section-${key}`)?.scrollIntoView({ behavior: 'smooth' }))
+  const doors = [
+    // A share of one project has no mountain to choose between, so its work is a door.
+    alone && alone.tasks?.length > 0 && {
+      key: 'tasks', label: t('share.door.tasks'), count: alone.tasks.length, pressed: peek === alone.id, onClick: () => openProject(alone.id),
+    },
+    ...order.map(key => ({ key, label: bodies[key].title, count: bodies[key].count, pressed: panel === key, onClick: go(key) })),
+  ]
 
   return (
-    <div className="kt-share-page" lang={lang} style={{ '--share-accent': color }}>
-      <ShareMarquee activity={recentActivity} />
-      <div className="kt-share-shell">
-
-        {/* Section: Overview */}
-        <div id="share-section-overview">
-          {/* The projects are described by the map alone: a storm or a summit opens one. */}
-          <ShareHero identity={identity} summary={summary} now={now} picture={map} />
-        </div>
-
-        {/* Scroll navigation */}
-        <ShareScrollNav
-          activeSection={activeSection}
-          activeAction={askOpen ? 'ask' : null}
-          color={color}
-          sections={navSections}
-          onAction={() => setAskOpen(true)}
-        />
-
-        {order.map(k => (
-          <ShareSection key={k} id={k} title={bodies[k].title} count={bodies[k].count} blurb={bodies[k].blurb}>
-            {bodies[k].page ?? bodies[k].body}
-          </ShareSection>
-        ))}
-
-        {/* Footer */}
-        <ShareFooter generatedAt={meta.generated_at} />
+    <div className={stage ? 'kt-share-page is-stage' : 'kt-share-page'} lang={lang} style={{ '--share-accent': color }}>
+      <div id="share-section-overview">
+        <ShareScene identity={identity} projects={projects} summary={summary} now={now} doors={doors} onProject={openProject} />
       </div>
+
+      {/* One screen, nothing to scroll, where there is room for it: each door opens a
+          panel. A phone or a short window gets the sections laid out underneath. */}
+      {!stage && (
+        <div className="kt-share-shell">
+          <ShareScrollNav
+            activeSection={activeSection}
+            activeAction={askOpen ? 'ask' : null}
+            color={color}
+            sections={navSections}
+            onAction={() => setAskOpen(true)}
+          />
+          {order.map(k => (
+            <ShareSection key={k} id={k} title={bodies[k].title} count={bodies[k].count} blurb={bodies[k].blurb}>
+              {bodies[k].body}
+            </ShareSection>
+          ))}
+          <ShareFooter generatedAt={meta.generated_at} />
+        </div>
+      )}
 
       {side}
       {/* Ask (ADR-0098) docks rather than sitting in the flow (ADR-0157). */}

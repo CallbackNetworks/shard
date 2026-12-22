@@ -32,10 +32,9 @@
 }
 .total span {
   color: var(--kt-faint);
-  font-size: 11px;
-  font-weight: 900;
+  font-size: 13.5px;
+  font-weight: 500;
   line-height: 1.3;
-  text-transform: uppercase;
 }
 .pulse {
   min-width: 0;
@@ -49,8 +48,7 @@
   gap: 8px;
   margin-top: 3px;
   color: var(--kt-faint);
-  font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .kinds {
@@ -69,9 +67,8 @@
   background: none;
   color: var(--kt-muted);
   font: inherit;
-  font-size: 11px;
-  font-weight: 900;
-  text-transform: uppercase;
+  font-size: 13.5px;
+  font-weight: 500;
   cursor: pointer;
 }
 .kindFilter b {
@@ -103,8 +100,7 @@
   gap: 10px;
   margin-bottom: 4px;
   color: var(--kt-faint);
-  font-size: 11px;
-  text-transform: uppercase;
+  font-size: 13.5px;
 }
 .dayHead b {
   color: var(--kt-ink);
@@ -123,16 +119,14 @@
 .time {
   padding-top: 2px;
   color: var(--kt-faint);
-  font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
-  font-size: 11px;
+  font-size: 13.5px;
 }
 .kind {
-  font-weight: 900;
-  text-transform: uppercase;
+  font-weight: 500;
 }
 .entry[data-kind='progress'] .kind,
 .entry[data-kind='decision'] .kind {
-  color: rgba(var(--kt-ink-rgb), 0.6);
+  color: var(--kt-muted);
 }
 .copy::before {
   content: '';
@@ -144,27 +138,23 @@
 }
 .entry[data-kind='progress'] .copy::before,
 .entry[data-kind='decision'] .copy::before {
-  background: var(--share-accent, var(--kt-hit));
+  background: var(--kt-ink);
 }
 .entry[data-kind='automation'],
 .entry[data-kind='system'] {
-  opacity: 0.6;
+  color: var(--kt-muted);
 }
 .copy {
   min-width: 0;
 }
 .detail {
-  color: rgba(var(--kt-ink-rgb), 0.72);
-  font-size: 13px;
+  color: var(--kt-soft);
+  font-size: 15px;
   line-height: 1.4;
 }
 .times {
   margin-left: 8px;
-  padding: 0 5px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.25);
-  color: var(--kt-ink);
-  font-size: 11px;
-  font-weight: 900;
+  color: var(--kt-muted);
 }
 .meta {
   display: flex;
@@ -172,14 +162,13 @@
   flex-wrap: wrap;
   gap: 4px 10px;
   margin-top: 3px;
-  color: rgba(var(--kt-ink-rgb), 0.55);
-  font-size: 11px;
+  color: var(--kt-muted);
+  font-size: 13.5px;
 }
 .transition {
   display: inline-flex;
   gap: 4px;
-  font-weight: 900;
-  text-transform: uppercase;
+  font-weight: 500;
 }
 .arrow {
   color: var(--kt-faint);
@@ -192,8 +181,7 @@
   background: none;
   color: var(--kt-faint);
   font: inherit;
-  font-size: 11px;
-  text-transform: uppercase;
+  font-size: 13.5px;
   cursor: pointer;
 }
 .quietToggle:hover {

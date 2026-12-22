@@ -149,7 +149,7 @@ export default function DecisionLog({ decisions, variant = 'history', projectMap
                 <button type="button" className={s.name} aria-expanded={open} onClick={() => onToggle(d.id)}>{d.name}</button>
                 {note(d)}
               </div>
-              <span className={s.where}>{projectMap[d.project_id] || t('decisions.unfiledGroup')}</span>
+              <span className={s.where}>{projectMap[d.project_id] ?? t('decisions.unfiledGroup')}</span>
               <span className={s.when}>{when ? day.format(when) : ''}</span>
               {open && <div className={s.body}>{renderOpen(d)}</div>}
             </article>

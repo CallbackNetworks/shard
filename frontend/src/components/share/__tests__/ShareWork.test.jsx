@@ -1,0 +1,34 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+
+import ShareWork from '../ShareWork'
+
+const day = n => new Date(Date.now() + n * 86400000 - 3600000).toISOString()
+const project = {
+  id: 'p1', name: 'Relay', total_tasks: 3, done_tasks: 1,
+  tasks: [
+    { id: 'a', title: 'Shipped', status: 'done', due_date: day(-9) },
+    { id: 'b', title: 'Broken', status: 'failed', due_date: day(-9) },
+    { id: 'c', title: 'Moving', status: 'in_progress', due_date: day(-3), description: 'Why it matters', blocked_by: [{ id: 'z', title: 'Gate' }] },
+  ],
+}
+
+describe('ShareWork', () => {
+  it('puts open work first, and only open work can be late', () => {
+    render(<ShareWork project={project} token="t" />)
+    const rows = screen.getAllByRole('listitem').map(li => li.textContent)
+    expect(rows[0]).toContain('Moving')
+    expect(rows[0]).toContain('3 days late')
+    expect(rows[2]).toContain('Shipped')
+    expect(screen.getAllByText(/late/)).toHaveLength(1)
+  })
+
+  it('opens a task in place, and leaves one with nothing more to say alone', () => {
+    render(<ShareWork project={project} token="t" />)
+    expect(screen.queryByText('Why it matters')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Moving/ }))
+    expect(screen.getByText('Why it matters')).toBeTruthy()
+    expect(screen.getByText('Blocked by: Gate')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Shipped/ })).toBeNull()
+  })
+})

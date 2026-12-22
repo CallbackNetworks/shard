@@ -33,7 +33,7 @@ describe('streak', () => {
 describe('ActivityStrip', () => {
   it('reads the total out', () => {
     render(<ActivityStrip data={[{ date: day(1), count: 4 }, { date: day(2), count: 3 }]} />)
-    expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/^7 UPDATES/)
+    expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/^7 updates/)
   })
 })
 
@@ -46,7 +46,7 @@ describe('StatusFlow', () => {
 
   it('reads out each status as it stands now', () => {
     render(<StatusFlow data={trend} />)
-    expect(screen.getByRole('img', { name: 'TODO 3, IN PROGRESS 2, FAILED 1, DONE 5' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'To do 3, In progress 2, Failed 1, Done 5' })).toBeTruthy()
   })
 
   it('draws nothing for a single day', () => {
