@@ -12,7 +12,11 @@ export default defineConfig({
   // project's baseURL, its browser pin and the `open()` readiness rules the other
   // specs learned the hard way.
   testIgnore: process.env.GUIDE_SHOTS ? [] : ['**/guide-shots.spec.ts'],
-  timeout: 30000,
+  timeout: 60000,
+  // The runner shares its host with everything else on it, and the scene pages draw in
+  // software there. At the default five seconds a busy host failed a deploy whose pages
+  // were fine, only late.
+  expect: { timeout: 15000 },
   retries: 1,
   use: {
     baseURL: process.env.BASE_URL || 'http://localhost:5173',
