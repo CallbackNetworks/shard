@@ -5,6 +5,12 @@ function makeFrame() {
   const el = document.createElement('div')
   Object.defineProperty(el, 'clientWidth', { value: 500 })
   Object.defineProperty(el, 'clientHeight', { value: 400 })
+  // The events below are plain objects, so no browser pointer is ever down. jsdom
+  // implements pointer capture now and rejects an id it has never seen, as a real
+  // browser would; capture is not what these tests are about.
+  el.setPointerCapture = () => {}
+  el.hasPointerCapture = () => false
+  el.releasePointerCapture = () => {}
   return el
 }
 

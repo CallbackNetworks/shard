@@ -28,7 +28,8 @@ describe('RuleOutcomeChips', () => {
     // The label name stays exactly as the user typed it; only the action's own name is
     // read as words (ADR-0058).
     expect(chip.textContent).toContain('Add Label "security"')
-    expect(chip).toHaveStyle({ color: DARK.warning })
+    // The token itself, not what it resolves to: jsdom computes the var() fallback.
+    expect(chip.style.color).toBe(DARK.warning)
   })
 
   it('gives a prediction and an execution the same appearance', () => {
@@ -42,7 +43,7 @@ describe('RuleOutcomeChips', () => {
 
   it('colours an action that would change something with the brand colour', () => {
     render(<RuleOutcomeChips records={[{ type: 'set_status', value: 'done', outcome: 'applied' }]} />)
-    expect(screen.getByTitle('rules.outcome.applied')).toHaveStyle({ color: BRAND })
+    expect(screen.getByTitle('rules.outcome.applied').style.color).toBe(BRAND)
   })
 
   it('renders nothing when there is nothing to say', () => {
