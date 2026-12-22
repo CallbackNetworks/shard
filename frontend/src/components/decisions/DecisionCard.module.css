@@ -50,7 +50,6 @@
   margin: 14px 0 3px !important;
   font-size: 14px !important;
   font-weight: 500;
-  letter-spacing: 0;
   color: var(--kt-muted);
 }
 /* A status not backed by the edge it is supposed to be a consequence of (ADR-0159). */

@@ -18,10 +18,6 @@ import { useInvalidatingMutation } from '../hooks/useCrudMutations'
 import EmptyState from '../components/shared/EmptyState'
 import s from './Integrations.module.css'
 
-const TYPE_ICONS = {
-  jenkins: '⚙️', drone: '🚁', generic: '🔗', email: '📧', webhook: '🪝',
-  github: '', gitlab: '🦊', bitbucket: '🪣', circleci: '⭕',
-}
 const CRITICAL_EVENTS = ['task.done', 'task.failed', 'task.overdue', 'project.complete']
 const EVENT_GROUP_ORDER = ['task', 'project', 'other']
 
@@ -56,14 +52,13 @@ function TemplatePicker({ onSelect, onClose }) {
           {templates.map(tmpl => (
             <button key={tmpl.id} onClick={() => onSelect(tmpl)}
               className={s.templateCard}>
-              <div className={s.templateIcon}>{TYPE_ICONS[tmpl.type] || '🔗'}</div>
               <div className={s.templateName}>{tmpl.name}</div>
               <div className={s.templateDesc}>{tmpl.description}</div>
             </button>
           ))}
         </div>
         <div className={s.templateFooter}>
-          <button onClick={onClose} className="btn-ghost" style={{ fontSize: 13 }}>{t('integrations.orManual')}</button>
+          <button onClick={onClose} className="btn-ghost" style={{ fontSize: 14 }}>{t('integrations.orManual')}</button>
         </div>
       </div>
     </div>
@@ -146,7 +141,7 @@ function CustomHeadersEditor({ headers, onChange }) {
         ))}
       </div>
       <button onClick={addHeader}
-        className="btn-ghost" style={{ fontSize: 12, marginTop: 6, padding: '4px 10px' }}>
+        className="btn-ghost" style={{ fontSize: 13.5, marginTop: 6, padding: '4px 10px' }}>
         <Plus size={12} style={{ marginRight: 4 }} /> {t('integrations.addHeader')}
       </button>
     </div>
@@ -194,8 +189,8 @@ function IntegrationModal({ initial, onSave, onClose }) {
           <h2 className={s.modalTitle}>{initial ? t('integrations.editDialog') : t('integrations.newDialog')}</h2>
           {form.template_id && (
             <button onClick={() => setShowSetup(form.template_id)}
-              className="btn-ghost" style={{ fontSize: 12, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 4 }}>
-              <BookOpen size={12} /> {t('integrations.viewSetup')}
+              className="btn-ghost" style={{ fontSize: 13.5, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 4 }}>
+              {t('integrations.viewSetup')}
             </button>
           )}
         </div>
@@ -311,22 +306,22 @@ function IntegrationModal({ initial, onSave, onClose }) {
             {/* Quick presets */}
             <div style={{ display: 'flex', gap: 6, marginBottom: 8, marginTop: 4 }}>
               <button type="button" onClick={() => set('events', [...allEvents])}
-                style={{ fontSize: 10, padding: '3px 10px', borderRadius: 9999, border: '1px solid rgba(var(--kt-ink-rgb), 0.12)', background: allSelected ? 'color-mix(in srgb, var(--kt-hit) 15%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.04)', color: allSelected ? BRAND : DARK.textMid, cursor: 'pointer', fontWeight: 600 }}>
+                style={{ fontSize: 13, padding: '3px 10px', borderRadius: 9999, border: '1px solid rgba(var(--kt-ink-rgb), 0.12)', background: allSelected ? 'color-mix(in srgb, var(--kt-hit) 15%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.04)', color: allSelected ? BRAND : DARK.textMid, cursor: 'pointer', fontWeight: 500 }}>
                 {t('integrations.allEvents')}
               </button>
               <button type="button" onClick={() => set('events', [...CRITICAL_EVENTS])}
-                style={{ fontSize: 10, padding: '3px 10px', borderRadius: 9999, border: '1px solid rgba(var(--kt-ink-rgb), 0.12)', background: JSON.stringify([...form.events].sort()) === JSON.stringify([...CRITICAL_EVENTS].sort()) ? 'color-mix(in srgb, var(--kt-hit) 15%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.04)', color: JSON.stringify([...form.events].sort()) === JSON.stringify([...CRITICAL_EVENTS].sort()) ? 'var(--kt-hit, #f5f6f7)' : DARK.textMid, cursor: 'pointer', fontWeight: 600 }}>
+                style={{ fontSize: 13, padding: '3px 10px', borderRadius: 9999, border: '1px solid rgba(var(--kt-ink-rgb), 0.12)', background: JSON.stringify([...form.events].sort()) === JSON.stringify([...CRITICAL_EVENTS].sort()) ? 'color-mix(in srgb, var(--kt-hit) 15%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.04)', color: JSON.stringify([...form.events].sort()) === JSON.stringify([...CRITICAL_EVENTS].sort()) ? 'var(--kt-hit, #f5f6f7)' : DARK.textMid, cursor: 'pointer', fontWeight: 500 }}>
                 {t('integrations.criticalOnly')}
               </button>
               <button type="button" onClick={() => set('events', [])}
-                style={{ fontSize: 10, padding: '3px 10px', borderRadius: 9999, border: '1px solid rgba(var(--kt-ink-rgb), 0.08)', background: 'rgba(var(--kt-ink-rgb), 0.04)', color: DARK.textDim, cursor: 'pointer', fontWeight: 600 }}>
+                style={{ fontSize: 13, padding: '3px 10px', borderRadius: 9999, border: '1px solid rgba(var(--kt-ink-rgb), 0.08)', background: 'rgba(var(--kt-ink-rgb), 0.04)', color: DARK.textDim, cursor: 'pointer', fontWeight: 500 }}>
                 {t('integrations.clearAll')}
               </button>
             </div>
             {/* Grouped events */}
             {groupEvents(allEvents).map(([group, events]) => (
               <div key={group} style={{ marginBottom: 8 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(var(--kt-ink-rgb), 0.3)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>
+                <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--kt-muted)', marginBottom: 4 }}>
                   {t(`integrations.eventGroup.${group}`)}
                 </div>
                 <div className={s.eventsGrid}>
@@ -343,7 +338,7 @@ function IntegrationModal({ initial, onSave, onClose }) {
 
           {/* Sources — who caused the change (ADR-0048) */}
           <div className={s.labelStyle}>{t('integrations.sources')}
-            <div style={{ fontSize: 10, color: DARK.textDim, marginBottom: 6, marginTop: 2 }}>
+            <div style={{ fontSize: 13, color: DARK.textDim, marginBottom: 6, marginTop: 2 }}>
               {t('integrations.sourcesHint')}
             </div>
             <div className={s.eventsGrid}>
@@ -446,12 +441,12 @@ export default function Integrations() {
   if (isLoading) return <p className="kt-muted" style={{ padding: 24 }}>{t('loading')}</p>
 
   return (
-    <div className={`kt-page ${isMobile ? s.pageContentMobile : s.pageContent}`}>
+    <div className="kt-page">
       {modal && <IntegrationModal initial={modal.data} onSave={handleSave} onClose={() => setModal(null)} />}
       {templatePicker && <TemplatePicker onSelect={handleTemplateSelect} onClose={() => setTemplatePicker(false)} />}
       {setupModal && <SetupModal templateId={setupModal} onClose={() => setSetupModal(null)} />}
 
-      <div className={`kt-page-header ${isMobile ? s.pageHeaderMobile : s.pageHeader}`}>
+      <div className="kt-page-header">
         <div className="kt-page-heading">
           <h1 className="kt-page-title">{t('integrations.title')}</h1>
           <p className="kt-page-subtitle">{t('integrations.subtitle')}</p>
@@ -494,9 +489,8 @@ export default function Integrations() {
               <div className={isMobile ? s.cardBodyMobile : s.cardBody}>
                 <div>
                   <div className={s.cardTitleRow}>
-                    <span className={s.cardTypeIcon}>{TYPE_ICONS[intg.type] || '🔗'}</span>
                     <span className={s.cardName}>{intg.name}</span>
-                    <span className={intg.active ? s.badgeActive : s.badgeInactive}>{intg.active ? 'active' : 'inactive'}</span>
+                    <span className={intg.active ? s.badgeActive : s.badgeInactive}>{intg.active ? t('active') : t('inactive')}</span>
                     <span className={s.badgeType}>{intg.type}</span>
                     {intg.auth_type && intg.auth_type !== 'bearer' && (
                       <span className={s.badgeAuth}>{intg.auth_type}</span>
@@ -518,12 +512,12 @@ export default function Integrations() {
                 <div className={s.cardActions}>
                   {intg.template_id && (
                     <button onClick={() => setSetupModal(intg.template_id)}
-                      className={s.setupBtn}>
-                      <BookOpen size={12} /> {t('integrations.viewSetup')}
+                      className="kt-btn">
+                      {t('integrations.viewSetup')}
                     </button>
                   )}
                   <button onClick={() => testMut.mutate(intg.id)}
-                    className={s.testBtn}>
+                    className="kt-btn">
                     {testMut.isPending ? t('testing') : t('test')}
                   </button>
                   {/* `intg.secret` is never present (ADR-0063); `secret_set` rides along in
@@ -534,9 +528,9 @@ export default function Integrations() {
                     auth_type: intg.auth_type || 'bearer', auth_config: intg.auth_config || {},
                     custom_headers: intg.custom_headers || {},
                   }})}
-                    className={s.editBtn}>{t('edit')}</button>
+                    className="kt-btn">{t('edit')}</button>
                   <button onClick={() => deleteMut.mutate(intg.id)}
-                    className={s.deleteBtn}>{t('delete')}</button>
+                    className="kt-btn kt-btn-danger">{t('delete')}</button>
                 </div>
               </div>
               {testResults[intg.id] && (

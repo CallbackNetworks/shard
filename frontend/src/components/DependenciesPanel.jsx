@@ -34,17 +34,17 @@ export default function DependenciesPanel({ projectId, task, allTasks, depth }) 
       borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.07)',
       background: 'rgba(var(--kt-ink-rgb), 0.038)',
     }}>
-      <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(var(--kt-ink-rgb), 0.4)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+      <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--kt-muted)', marginBottom: 8 }}>
         {t('deps.blockedBy')}
       </div>
       {blockedBy.length === 0 ? (
-        <div style={{ fontSize: 12, color: 'rgba(var(--kt-ink-rgb), 0.2)', marginBottom: 8 }}>{t('deps.noBlockers')}</div>
+        <div style={{ fontSize: 13.5, color: 'var(--kt-muted)', marginBottom: 8 }}>{t('deps.noBlockers')}</div>
       ) : (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
           {blockedBy.map(depId => {
             const blocker = allTasks.find(t => t.id === depId)
             return (
-              <span key={depId} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, padding: '2px 8px', borderRadius: 9999, background: 'rgba(255,164,43,0.1)', border: '1px solid rgba(255,164,43,0.2)', color: '#ffa42b' }}>
+              <span key={depId} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, padding: '2px 8px', borderRadius: 9999, background: 'rgba(255,164,43,0.1)', border: '1px solid rgba(255,164,43,0.2)', color: '#ffa42b' }}>
                 {blocker ? blocker.title : depId.slice(-8)}
                 <button onClick={() => handleRemove(depId)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ffa42b', padding: 0, display: 'flex' }}>
                   <X size={9} />
@@ -58,7 +58,7 @@ export default function DependenciesPanel({ projectId, task, allTasks, depth }) 
         <select
           value={depInput}
           onChange={e => setDepInput(e.target.value)}
-          style={{ flex: 1, padding: '4px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 5, fontSize: 11, background: 'rgba(var(--kt-ink-rgb), 0.05)', color: 'var(--kt-ink)', outline: 'none' }}
+          style={{ flex: 1, padding: '4px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 5, fontSize: 13, background: 'rgba(var(--kt-ink-rgb), 0.05)', color: 'var(--kt-ink)', outline: 'none' }}
         >
           <option value="">{t('deps.pickBlocker')}</option>
           {allTasks.filter(t => t.id !== task.id && !blockedBy.includes(t.id)).map(t => (

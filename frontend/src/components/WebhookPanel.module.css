@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  font-size: 12px;
+  font-size: 13.5px;
 }
 
 .row {
@@ -17,10 +17,8 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: rgba(var(--kt-ink-rgb), 0.35);
+  font-size: 13px;
+  color: var(--kt-muted);
 }
 
 .value {
@@ -32,7 +30,7 @@
 .code {
   flex: 1;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
+  font-size: 13px;
   word-break: break-all;
   background: rgba(var(--kt-ink-rgb), 0.076);
   border: 1px solid rgba(var(--kt-ink-rgb), 0.07);
@@ -44,7 +42,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: rgba(var(--kt-ink-rgb), 0.35);
+  color: var(--kt-muted);
   padding: 3px 4px;
   display: flex;
   flex-shrink: 0;
@@ -56,15 +54,15 @@
 }
 
 .hint {
-  color: rgba(var(--kt-ink-rgb), 0.3);
+  color: var(--kt-muted);
   line-height: 1.6;
 }
 
 .hint code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: rgba(var(--kt-ink-rgb), 0.5);
+  color: var(--kt-muted);
 }
 
 .loading {
-  color: rgba(var(--kt-ink-rgb), 0.3);
+  color: var(--kt-muted);
 }

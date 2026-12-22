@@ -67,7 +67,7 @@ export default function BuildHistoryPanel({ taskId }) {
   if (!expanded) {
     return (
       <button onClick={() => setExpanded(true)}
-        style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(var(--kt-ink-rgb), 0.35)', fontSize: 12, padding: '4px 0' }}>
+        style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--kt-muted)', fontSize: 13.5, padding: '4px 0' }}>
         <ChevronRight size={12} />
         {t('integrations.buildHistory')}
       </button>
@@ -77,13 +77,13 @@ export default function BuildHistoryPanel({ taskId }) {
   return (
     <div style={{ marginTop: 8 }}>
       <button onClick={() => setExpanded(false)}
-        style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(var(--kt-ink-rgb), 0.5)', fontSize: 12, padding: '4px 0', fontWeight: 600 }}>
+        style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--kt-muted)', fontSize: 13.5, padding: '4px 0', fontWeight: 500 }}>
         <ChevronDown size={12} />
         {t('integrations.buildHistory')} ({events.length})
       </button>
 
       {events.length === 0 ? (
-        <div style={{ fontSize: 12, color: 'rgba(var(--kt-ink-rgb), 0.2)', padding: '8px 0' }}>
+        <div style={{ fontSize: 13.5, color: 'var(--kt-muted)', padding: '8px 0' }}>
           {t('integrations.noBuildHistory')}
         </div>
       ) : (
@@ -97,13 +97,13 @@ export default function BuildHistoryPanel({ taskId }) {
               }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontSize: 14 }}>{PROVIDER_ICONS[ev.provider] || '🔗'}</span>
-                <span style={{ fontSize: 12, color: DARK.text, fontWeight: 600, flex: 1 }}>
+                <span style={{ fontSize: 13.5, color: DARK.text, fontWeight: 500, flex: 1 }}>
                   {ev.message || `${ev.provider} ${ev.status}`}
                 </span>
-                <span style={{ fontSize: 10, color: statusColor(ev.status), fontWeight: 600, textTransform: 'uppercase' }}>
+                <span style={{ fontSize: 13, color: statusColor(ev.status), fontWeight: 500 }}>
                   {ev.status}
                 </span>
-                <span style={{ fontSize: 10, color: 'rgba(var(--kt-ink-rgb), 0.25)' }}>
+                <span style={{ fontSize: 13, color: 'var(--kt-muted)' }}>
                   {timeAgo(ev.created_at)}
                 </span>
               </div>
@@ -111,29 +111,29 @@ export default function BuildHistoryPanel({ taskId }) {
               {/* Compact meta row */}
               <div style={{ display: 'flex', gap: 12, marginTop: 4, flexWrap: 'wrap' }}>
                 {ev.branch && (
-                  <span style={{ fontSize: 10, color: 'rgba(var(--kt-ink-rgb), 0.3)', display: 'flex', alignItems: 'center', gap: 3 }}>
+                  <span style={{ fontSize: 13, color: 'var(--kt-muted)', display: 'flex', alignItems: 'center', gap: 3 }}>
                     <GitBranch size={10} /> {ev.branch}
                   </span>
                 )}
                 {ev.commit_sha && (
-                  <span style={{ fontSize: 10, color: 'rgba(var(--kt-ink-rgb), 0.3)', fontFamily: 'monospace', display: 'flex', alignItems: 'center', gap: 3 }}>
+                  <span style={{ fontSize: 13, color: 'var(--kt-muted)', fontFamily: 'monospace', display: 'flex', alignItems: 'center', gap: 3 }}>
                     <GitCommit size={10} /> {ev.commit_sha.substring(0, 7)}
                   </span>
                 )}
                 {ev.build_duration_ms && (
-                  <span style={{ fontSize: 10, color: 'rgba(var(--kt-ink-rgb), 0.3)', display: 'flex', alignItems: 'center', gap: 3 }}>
+                  <span style={{ fontSize: 13, color: 'var(--kt-muted)', display: 'flex', alignItems: 'center', gap: 3 }}>
                     <Clock size={10} /> {formatDuration(ev.build_duration_ms)}
                   </span>
                 )}
                 {ev.triggered_by && (
-                  <span style={{ fontSize: 10, color: 'rgba(var(--kt-ink-rgb), 0.3)', display: 'flex', alignItems: 'center', gap: 3 }}>
+                  <span style={{ fontSize: 13, color: 'var(--kt-muted)', display: 'flex', alignItems: 'center', gap: 3 }}>
                     <User size={10} /> {ev.triggered_by}
                   </span>
                 )}
                 {ev.build_url && (
                   <a href={ev.build_url} target="_blank" rel="noreferrer"
                     onClick={e => e.stopPropagation()}
-                    style={{ fontSize: 10, color: DARK.info, display: 'flex', alignItems: 'center', gap: 3, textDecoration: 'none' }}>
+                    style={{ fontSize: 13, color: DARK.info, display: 'flex', alignItems: 'center', gap: 3, textDecoration: 'none' }}>
                     <ExternalLink size={10} /> View Build
                   </a>
                 )}
@@ -142,31 +142,31 @@ export default function BuildHistoryPanel({ taskId }) {
               {/* Expanded detail */}
               {selectedEvent?.id === ev.id && (
                 <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(var(--kt-ink-rgb), 0.06)' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 11 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13 }}>
                     <div style={{ display: 'flex', gap: 8 }}>
-                      <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.3)', minWidth: 80 }}>Provider</span>
+                      <span style={{ color: 'var(--kt-muted)', minWidth: 80 }}>Provider</span>
                       <span style={{ color: DARK.textMid }}>{ev.provider}</span>
                     </div>
                     {ev.event_type && (
                       <div style={{ display: 'flex', gap: 8 }}>
-                        <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.3)', minWidth: 80 }}>Event Type</span>
+                        <span style={{ color: 'var(--kt-muted)', minWidth: 80 }}>Event Type</span>
                         <span style={{ color: DARK.textMid }}>{ev.event_type}</span>
                       </div>
                     )}
                     {ev.build_number && (
                       <div style={{ display: 'flex', gap: 8 }}>
-                        <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.3)', minWidth: 80 }}>Build #</span>
+                        <span style={{ color: 'var(--kt-muted)', minWidth: 80 }}>Build #</span>
                         <span style={{ color: DARK.textMid }}>{ev.build_number}</span>
                       </div>
                     )}
                     {ev.commit_sha && (
                       <div style={{ display: 'flex', gap: 8 }}>
-                        <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.3)', minWidth: 80 }}>Commit</span>
+                        <span style={{ color: 'var(--kt-muted)', minWidth: 80 }}>Commit</span>
                         <span style={{ color: DARK.textMid, fontFamily: 'monospace' }}>{ev.commit_sha}</span>
                       </div>
                     )}
                     <div style={{ display: 'flex', gap: 8 }}>
-                      <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.3)', minWidth: 80 }}>Time</span>
+                      <span style={{ color: 'var(--kt-muted)', minWidth: 80 }}>Time</span>
                       <span style={{ color: DARK.textMid }}>{new Date(ev.created_at).toLocaleString()}</span>
                     </div>
                     {ev.status === 'unmapped' && (
@@ -176,9 +176,9 @@ export default function BuildHistoryPanel({ taskId }) {
                     )}
                     {ev.raw_payload && (
                       <div style={{ display: 'flex', gap: 8 }}>
-                        <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.3)', minWidth: 80 }}>Payload</span>
+                        <span style={{ color: 'var(--kt-muted)', minWidth: 80 }}>Payload</span>
                         <pre style={{
-                          margin: 0, flex: 1, maxHeight: 200, overflow: 'auto', fontSize: 10,
+                          margin: 0, flex: 1, maxHeight: 200, overflow: 'auto', fontSize: 13,
                           color: DARK.textMid, fontFamily: 'monospace', whiteSpace: 'pre-wrap',
                           wordBreak: 'break-all',
                         }}>
@@ -188,11 +188,11 @@ export default function BuildHistoryPanel({ taskId }) {
                     )}
                     {ev.test_summary && (
                       <div style={{ display: 'flex', gap: 8 }}>
-                        <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.3)', minWidth: 80 }}>Tests</span>
+                        <span style={{ color: 'var(--kt-muted)', minWidth: 80 }}>Tests</span>
                         <span style={{ color: DARK.textMid }}>
                           {ev.test_summary.passed && <span style={{ color: STATUS_COLOR.done }}>{ev.test_summary.passed} passed</span>}
                           {ev.test_summary.failed > 0 && <span style={{ color: STATUS_COLOR.failed, marginLeft: 8 }}>{ev.test_summary.failed} failed</span>}
-                          {ev.test_summary.skipped > 0 && <span style={{ color: '#6b7280', marginLeft: 8 }}>{ev.test_summary.skipped} skipped</span>}
+                          {ev.test_summary.skipped > 0 && <span style={{ color: 'var(--kt-muted)', marginLeft: 8 }}>{ev.test_summary.skipped} skipped</span>}
                         </span>
                       </div>
                     )}

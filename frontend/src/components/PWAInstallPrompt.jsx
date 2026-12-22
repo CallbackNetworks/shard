@@ -54,7 +54,7 @@ export default function PWAInstallPrompt() {
       maxWidth: 'calc(100vw - 32px)',
     }}>
       <Download size={16} style={{ color: DARK.info, flexShrink: 0 }} />
-      <span style={{ fontSize: 13, color: '#e2e8f0', whiteSpace: 'nowrap' }}>
+      <span style={{ fontSize: 14, color: '#e2e8f0', whiteSpace: 'nowrap' }}>
         {t('pwa.installPrompt')}
       </span>
       <button
@@ -65,8 +65,8 @@ export default function PWAInstallPrompt() {
           border: 'none',
           borderRadius: 6,
           padding: '6px 14px',
-          fontSize: 12,
-          fontWeight: 600,
+          fontSize: 13.5,
+          fontWeight: 500,
           cursor: 'pointer',
           whiteSpace: 'nowrap',
           flexShrink: 0,
@@ -80,7 +80,7 @@ export default function PWAInstallPrompt() {
           background: 'none',
           border: 'none',
           cursor: 'pointer',
-          color: 'rgba(var(--kt-ink-rgb), 0.3)',
+          color: 'var(--kt-muted)',
           padding: 2,
           flexShrink: 0,
           display: 'flex',

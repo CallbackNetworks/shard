@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Boxes, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { getNode, getNodeTypes, getContainedTasks, getContainerSubtree, updateTask, deleteTask } from '../api/client'
 import { qk } from '../api/queryKeys'
 import NodeShareFacet from '../components/NodeShareFacet'
@@ -48,7 +48,6 @@ export default function ContainerView() {
   const [search, setSearch] = useState('')
 
   const typeMeta = nodeTypes.find(nt => nt.key === node?.type)
-  const color = typeMeta?.color || '#818cf8'
 
   // Task mutations reuse the project-scoped endpoint via the task's compat
   // project_id (its oldest membership). Tasks with no project stay read-only.
@@ -81,7 +80,7 @@ export default function ContainerView() {
     return tasks.filter(x => (x.title || '').toLowerCase().includes(q))
   }, [tasks, search])
 
-  if (isLoading) return <div className="kt-page"><div style={{ fontSize: 12, color: DARK.textDim }}>{t('loading')}</div></div>
+  if (isLoading) return <div className="kt-page"><div style={{ fontSize: 13.5, color: DARK.textDim }}>{t('loading')}</div></div>
   if (isError || !node) {
     return <div className="kt-page"><EmptyState message={t('nodePage.notFound')} /></div>
   }
@@ -94,23 +93,18 @@ export default function ContainerView() {
               open with no sign that anything was above it. */}
           <AncestryTrail nodeId={id} className="kt-ancestry" self={{ id, title: node.title, type: node.type }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{
-              fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 3,
-              textTransform: 'uppercase', letterSpacing: 0.5,
-              color, background: `${color}22`, border: `1px solid ${color}44`,
-            }}>
+            <span style={{ fontSize: 14, color: 'var(--kt-muted)' }}>
               {typeMeta?.label || node.type}
             </span>
             <h1 className="kt-page-title" style={{ margin: 0 }}>
               {node.title || <em style={{ color: DARK.textDim }}>{t('nodePage.untitled')}</em>}
             </h1>
-            <span style={{ fontSize: 12, color: DARK.textDim }}>
+            <span style={{ fontSize: 13.5, color: DARK.textDim }}>
               {t('containerView.count', { n: subtree?.total_tasks ?? tasks.length })}
               {nestedTaskCount > 0 && ` ${t('containers.nestedNote', { n: nestedTaskCount })}`}
             </span>
           </div>
         </div>
-        <Boxes size={22} color={color} />
       </div>
 
       {hasNodeRole(typeMeta, 'shareable') && (

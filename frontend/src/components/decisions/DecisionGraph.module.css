@@ -85,7 +85,7 @@
   stroke-width: 1.6;
   /* `currentColor` is what the arrow marker paints with, so it has to be set on the
      path — a marker cannot read its host's `stroke`. */
-  color: rgba(var(--kt-ink-rgb), 0.4);
+  color: var(--kt-muted);
   transition: opacity 0.15s ease;
 }
 
@@ -96,7 +96,7 @@
 .link.governs {
   stroke-dasharray: 2 4;
   stroke: rgba(var(--kt-ink-rgb), 0.28);
-  color: rgba(var(--kt-ink-rgb), 0.28);
+  color: var(--kt-muted);
 }
 
 .link.conflicts {
@@ -151,7 +151,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
 }
 
@@ -160,7 +160,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--kt-muted);
-  font-size: 12px;
+  font-size: 13.5px;
 }
 
 .axis {
@@ -168,11 +168,11 @@
   align-items: center;
   gap: 5px;
   color: var(--kt-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .emptyHint {
   margin-top: 6px;
   color: var(--kt-faint);
-  font-size: 11px;
+  font-size: 13px;
 }

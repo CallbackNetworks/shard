@@ -43,7 +43,7 @@ function SortableRow({ task, parent, cycleByTask, onUpdate, tdStyle }) {
 
   return (
     <tr ref={setNodeRef} data-focus-id={task.id} style={style}>
-      <td style={{ ...tdStyle, width: 24, cursor: 'grab', color: 'rgba(var(--kt-ink-rgb), 0.2)', textAlign: 'center' }}
+      <td style={{ ...tdStyle, width: 24, cursor: 'grab', color: 'var(--kt-muted)', textAlign: 'center' }}
           {...listeners} {...attributes}>
         ⠿
       </td>
@@ -52,7 +52,7 @@ function SortableRow({ task, parent, cycleByTask, onUpdate, tdStyle }) {
           value={task.status}
           onChange={e => onUpdate(task.id, { status: e.target.value })}
           style={{
-            fontSize: 11, border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 4,
+            fontSize: 13, border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 4,
             padding: '2px 6px', background: DARK.surface, color: STATUS_MAP[task.status]?.color || DARK.text,
           }}
         >
@@ -67,7 +67,7 @@ function SortableRow({ task, parent, cycleByTask, onUpdate, tdStyle }) {
           value={task.priority}
           onChange={e => onUpdate(task.id, { priority: e.target.value })}
           style={{
-            fontSize: 11, border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 4,
+            fontSize: 13, border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 4,
             padding: '2px 6px', background: DARK.surface,
             color: PRIORITY[task.priority]?.color || DARK.text,
           }}
@@ -85,7 +85,7 @@ function SortableRow({ task, parent, cycleByTask, onUpdate, tdStyle }) {
           <span
             title={t('table.partOf', { title: parent.title })}
             style={{
-              display: 'block', fontSize: 10, color: 'rgba(var(--kt-ink-rgb), 0.35)',
+              display: 'block', fontSize: 13, color: 'var(--kt-muted)',
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             }}
           >
@@ -112,7 +112,7 @@ function SortableRow({ task, parent, cycleByTask, onUpdate, tdStyle }) {
           }}
           placeholder="—"
           style={{
-            width: 80, fontSize: 11, border: '1px solid transparent', borderRadius: 4,
+            width: 80, fontSize: 13, border: '1px solid transparent', borderRadius: 4,
             padding: '2px 6px', background: 'transparent', outline: 'none',
             color: task.assignee ? DARK.text : 'rgba(var(--kt-ink-rgb), 0.15)',
           }}
@@ -128,7 +128,7 @@ function SortableRow({ task, parent, cycleByTask, onUpdate, tdStyle }) {
         <div style={{ display: 'flex', gap: 3, flexWrap: 'nowrap' }}>
           {taskLabels.slice(0, 3).map(lb => (
             <span key={lb.id} style={{
-              fontSize: 10, padding: '1px 6px', borderRadius: 10, fontWeight: 500,
+              fontSize: 13, padding: '1px 6px', borderRadius: 10, fontWeight: 500,
               background: lb.color + '22', color: lb.color, border: `1px solid ${lb.color}44`,
             }}>{lb.name}</span>
           ))}
@@ -138,40 +138,40 @@ function SortableRow({ task, parent, cycleByTask, onUpdate, tdStyle }) {
         {task.assigned_agent_name ? (
           <span style={{
             display: 'inline-flex', alignItems: 'center', gap: 3,
-            padding: '1px 7px', borderRadius: 9999, fontSize: 10, fontWeight: 600,
+            padding: '1px 7px', borderRadius: 9999, fontSize: 13, fontWeight: 500,
             background: DARK.infoBg, color: DARK.info,
             border: `1px solid ${alpha(DARK.info, 30)}`, whiteSpace: 'nowrap',
           }}>
             <Bot size={9} />
             {task.assigned_agent_name}
           </span>
-        ) : <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.15)' }}>—</span>}
+        ) : <span style={{ color: 'var(--kt-muted)' }}>—</span>}
       </td>
       <td style={tdStyle}>
         {cycle ? (
           <span style={{
-            fontSize: 11, padding: '2px 8px', borderRadius: 10, background: 'color-mix(in srgb, var(--kt-hit) 12%, transparent)', color: BRAND,
+            fontSize: 13, padding: '2px 8px', borderRadius: 10, background: 'color-mix(in srgb, var(--kt-hit) 12%, transparent)', color: BRAND,
             fontWeight: 500, whiteSpace: 'nowrap',
           }}>
             {cycle.name}
           </span>
-        ) : <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.15)' }}>—</span>}
+        ) : <span style={{ color: 'var(--kt-muted)' }}>—</span>}
       </td>
       <td style={tdStyle}>
         {task.due_date
           ? <span style={{ whiteSpace: 'nowrap', color: DARK.text }}>
               {new Date(task.due_date).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}
             </span>
-          : <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.15)' }}>—</span>
+          : <span style={{ color: 'var(--kt-muted)' }}>—</span>
         }
       </td>
       <td style={tdStyle}>
         {(task.time_spent || task.time_estimate) ? (
-          <span style={{ fontSize: 11, whiteSpace: 'nowrap', color: 'rgba(var(--kt-ink-rgb), 0.5)' }}>
+          <span style={{ fontSize: 13, whiteSpace: 'nowrap', color: 'var(--kt-muted)' }}>
             {task.time_spent ? formatMinutes(task.time_spent) : '\u2014'}
             {task.time_estimate ? ` / ${formatMinutes(task.time_estimate)}` : ''}
           </span>
-        ) : <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.15)' }}>{'\u2014'}</span>}
+        ) : <span style={{ color: 'var(--kt-muted)' }}>{'\u2014'}</span>}
       </td>
     </tr>
   )
@@ -211,18 +211,18 @@ export default function TableView({ tasks, projectId: _projectId, labels: _label
   }
 
   const SortIcon = ({ k }) => {
-    if (sortKey !== k) return <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.15)', fontSize: 10 }}>↕</span>
-    return <span style={{ color: BRAND, fontSize: 10 }}>{sortDir === 'asc' ? '↑' : '↓'}</span>
+    if (sortKey !== k) return <span style={{ color: 'var(--kt-muted)', fontSize: 13 }}>↕</span>
+    return <span style={{ color: BRAND, fontSize: 13 }}>{sortDir === 'asc' ? '↑' : '↓'}</span>
   }
 
   const thStyle = () => ({
-    padding: '6px 10px', fontSize: 11, fontWeight: 600, color: 'rgba(var(--kt-ink-rgb), 0.35)',
+    padding: '6px 10px', fontSize: 13, fontWeight: 500, color: 'var(--kt-muted)',
     background: 'rgba(var(--kt-ink-rgb), 0.03)', borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.07)',
     cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap', textAlign: 'left',
   })
 
   const tdStyle = {
-    padding: '5px 10px', fontSize: 12, color: DARK.text,
+    padding: '5px 10px', fontSize: 13.5, color: DARK.text,
     borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.05)', verticalAlign: 'middle',
   }
 
@@ -285,7 +285,7 @@ export default function TableView({ tasks, projectId: _projectId, labels: _label
               ))}
               {sorted.length === 0 && (
                 <tr>
-                  <td colSpan={10} style={{ ...tdStyle, textAlign: 'center', color: 'rgba(var(--kt-ink-rgb), 0.25)', padding: 40 }}>
+                  <td colSpan={10} style={{ ...tdStyle, textAlign: 'center', color: 'var(--kt-muted)', padding: 40 }}>
                     {t('table.noIssues')}
                   </td>
                 </tr>

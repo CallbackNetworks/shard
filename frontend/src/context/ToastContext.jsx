@@ -75,7 +75,7 @@ export function ToastProvider({ children }) {
                   padding: '10px 16px', borderRadius: 8,
                   background: colors.bg, color: TOAST_INK,
                   borderLeft: `4px solid ${colors.border}`,
-                  fontSize: 13, fontWeight: 500,
+                  fontSize: 14, fontWeight: 500,
                   boxShadow: '0 4px 16px rgba(0,0,0,0.18)',
                   pointerEvents: 'auto', maxWidth: 360,
                   animation: 'toastImpact 0.24s cubic-bezier(.2,.8,.2,1)',

@@ -22,8 +22,8 @@ function BurndownChart({ cycleId }) {
       .catch(() => setData([]))
   }, [cycleId])
 
-  if (!data) return <div style={{ fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.25)', padding: '12px 0' }}>{t('cycle.loadingChart')}</div>
-  if (data.length === 0) return <div style={{ fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.25)', padding: '12px 0' }}>{t('cycle.noBurndownData')}</div>
+  if (!data) return <div style={{ fontSize: 13, color: 'var(--kt-muted)', padding: '12px 0' }}>{t('cycle.loadingChart')}</div>
+  if (data.length === 0) return <div style={{ fontSize: 13, color: 'var(--kt-muted)', padding: '12px 0' }}>{t('cycle.noBurndownData')}</div>
 
   const W = 320, H = 120, PX = 30, PY = 10
   const maxVal = Math.max(...data.map(d => d.total), 1)
@@ -68,19 +68,19 @@ function CompareView({ data }) {
     const fa = fmt ? fmt(va) : va
     const fb = fmt ? fmt(vb) : vb
     return (
-      <div key={label} style={{ display: 'flex', gap: 4, fontSize: 11, padding: '3px 0', borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.04)' }}>
-        <span style={{ flex: 1, color: 'rgba(var(--kt-ink-rgb), 0.4)', textAlign: 'right', paddingRight: 8 }}>{label}</span>
-        <span style={{ width: 80, textAlign: 'center', color: 'var(--kt-ink)', fontWeight: 600 }}>{fa}</span>
-        <span style={{ width: 80, textAlign: 'center', color: 'var(--kt-ink)', fontWeight: 600 }}>{fb}</span>
+      <div key={label} style={{ display: 'flex', gap: 4, fontSize: 13, padding: '3px 0', borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.04)' }}>
+        <span style={{ flex: 1, color: 'var(--kt-muted)', textAlign: 'right', paddingRight: 8 }}>{label}</span>
+        <span style={{ width: 80, textAlign: 'center', color: 'var(--kt-ink)', fontWeight: 500 }}>{fa}</span>
+        <span style={{ width: 80, textAlign: 'center', color: 'var(--kt-ink)', fontWeight: 500 }}>{fb}</span>
       </div>
     )
   }
   return (
     <div style={{ marginTop: 8, background: 'rgba(0,0,0,0.2)', borderRadius: 8, padding: 10 }}>
-      <div style={{ display: 'flex', gap: 4, fontSize: 10, marginBottom: 6, color: 'rgba(var(--kt-ink-rgb), 0.3)' }}>
+      <div style={{ display: 'flex', gap: 4, fontSize: 13, marginBottom: 6, color: 'var(--kt-muted)' }}>
         <span style={{ flex: 1 }} />
-        <span style={{ width: 80, textAlign: 'center', fontWeight: 700 }}>{a.name}</span>
-        <span style={{ width: 80, textAlign: 'center', fontWeight: 700 }}>{b.name}</span>
+        <span style={{ width: 80, textAlign: 'center', fontWeight: 500 }}>{a.name}</span>
+        <span style={{ width: 80, textAlign: 'center', fontWeight: 500 }}>{b.name}</span>
       </div>
       {row('Total tasks', a.total_tasks, b.total_tasks)}
       {row('Completed', a.done, b.done)}
@@ -113,8 +113,6 @@ function CycleCard({ cycle, tasks, onUpdate, onDelete, onAddTask, onRemoveTask, 
   const availableTasks = tasks.filter(t => !cycle.task_ids.includes(t.id))
   const progress = cycle.total_tasks > 0 ? Math.round(cycle.done_tasks / cycle.total_tasks * 100) : 0
 
-  const statusColors = { draft: '#94a3b8', active: 'var(--kt-hit, #f5f6f7)', completed: '#5e6ad2' }
-  const sColor = statusColors[cycle.status] || '#94a3b8'
 
   const saveEdit = () => {
     const data = { ...editData }
@@ -129,32 +127,31 @@ function CycleCard({ cycle, tasks, onUpdate, onDelete, onAddTask, onRemoveTask, 
 
   return (
     <div style={{
-      border: cycle.status === 'active' ? `2px solid ${BRAND}` : '1px solid rgba(var(--kt-ink-rgb), 0.08)',
-      borderRadius: 10, padding: 16, background: 'rgba(var(--kt-ink-rgb), 0.03)',
-      boxShadow: cycle.status === 'active' ? '0 0 0 4px color-mix(in srgb, var(--kt-hit) 10%, transparent)' : 'none',
+      borderTop: `1px solid ${cycle.status === 'active' ? BRAND : 'var(--kt-line)'}`,
+      padding: '16px 0',
     }}>
       {editing ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <input value={editData.name} onChange={e => setEditData(p => ({ ...p, name: e.target.value }))}
-              style={{ flex: '1 1 180px', padding: '6px 10px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 13, background: 'rgba(var(--kt-ink-rgb), 0.05)', color: DARK.text }} />
+              style={{ flex: '1 1 180px', padding: '6px 10px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 14, background: 'rgba(var(--kt-ink-rgb), 0.05)', color: DARK.text }} />
             <select value={editData.status} onChange={e => setEditData(p => ({ ...p, status: e.target.value }))}
-              style={{ padding: '6px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 12, background: DARK.surface, color: DARK.text }}>
+              style={{ padding: '6px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 13.5, background: DARK.surface, color: DARK.text }}>
               <option value="draft">{t('cycle.draft')}</option>
               <option value="active">{t('active')}</option>
               <option value="completed">{t('cycle.completed')}</option>
             </select>
             <input type="date" value={editData.start_date} onChange={e => setEditData(p => ({ ...p, start_date: e.target.value }))}
-              style={{ padding: '6px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 12, background: DARK.surface, color: DARK.text }} />
-            <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.25)', alignSelf: 'center' }}>→</span>
+              style={{ padding: '6px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 13.5, background: DARK.surface, color: DARK.text }} />
+            <span style={{ color: 'var(--kt-muted)', alignSelf: 'center' }}>→</span>
             <input type="date" value={editData.end_date} onChange={e => setEditData(p => ({ ...p, end_date: e.target.value }))}
-              style={{ padding: '6px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 12, background: DARK.surface, color: DARK.text }} />
+              style={{ padding: '6px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 13.5, background: DARK.surface, color: DARK.text }} />
           </div>
           <input value={editData.description} onChange={e => setEditData(p => ({ ...p, description: e.target.value }))}
             placeholder={t('cycle.descriptionPlaceholder')}
-            style={{ padding: '6px 10px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 12, background: 'rgba(var(--kt-ink-rgb), 0.05)', color: DARK.text }} />
+            style={{ padding: '6px 10px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 13.5, background: 'rgba(var(--kt-ink-rgb), 0.05)', color: DARK.text }} />
           <div style={{ display: 'flex', gap: 6 }}>
-            <button onClick={saveEdit} className="btn-sm" style={{ background: BRAND, color: 'var(--kt-bg)', border: 'none', fontWeight: 700 }}>{t('save')}</button>
+            <button onClick={saveEdit} className="btn-sm" style={{ background: BRAND, color: 'var(--kt-bg)', border: 'none', fontWeight: 500 }}>{t('save')}</button>
             <button onClick={() => setEditing(false)} className="btn-sm">{t('cancel')}</button>
           </div>
         </div>
@@ -163,17 +160,17 @@ function CycleCard({ cycle, tasks, onUpdate, onDelete, onAddTask, onRemoveTask, 
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 10 }}>
             <div style={{ flex: 1 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
-                <span style={{ fontSize: 15, fontWeight: 700, color: DARK.text }}>{cycle.name}</span>
+                <span style={{ fontSize: 15, fontWeight: 500, color: DARK.text }}>{cycle.name}</span>
                 <span style={{
-                  fontSize: 10, padding: '2px 8px', borderRadius: 10, fontWeight: 600,
-                  background: sColor + '22', color: sColor, border: `1px solid ${sColor}44`,
+                  fontSize: 13, padding: '2px 8px', borderRadius: 10, fontWeight: 500,
+                  color: 'var(--kt-muted)',
                 }}>
                   {cycle.status.charAt(0).toUpperCase() + cycle.status.slice(1)}
                 </span>
               </div>
-              {cycle.description && <p style={{ margin: 0, fontSize: 12, color: 'rgba(var(--kt-ink-rgb), 0.35)' }}>{cycle.description}</p>}
+              {cycle.description && <p style={{ margin: 0, fontSize: 13.5, color: 'var(--kt-muted)' }}>{cycle.description}</p>}
               {(cycle.start_date || cycle.end_date) && (
-                <div style={{ fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.25)', marginTop: 3 }}>
+                <div style={{ fontSize: 13, color: 'var(--kt-muted)', marginTop: 3 }}>
                   {cycle.start_date && new Date(cycle.start_date).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
                   {cycle.start_date && cycle.end_date && ' → '}
                   {cycle.end_date && new Date(cycle.end_date).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
@@ -181,7 +178,7 @@ function CycleCard({ cycle, tasks, onUpdate, onDelete, onAddTask, onRemoveTask, 
               )}
             </div>
             <div style={{ display: 'flex', gap: 4 }}>
-              <button onClick={() => setEditing(true)} title={t('edit')} style={{ background: 'none', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, cursor: 'pointer', color: 'rgba(var(--kt-ink-rgb), 0.4)', padding: '4px 10px', fontSize: 11 }}>{t('edit')}</button>
+              <button onClick={() => setEditing(true)} title={t('edit')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--kt-muted)', padding: '4px 10px', fontSize: 13 }}>{t('edit')}</button>
               <button
                 disabled={duplicating}
                 onClick={async () => {
@@ -189,19 +186,19 @@ function CycleCard({ cycle, tasks, onUpdate, onDelete, onAddTask, onRemoveTask, 
                   try { await onDuplicate(cycle.id) } finally { setDuplicating(false) }
                 }}
                 title={t('cycle.duplicateAsTemplate')}
-                style={{ background: 'none', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, cursor: 'pointer', color: 'rgba(var(--kt-ink-rgb), 0.4)', padding: '4px 8px', fontSize: 11, display: 'flex', alignItems: 'center' }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--kt-muted)', padding: '4px 8px', fontSize: 13, display: 'flex', alignItems: 'center' }}
               >
                 <Copy size={11} />
               </button>
               <button onClick={() => { if (confirm(t('cycle.deleteConfirm', { name: cycle.name }))) onDelete(cycle.id) }}
-                style={{ background: 'none', border: '1px solid color-mix(in srgb, var(--kt-hit) 40%, transparent)', borderRadius: 6, cursor: 'pointer', color: 'var(--kt-hit, #f5f6f7)', padding: '4px 10px', fontSize: 11 }}>
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--kt-muted)', padding: '4px 10px', fontSize: 13 }}>
                 {t('delete')}
               </button>
             </div>
           </div>
 
           <div style={{ marginBottom: 10 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.35)', marginBottom: 4 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--kt-muted)', marginBottom: 4 }}>
               <span>{t('cycle.doneCount', { done: cycle.done_tasks, total: cycle.total_tasks })}</span>
               <span>{progress}%</span>
             </div>
@@ -217,7 +214,7 @@ function CycleCard({ cycle, tasks, onUpdate, onDelete, onAddTask, onRemoveTask, 
                 onClick={() => setShowBurndown(v => !v)}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 4,
-                  fontSize: 11, color: showBurndown ? BRAND : 'rgba(var(--kt-ink-rgb), 0.35)',
+                  fontSize: 13, color: showBurndown ? BRAND : 'rgba(var(--kt-ink-rgb), 0.35)',
                   background: showBurndown ? 'color-mix(in srgb, var(--kt-hit) 10%, transparent)' : 'none',
                   border: '1px solid rgba(var(--kt-ink-rgb), 0.08)', borderRadius: 6,
                   padding: '3px 10px', cursor: 'pointer', fontWeight: 500,
@@ -230,7 +227,7 @@ function CycleCard({ cycle, tasks, onUpdate, onDelete, onAddTask, onRemoveTask, 
                   onClick={() => { setShowCompare(v => !v); setCompareData(null) }}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 4,
-                    fontSize: 11, color: showCompare ? DARK.info : 'rgba(var(--kt-ink-rgb), 0.35)',
+                    fontSize: 13, color: showCompare ? DARK.info : 'rgba(var(--kt-ink-rgb), 0.35)',
                     background: showCompare ? 'rgba(83,157,245,0.1)' : 'none',
                     border: '1px solid rgba(var(--kt-ink-rgb), 0.08)', borderRadius: 6,
                     padding: '3px 10px', cursor: 'pointer', fontWeight: 500,
@@ -252,7 +249,7 @@ function CycleCard({ cycle, tasks, onUpdate, onDelete, onAddTask, onRemoveTask, 
                 <select
                   value={compareTarget}
                   onChange={e => { setCompareTarget(e.target.value); setCompareData(null) }}
-                  style={{ padding: '4px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 11, background: DARK.surface, color: DARK.text }}
+                  style={{ padding: '4px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 13, background: DARK.surface, color: DARK.text }}
                 >
                   <option value="">{t('cycle.selectCycle')}</option>
                   {allCycles.filter(c => c.id !== cycle.id).map(c => (
@@ -271,7 +268,7 @@ function CycleCard({ cycle, tasks, onUpdate, onDelete, onAddTask, onRemoveTask, 
                     padding: '4px 12px', border: 'none', borderRadius: 6,
                     background: compareTarget ? DARK.info : 'rgba(var(--kt-ink-rgb), 0.06)',
                     color: compareTarget ? '#000' : 'rgba(var(--kt-ink-rgb), 0.3)',
-                    fontSize: 11, fontWeight: 600, cursor: compareTarget ? 'pointer' : 'default',
+                    fontSize: 13, fontWeight: 500, cursor: compareTarget ? 'pointer' : 'default',
                   }}
                 >
                   {t('cycle.compare')}
@@ -285,12 +282,12 @@ function CycleCard({ cycle, tasks, onUpdate, onDelete, onAddTask, onRemoveTask, 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 10 }}>
               {cycleTasks.map(t => (
                 <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', background: 'rgba(var(--kt-ink-rgb), 0.04)', borderRadius: 6 }}>
-                  <span style={{ fontSize: 11, color: STATUS_MAP[t.status]?.color || '#94a3b8', fontWeight: 500, minWidth: 70 }}>
+                  <span style={{ fontSize: 13, color: STATUS_MAP[t.status]?.color || '#94a3b8', fontWeight: 500, minWidth: 70 }}>
                     {STATUS_MAP[t.status]?.label || t.status}
                   </span>
-                  <span style={{ flex: 1, fontSize: 12, color: DARK.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
+                  <span style={{ flex: 1, fontSize: 13.5, color: DARK.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
                   <button onClick={() => onRemoveTask(cycle.id, t.id)}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(var(--kt-ink-rgb), 0.25)', padding: '1px 3px' }}>
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--kt-muted)', padding: '1px 3px' }}>
                     <X size={11} />
                   </button>
                 </div>
@@ -300,7 +297,7 @@ function CycleCard({ cycle, tasks, onUpdate, onDelete, onAddTask, onRemoveTask, 
 
           <button
             onClick={() => setShowTaskPicker(v => !v)}
-            style={{ fontSize: 11, color: BRAND, background: 'color-mix(in srgb, var(--kt-hit) 10%, transparent)', border: 'none', borderRadius: 6, padding: '4px 10px', cursor: 'pointer', fontWeight: 500 }}
+            style={{ fontSize: 13, color: BRAND, background: 'color-mix(in srgb, var(--kt-hit) 10%, transparent)', border: 'none', borderRadius: 6, padding: '4px 10px', cursor: 'pointer', fontWeight: 500 }}
           >
             <Plus size={10} style={{ verticalAlign: 'middle', marginRight: 3 }} />
             {t('cycle.addIssues')}
@@ -308,10 +305,10 @@ function CycleCard({ cycle, tasks, onUpdate, onDelete, onAddTask, onRemoveTask, 
           {showTaskPicker && (
             <div style={{ marginTop: 8, border: '1px solid rgba(var(--kt-ink-rgb), 0.08)', borderRadius: 8, background: DARK.surface, maxHeight: 180, overflowY: 'auto' }}>
               {availableTasks.length === 0
-                ? <div style={{ padding: '10px 12px', fontSize: 12, color: 'rgba(var(--kt-ink-rgb), 0.25)' }}>{t('cycle.allIssuesInCycle')}</div>
+                ? <div style={{ padding: '10px 12px', fontSize: 13.5, color: 'var(--kt-muted)' }}>{t('cycle.allIssuesInCycle')}</div>
                 : availableTasks.map(t => (
                   <button key={t.id} onClick={() => { onAddTask(cycle.id, t.id); }}
-                    style={{ display: 'block', width: '100%', textAlign: 'left', padding: '7px 12px', background: 'none', border: 'none', borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.05)', fontSize: 12, color: DARK.text, cursor: 'pointer' }}>
+                    style={{ display: 'block', width: '100%', textAlign: 'left', padding: '7px 12px', background: 'none', border: 'none', borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.05)', fontSize: 13.5, color: DARK.text, cursor: 'pointer' }}>
                     {t.title}
                   </button>
                 ))
@@ -380,7 +377,7 @@ export default function CyclePanel({ cycles, tasks, projectId }) {
   return (
     <div style={{ padding: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: DARK.text }}>
+        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 500, color: DARK.text }}>
           {t('cycle.title')}
         </h2>
         <button
@@ -388,7 +385,7 @@ export default function CyclePanel({ cycles, tasks, projectId }) {
           className="btn-sm"
           style={{
             display: 'flex', alignItems: 'center', gap: 5,
-            background: BRAND, color: 'var(--kt-bg)', border: 'none', fontWeight: 700,
+            background: BRAND, color: 'var(--kt-bg)', border: 'none', fontWeight: 500,
           }}
         >
           {t('cycle.new')}
@@ -403,29 +400,29 @@ export default function CyclePanel({ cycles, tasks, projectId }) {
               value={newCycle.name}
               onChange={e => setNewCycle(p => ({ ...p, name: e.target.value }))}
               placeholder={t('cycle.namePlaceholder')}
-              style={{ flex: '1 1 180px', padding: '6px 10px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 13, background: 'rgba(var(--kt-ink-rgb), 0.05)', color: DARK.text }}
+              style={{ flex: '1 1 180px', padding: '6px 10px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 14, background: 'rgba(var(--kt-ink-rgb), 0.05)', color: DARK.text }}
             />
             <select value={newCycle.status} onChange={e => setNewCycle(p => ({ ...p, status: e.target.value }))}
-              style={{ padding: '6px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 12, background: DARK.surface, color: DARK.text }}>
+              style={{ padding: '6px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 13.5, background: DARK.surface, color: DARK.text }}>
               <option value="draft">{t('cycle.draft')}</option>
               <option value="active">{t('active')}</option>
               <option value="completed">{t('cycle.completed')}</option>
             </select>
             <input type="date" value={newCycle.start_date} onChange={e => setNewCycle(p => ({ ...p, start_date: e.target.value }))}
-              style={{ padding: '6px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 12, background: DARK.surface, color: DARK.text }} />
-            <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.25)', fontSize: 12 }}>→</span>
+              style={{ padding: '6px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 13.5, background: DARK.surface, color: DARK.text }} />
+            <span style={{ color: 'var(--kt-muted)', fontSize: 13.5 }}>→</span>
             <input type="date" value={newCycle.end_date} onChange={e => setNewCycle(p => ({ ...p, end_date: e.target.value }))}
-              style={{ padding: '6px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 12, background: DARK.surface, color: DARK.text }} />
+              style={{ padding: '6px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 13.5, background: DARK.surface, color: DARK.text }} />
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <input
               value={newCycle.description}
               onChange={e => setNewCycle(p => ({ ...p, description: e.target.value }))}
               placeholder={t('cycle.descriptionPlaceholder')}
-              style={{ flex: 1, padding: '6px 10px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 12, background: 'rgba(var(--kt-ink-rgb), 0.05)', color: DARK.text }}
+              style={{ flex: 1, padding: '6px 10px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, fontSize: 13.5, background: 'rgba(var(--kt-ink-rgb), 0.05)', color: DARK.text }}
             />
             <button onClick={() => setShowCycleForm(false)}
-              style={{ padding: '6px 12px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, background: 'rgba(var(--kt-ink-rgb), 0.05)', color: DARK.text, fontSize: 12, cursor: 'pointer' }}>
+              style={{ padding: '6px 12px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 6, background: 'rgba(var(--kt-ink-rgb), 0.05)', color: DARK.text, fontSize: 13.5, cursor: 'pointer' }}>
               {t('cancel')}
             </button>
             <button
@@ -441,7 +438,7 @@ export default function CyclePanel({ cycles, tasks, projectId }) {
               }}
               className="btn-sm"
               style={{
-                background: BRAND, color: 'var(--kt-bg)', border: 'none', fontWeight: 700,
+                background: BRAND, color: 'var(--kt-bg)', border: 'none', fontWeight: 500,
                 opacity: !newCycle.name ? 0.5 : 1,
               }}
             >
@@ -452,7 +449,7 @@ export default function CyclePanel({ cycles, tasks, projectId }) {
       )}
 
       {cycles.length === 0 ? (
-        <div style={{ padding: 48, textAlign: 'center', color: 'rgba(var(--kt-ink-rgb), 0.25)', fontSize: 13 }}>
+        <div style={{ padding: 48, textAlign: 'center', color: 'var(--kt-muted)', fontSize: 14 }}>
           {t('cycle.noCyclesYet')}
         </div>
       ) : (

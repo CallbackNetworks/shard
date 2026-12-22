@@ -94,7 +94,7 @@ function FieldRow({ spec, vocabulary, managedHit, onChange, onRemove }) {
         />
       )}
       {managedHit && (
-        <span style={{ fontSize: 11, color: DARK.danger, flexBasis: '100%' }}>
+        <span style={{ fontSize: 13, color: DARK.danger, flexBasis: '100%' }}>
           {t('graphTypes.fieldManaged', { key: spec.key })}
         </span>
       )}
@@ -118,10 +118,10 @@ export default function NodeTypeFieldsEditor({ fields, vocabulary, onChange }) {
 
   return (
     <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px dashed ${DARK.border}`, width: '100%' }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: DARK.textMid, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+      <div style={{ fontSize: 13, fontWeight: 500, color: DARK.textMid }}>
         {t('graphTypes.fields')}
       </div>
-      <p style={{ margin: '4px 0 0', fontSize: 11, color: DARK.textDim }}>{t('graphTypes.fieldsHint')}</p>
+      <p style={{ margin: '4px 0 0', fontSize: 13, color: DARK.textDim }}>{t('graphTypes.fieldsHint')}</p>
       {list.map((spec, i) => (
         <FieldRow
           key={i}

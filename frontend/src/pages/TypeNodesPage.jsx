@@ -68,7 +68,7 @@ export default function TypeNodesPage() {
       </div>
 
       {isLoading ? (
-        <div style={{ fontSize: 12, color: DARK.textDim }}>{t('loading')}</div>
+        <div style={{ fontSize: 13.5, color: DARK.textDim }}>{t('loading')}</div>
       ) : nodes.length === 0 ? (
         <EmptyState message={t('typeNodes.empty')} hint={t('typeNodes.emptyHint')} />
       ) : (
@@ -85,7 +85,7 @@ export default function TypeNodesPage() {
               {/* The row is no longer one link: the ancestry chips are links of their
                   own, and an anchor may not nest inside another anchor. */}
               <span style={{ flex: 1, minWidth: 0 }}>
-                <Link to={href(n)} style={{ fontSize: 13, color: DARK.text, textDecoration: 'none' }}>
+                <Link to={href(n)} style={{ fontSize: 14, color: DARK.text, textDecoration: 'none' }}>
                   {n.title || <em style={{ color: DARK.textDim }}>{t('nodePage.untitled')}</em>}
                 </Link>
                 <AncestryTrail nodeId={n.id} entry={ancestry[n.id]} maxTrails={1} />

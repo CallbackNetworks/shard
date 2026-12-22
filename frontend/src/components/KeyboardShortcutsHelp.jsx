@@ -97,7 +97,7 @@ export default function KeyboardShortcutsHelp({ open, onClose }) {
           style={{
             margin: '0 0 20px 0',
             fontSize: FONT.xl,
-            fontWeight: 600,
+            fontWeight: 500,
             color: DARK.text,
           }}
         >

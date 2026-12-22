@@ -82,7 +82,7 @@
   border: 0;
   background: var(--kt-elev-2);
   color: var(--kt-ink);
-  font-size: 13px;
+  font-size: 14px;
 }
 .tools button {
   display: inline-flex;

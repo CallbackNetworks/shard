@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import { Plus, Trash2, Edit2, X, FileText, ChevronDown, ChevronUp } from 'lucide-react'
+import { Trash2, Edit2, X, FileText, ChevronDown, ChevronUp } from 'lucide-react'
 import { getTemplates, createTemplate, updateTemplate, deleteTemplate } from '../api/client'
 import { qk } from '../api/queryKeys'
 import { BRAND } from '../constants/theme'
@@ -12,11 +12,6 @@ import FormField from '../components/shared/FormField'
 
 const PRIORITIES = ['low', 'medium', 'high']
 
-const PRIORITY_COLOR = {
-  low: '#9ca3af',
-  medium: 'var(--kt-hit, #f5f6f7)',
-  high: 'var(--kt-hit, #f5f6f7)',
-}
 
 const EMPTY_FORM = { name: '', description: '', priority: 'medium', subtasks: [], label_names: [] }
 
@@ -95,7 +90,7 @@ function TemplateForm({ initial, onSave, onClose }) {
             display: 'flex', alignItems: 'center', gap: 8, padding: '4px 8px',
             background: 'rgba(var(--kt-ink-rgb), 0.057)', marginBottom: 4,
           }}>
-            <span style={{ flex: 1, fontSize: 12 }}>{s.title}</span>
+            <span style={{ flex: 1, fontSize: 13.5 }}>{s.title}</span>
             <button onClick={() => removeSubtask(i)} className="kt-icon-btn kt-icon-btn-danger" style={{ padding: 0 }}>
               <X size={11} />
             </button>
@@ -119,7 +114,7 @@ function TemplateForm({ initial, onSave, onClose }) {
           {form.label_names.map(l => (
             <span key={l} style={{
               display: 'flex', alignItems: 'center', gap: 4, padding: '2px 8px',
-              background: 'color-mix(in srgb, var(--kt-hit) 15%, transparent)', fontSize: 11, color: BRAND,
+              background: 'color-mix(in srgb, var(--kt-hit) 15%, transparent)', fontSize: 13, color: BRAND,
             }}>
               {l}
               <button onClick={() => removeLabel(l)} className="kt-icon-btn" style={{ color: BRAND, padding: 0, lineHeight: 1 }}>
@@ -143,18 +138,18 @@ function TemplateCard({ tpl, onEdit, onDelete }) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span className="kt-card-title">{tpl.name}</span>
-            <span className="kt-badge" style={{ background: `${PRIORITY_COLOR[tpl.priority]}20`, color: PRIORITY_COLOR[tpl.priority] }}>
+            <span className="kt-badge" style={{ color: 'var(--kt-muted)' }}>
               {tpl.priority}
             </span>
           </div>
           {tpl.description && (
             <div className="kt-card-description">{tpl.description}</div>
           )}
-          <div style={{ display: 'flex', gap: 12, marginTop: 8, fontSize: 11, color: '#4b5563' }}>
+          <div style={{ display: 'flex', gap: 12, marginTop: 8, fontSize: 13, color: 'var(--kt-muted)' }}>
             {tpl.subtasks.length > 0 && (
               <button
                 onClick={() => setExpanded(v => !v)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#6b7280', fontSize: 11, padding: 0, display: 'flex', alignItems: 'center', gap: 3 }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--kt-muted)', fontSize: 13, padding: 0, display: 'flex', alignItems: 'center', gap: 3 }}
               >
                 {expanded ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
                 {tpl.subtasks.length}
@@ -171,7 +166,7 @@ function TemplateCard({ tpl, onEdit, onDelete }) {
           {expanded && tpl.subtasks.length > 0 && (
             <div style={{ marginTop: 8, paddingLeft: 8, borderLeft: '2px solid rgba(var(--kt-ink-rgb), 0.06)' }}>
               {tpl.subtasks.map((s, i) => (
-                <div key={i} style={{ fontSize: 11, color: '#9ca3af', padding: '2px 0' }}>• {s.title}</div>
+                <div key={i} style={{ fontSize: 13, color: 'var(--kt-muted)', padding: '2px 0' }}>• {s.title}</div>
               ))}
             </div>
           )}
@@ -234,12 +229,12 @@ export default function Templates() {
           </div>
         </div>
         <button onClick={() => setShowForm(true)} data-tour="templates-new" className="kt-btn kt-btn-primary">
-          <Plus size={13} /> {t('templates.new')}
+          {t('templates.new')}
         </button>
       </div>
 
       {isLoading ? (
-        <div style={{ textAlign: 'center', padding: 48, color: '#4b5563', fontSize: 13 }}>{t('loading')}</div>
+        <div style={{ textAlign: 'center', padding: 48, color: 'var(--kt-muted)', fontSize: 14 }}>{t('loading')}</div>
       ) : templates.length === 0 ? (
         <EmptyState
           icon={<FileText size={36} className="kt-empty-icon" />}
@@ -259,7 +254,7 @@ export default function Templates() {
             placeholder={t('search')}
             style={{
               marginBottom: 14,
-              fontSize: 13,
+              fontSize: 14,
               padding: '7px 12px',
             }}
             className="kt-input"
@@ -272,7 +267,7 @@ export default function Templates() {
             )
             if (filtered.length === 0) {
               return (
-                <div style={{ textAlign: 'center', padding: 32, color: '#6b7280', fontSize: 13 }}>
+                <div style={{ textAlign: 'center', padding: 32, color: 'var(--kt-muted)', fontSize: 14 }}>
                   {t('noResults')}
                 </div>
               )

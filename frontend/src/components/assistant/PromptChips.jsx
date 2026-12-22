@@ -10,14 +10,14 @@ export default function PromptChips({ onPick, size = 'md' }) {
   const { t } = useTranslation()
   const compact = size === 'sm'
   return (
-    <div style={{ display: 'flex', gap: compact ? 4 : 8, flexWrap: 'wrap', justifyContent: compact ? 'flex-start' : 'center' }}>
+    <div style={{ display: 'flex', gap: compact ? 4 : 8, flexWrap: 'wrap', }}>
       {PROMPT_TEMPLATES.map(tmpl => (
         <button
           key={tmpl.labelKey}
           onClick={() => onPick(t(tmpl.textKey))}
           title={t(tmpl.textKey)}
-          className="kt-chip"
-          style={{ padding: compact ? '4px 10px' : '8px 14px', fontSize: compact ? 10 : 12, cursor: 'pointer' }}
+          className="kt-btn"
+          style={compact ? { padding: '6px 11px', fontSize: 13 } : undefined}
         >
           {t(tmpl.labelKey)}
         </button>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Settings2, Shield, SlidersHorizontal, PanelLeft, ChevronUp, ChevronDown, Eye, EyeOff, Check, Bell, Clock, CalendarClock, RefreshCw } from 'lucide-react'
+import { ChevronUp, ChevronDown, Eye, EyeOff, Check, RefreshCw } from 'lucide-react'
 import { getSettings, setPreference, updateSystemSettings, getIcalToken, rotateGlobalIcalToken } from '../api/client'
 import { qk } from '../api/queryKeys'
 import { DARK } from '../constants/theme'
@@ -85,11 +85,10 @@ export default function Settings() {
         <div className="kt-page-heading">
           <h1 className="kt-page-title">{t('settings.title')}</h1>
         </div>
-        <Settings2 size={22} color={DARK.success} />
       </div>
 
       {isLoading && (
-        <div style={{ padding: 40, textAlign: 'center', color: DARK.textDim, fontSize: 12 }}>
+        <div style={{ padding: 40, textAlign: 'center', color: DARK.textDim, fontSize: 13.5 }}>
           {t('loading')}
         </div>
       )}
@@ -98,7 +97,6 @@ export default function Settings() {
       {/* Preferences (client-side, always available) */}
       <div className="kt-card kt-card-section" data-tour="settings-preferences">
         <SectionTitle
-          icon={<SlidersHorizontal size={16} color="#818cf8" />}
           title={t('settings.preferences')}
         />
         <ControlRow label={t('settings.theme')} hint={t('settings.themeHint')}>
@@ -199,7 +197,6 @@ export default function Settings() {
       {/* Date & time display */}
       <div className="kt-card kt-card-section">
         <SectionTitle
-          icon={<Clock size={16} color="#818cf8" />}
           title={t('settings.dateTime')}
         />
         <ControlRow label={t('settings.timeFormat')} hint={t('settings.timeFormatHint')}>
@@ -228,7 +225,6 @@ export default function Settings() {
       {/* Lists & live updates */}
       <div className="kt-card kt-card-section">
         <SectionTitle
-          icon={<SlidersHorizontal size={16} color="#818cf8" />}
           title={t('settings.listsRefresh')}
         />
         <ControlRow label={t('settings.listDensity')} hint={t('settings.listDensityHint')}>
@@ -250,17 +246,16 @@ export default function Settings() {
       {/* Sidebar modules: show/hide + reorder */}
       <div className="kt-card kt-card-section" data-tour="settings-modules">
         <SectionTitle
-          icon={<PanelLeft size={16} color="#818cf8" />}
           title={t('settings.sidebarModules')}
         />
-        <p style={{ margin: '0 0 12px', fontSize: 12, color: DARK.textDim }}>
+        <p style={{ margin: '0 0 12px', fontSize: 13.5, color: DARK.textDim }}>
           {t('settings.sidebarModulesHint')}
         </p>
         {NAV_GROUPS.map(group => {
           const ordered = orderGroupItems(group.items, uiPrefs.sidebarOrder)
           return (
             <div key={group.labelKey} style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: DARK.textDim, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 6 }}>
+              <div style={{ fontSize: 13, fontWeight: 500, color: DARK.textDim, marginBottom: 6 }}>
                 {t(group.labelKey)}
               </div>
               {ordered.map((item, i) => {
@@ -276,7 +271,7 @@ export default function Settings() {
                     }}
                   >
                     <Icon size={15} color={DARK.textMid} />
-                    <span style={{ flex: 1, fontSize: 13, color: DARK.text }}>{t(item.labelKey)}</span>
+                    <span style={{ flex: 1, fontSize: 14, color: DARK.text }}>{t(item.labelKey)}</span>
                     <button
                       onClick={() => moveSidebarItem(group.items, i, -1)}
                       disabled={i === 0}
@@ -313,10 +308,9 @@ export default function Settings() {
       {/* Calendar feed (personal global iCal subscription) */}
       <div className="kt-card kt-card-section" data-tour="settings-calendar">
         <SectionTitle
-          icon={<CalendarClock size={16} color="#818cf8" />}
           title={t('settings.calendarFeed')}
         />
-        <p style={{ margin: '0 0 12px', fontSize: 12, color: DARK.textDim }}>
+        <p style={{ margin: '0 0 12px', fontSize: 13.5, color: DARK.textDim }}>
           {t('settings.calendarFeedHint')}
         </p>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -324,7 +318,7 @@ export default function Settings() {
             readOnly
             value={icalUrl}
             className="kt-input"
-            style={{ flex: 1, fontFamily: 'monospace', fontSize: 12 }}
+            style={{ flex: 1, fontFamily: 'monospace', fontSize: 13.5 }}
             onFocus={e => e.target.select()}
           />
           <button
@@ -359,8 +353,7 @@ export default function Settings() {
           {/* System Status */}
           <div className="kt-card kt-card-section">
             <SectionTitle
-              icon={<Shield size={16} color={DARK.info} />}
-              title={t('settings.systemStatus')}
+                  title={t('settings.systemStatus')}
             />
             {/* First, because it is the line a self-hoster is asked to quote in a bug
                 report — the version reaches the screen from the backend (ADR-0136), so
@@ -382,8 +375,7 @@ export default function Settings() {
           {/* Notifications & Reminders (backend-persisted) */}
           <div className="kt-card kt-card-section">
             <SectionTitle
-              icon={<Bell size={16} color={DARK.warning} />}
-              title={t('settings.notifications')}
+                  title={t('settings.notifications')}
             />
             <ControlRow label={t('settings.summaryHour')} hint={t('settings.summaryHourHint')}>
               <select

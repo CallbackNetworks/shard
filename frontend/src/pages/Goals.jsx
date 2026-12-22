@@ -36,13 +36,13 @@ function GoalTasks({ goalId }) {
 
   return (
     <div style={{ marginTop: 12 }}>
-      <div style={{ fontSize: 10, color: '#6b7280', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+      <div style={{ fontSize: 13, color: 'var(--kt-muted)', marginBottom: 6 }}>
         {t('goals.tasks')}{tasks.length > 0 ? ` (${tasks.length})` : ''}
       </div>
       {tasks.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginBottom: 8 }}>
           {tasks.map(task => (
-            <div key={task.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: DARK.textMid }}>
+            <div key={task.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, color: DARK.textMid }}>
               <span style={{
                 width: 6, height: 6, borderRadius: '50%', flexShrink: 0,
                 background: STATUS_COLOR[task.status] || STATUS_COLOR.todo,
@@ -65,9 +65,9 @@ function GoalTasks({ goalId }) {
           onKeyDown={e => { if (e.key === 'Enter') submit() }}
           placeholder={t('goals.addTaskPlaceholder')}
           className="kt-input"
-          style={{ flex: 1, fontSize: 12, padding: '4px 8px' }}
+          style={{ flex: 1, fontSize: 13.5, padding: '4px 8px' }}
         />
-        <button onClick={submit} disabled={!title.trim()} className="kt-btn" style={{ fontSize: 11, opacity: title.trim() ? 1 : 0.4 }}>
+        <button onClick={submit} disabled={!title.trim()} className="kt-btn" style={{ fontSize: 13, opacity: title.trim() ? 1 : 0.4 }}>
           {t('goals.addTask')}
         </button>
       </div>
@@ -151,7 +151,7 @@ function GoalForm({ projects, initial, onSave, onClose }) {
       <FormField label={t('goals.linkProjects')}>
         <div className="kt-panel" style={{ maxHeight: 180, overflow: 'auto', padding: 4 }}>
           {projects.length === 0 ? (
-            <div style={{ padding: 12, fontSize: 12, color: '#4b5563', textAlign: 'center' }}>
+            <div style={{ padding: 12, fontSize: 13.5, color: 'var(--kt-muted)', textAlign: 'center' }}>
               {t('goals.noProjects')}
             </div>
           ) : projects.map(p => (
@@ -166,11 +166,11 @@ function GoalForm({ projects, initial, onSave, onClose }) {
                 onChange={() => toggleProject(p.id)}
                 style={{ cursor: 'pointer', accentColor: BRAND }}
               />
-              <span style={{ fontSize: 12, color: form.project_ids.includes(p.id) ? DARK.text : DARK.textMid }}>
+              <span style={{ fontSize: 13.5, color: form.project_ids.includes(p.id) ? DARK.text : DARK.textMid }}>
                 {p.name}
               </span>
               {p.progress != null && (
-                <span style={{ fontSize: 10, color: '#4b5563', marginLeft: 'auto' }}>
+                <span style={{ fontSize: 13, color: 'var(--kt-muted)', marginLeft: 'auto' }}>
                   {Math.round(p.progress)}%
                 </span>
               )}
@@ -216,7 +216,7 @@ function GoalCard({ goal, onEdit, onDelete }) {
             <Link to={nodeHref({ id: goal.id, type: 'goal' }, typeByKey)} className="kt-card-title" style={{ color: 'inherit', textDecoration: 'none' }}>
               {goal.title}
             </Link>
-            <span className="kt-badge" style={{ background: statusStyle.bg, color: statusStyle.color, textTransform: 'capitalize' }}>
+            <span className="kt-badge" style={{ color: 'var(--kt-muted)' }}>
               {t(`goals.status.${goal.status}`)}
             </span>
           </div>
@@ -234,7 +234,7 @@ function GoalCard({ goal, onEdit, onDelete }) {
           {goal.target_date && (
             <div style={{
               display: 'flex', alignItems: 'center', gap: 4,
-              fontSize: 11, marginTop: 6,
+              fontSize: 13, marginTop: 6,
               color: isOverdue ? DARK.danger : daysLeft != null && daysLeft <= 7 ? DARK.warning : '#6b7280',
             }}>
               <Calendar size={10} />
@@ -242,7 +242,7 @@ function GoalCard({ goal, onEdit, onDelete }) {
                 {new Date(goal.target_date).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}
               </span>
               {goal.status === 'active' && daysLeft != null && (
-                <span style={{ marginLeft: 4, fontSize: 10 }}>
+                <span style={{ marginLeft: 4, fontSize: 13 }}>
                   {isOverdue
                     ? t('goals.overdue', { days: Math.abs(daysLeft) })
                     : t('goals.daysLeft', { days: daysLeft })}
@@ -254,11 +254,11 @@ function GoalCard({ goal, onEdit, onDelete }) {
           {/* Progress bar */}
           <div style={{ marginTop: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-              <span style={{ fontSize: 10, color: DARK.textDim }}>
+              <span style={{ fontSize: 13, color: DARK.textDim }}>
                 {measured ? t('goals.progressOf', { done: goal.done_tasks ?? 0, total: goal.total_tasks }) : t('goals.noTasksLinked')}
               </span>
               {measured && (
-                <span style={{ fontSize: 10, fontWeight: 700, color: progress >= 100 ? DARK.success : DARK.textMid }}>
+                <span style={{ fontSize: 13, fontWeight: 500, color: progress >= 100 ? DARK.success : DARK.textMid }}>
                   {progress}%
                 </span>
               )}
@@ -287,7 +287,7 @@ function GoalCard({ goal, onEdit, onDelete }) {
                   <Link2 size={9} />
                   <span>{p.project_name}</span>
                   <span style={{
-                    fontWeight: 700,
+                    fontWeight: 500,
                     color: p.progress >= 100 ? DARK.success : p.progress >= 50 ? BRAND : DARK.warning,
                   }}>
                     {Math.round(p.progress || 0)}%
@@ -461,7 +461,7 @@ export default function Goals() {
 
       {/* Content */}
       {isLoading ? (
-        <div style={{ textAlign: 'center', padding: 48, color: '#4b5563', fontSize: 13 }}>{t('loading')}</div>
+        <div style={{ textAlign: 'center', padding: 48, color: 'var(--kt-muted)', fontSize: 14 }}>{t('loading')}</div>
       ) : goals.length === 0 ? (
         <EmptyState
           icon={<Target size={36} className="kt-empty-icon" />}

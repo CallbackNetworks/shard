@@ -56,7 +56,7 @@ export default function AttachmentsPanel({ projectId, taskId, depth }) {
       background: 'rgba(var(--kt-ink-rgb), 0.038)',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-        <span style={{ fontSize: 11, fontWeight: 600, color: 'rgba(var(--kt-ink-rgb), 0.4)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+        <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--kt-muted)' }}>
           {t('attachments.title')}
         </span>
         <input ref={fileRef} type="file" onChange={handleUpload} style={{ display: 'none' }} />
@@ -66,16 +66,16 @@ export default function AttachmentsPanel({ projectId, taskId, depth }) {
           style={{
             display: 'flex', alignItems: 'center', gap: 4,
             padding: '3px 10px', borderRadius: 9999, border: '1px solid rgba(var(--kt-ink-rgb), 0.15)',
-            background: 'transparent', fontSize: 11, cursor: 'pointer', color: DARK.textMid, fontWeight: 600,
+            background: 'transparent', fontSize: 13, cursor: 'pointer', color: DARK.textMid, fontWeight: 500,
           }}
         >
           <Paperclip size={10} /> {uploading ? t('attachments.uploading') : t('attachments.addFile')}
         </button>
       </div>
       {loading ? (
-        <div style={{ fontSize: 12, color: 'rgba(var(--kt-ink-rgb), 0.25)' }}>Loading{'\u2026'}</div>
+        <div style={{ fontSize: 13.5, color: 'var(--kt-muted)' }}>Loading{'\u2026'}</div>
       ) : files.length === 0 ? (
-        <div style={{ fontSize: 12, color: 'rgba(var(--kt-ink-rgb), 0.2)' }}>{t('attachments.noAttachments')}</div>
+        <div style={{ fontSize: 13.5, color: 'var(--kt-muted)' }}>{t('attachments.noAttachments')}</div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {files.map(f => (
@@ -84,11 +84,11 @@ export default function AttachmentsPanel({ projectId, taskId, depth }) {
               padding: '5px 8px', borderRadius: 6, background: 'rgba(var(--kt-ink-rgb), 0.04)',
               border: '1px solid rgba(var(--kt-ink-rgb), 0.07)',
             }}>
-              <Paperclip size={11} style={{ color: 'rgba(var(--kt-ink-rgb), 0.3)', flexShrink: 0 }} />
-              <span style={{ flex: 1, fontSize: 12, color: DARK.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <Paperclip size={11} style={{ color: 'var(--kt-muted)', flexShrink: 0 }} />
+              <span style={{ flex: 1, fontSize: 13.5, color: DARK.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {f.filename}
               </span>
-              <span style={{ fontSize: 10, color: 'rgba(var(--kt-ink-rgb), 0.25)', flexShrink: 0 }}>
+              <span style={{ fontSize: 13, color: 'var(--kt-muted)', flexShrink: 0 }}>
                 {formatSize(f.size)}
               </span>
               <a

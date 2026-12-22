@@ -20,14 +20,14 @@ function Section({ title, icon, children, delay, summary, actions }) {
       opacity: 0,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'rgba(var(--kt-ink-rgb), 0.6)', fontSize: 13, fontWeight: 600 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--kt-muted)', fontSize: 13, fontWeight: 600 }}>
           {icon}{title}
         </div>
         {actions && <div style={{ display: 'flex', gap: 6 }}>{actions}</div>}
       </div>
       {children}
       {summary && (
-        <div style={{ marginTop: 10, fontSize: 12, color: 'rgba(var(--kt-ink-rgb), 0.3)', fontStyle: 'italic' }}>
+        <div style={{ marginTop: 10, fontSize: 12, color: 'var(--kt-muted)', fontStyle: 'italic' }}>
           {summary}
         </div>
       )}
@@ -47,7 +47,7 @@ function CalibrationChart({ data }) {
   const { t } = useTranslation()
 
   if (!data || data.sample_size === 0) {
-    return <div style={{ color: 'rgba(var(--kt-ink-rgb), 0.2)', fontSize: 13, padding: '24px 0' }}>{t('analytics.calibrationEmpty')}</div>
+    return <div style={{ color: 'var(--kt-muted)', fontSize: 13, padding: '24px 0' }}>{t('analytics.calibrationEmpty')}</div>
   }
 
   const buckets = data.buckets.filter(b => b.count > 0)
@@ -84,7 +84,7 @@ function CalibrationChart({ data }) {
           )
         })}
       </svg>
-      <div style={{ display: 'flex', gap: 14, marginTop: 8, fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.4)' }}>
+      <div style={{ display: 'flex', gap: 14, marginTop: 8, fontSize: 11, color: 'var(--kt-muted)' }}>
         <span><i style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: STATUS_COLOR.failed, marginRight: 5 }} />{data.underestimated} {t('analytics.calibrationUnder')}</span>
         <span><i style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: STATUS_COLOR.done, marginRight: 5 }} />{data.sample_size - data.underestimated - data.overestimated} {t('analytics.calibrationOnTarget')}</span>
         <span><i style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: STATUS_COLOR.in_progress, marginRight: 5 }} />{data.overestimated} {t('analytics.calibrationOver')}</span>
@@ -243,7 +243,7 @@ export default function Analytics() {
               actions={selectedCycleId && burndown.length > 0 && <ExportButton onClick={exportBurndown} label="CSV" />}
             >
               {!selectedCycleId ? (
-                <div style={{ color: 'rgba(var(--kt-ink-rgb), 0.2)', fontSize: 13 }}>{t('analytics.selectCycleForBurndown')}</div>
+                <div style={{ color: 'var(--kt-muted)', fontSize: 13 }}>{t('analytics.selectCycleForBurndown')}</div>
               ) : (
                 <BurndownChart data={burndown} />
               )}

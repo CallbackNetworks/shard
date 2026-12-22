@@ -3,7 +3,7 @@ import { qk } from '../api/queryKeys'
 import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowUpRight, Boxes, Plus, Search, Trash2, Unlink } from 'lucide-react'
+import { ArrowUpRight, Plus, Search, Trash2, Unlink } from 'lucide-react'
 import {
   getNodeTypes, getNodes, getNode, createNode, deleteNode,
   getNodeFacets, getEdgeCounts, attachNodeEdge,
@@ -239,7 +239,6 @@ export default function NodeExplorer() {
           <h1 className="kt-page-title">{t('nodeExplorer.title')}</h1>
           <p className="kt-page-subtitle">{t('nodeExplorer.subtitle')}</p>
         </div>
-        <Boxes size={22} color="#818cf8" />
       </div>
 
       <div className={s.layout}>

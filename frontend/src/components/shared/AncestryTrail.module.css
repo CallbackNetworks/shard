@@ -40,7 +40,7 @@
 }
 
 .sep {
-  color: rgba(var(--kt-ink-rgb), 0.25);
+  color: var(--kt-muted);
   flex-shrink: 0;
 }
 
@@ -51,7 +51,7 @@
 }
 
 .more {
-  color: rgba(var(--kt-ink-rgb), 0.35);
+  color: var(--kt-muted);
   background: none;
   border: none;
   padding: 0 2px;

@@ -1,10 +1,9 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { DatabaseBackup, Download, RotateCcw, Upload } from 'lucide-react'
+import { Download, RotateCcw, Upload } from 'lucide-react'
 import { getBackupStatus, runBackup, exportBackup, downloadBackupFile, restoreBackupFile, restoreServerBackup } from '../../api/client'
 import { qk } from '../../api/queryKeys'
-import { DARK } from '../../constants/theme'
 import { ControlRow, SectionTitle, Segmented } from './primitives'
 import s from './BackupPanel.module.css'
 
@@ -69,7 +68,6 @@ export default function BackupPanel({ settings, onUpdateSystem }) {
   return (
     <div className="kt-card kt-card-section">
       <SectionTitle
-        icon={<DatabaseBackup size={16} color={DARK.info} />}
         title={t('settings.backup')}
       />
       <ControlRow label={t('settings.backupAuto')} hint={t('settings.backupAutoHint')}>

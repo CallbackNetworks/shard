@@ -63,7 +63,7 @@
    next person who copies this block onto an element the reset does not reach. */
 .triggerLabeled {
   gap: 4px;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .triggerText {

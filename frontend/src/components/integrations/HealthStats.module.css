@@ -4,15 +4,15 @@
   display: flex;
   gap: 12px;
   margin-top: 8px;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .healthLatency {
-  color: rgba(var(--kt-ink-rgb), 0.35);
+  color: var(--kt-muted);
 }
 
 .healthLastSuccess {
-  color: rgba(var(--kt-ink-rgb), 0.25);
+  color: var(--kt-muted);
 }
 
 .healthDead {

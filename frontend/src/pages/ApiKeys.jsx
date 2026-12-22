@@ -5,7 +5,7 @@ import { Copy, Check, AlertTriangle, X, Key } from 'lucide-react'
 import { getApiKeys, createApiKey, updateApiKey, rotateApiKey, deleteApiKey, getProjects, getIdentities } from '../api/client'
 import { qk } from '../api/queryKeys'
 import { useToast } from '../context/ToastContext'
-import { BRAND, DARK } from '../constants/theme'
+import { BRAND, DARK, FONT } from '../constants/theme'
 import useBreakpoint from '../hooks/useBreakpoint'
 
 const SCOPES = ['read', 'write', 'admin']
@@ -139,13 +139,13 @@ export default function ApiKeys() {
             </div>
             <div className="kt-panel" style={{ display: 'flex', gap: 6, alignItems: 'flex-start', marginBottom: 12, padding: 10, background: 'rgba(251,191,36,0.08)', borderColor: 'rgba(251,191,36,0.2)' }}>
               <AlertTriangle size={14} style={{ color: '#fbbf24', flexShrink: 0, marginTop: 1 }} />
-              <span style={{ fontSize: 12, color: '#fbbf24' }}>
+              <span style={{ fontSize: 13.5, color: '#fbbf24' }}>
                 {t('apiKeys.copyWarning')}
               </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
               <code style={{
-                flex: 1, background: DARK.elevated, padding: '8px 12px', fontSize: 13,
+                flex: 1, background: DARK.elevated, padding: '8px 12px', fontSize: 14,
                 fontFamily: 'monospace', color: BRAND, wordBreak: 'break-all', border: `1px solid ${DARK.border}`,
               }}>
                 {newKey.value}
@@ -172,12 +172,12 @@ export default function ApiKeys() {
               </button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--kt-ink)' }}>{t('name')} *
+              <label style={{ fontSize: 14, fontWeight: 500, color: 'var(--kt-ink)' }}>{t('name')} *
                 <input value={editForm.name} onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))}
                   placeholder={t('apiKeys.namePlaceholder')}
                   className="kt-input" style={{ marginTop: 4 }} />
               </label>
-              <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--kt-ink)' }}>{t('apiKeys.containerScope')}
+              <label style={{ fontSize: 14, fontWeight: 500, color: 'var(--kt-ink)' }}>{t('apiKeys.containerScope')}
                 <select value={editForm.container_id} onChange={e => setEditForm(f => ({ ...f, container_id: e.target.value }))}
                   className="kt-input" style={{ marginTop: 4, cursor: 'pointer' }}>
                   <option value="">{t('apiKeys.allContainers')}</option>
@@ -193,14 +193,14 @@ export default function ApiKeys() {
                   )}
                 </select>
               </label>
-              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--kt-ink)' }}>{t('apiKeys.scopes')}
+              <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--kt-ink)' }}>{t('apiKeys.scopes')}
                 <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                   {SCOPES.map(scope => (
                     <label key={scope} style={{
                       display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer',
                       background: editForm.scopes.includes(scope) ? 'color-mix(in srgb, var(--kt-hit) 12%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.095)',
                       color: editForm.scopes.includes(scope) ? BRAND : 'rgba(var(--kt-ink-rgb), 0.4)',
-                      padding: '4px 12px', fontSize: 13,
+                      padding: '4px 12px', fontSize: 14,
                       border: editForm.scopes.includes(scope) ? `1px solid color-mix(in srgb, var(--kt-hit) 30%, transparent)` : '1px solid rgba(var(--kt-ink-rgb), 0.08)',
                     }}>
                       <input type="checkbox" checked={editForm.scopes.includes(scope)} onChange={() => toggleEditScope(scope)} style={{ cursor: 'pointer' }} />
@@ -230,15 +230,15 @@ export default function ApiKeys() {
       </div>
 
       {showCreate && (
-        <div className="kt-panel" style={{ padding: 20, marginBottom: 20 }}>
-          <h3 style={{ fontWeight: 600, marginBottom: 16, color: 'var(--kt-ink)' }}>{t('create')} {t('apiKeys.title')}</h3>
+        <div className="kt-panel" style={{ padding: '20px 0 26px' }}>
+          <h3 style={{ fontWeight: 500, marginBottom: 16, color: 'var(--kt-ink)' }}>{t('create')} {t('apiKeys.title')}</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--kt-ink)' }}>{t('name')} *
+            <label style={{ fontSize: 14, fontWeight: 500, color: 'var(--kt-ink)' }}>{t('name')} *
               <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                 placeholder={t('apiKeys.namePlaceholder')}
                 className="kt-input" style={{ marginTop: 4 }} />
             </label>
-            <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--kt-ink)' }}>{t('apiKeys.containerScope')}
+            <label style={{ fontSize: 14, fontWeight: 500, color: 'var(--kt-ink)' }}>{t('apiKeys.containerScope')}
               <select value={form.container_id} onChange={e => setForm(f => ({ ...f, container_id: e.target.value }))}
                 className="kt-input" style={{ marginTop: 4, cursor: 'pointer' }}>
                 <option value="">{t('apiKeys.allContainers')}</option>
@@ -254,14 +254,14 @@ export default function ApiKeys() {
                 )}
               </select>
             </label>
-            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--kt-ink)' }}>{t('apiKeys.scopes')}
+            <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--kt-ink)' }}>{t('apiKeys.scopes')}
               <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                 {SCOPES.map(scope => (
                   <label key={scope} style={{
                     display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer',
                     background: form.scopes.includes(scope) ? 'color-mix(in srgb, var(--kt-hit) 12%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.095)',
                     color: form.scopes.includes(scope) ? BRAND : 'rgba(var(--kt-ink-rgb), 0.4)',
-                    padding: '4px 12px', fontSize: 13,
+                    padding: '4px 12px', fontSize: 14,
                     border: form.scopes.includes(scope) ? `1px solid color-mix(in srgb, var(--kt-hit) 30%, transparent)` : '1px solid rgba(var(--kt-ink-rgb), 0.08)',
                   }}>
                     <input type="checkbox" checked={form.scopes.includes(scope)} onChange={() => toggleScope(scope)} style={{ cursor: 'pointer' }} />
@@ -283,7 +283,7 @@ export default function ApiKeys() {
         <div className="kt-empty">
           <Key size={36} className="kt-empty-icon" />
           <p className="kt-empty-title">{t('apiKeys.empty')}</p>
-          <p style={{ marginTop: 6, fontSize: 13 }}>{t('apiKeys.emptyHint')}</p>
+          <p style={{ marginTop: 6, fontSize: 14 }}>{t('apiKeys.emptyHint')}</p>
           <button
             onClick={() => setShowCreate(true)}
             className="kt-btn kt-btn-primary" style={{ marginTop: 16 }}
@@ -292,10 +292,9 @@ export default function ApiKeys() {
           </button>
         </div>
       ) : (
-        <div className="kt-stack" data-tour="keys-list" style={{ gap: 12 }}>
+        <div className="kt-stack" data-tour="keys-list">
           {apiKeys.map((ak, akIdx) => (
             <div key={ak.id} className="kt-card" style={{
-              padding: '16px 20px',
               animation: 'fadeUpIn 0.35s ease forwards',
               animationDelay: `${akIdx * 0.06}s`,
               opacity: 0,
@@ -303,35 +302,30 @@ export default function ApiKeys() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 10 : 0 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-                    <span style={{ fontWeight: 600, fontSize: isMobile ? 13 : 15, color: 'var(--kt-ink)' }}>{ak.name}</span>
-                    <span style={{
-                      background: ak.active ? 'color-mix(in srgb, var(--kt-hit) 15%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.06)',
-                      color: ak.active ? 'var(--kt-hit, #f5f6f7)' : 'rgba(var(--kt-ink-rgb), 0.35)',
-                      padding: '2px 8px', fontSize: 12, fontWeight: 600,
-                    }}>{ak.active ? 'active' : 'inactive'}</span>
+                    <span style={{ fontWeight: 500, fontSize: 17, color: 'var(--kt-ink)' }}>{ak.name}</span>
+                    <span className="kt-badge" style={{ color: 'var(--kt-muted)' }}>{ak.active ? t('active') : t('inactive')}</span>
                     {ak.active && staleDays(ak) !== null && (
-                      <span style={{ background: DARK.warningBg, color: DARK.warning, padding: '2px 8px', fontSize: 12, fontWeight: 600 }}>
+                      <span className="kt-badge" style={{ color: DARK.text }}>
                         {t('apiKeys.staleBadge', { days: staleDays(ak) })}
                       </span>
                     )}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                     <code style={{
-                      background: 'rgba(var(--kt-ink-rgb), 0.06)', padding: '4px 10px', fontSize: 13,
-                      fontFamily: 'monospace', color: BRAND,
+                      fontSize: 14, fontFamily: FONT.mono, color: DARK.textMid,
                     }}>
                       {ak.key_preview}
                     </code>
                   </div>
-                  <div style={{ display: 'flex', gap: 6, marginBottom: 6, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: 14, marginBottom: 6, flexWrap: 'wrap' }}>
                     {ak.scopes.map(s => (
                       <span key={s} className="kt-chip" title={s === 'admin' ? t('apiKeys.adminScopeTitle') : undefined} style={{
-                        fontSize: 12, fontWeight: 600,
-                        ...(s === 'admin' ? { color: DARK.danger, border: `1px solid ${DARK.danger}`, background: DARK.dangerBg } : {}),
+                        fontSize: 13.5, fontWeight: 500,
+                        ...(s === 'admin' ? { color: DARK.text } : {}),
                       }}>{s}</span>
                     ))}
                   </div>
-                  <div style={{ fontSize: 12, color: 'rgba(var(--kt-ink-rgb), 0.25)' }}>
+                  <div style={{ fontSize: 13.5, color: 'var(--kt-muted)' }}>
                     {scopeLabel(ak.container_id)}
                     {ak.last_used_at && ` · Last used: ${new Date(ak.last_used_at).toLocaleString()}`}
                     {` · Created: ${new Date(ak.created_at).toLocaleString()}`}
@@ -360,13 +354,13 @@ export default function ApiKeys() {
         </div>
       )}
 
-      <div className="kt-panel" style={{ marginTop: 32, padding: 20 }}>
-        <h3 style={{ fontWeight: 600, marginBottom: 12, color: 'var(--kt-ink)' }}>{t('apiKeys.usage')}</h3>
-        <p style={{ color: 'rgba(var(--kt-ink-rgb), 0.35)', fontSize: 13, marginBottom: 12 }}>
+      <div className="kt-panel" style={{ marginTop: 40, padding: '24px 0' }}>
+        <h3 style={{ fontWeight: 500, marginBottom: 12, color: 'var(--kt-ink)' }}>{t('apiKeys.usage')}</h3>
+        <p style={{ color: 'var(--kt-muted)', fontSize: 14, marginBottom: 12 }}>
           Use the <code style={{ background: 'rgba(var(--kt-ink-rgb), 0.08)', padding: '1px 5px', color: BRAND }}>X-API-Key</code> header to authenticate requests to <code style={{ background: 'rgba(var(--kt-ink-rgb), 0.08)', padding: '1px 5px', color: BRAND }}>/api/v1/</code> endpoints.
         </p>
-        <div className="kt-panel" style={{ padding: 16, overflow: 'auto' }}>
-          <pre style={{ margin: 0, color: '#cdd6f4', fontSize: 13, lineHeight: 1.6 }}>{`# List projects
+        <div style={{ paddingTop: 12, overflow: 'auto' }}>
+          <pre style={{ margin: 0, color: '#cdd6f4', fontSize: 14, lineHeight: 1.6 }}>{`# List projects
 curl -H "X-API-Key: tdp_your_key_here" \\
   http://localhost:8000/api/v1/projects
 
@@ -393,15 +387,15 @@ curl -X POST -H "X-API-Key: tdp_your_key_here" \\
   http://localhost:8000/api/v1/email/send`}</pre>
         </div>
 
-        <h4 style={{ fontWeight: 600, marginTop: 20, marginBottom: 8, color: 'var(--kt-ink)' }}>{t('apiKeys.availableEndpoints')}</h4>
+        <h4 style={{ fontWeight: 500, marginTop: 20, marginBottom: 8, color: 'var(--kt-ink)' }}>{t('apiKeys.availableEndpoints')}</h4>
         <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, minWidth: 560 }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, minWidth: 560 }}>
           <thead>
             <tr style={{ borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.07)', textAlign: 'left' }}>
-              <th style={{ padding: '8px 12px', fontWeight: 600, color: 'rgba(var(--kt-ink-rgb), 0.4)' }}>{t('method')}</th>
-              <th style={{ padding: '8px 12px', fontWeight: 600, color: 'rgba(var(--kt-ink-rgb), 0.4)' }}>{t('endpoint')}</th>
-              <th style={{ padding: '8px 12px', fontWeight: 600, color: 'rgba(var(--kt-ink-rgb), 0.4)' }}>{t('scope')}</th>
-              <th style={{ padding: '8px 12px', fontWeight: 600, color: 'rgba(var(--kt-ink-rgb), 0.4)' }}>{t('description')}</th>
+              <th style={{ padding: '8px 12px', fontWeight: 500, color: 'var(--kt-muted)' }}>{t('method')}</th>
+              <th style={{ padding: '8px 12px', fontWeight: 500, color: 'var(--kt-muted)' }}>{t('endpoint')}</th>
+              <th style={{ padding: '8px 12px', fontWeight: 500, color: 'var(--kt-muted)' }}>{t('scope')}</th>
+              <th style={{ padding: '8px 12px', fontWeight: 500, color: 'var(--kt-muted)' }}>{t('description')}</th>
             </tr>
           </thead>
           <tbody>
@@ -427,14 +421,14 @@ curl -X POST -H "X-API-Key: tdp_your_key_here" \\
                   <span style={{
                     background: METHOD_STYLE[method]?.bg || 'rgba(var(--kt-ink-rgb), 0.06)',
                     color: METHOD_STYLE[method]?.color || 'var(--kt-ink)',
-                    padding: '1px 6px', fontSize: 11, fontWeight: 700, fontFamily: 'monospace',
+                    padding: '1px 6px', fontSize: 13, fontWeight: 500, fontFamily: 'monospace',
                   }}>{method}</span>
                 </td>
-                <td style={{ padding: '6px 12px', fontFamily: 'monospace', fontSize: 12, color: 'var(--kt-ink)' }}>{path}</td>
+                <td style={{ padding: '6px 12px', fontFamily: 'monospace', fontSize: 13.5, color: 'var(--kt-ink)' }}>{path}</td>
                 <td style={{ padding: '6px 12px' }}>
                   <span className="kt-chip">{scope}</span>
                 </td>
-                <td style={{ padding: '6px 12px', color: 'rgba(var(--kt-ink-rgb), 0.35)' }}>{desc}</td>
+                <td style={{ padding: '6px 12px', color: 'var(--kt-muted)' }}>{desc}</td>
               </tr>
             ))}
           </tbody>

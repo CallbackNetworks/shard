@@ -74,7 +74,7 @@ export default function TaskEditForm({ task, depth, projectId, projectLabels = [
             value={editData.title}
             onChange={e => setEditData(p => ({ ...p, title: e.target.value }))}
             placeholder={t('taskEdit.issueTitlePlaceholder')}
-            style={{ ...darkInput, flex: '1 1 200px', fontSize: 13 }}
+            style={{ ...darkInput, flex: '1 1 200px', fontSize: 14 }}
           />
           <select value={editData.status} onChange={e => setEditData(p => ({ ...p, status: e.target.value }))}
             style={{ ...darkInput }}>
@@ -91,10 +91,10 @@ export default function TaskEditForm({ task, depth, projectId, projectLabels = [
           </select>
           <input type="date" value={editData.start_date} onChange={e => setEditData(p => ({ ...p, start_date: e.target.value }))}
             style={{ ...darkInput }} />
-          <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.3)', fontSize: 12 }}>{'\u2192'}</span>
+          <span style={{ color: 'var(--kt-muted)', fontSize: 13.5 }}>{'\u2192'}</span>
           <input type="date" value={editData.due_date} onChange={e => setEditData(p => ({ ...p, due_date: e.target.value }))}
             style={{ ...darkInput }} />
-          <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.3)', fontSize: 11 }}>{t('taskEdit.estimated')}</span>
+          <span style={{ color: 'var(--kt-muted)', fontSize: 13 }}>{t('taskEdit.estimated')}</span>
           <input type="number" min="0" placeholder="min" value={editData.time_estimate}
             onChange={e => { setEditData(p => ({ ...p, time_estimate: e.target.value })); suggestMut.reset() }}
             style={{ ...darkInput, width: 70 }} />
@@ -115,15 +115,15 @@ export default function TaskEditForm({ task, depth, projectId, projectLabels = [
                 type="button"
                 onClick={() => setEditData(p => ({ ...p, time_estimate: String(suggestion.suggested_estimate) }))}
                 title={t('taskEdit.applySuggestion')}
-                style={{ background: 'rgba(129,140,248,0.12)', border: `1px solid ${DARK.info}`, borderRadius: 6, cursor: 'pointer', color: DARK.info, fontSize: 11, padding: '2px 7px' }}
+                style={{ background: 'rgba(129,140,248,0.12)', border: `1px solid ${DARK.info}`, borderRadius: 6, cursor: 'pointer', color: DARK.info, fontSize: 13, padding: '2px 7px' }}
               >
                 {t('taskEdit.suggestHint', { minutes: suggestion.suggested_estimate, ratio: suggestion.ratio, n: suggestion.sample_size })}
               </button>
             ) : (
-              <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.35)', fontSize: 11 }}>{t('taskEdit.noSuggestion')}</span>
+              <span style={{ color: 'var(--kt-muted)', fontSize: 13 }}>{t('taskEdit.noSuggestion')}</span>
             )
           )}
-          <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.3)', fontSize: 11 }}>{t('taskEdit.spent')}</span>
+          <span style={{ color: 'var(--kt-muted)', fontSize: 13 }}>{t('taskEdit.spent')}</span>
           <input type="number" min="0" placeholder="min" value={editData.time_spent}
             onChange={e => setEditData(p => ({ ...p, time_spent: e.target.value }))}
             style={{ ...darkInput, width: 70 }} />
@@ -131,7 +131,7 @@ export default function TaskEditForm({ task, depth, projectId, projectLabels = [
             <select
               value={editData.assigned_agent_key_id}
               onChange={e => setEditData(p => ({ ...p, assigned_agent_key_id: e.target.value }))}
-              style={{ ...darkInput, fontSize: 11, color: editData.assigned_agent_key_id ? DARK.info : DARK.textMid }}
+              style={{ ...darkInput, fontSize: 13, color: editData.assigned_agent_key_id ? DARK.info : DARK.textMid }}
             >
               <option value="">{t('agent.none')}</option>
               {activeKeys.map(k => <option key={k.id} value={k.id}>{k.name}</option>)}
@@ -140,7 +140,7 @@ export default function TaskEditForm({ task, depth, projectId, projectLabels = [
         </div>
         {projectId && (projectLabels.length > 0 || taskLabels.length > 0) && (
           <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginTop: 4 }}>
-            <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.3)', fontSize: 11 }}>{t('taskEdit.labels')}</span>
+            <span style={{ color: 'var(--kt-muted)', fontSize: 13 }}>{t('taskEdit.labels')}</span>
             {taskLabels.map(lb => (
               <LabelChip key={lb.id} label={lb} onRemove={() => removeLabelMut.mutate(lb.id)} />
             ))}
@@ -149,7 +149,7 @@ export default function TaskEditForm({ task, depth, projectId, projectLabels = [
                 value=""
                 onChange={e => { if (e.target.value) addLabelMut.mutate(e.target.value) }}
                 aria-label={t('taskEdit.addLabel')}
-                style={{ ...darkInput, fontSize: 11 }}
+                style={{ ...darkInput, fontSize: 13 }}
               >
                 <option value="">{t('taskEdit.addLabel')}</option>
                 {unusedLabels.map(lb => <option key={lb.id} value={lb.id}>{lb.name}</option>)}

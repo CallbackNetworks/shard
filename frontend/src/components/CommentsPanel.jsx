@@ -11,7 +11,7 @@ function renderMentions(text) {
   const parts = text.split(/(@\w+)/g)
   return parts.map((part, i) =>
     part.startsWith('@') ? (
-      <span key={i} style={{ color: DARK.info, fontWeight: 600, cursor: 'default' }}>{part}</span>
+      <span key={i} style={{ color: DARK.info, fontWeight: 500, cursor: 'default' }}>{part}</span>
     ) : part
   )
 }
@@ -70,22 +70,22 @@ export default function CommentsPanel({ projectId, taskId, depth }) {
       borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.07)',
       background: 'rgba(var(--kt-ink-rgb), 0.038)',
     }}>
-      <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(var(--kt-ink-rgb), 0.4)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+      <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--kt-muted)', marginBottom: 8 }}>
         {t('comments.title')}
       </div>
       {loading ? (
-        <div style={{ fontSize: 12, color: 'rgba(var(--kt-ink-rgb), 0.25)' }}>Loading{'\u2026'}</div>
+        <div style={{ fontSize: 13.5, color: 'var(--kt-muted)' }}>Loading{'\u2026'}</div>
       ) : (
         <>
           {comments.length === 0 && (
-            <div style={{ fontSize: 12, color: 'rgba(var(--kt-ink-rgb), 0.2)', marginBottom: 8 }}>{t('comments.noComments')}</div>
+            <div style={{ fontSize: 13.5, color: 'var(--kt-muted)', marginBottom: 8 }}>{t('comments.noComments')}</div>
           )}
           {comments.map(c => (
             <div key={c.id} style={{ marginBottom: 10, padding: '8px 10px', borderRadius: 6, background: 'rgba(var(--kt-ink-rgb), 0.04)', border: '1px solid rgba(var(--kt-ink-rgb), 0.07)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                <span style={{ fontSize: 11, fontWeight: 600, color: DARK.success }}>{c.author || t('comments.anonymous')}</span>
+                <span style={{ fontSize: 13, fontWeight: 500, color: DARK.success }}>{c.author || t('comments.anonymous')}</span>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                  <span style={{ fontSize: 10, color: 'rgba(var(--kt-ink-rgb), 0.2)' }}>
+                  <span style={{ fontSize: 13, color: 'var(--kt-muted)' }}>
                     {new Date(c.created_at).toLocaleDateString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                   </span>
                   <button onClick={() => handleDelete(c.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'color-mix(in srgb, var(--kt-hit) 50%, transparent)', padding: 0, display: 'flex' }}>
@@ -93,7 +93,7 @@ export default function CommentsPanel({ projectId, taskId, depth }) {
                   </button>
                 </div>
               </div>
-              <div style={{ fontSize: 12, color: DARK.textMid, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{renderMentions(c.body)}</div>
+              <div style={{ fontSize: 13.5, color: DARK.textMid, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{renderMentions(c.body)}</div>
             </div>
           ))}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
@@ -102,7 +102,7 @@ export default function CommentsPanel({ projectId, taskId, depth }) {
                 value={author}
                 onChange={e => setAuthor(e.target.value)}
                 placeholder={t('comments.yourName')}
-                style={{ width: 140, padding: '5px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 5, fontSize: 11, outline: 'none', background: 'rgba(var(--kt-ink-rgb), 0.05)', color: DARK.text }}
+                style={{ width: 140, padding: '5px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 5, fontSize: 13, outline: 'none', background: 'rgba(var(--kt-ink-rgb), 0.05)', color: DARK.text }}
               />
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
@@ -121,7 +121,7 @@ export default function CommentsPanel({ projectId, taskId, depth }) {
                   onKeyDown={e => { if (e.key === 'Enter' && e.metaKey) handleAdd() }}
                   placeholder={t('comments.addComment')}
                   rows={2}
-                  style={{ width: '100%', padding: '5px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 5, fontSize: 12, outline: 'none', background: 'rgba(var(--kt-ink-rgb), 0.05)', color: DARK.text, resize: 'vertical', minHeight: 40 }}
+                  style={{ width: '100%', padding: '5px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 5, fontSize: 13.5, outline: 'none', background: 'rgba(var(--kt-ink-rgb), 0.05)', color: DARK.text, resize: 'vertical', minHeight: 40 }}
                 />
                 {showMentions && identities.length > 0 && (
                   <div style={{
@@ -146,7 +146,7 @@ export default function CommentsPanel({ projectId, taskId, depth }) {
                         style={{
                           display: 'flex', alignItems: 'center', gap: 6, width: '100%',
                           padding: '4px 8px', border: 'none', background: 'transparent',
-                          color: DARK.text, fontSize: 11, cursor: 'pointer', borderRadius: 4,
+                          color: DARK.text, fontSize: 13, cursor: 'pointer', borderRadius: 4,
                           textAlign: 'left',
                         }}
                         onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--kt-ink-rgb), 0.06)'}
@@ -155,7 +155,7 @@ export default function CommentsPanel({ projectId, taskId, depth }) {
                         <span style={{
                           width: 16, height: 16, borderRadius: 4, background: ident.color,
                           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                          fontSize: 8, color: '#fff', fontWeight: 900, flexShrink: 0,
+                          fontSize: 12, color: '#fff', fontWeight: 500, flexShrink: 0,
                         }}>
                           {ident.avatar || ident.name.charAt(0).toUpperCase()}
                         </span>

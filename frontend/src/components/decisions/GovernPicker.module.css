@@ -13,7 +13,7 @@
   border: 1px solid rgba(var(--kt-ink-rgb), 0.12);
   background: rgba(var(--kt-ink-rgb), 0.057);
   padding: 3px 8px;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .chipName {
@@ -26,9 +26,8 @@
 
 .chip em {
   color: var(--kt-faint);
-  font-size: 9px;
+  font-size: 12px;
   font-style: normal;
-  text-transform: uppercase;
 }
 
 .chip button {

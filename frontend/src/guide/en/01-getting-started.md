@@ -33,12 +33,12 @@ built-in one everywhere. See the chapter on data and item types.
 
 1. **Make a project.** On the Overview, click *New project*. Give it a name.
    That is the only required field.
-2. **Add a few tasks.** Open the project and click *New issue*. A title is enough —
+2. **Add a few tasks.** Open the project and click *New task*. A title is enough —
    you can add a due date and a priority later, or never.
 3. **Move one along.** Click a task's status to change it, or switch to the *Board*
    tab and drag the card into another column.
 4. **Come back to the Overview.** The task you started is now one of those waiting for you,
-   marked *In progress*. Mark it done and it moves into the *Done today* count.
+   marked *In progress*. Mark it done and it leaves the list.
 
 That is the whole loop. Everything else in this guide is an addition to it.
 

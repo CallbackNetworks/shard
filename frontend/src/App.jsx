@@ -43,9 +43,6 @@ const TypeNodesPage = lazy(() => import('./pages/TypeNodesPage'))
 const ShareView = lazy(() => import('./pages/ShareView'))
 const Login = lazy(() => import('./pages/Login'))
 
-// Pages that carry their own opening statement and therefore no ticker or footer.
-const QUIET_PAGE = /^\/(?:$|projects\/[^/]+\/?$|decisions\/?$)/
-
 function LoadingSpinner() {
   return (
     <div className="kt-loading" style={{
@@ -139,7 +136,7 @@ function Layout() {
           position: 'absolute', left: -9999, top: 'auto', width: 1, height: 1,
           overflow: 'hidden', zIndex: 9999,
         }}
-        onFocus={e => Object.assign(e.target.style, { left: 8, top: 8, width: 'auto', height: 'auto', padding: '8px 16px', background: BRAND, color: 'var(--kt-on-fill)', borderRadius: 6, fontWeight: 700, fontSize: 13 })}
+        onFocus={e => Object.assign(e.target.style, { left: 8, top: 8, width: 'auto', height: 'auto', padding: '8px 16px', background: BRAND, color: 'var(--kt-on-fill)', borderRadius: 6, fontWeight: 500, fontSize: 14 })}
         onBlur={e => Object.assign(e.target.style, { left: '-9999px', width: '1px', height: '1px', overflow: 'hidden' })}
       >
         Skip to content
@@ -175,10 +172,9 @@ function Layout() {
         <Sidebar onOpenPalette={openPalette} />
       </div>
       <main id="main-content" className="layout-main" role="main" style={{ flex: 1, overflow: 'auto', background: theme.bgAlt }}>
-        {/* The Overview, a project and the decisions page each open on one large
-            statement of their own; a strip of scrolling text above it and a chart
-            below it would be two more things saying "look here" (ADR-0176). */}
-        {!QUIET_PAGE.test(location.pathname) && <GlobalActivityTicker />}
+        {/* The moving strip and the activity curve belong to the page about activity. On
+            every other page they were two more things saying "look here" (ADR-0177). */}
+        {location.pathname === '/activity' && <GlobalActivityTicker />}
         <div key={location.pathname} className="kt-route-shell">
           <Suspense fallback={<LoadingSpinner />}>
             <Routes>

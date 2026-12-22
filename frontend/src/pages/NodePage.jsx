@@ -58,7 +58,7 @@ export default function NodePage() {
     onSuccess: () => navigate(-1),
   })
 
-  if (isLoading) return <div className="kt-page"><div style={{ fontSize: 12, color: DARK.textDim }}>{t('loading')}</div></div>
+  if (isLoading) return <div className="kt-page"><div style={{ fontSize: 13.5, color: DARK.textDim }}>{t('loading')}</div></div>
   if (isError || !node) {
     return (
       <div className="kt-page">
@@ -70,7 +70,7 @@ export default function NodePage() {
   return (
     <div className="kt-page">
       {/* Header */}
-      <div className="kt-card kt-card-section">
+      <div style={{ paddingBottom: 26 }}>
         {/* Where it lives, before what it is (ADR-0094). The relations panel below lists
             every edge; this says which of them is the node's place in the hierarchy.
             It replaced a `navigate(-1)` button labelled "back" (ADR-0156): browser back
@@ -99,7 +99,7 @@ export default function NodePage() {
             </span>
           ) : (
             <>
-              <h1 className="kt-page-title" style={{ margin: 0, fontSize: 20 }}>
+              <h1 className="kt-page-title" style={{ fontSize: 'clamp(28px, 2.7vw, 44px)' }}>
                 {node.title || <em style={{ color: DARK.textDim }}>{t('nodePage.untitled')}</em>}
               </h1>
               <button
@@ -132,11 +132,11 @@ export default function NodePage() {
             </button>
           )}
         </div>
-        <div style={{ display: 'flex', gap: 14, marginTop: 8, fontSize: 12, color: DARK.textMid, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 14, marginTop: 8, fontSize: 13.5, color: DARK.textMid, flexWrap: 'wrap' }}>
           {node.status && <span style={{ color: STATUS_COLOR[node.status] || DARK.textMid }}>{node.status}</span>}
           {node.priority && <span>{t('nodePage.priority')}: {node.priority}</span>}
           {node.due_date && <span>{t('nodePage.due')}: {fmtDateTime(node.due_date)}</span>}
-          <code style={{ fontSize: 11, color: DARK.textDim }}>{node.id}</code>
+          <code style={{ fontSize: 13, color: DARK.textDim }}>{node.id}</code>
         </div>
       </div>
 
@@ -168,17 +168,17 @@ export default function NodePage() {
           style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
         >
           <History size={15} color="#818cf8" />
-          <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: DARK.text }}>{t('nodePage.history')}</h3>
-          <span style={{ fontSize: 11, color: DARK.textDim }}>{events.length}</span>
+          <h3 style={{ margin: 0, fontSize: 14, fontWeight: 500, color: DARK.text }}>{t('nodePage.history')}</h3>
+          <span style={{ fontSize: 13, color: DARK.textDim }}>{events.length}</span>
         </button>
         {showEvents && (
           events.length === 0 ? (
-            <div style={{ fontSize: 12, color: DARK.textDim, marginTop: 10 }}>{t('nodePage.noHistory')}</div>
+            <div style={{ fontSize: 13.5, color: DARK.textDim, marginTop: 10 }}>{t('nodePage.noHistory')}</div>
           ) : (
             <div style={{ marginTop: 10 }}>
               {events.map(ev => (
-                <div key={ev.id} style={{ display: 'flex', gap: 10, padding: '6px 0', borderBottom: `1px solid ${DARK.border}`, fontSize: 12 }}>
-                  <span style={{ color: '#818cf8', fontWeight: 600, minWidth: 90 }}>{ev.event}</span>
+                <div key={ev.id} style={{ display: 'flex', gap: 10, padding: '6px 0', borderBottom: `1px solid ${DARK.border}`, fontSize: 13.5 }}>
+                  <span style={{ color: '#818cf8', fontWeight: 500, minWidth: 90 }}>{ev.event}</span>
                   {ev.rel_type && <span style={{ color: DARK.textMid }}>{ev.rel_type}</span>}
                   {ev.actor && <span style={{ color: DARK.textMid }}>{ev.actor}</span>}
                   <span style={{ marginLeft: 'auto', color: DARK.textDim }}>{fmtDateTime(ev.created_at)}</span>

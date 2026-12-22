@@ -25,7 +25,7 @@ export default function RecurrencePanel({ projectId, task, depth }) {
   }
 
   const padLeft = 16 + depth * 20 + 36
-  const inputStyle = { padding: '4px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 5, fontSize: 11, background: 'rgba(var(--kt-ink-rgb), 0.05)', color: DARK.text, outline: 'none' }
+  const inputStyle = { padding: '4px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 5, fontSize: 13, background: 'rgba(var(--kt-ink-rgb), 0.05)', color: DARK.text, outline: 'none' }
 
   return (
     <div style={{
@@ -34,22 +34,22 @@ export default function RecurrencePanel({ projectId, task, depth }) {
       borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.07)',
       background: 'rgba(var(--kt-ink-rgb), 0.038)',
     }}>
-      <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(var(--kt-ink-rgb), 0.4)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+      <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--kt-muted)', marginBottom: 8 }}>
         {t('recurrence.title')}
       </div>
       {task.recurrence ? (
-        <div style={{ fontSize: 12, color: DARK.textMid }}>
+        <div style={{ fontSize: 13.5, color: DARK.textMid }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-            <span style={{ color: DARK.success, fontWeight: 600 }}>
+            <span style={{ color: DARK.success, fontWeight: 500 }}>
               {t('recurrence.repeats', { frequency: task.recurrence.frequency === 'interval'
                 ? `every ${task.recurrence.interval_value} day(s)`
                 : task.recurrence.frequency })}
             </span>
-            <span style={{ color: task.recurrence.active ? DARK.success : DARK.textMid, fontSize: 10 }}>
+            <span style={{ color: task.recurrence.active ? DARK.success : DARK.textMid, fontSize: 13 }}>
               {task.recurrence.active ? t('recurrence.active') : t('recurrence.paused')}
             </span>
           </div>
-          <div style={{ color: 'rgba(var(--kt-ink-rgb), 0.35)', marginBottom: 8, fontSize: 11 }}>
+          <div style={{ color: 'var(--kt-muted)', marginBottom: 8, fontSize: 13 }}>
             {t('recurrence.nextRun')} {new Date(task.recurrence.next_run_at).toLocaleString()}
             {task.recurrence.last_run_at && (
               <> {'\u00B7'} {t('recurrence.lastRan')} {new Date(task.recurrence.last_run_at).toLocaleString()}</>
@@ -61,7 +61,7 @@ export default function RecurrencePanel({ projectId, task, depth }) {
                 await updateRecurrence(projectId, task.id, { active: !task.recurrence.active })
                 qc.invalidateQueries({ queryKey: qk.project(projectId) })
               }}
-              style={{ padding: '4px 14px', border: '1px solid rgba(var(--kt-ink-rgb), 0.15)', borderRadius: 9999, background: 'transparent', fontSize: 11, fontWeight: 700, cursor: 'pointer', color: DARK.success, textTransform: 'uppercase', letterSpacing: '1px' }}
+              style={{ padding: '4px 14px', border: '1px solid rgba(var(--kt-ink-rgb), 0.15)', borderRadius: 9999, background: 'transparent', fontSize: 13, fontWeight: 500, cursor: 'pointer', color: DARK.success }}
             >
               {task.recurrence.active ? t('pause') : t('resume')}
             </button>
@@ -71,7 +71,7 @@ export default function RecurrencePanel({ projectId, task, depth }) {
                 await removeRecurrence(projectId, task.id)
                 qc.invalidateQueries({ queryKey: qk.project(projectId) })
               }}
-              style={{ padding: '4px 14px', border: '1px solid color-mix(in srgb, var(--kt-hit) 40%, transparent)', borderRadius: 9999, background: 'transparent', fontSize: 11, fontWeight: 700, cursor: 'pointer', color: DARK.danger, textTransform: 'uppercase', letterSpacing: '1px' }}
+              style={{ padding: '4px 14px', border: '1px solid color-mix(in srgb, var(--kt-hit) 40%, transparent)', borderRadius: 9999, background: 'transparent', fontSize: 13, fontWeight: 500, cursor: 'pointer', color: DARK.danger }}
             >
               {t('remove')}
             </button>

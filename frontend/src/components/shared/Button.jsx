@@ -19,11 +19,9 @@ import { DARK } from '../../constants/theme'
 const BASE = {
   border: 'none',
   borderRadius: 9999,
-  fontSize: 12,
-  fontWeight: 700,
+  fontSize: 13.5,
+  fontWeight: 500,
   cursor: 'pointer',
-  textTransform: 'uppercase',
-  letterSpacing: '1px',
   padding: '5px 16px',
 }
 

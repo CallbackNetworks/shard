@@ -24,7 +24,7 @@ const toolbarBtnStyle = (active) => ({
 
 const modeBtnStyle = (active) => ({
   padding: '2px 8px',
-  fontSize: 11,
+  fontSize: 13,
   fontWeight: active ? 600 : 400,
   border: 'none',
   borderRadius: 4,
@@ -148,7 +148,7 @@ export default function MarkdownEditor({ value, onChange, placeholder, minHeight
       borderRadius: 6,
       overflow: 'hidden',
       background: 'rgba(var(--kt-ink-rgb), 0.057)',
-      fontSize: 13,
+      fontSize: 14,
       color: 'var(--kt-ink)',
     }}>
       {/* Toolbar + mode toggle */}
@@ -162,7 +162,7 @@ export default function MarkdownEditor({ value, onChange, placeholder, minHeight
         gap: 8,
         flexWrap: 'wrap',
       }}>
-        {mode === 'wysiwyg' ? <Toolbar editor={editor} /> : <div style={{ fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.25)' }}>Markdown source</div>}
+        {mode === 'wysiwyg' ? <Toolbar editor={editor} /> : <div style={{ fontSize: 13, color: 'var(--kt-muted)' }}>Markdown source</div>}
         <div style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
           <button type="button" onClick={switchToWysiwyg} style={modeBtnStyle(mode === 'wysiwyg')}>
             Edit
@@ -194,7 +194,7 @@ export default function MarkdownEditor({ value, onChange, placeholder, minHeight
             outline: 'none',
             resize: 'vertical',
             fontFamily: 'monospace',
-            fontSize: 12,
+            fontSize: 13.5,
             lineHeight: 1.6,
             background: 'rgba(var(--kt-ink-rgb), 0.038)',
             color: 'var(--kt-ink)',

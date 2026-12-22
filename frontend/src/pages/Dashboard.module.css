@@ -72,7 +72,7 @@ a.cardTitle {
   text-align: center;
   padding: 28px 0;
   color: var(--kt-muted);
-  font-size: 12px;
+  font-size: 13.5px;
 }
 
 .activityItem {
@@ -118,7 +118,7 @@ a.cardTitle {
   display: flex;
   gap: 12px;
   margin-top: 2px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--kt-muted);
 }
 
@@ -160,7 +160,7 @@ a.cardTitle {
 }
 
 .taskPriorityIcon {
-  font-size: 11px;
+  font-size: 13px;
   flex-shrink: 0;
   width: 10px;
 }
@@ -171,20 +171,20 @@ a.cardTitle {
 }
 
 .taskTitle {
-  font-size: 12px;
+  font-size: 13.5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .taskProject {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--kt-muted);
   flex-shrink: 0;
 }
 
 .taskDueDate {
-  font-size: 10px;
+  font-size: 13px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -228,17 +228,16 @@ a.cardTitle {
   font-size: 22px;
   font-weight: 400;
   line-height: 1;
-  text-transform: uppercase;
   color: var(--kt-ink);
   flex: 1;
   text-align: left;
 }
 
 .dueSoonCount {
-  font-size: 10px;
+  font-size: 13px;
   padding: 1px 7px;
   border-radius: 0;
-  font-weight: 700;
+  font-weight: 500;
   /* Neutral (ADR-0088/0173): amber is the brand, and a week's schedule is not an alarm. */
   background: rgba(var(--kt-ink-rgb), 0.06);
   color: var(--kt-ink);
@@ -261,9 +260,9 @@ a.cardTitle {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 9px;
+  font-size: 12px;
   color: #fff;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .identityGroupHeader {
@@ -274,19 +273,19 @@ a.cardTitle {
 }
 
 .identityGroupName {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 500;
 }
 
 .identityGroupBadge {
-  font-size: 10px;
+  font-size: 13px;
   padding: 1px 6px;
   border-radius: 0;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .identityGroupOpen {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--kt-muted);
 }
 
@@ -295,7 +294,7 @@ a.cardTitle {
   border: none;
   cursor: pointer;
   color: var(--kt-hit);
-  font-size: 11px;
+  font-size: 13px;
   padding: 4px 10px;
   margin-top: 4px;
 }
@@ -305,7 +304,7 @@ a.cardTitle {
   text-align: center;
   padding: 20px 0;
   color: var(--kt-muted);
-  font-size: 12px;
+  font-size: 13.5px;
 }
 
 .myWorkList {
@@ -315,8 +314,8 @@ a.cardTitle {
 }
 
 .otherLabel {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--kt-muted);
   margin-bottom: 8px;
 }
@@ -406,9 +405,9 @@ a.cardTitle {
   align-items: center;
 }
 .widgetConfigLabel {
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--kt-muted);
-  font-weight: 600;
+  font-weight: 500;
   margin-right: 8px;
 }
 .widgetToggle {
@@ -417,7 +416,7 @@ a.cardTitle {
   gap: 4px;
   padding: 4px 10px;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--kt-muted);
   background: rgba(var(--kt-ink-rgb), 0.076);
   border: 1px solid rgba(var(--kt-ink-rgb), 0.1);
@@ -429,7 +428,7 @@ a.cardTitle {
   border-color: color-mix(in srgb, var(--kt-hit) 30%, transparent);
 }
 .widgetConfigHint {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--kt-muted);
   margin-top: 8px;
 }
@@ -462,12 +461,10 @@ a.cardTitle {
   border: 2px solid var(--kt-ink);
   border-radius: 0;
   background: transparent;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
   color: var(--kt-ink);
-  text-transform: uppercase;
-  letter-spacing: 0;
 }
 
 .createBtn {
@@ -476,12 +473,10 @@ a.cardTitle {
   border-radius: 0;
   background: var(--kt-hit);
   color: var(--kt-bg);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
   transition: opacity 0.15s;
-  text-transform: uppercase;
-  letter-spacing: 0;
   box-shadow: none;
 }
 
@@ -576,7 +571,6 @@ a.cardTitle {
   color: var(--kt-ink);
   font-family: var(--kt-display);
   font-synthesis-weight: none;
-  text-transform: uppercase;
 }
 
 .sectionPanel {
@@ -630,8 +624,8 @@ a.cardTitle {
   border: 1px dashed rgba(var(--kt-ink-rgb), 0.12);
   padding: 18px 12px;
   text-align: center;
-  font-size: 11px;
-  color: rgba(var(--kt-ink-rgb), 0.3);
+  font-size: 13px;
+  color: var(--kt-muted);
 }
 
 .widgetSlot {
@@ -647,11 +641,9 @@ a.cardTitle {
   margin-bottom: 4px;
   border: 1px dashed rgba(var(--kt-ink-rgb), 0.15);
   background: color-mix(in srgb, var(--kt-hit) 6%, transparent);
-  color: rgba(var(--kt-ink-rgb), 0.4);
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  color: var(--kt-muted);
+  font-size: 13px;
+  font-weight: 500;
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -728,7 +720,7 @@ a.cardTitle {
 
 .briefingEmpty {
   color: var(--kt-muted);
-  font-size: 11px;
+  font-size: 13px;
   padding: 4px 0 2px;
 }
 
@@ -819,13 +811,13 @@ a.cardTitle {
 
 .emptyTitle {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--kt-ink);
 }
 
 .emptySubtitle {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 /* ── Project grid ────────────────────────────────────────────────── */

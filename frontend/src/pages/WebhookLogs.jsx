@@ -30,7 +30,7 @@ function DeliveryRow({ delivery, integrationMap, isMobile }) {
       >
         <td style={tdStyle}>
           <span style={{
-            fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 9999,
+            fontSize: 13, fontWeight: 500, padding: '2px 8px', borderRadius: 9999,
             background: alpha(STATUS_COLORS[delivery.status] || '#6b7280', 13),
             color: STATUS_COLORS[delivery.status] || '#6b7280',
           }}>
@@ -38,10 +38,10 @@ function DeliveryRow({ delivery, integrationMap, isMobile }) {
           </span>
         </td>
         <td style={tdStyle}>{delivery.event}</td>
-        <td style={{ ...tdStyle, color: '#9ca3af' }}>{integration?.name || delivery.integration_id.slice(0, 8)}</td>
+        <td style={{ ...tdStyle, color: 'var(--kt-muted)' }}>{integration?.name || delivery.integration_id.slice(0, 8)}</td>
         <td style={{ ...tdStyle, textAlign: 'center' }}>{delivery.status_code || '—'}</td>
         <td style={{ ...tdStyle, textAlign: 'center' }}>{delivery.attempt}</td>
-        <td style={{ ...tdStyle, color: '#6b7280', whiteSpace: 'nowrap', fontSize: 11 }}>
+        <td style={{ ...tdStyle, color: 'var(--kt-muted)', whiteSpace: 'nowrap', fontSize: 13 }}>
           {ts ? new Date(ts).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}
         </td>
         <td style={{ ...tdStyle, textAlign: 'right' }} onClick={e => e.stopPropagation()}>
@@ -56,7 +56,7 @@ function DeliveryRow({ delivery, integrationMap, isMobile }) {
               {retry.isPending ? t('retrying') : t('retry')}
             </button>
           )}
-          {expanded ? <ChevronUp size={12} style={{ marginLeft: 8, color: '#6b7280' }} /> : <ChevronDown size={12} style={{ marginLeft: 8, color: '#6b7280' }} />}
+          {expanded ? <ChevronUp size={12} style={{ marginLeft: 8, color: 'var(--kt-muted)' }} /> : <ChevronDown size={12} style={{ marginLeft: 8, color: 'var(--kt-muted)' }} />}
         </td>
       </tr>
       {expanded && (
@@ -64,28 +64,28 @@ function DeliveryRow({ delivery, integrationMap, isMobile }) {
           <td colSpan={7} style={{ padding: '8px 16px 16px' }}>
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12 }}>
               <div>
-                <div style={{ fontSize: 10, color: '#6b7280', marginBottom: 4, fontWeight: 600, textTransform: 'uppercase' }}>{t('webhookLogs.requestUrl')}</div>
-                <div style={{ fontSize: 11, color: '#9ca3af', wordBreak: 'break-all' }}>{delivery.request_url}</div>
+                <div style={{ fontSize: 13, color: 'var(--kt-muted)', marginBottom: 4, fontWeight: 500 }}>{t('webhookLogs.requestUrl')}</div>
+                <div style={{ fontSize: 13, color: 'var(--kt-muted)', wordBreak: 'break-all' }}>{delivery.request_url}</div>
               </div>
               {delivery.error && (
                 <div>
-                  <div style={{ fontSize: 10, color: DARK.danger, marginBottom: 4, fontWeight: 600, textTransform: 'uppercase' }}>{t('error')}</div>
-                  <div style={{ fontSize: 11, color: DARK.danger }}>{delivery.error}</div>
+                  <div style={{ fontSize: 13, color: DARK.danger, marginBottom: 4, fontWeight: 500 }}>{t('error')}</div>
+                  <div style={{ fontSize: 13, color: DARK.danger }}>{delivery.error}</div>
                 </div>
               )}
               {delivery.response_body && (
                 <div style={{ gridColumn: '1 / -1' }}>
-                  <div style={{ fontSize: 10, color: '#6b7280', marginBottom: 4, fontWeight: 600, textTransform: 'uppercase' }}>{t('webhookLogs.responseBody')}</div>
+                  <div style={{ fontSize: 13, color: 'var(--kt-muted)', marginBottom: 4, fontWeight: 500 }}>{t('webhookLogs.responseBody')}</div>
                   <pre style={{
-                    fontSize: 11, color: '#9ca3af', background: 'rgba(0,0,0,0.3)',
+                    fontSize: 13, color: 'var(--kt-muted)', background: 'rgba(0,0,0,0.3)',
                     padding: 8, overflow: 'auto', maxHeight: 120, margin: 0,
                   }}>{delivery.response_body}</pre>
                 </div>
               )}
               <div style={{ gridColumn: '1 / -1' }}>
-                <div style={{ fontSize: 10, color: '#6b7280', marginBottom: 4, fontWeight: 600, textTransform: 'uppercase' }}>{t('webhookLogs.payload')}</div>
+                <div style={{ fontSize: 13, color: 'var(--kt-muted)', marginBottom: 4, fontWeight: 500 }}>{t('webhookLogs.payload')}</div>
                 <pre style={{
-                  fontSize: 11, color: '#9ca3af', background: 'rgba(0,0,0,0.3)',
+                  fontSize: 13, color: 'var(--kt-muted)', background: 'rgba(0,0,0,0.3)',
                   padding: 8, overflow: 'auto', maxHeight: 150, margin: 0,
                 }}>{JSON.stringify(delivery.payload, null, 2)}</pre>
               </div>
@@ -98,12 +98,12 @@ function DeliveryRow({ delivery, integrationMap, isMobile }) {
 }
 
 const tdStyle = {
-  padding: '8px 12px', fontSize: 12, color: DARK.text,
+  padding: '8px 12px', fontSize: 13.5, color: DARK.text,
   borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.05)', verticalAlign: 'middle',
 }
 
 const thStyle = {
-  padding: '8px 12px', fontSize: 11, fontWeight: 600, color: 'rgba(var(--kt-ink-rgb), 0.35)',
+  padding: '8px 12px', fontSize: 13, fontWeight: 500, color: 'var(--kt-muted)',
   background: 'rgba(var(--kt-ink-rgb), 0.03)', borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.07)',
   textAlign: 'left', whiteSpace: 'nowrap',
 }
@@ -177,7 +177,7 @@ export default function WebhookLogs() {
       {/* Table */}
       <div className="kt-panel" data-tour="logs-table" style={{ overflow: 'hidden' }}>
         {isLoading ? (
-          <div style={{ textAlign: 'center', padding: 48, color: '#4b5563', fontSize: 13 }}>Loading...</div>
+          <div style={{ textAlign: 'center', padding: 48, color: 'var(--kt-muted)', fontSize: 14 }}>Loading...</div>
         ) : deliveries.length === 0 ? (
           <EmptyState
             icon={<ScrollText size={32} className="kt-empty-icon" />}
@@ -213,7 +213,7 @@ export default function WebhookLogs() {
           <button onClick={() => setOffset(Math.max(0, offset - limit))} disabled={offset === 0} className="kt-btn">
             {t('previous')}
           </button>
-          <span style={{ fontSize: 12, color: '#6b7280', padding: '6px 12px' }}>
+          <span style={{ fontSize: 13.5, color: 'var(--kt-muted)', padding: '6px 12px' }}>
             {offset + 1}–{offset + deliveries.length}
           </span>
           <button onClick={() => setOffset(offset + limit)} disabled={deliveries.length < limit} className="kt-btn">

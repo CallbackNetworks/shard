@@ -18,16 +18,16 @@ export function ToolBlock({ name, result }) {
         style={{
           display: 'flex', alignItems: 'center', gap: 6, width: '100%',
           padding: '6px 10px', background: 'none', border: 'none',
-          cursor: 'pointer', color: DARK.info, fontSize: 11,
+          cursor: 'pointer', color: DARK.info, fontSize: 13,
         }}
       >
         <Wrench size={10} />
-        <span style={{ flex: 1, textAlign: 'left', fontWeight: 600 }}>{name}</span>
+        <span style={{ flex: 1, textAlign: 'left', fontWeight: 500 }}>{name}</span>
         <ChevronDown size={10} style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
       </button>
       {open && result && (
         <pre style={{
-          margin: 0, padding: '0 10px 8px', fontSize: 10, color: DARK.textDim,
+          margin: 0, padding: '0 10px 8px', fontSize: 13, color: DARK.textDim,
           whiteSpace: 'pre-wrap', wordBreak: 'break-all', maxHeight: 200, overflow: 'auto',
         }}>
           {typeof result === 'string' ? result : JSON.stringify(result, null, 2)}
@@ -55,7 +55,7 @@ export function MessageBubble({ msg, maxWidth = '70%' }) {
       )}
       {msg.content && (
         <div style={{
-          maxWidth, padding: '10px 14px', fontSize: 13, lineHeight: 1.6,
+          maxWidth, padding: '10px 14px', fontSize: 14, lineHeight: 1.6,
           background: isUser ? DARK.infoBg : DARK.elevated,
           border: `1px solid ${isUser ? alpha(DARK.info, 30) : DARK.border}`,
           color: DARK.text, wordBreak: 'break-word',
@@ -91,7 +91,7 @@ export function StreamingMessage({ events, maxWidth = '70%' }) {
       {awaitingNextRound && <ThinkingRow />}
       {text && (
         <div style={{
-          maxWidth, padding: '10px 14px', fontSize: 13, lineHeight: 1.6,
+          maxWidth, padding: '10px 14px', fontSize: 14, lineHeight: 1.6,
           background: DARK.elevated, border: `1px solid ${DARK.border}`,
           color: DARK.text, whiteSpace: 'pre-wrap', wordBreak: 'break-word',
         }}>
@@ -105,7 +105,7 @@ export function StreamingMessage({ events, maxWidth = '70%' }) {
       {error && (
         <div style={{
           display: 'flex', alignItems: 'center', gap: 6, maxWidth,
-          padding: '8px 12px', fontSize: 12, color: DARK.danger,
+          padding: '8px 12px', fontSize: 13.5, color: DARK.danger,
           background: DARK.dangerBg, border: `1px solid ${alpha(DARK.danger, 30)}`,
         }}>
           <AlertTriangle size={12} style={{ flexShrink: 0 }} />
@@ -120,7 +120,7 @@ export function StreamingMessage({ events, maxWidth = '70%' }) {
 export function ThinkingRow() {
   const { t } = useTranslation()
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: DARK.textDim, fontSize: 12, padding: '8px 0' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: DARK.textDim, fontSize: 13.5, padding: '8px 0' }}>
       <Loader size={13} style={{ animation: 'spin 1s linear infinite' }} /> {t('assistant.thinking')}
     </div>
   )

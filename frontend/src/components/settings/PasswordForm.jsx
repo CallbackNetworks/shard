@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation } from '@tanstack/react-query'
-import { Lock } from 'lucide-react'
 import { changePassword } from '../../api/client'
-import { DARK } from '../../constants/theme'
 import { SectionTitle } from './primitives'
 import s from './PasswordForm.module.css'
 
@@ -31,7 +29,6 @@ export default function PasswordForm() {
   return (
     <div className="kt-card kt-card-section">
       <SectionTitle
-        icon={<Lock size={16} color={DARK.warning} />}
         title={t('settings.changePassword')}
       />
       <div className={s.stack}>

@@ -17,14 +17,14 @@ const HorizontalBarChart = lazy(() => import('./charts/HorizontalBarChart'))
 const AreaChart = lazy(() => import('./charts/AreaChart'))
 
 const ChartFallback = () => (
-  <div style={{ padding: '24px 0', textAlign: 'center', color: 'rgba(var(--kt-ink-rgb), 0.2)', fontSize: 12 }}>Loading...</div>
+  <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--kt-muted)', fontSize: 12 }}>Loading...</div>
 )
 
 function Section({ title, children, style }) {
   return (
     <div style={{ marginBottom: 28, ...style }}>
       <div style={{
-        fontSize: 11, fontWeight: 800, color: 'rgba(var(--kt-ink-rgb), 0.3)',
+        fontSize: 11, fontWeight: 800, color: 'var(--kt-muted)',
         letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: 14,
       }}>
         {title}
@@ -89,7 +89,7 @@ function IdentityCard({ identity, onNavigate }) {
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--kt-ink)' }}>{identity.name}</div>
-          <div style={{ fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.35)' }}>
+          <div style={{ fontSize: 11, color: 'var(--kt-muted)' }}>
             {identity.projects.length} {t('hub.projects')} · {identity.total_tasks} {t('hub.tasks')}
           </div>
         </div>
@@ -112,7 +112,7 @@ function IdentityCard({ identity, onNavigate }) {
           ].map(s => (
             <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: s.color, flexShrink: 0 }} />
-              <span style={{ fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.5)', flex: 1 }}>{s.label}</span>
+              <span style={{ fontSize: 11, color: 'var(--kt-muted)', flex: 1 }}>{s.label}</span>
               <span style={{ fontSize: 12, fontWeight: 700, color: s.value > 0 ? 'var(--kt-ink)' : 'rgba(var(--kt-ink-rgb), 0.2)' }}>
                 {s.value}
               </span>
@@ -135,7 +135,7 @@ function IdentityCard({ identity, onNavigate }) {
                 onClick={() => onNavigate?.(p.id)}
               >
                 <span style={{
-                  fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.6)', flex: 1,
+                  fontSize: 11, color: 'var(--kt-muted)', flex: 1,
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0,
                 }}>
                   {p.name}
@@ -148,7 +148,7 @@ function IdentityCard({ identity, onNavigate }) {
                     background: identity.color, transition: 'width 0.3s',
                   }} />
                 </div>
-                <span style={{ fontSize: 10, color: 'rgba(var(--kt-ink-rgb), 0.3)', width: 30, textAlign: 'right', flexShrink: 0 }}>
+                <span style={{ fontSize: 10, color: 'var(--kt-muted)', width: 30, textAlign: 'right', flexShrink: 0 }}>
                   {pPct}%
                 </span>
               </div>

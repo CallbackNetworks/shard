@@ -18,8 +18,7 @@ export const TypeBadge = memo(function TypeBadge({ type }) {
   const color = nt?.color || '#818cf8'
   return (
     <span style={{
-      fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 3, flexShrink: 0,
-      textTransform: 'uppercase', letterSpacing: 0.4,
+      fontSize: 13, fontWeight: 500, padding: '1px 6px', borderRadius: 3, flexShrink: 0,
       color, background: `${color}22`, border: `1px solid ${color}44`,
     }}>
       {nt?.label || type}
@@ -35,7 +34,7 @@ export const PriorityIcon = memo(function PriorityIcon({ priority }) {
   return (
     <span
       title={t(c.labelKey)}
-      style={{ color: c.color, fontSize: 9, width: 14, textAlign: 'center', flexShrink: 0 }}
+      style={{ color: c.color, fontSize: 12, width: 14, textAlign: 'center', flexShrink: 0 }}
     >
       {c.icon}
     </span>
@@ -113,7 +112,7 @@ export const PrBadge = memo(function PrBadge({ pr }) {
       title={`${pr.pr_title || `PR #${pr.pr_number}`} (${pr.state}${pr.review_state ? ', ' + pr.review_state : ''})`}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 3,
-        fontSize: 10, fontWeight: 600, textDecoration: 'none',
+        fontSize: 13, fontWeight: 500, textDecoration: 'none',
         color, background: color + '18', border: `1px solid ${color}44`,
         padding: '1px 6px', borderRadius: 9999, flexShrink: 0, whiteSpace: 'nowrap',
       }}
@@ -132,7 +131,7 @@ export const LabelChip = memo(function LabelChip({ label }) {
   const isDashed = isDecision && label.decision_status === 'proposed'
   return (
     <span style={{
-      fontSize: 10, padding: '1px 6px', borderRadius: 0, fontWeight: 500,
+      fontSize: 13, padding: '1px 6px', borderRadius: 0, fontWeight: 500,
       background: label.color + '22',
       color: label.color,
       border: isDashed ? `1px dashed ${label.color}88` : `1px solid ${label.color}44`,

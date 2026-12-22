@@ -32,8 +32,8 @@ export default class ErrorBoundary extends Component {
           textAlign: 'center',
         }}>
           <div style={{ fontSize: 32 }}>⚠️</div>
-          <div style={{ fontSize: 18, fontWeight: 600 }}>{i18n.t('errorBoundary.title')}</div>
-          <div style={{ fontSize: 13, color: DARK.textMid, maxWidth: 480 }}>
+          <div style={{ fontSize: 18, fontWeight: 500 }}>{i18n.t('errorBoundary.title')}</div>
+          <div style={{ fontSize: 14, color: DARK.textMid, maxWidth: 480 }}>
             {this.state.error.message}
           </div>
           <button

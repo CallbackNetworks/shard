@@ -44,8 +44,7 @@ function SectionLabel({ label }) {
   return (
     <div style={{
       padding: '8px 14px 4px',
-      fontSize: 10, fontWeight: 700, letterSpacing: '0.1em',
-      textTransform: 'uppercase', color: 'rgba(var(--kt-ink-rgb), 0.25)',
+      fontSize: 13, fontWeight: 500, color: 'var(--kt-muted)',
     }}>{label}</div>
   )
 }
@@ -81,19 +80,19 @@ function CommandItem({ item, isActive, onSelect, onHover }) {
         {item.icon}
       </span>
       <span style={{
-        flex: 1, fontSize: 13, fontWeight: 500,
+        flex: 1, fontSize: 14, fontWeight: 500,
         color: isActive ? DARK.text : DARK.textMid,
         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
       }}>
         {item.label}
       </span>
       {item.meta && (
-        <span style={{ fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.2)', flexShrink: 0 }}>
+        <span style={{ fontSize: 13, color: 'var(--kt-muted)', flexShrink: 0 }}>
           {item.meta}
         </span>
       )}
       {isActive && (
-        <span style={{ color: 'rgba(var(--kt-ink-rgb), 0.2)', flexShrink: 0 }}>
+        <span style={{ color: 'var(--kt-muted)', flexShrink: 0 }}>
           <ArrowRight size={12} />
         </span>
       )}
@@ -342,7 +341,7 @@ export default function CommandPalette({ open, onClose, mode = 'all', intent = n
           padding: '12px 16px',
           borderBottom: `1px solid ${BORDER}`,
         }}>
-          <Search size={15} style={{ color: 'rgba(var(--kt-ink-rgb), 0.3)', flexShrink: 0 }} />
+          <Search size={15} style={{ color: 'var(--kt-muted)', flexShrink: 0 }} />
           <input
             ref={inputRef}
             value={query}
@@ -352,20 +351,20 @@ export default function CommandPalette({ open, onClose, mode = 'all', intent = n
             style={{
               flex: 1, background: 'transparent', border: 'none', outline: 'none',
               color: DARK.text, fontSize: 15, fontWeight: 400,
-              '::placeholder': { color: 'rgba(var(--kt-ink-rgb), 0.2)' },
+              '::placeholder': { color: 'var(--kt-muted)' },
             }}
           />
           <kbd style={{
             padding: '2px 6px', borderRadius: 0,
             background: 'rgba(var(--kt-ink-rgb), 0.05)', border: `1px solid ${BORDER}`,
-            color: 'rgba(var(--kt-ink-rgb), 0.25)', fontSize: 11,
+            color: 'var(--kt-muted)', fontSize: 13,
           }}>esc</kbd>
         </div>
 
         {/* Results */}
         <div style={{ maxHeight: 400, overflowY: 'auto', padding: '6px 0' }}>
           {grouped.length === 0 && (
-            <div style={{ padding: '24px 0', textAlign: 'center', color: 'rgba(var(--kt-ink-rgb), 0.2)', fontSize: 13 }}>
+            <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--kt-muted)', fontSize: 14 }}>
               {t('palette.noResults')}
             </div>
           )}
@@ -387,14 +386,14 @@ export default function CommandPalette({ open, onClose, mode = 'all', intent = n
           borderTop: `1px solid ${BORDER}`,
           padding: '8px 14px',
           display: 'flex', gap: 16,
-          color: 'rgba(var(--kt-ink-rgb), 0.2)', fontSize: 11,
+          color: 'var(--kt-muted)', fontSize: 13,
         }}>
           {[['↑↓', t('palette.navigate')], ['↵', t('palette.select')], ['esc', t('palette.close')]].map(([key, label]) => (
             <span key={key} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               <kbd style={{
                 padding: '1px 5px', borderRadius: 0,
                 background: 'rgba(var(--kt-ink-rgb), 0.06)', border: `1px solid ${BORDER}`,
-                fontSize: 10,
+                fontSize: 13,
               }}>{key}</kbd>
               {label}
             </span>

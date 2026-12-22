@@ -121,7 +121,7 @@ export default function NotificationCenter() {
           <span aria-hidden="true" style={{
             position: 'absolute', top: -4, right: -4,
             background: BRAND, color: 'var(--kt-bg)',
-            borderRadius: 0, fontSize: 9, fontWeight: 700,
+            borderRadius: 0, fontSize: 12, fontWeight: 500,
             width: 16, height: 16,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             border: `1px solid ${DARK.bg}`,
@@ -143,12 +143,12 @@ export default function NotificationCenter() {
         }}>
           {/* Header */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.06)' }}>
-            <span style={{ fontWeight: 700, fontSize: 13 }}>{t('notifications.title')}</span>
+            <span style={{ fontWeight: 500, fontSize: 14 }}>{t('notifications.title')}</span>
             <div style={{ display: 'flex', gap: 6 }}>
               {unread > 0 && (
                 <button
                   onClick={() => markAll.mutate()}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: BRAND, fontSize: 11, padding: '2px 6px', borderRadius: 0 }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: BRAND, fontSize: 13, padding: '2px 6px', borderRadius: 0 }}
                   title={t('notifications.markAllRead')}
                 >
                   <Check size={11} style={{ verticalAlign: 'middle' }} /> {t('notifications.markAllRead')}
@@ -160,9 +160,9 @@ export default function NotificationCenter() {
           {/* List */}
           <div style={{ flex: 1, overflowY: 'auto' }}>
             {notifications.length === 0 ? (
-              <div style={{ padding: 32, textAlign: 'center', color: '#4b5563' }}>
+              <div style={{ padding: 32, textAlign: 'center', color: 'var(--kt-muted)' }}>
                 <Bell size={24} style={{ marginBottom: 8, opacity: 0.3 }} />
-                <div style={{ fontSize: 12 }}>{t('notifications.empty')}</div>
+                <div style={{ fontSize: 13.5 }}>{t('notifications.empty')}</div>
               </div>
             ) : (
               notifications.map(n => (
@@ -180,20 +180,20 @@ export default function NotificationCenter() {
                   onMouseLeave={e => { e.currentTarget.style.background = n.read ? 'transparent' : 'color-mix(in srgb, var(--kt-hit) 5%, transparent)' }}
                 >
                   <div style={{ marginTop: 2, flexShrink: 0 }}>
-                    {TYPE_ICON[n.type] || <Bell size={13} style={{ color: '#6b7280' }} />}
+                    {TYPE_ICON[n.type] || <Bell size={13} style={{ color: 'var(--kt-muted)' }} />}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 12, color: n.read ? '#6b7280' : DARK.text, lineHeight: 1.4 }}>
+                    <div style={{ fontSize: 13.5, color: n.read ? '#6b7280' : DARK.text, lineHeight: 1.4 }}>
                       {n.message}
                     </div>
-                    <div style={{ fontSize: 10, color: '#4b5563', marginTop: 2 }}>{timeAgo(n.created_at, t)}</div>
+                    <div style={{ fontSize: 13, color: 'var(--kt-muted)', marginTop: 2 }}>{timeAgo(n.created_at, t)}</div>
                   </div>
                   {!n.read && (
                     <div style={{ width: 6, height: 6, borderRadius: 0, background: BRAND, flexShrink: 0, marginTop: 4 }} />
                   )}
                   <button
                     onClick={e => { e.stopPropagation(); dismiss.mutate(n.id) }}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4b5563', padding: 2, flexShrink: 0 }}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--kt-muted)', padding: 2, flexShrink: 0 }}
                   >
                     <X size={11} />
                   </button>

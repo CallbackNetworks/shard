@@ -94,17 +94,17 @@ export default function NodeShareFacet({ node, subscribable, invalidateKeys }) {
 
   const rowStyle = { display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' }
   const linkStyle = {
-    flex: '1 1 220px', fontSize: 12, color: DARK.textMid, fontFamily: 'monospace',
+    flex: '1 1 220px', fontSize: 13.5, color: DARK.textMid, fontFamily: 'monospace',
     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
     padding: '5px 8px', background: DARK.surface, border: `1px solid ${DARK.border}`,
   }
-  const subLabel = { display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, color: DARK.textMid }
+  const subLabel = { display: 'flex', alignItems: 'center', gap: 5, fontSize: 13.5, fontWeight: 500, color: DARK.textMid }
 
   return (
     <div className="kt-card" style={{ padding: 16, marginBottom: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <Share2 size={15} color="#818cf8" />
-        <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: DARK.text }}>{t('nodeShare.title')}</h3>
+        <h3 style={{ margin: 0, fontSize: 14, fontWeight: 500, color: DARK.text }}>{t('nodeShare.title')}</h3>
         {token && (
           <button
             className="kt-btn" style={{ marginLeft: 'auto' }}
@@ -147,7 +147,7 @@ export default function NodeShareFacet({ node, subscribable, invalidateKeys }) {
           <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${DARK.border}` }}>
             <span style={subLabel}>
               <Lock size={12} color={DARK.textDim} /> {t('nodeShare.pinTitle')}
-              {pinSet && <span style={{ color: DARK.success, fontWeight: 700, fontSize: 11 }}>{t('nodeShare.pinActive')}</span>}
+              {pinSet && <span style={{ color: DARK.success, fontWeight: 500, fontSize: 13 }}>{t('nodeShare.pinActive')}</span>}
             </span>
             <div style={rowStyle}>
               <input
@@ -191,7 +191,7 @@ export default function NodeShareFacet({ node, subscribable, invalidateKeys }) {
               </button>
             </div>
             {expiresAt && (
-              <span style={{ fontSize: 11, color: DARK.textDim, marginTop: 4, display: 'inline-block' }}>
+              <span style={{ fontSize: 13, color: DARK.textDim, marginTop: 4, display: 'inline-block' }}>
                 {t('nodeShare.expiresAt', { when: new Date(expiresAt).toLocaleString() })}
               </span>
             )}
@@ -209,7 +209,7 @@ export default function NodeShareFacet({ node, subscribable, invalidateKeys }) {
                 onChange={e => toggleGuestNotes.mutate(e.target.checked)}
               />
             </label>
-            <div style={{ fontSize: 11, color: DARK.textDim, marginTop: 4 }}>
+            <div style={{ fontSize: 13, color: DARK.textDim, marginTop: 4 }}>
               {t('nodeShare.guestNotesHint')}
             </div>
           </div>
@@ -236,13 +236,13 @@ export default function NodeShareFacet({ node, subscribable, invalidateKeys }) {
             {chatLogOpen && (
               <div style={{ marginTop: 8 }}>
                 {chatLog?.length === 0 && (
-                  <div style={{ fontSize: 11, color: DARK.textDim }}>{t('nodeShare.chatLogEmpty')}</div>
+                  <div style={{ fontSize: 13, color: DARK.textDim }}>{t('nodeShare.chatLogEmpty')}</div>
                 )}
                 {chatLog?.map(entry => (
-                  <div key={entry.id} style={{ marginBottom: 10, fontSize: 12 }}>
-                    <div style={{ color: DARK.text, fontWeight: 600 }}>{entry.question}</div>
+                  <div key={entry.id} style={{ marginBottom: 10, fontSize: 13.5 }}>
+                    <div style={{ color: DARK.text, fontWeight: 500 }}>{entry.question}</div>
                     <div style={{ color: DARK.textDim, marginTop: 2 }}>{entry.answer}</div>
-                    <div style={{ color: DARK.textDim, fontSize: 10, marginTop: 2 }}>
+                    <div style={{ color: DARK.textDim, fontSize: 13, marginTop: 2 }}>
                       {new Date(entry.created_at).toLocaleString()}
                     </div>
                   </div>

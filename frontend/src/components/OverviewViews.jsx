@@ -12,20 +12,12 @@ import l from './overview/TaskLines.module.css'
 import QuickAddTask from './overview/QuickAddTask'
 import PinButton from './overview/PinButton'
 
-export const FONT = '"Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif'
+export const FONT = 'var(--kt-body)'
 export const BG   = '#121212'
 export const LINE = 'rgba(var(--kt-ink-rgb), 0.06)'
-export const DIM  = 'rgba(var(--kt-ink-rgb), 0.22)'
-export const MID  = 'rgba(var(--kt-ink-rgb), 0.55)'
+export const DIM  = 'var(--kt-faint)'
+export const MID  = 'var(--kt-muted)'
 export const HI   = 'var(--kt-ink)'
-
-/* ── Geometry helpers ──────────────────────────────────────────────── */
-// Right-lean parallelogram: top-right straight, bottom-right cut
-const PARA_R = (px = 14) => `polygon(0 0, 100% 0, calc(100% - ${px}px) 100%, 0 100%)`
-// Left-lean parallelogram: top-left cut, bottom-left straight
-const PARA_L = (px = 14) => `polygon(${px}px 0, 100% 0, 100% 100%, 0 100%)`
-// Full parallelogram (both sides)
-const PARA   = (px = 10) => `polygon(${px}px 0, 100% 0, calc(100% - ${px}px) 100%, 0 100%)`
 
 // Preference-aware timestamp (relative vs. absolute, 12/24h). See utils/datetime.
 const relativeTime = formatTimestamp
@@ -52,9 +44,9 @@ export function urgencyScore(project) {
 
 export function urgencyColor(u) {
   if (u > 0.55) return STATUS_COLOR.failed
-  if (u > 0.28) return '#f0b429'
-  if (u > 0.08) return STATUS_COLOR.in_progress
-  return 'var(--kt-hit, #f5f6f7)'
+  if (u > 0.28) return 'var(--kt-late)'
+  if (u > 0.08) return 'var(--kt-ink)'
+  return 'var(--kt-muted)'
 }
 
 export function useCountUp(target, ms = 700) {
@@ -78,13 +70,13 @@ export function Bar({ pct, color, height = 5, bg = 'rgba(var(--kt-ink-rgb), 0.05
   return (
     <div style={{
       width: '100%', height, background: bg,
-      position: 'relative', clipPath: PARA_R(height * 1.5),
+      position: 'relative',
     }}>
       <div style={{
         position: 'absolute', left: 0, top: 0, height: '100%',
         width: `${anim}%`, background: color,
         transition: 'width 0.04s linear',
-        clipPath: PARA_R(height * 1.5),
+
       }} />
     </div>
   )
@@ -98,9 +90,8 @@ export function StackedBar({ done, active, failed, total, height = 14 }) {
   const d = useCountUp(Math.round(pDone))
   const a = useCountUp(Math.round(pActive))
   const f = useCountUp(Math.round(pFailed))
-  const offset = height * 1.2
   return (
-    <div style={{ width: '100%', height, display: 'flex', background: 'rgba(var(--kt-ink-rgb), 0.076)', clipPath: PARA_R(offset) }}>
+    <div style={{ width: '100%', height, display: 'flex', background: 'rgba(var(--kt-ink-rgb), 0.076)' }}>
       <div style={{ width: `${d}%`, height: '100%', background: STATUS_COLOR.done, transition: 'width 0.04s' }} />
       <div style={{ width: `${a}%`, height: '100%', background: STATUS_COLOR.in_progress, transition: 'width 0.04s' }} />
       <div style={{ width: `${f}%`, height: '100%', background: STATUS_COLOR.failed, transition: 'width 0.04s' }} />
@@ -113,8 +104,7 @@ export function Label({ children, color }) {
   return (
     <span style={{
       display: 'inline-block',
-      fontSize: 9, fontWeight: 800, letterSpacing: '0.14em',
-      textTransform: 'uppercase', color,
+      fontSize: 12, fontWeight: 500, color,
       background: `${color}18`,
       border: `1px solid ${color}44`,
       padding: '2px 7px',
@@ -134,7 +124,7 @@ export function TabBtn({ label, active, onClick }) {
       borderTop: `2px solid ${active ? DARK.success : 'transparent'}`,
       cursor: 'pointer',
       padding: '8px 18px',
-      fontSize: 10, fontWeight: 800, letterSpacing: '0.16em',
+      fontSize: 13, fontWeight: 500,
       color: active ? HI : DIM,
       transform: 'skewX(-6deg)',
       transition: 'color 0.15s, background 0.15s',
@@ -147,27 +137,8 @@ export function TabBtn({ label, active, onClick }) {
 }
 
 /* ── Glass panel wrapper ───────────────────────────────────────────── */
-function GlassRow({ children, accentColor, style = {} }) {
-  return (
-    <div style={{
-      position: 'relative',
-      background: 'rgba(var(--kt-ink-rgb), 0.034)',
-      borderTop: '1px solid rgba(var(--kt-ink-rgb), 0.07)',
-      borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.03)',
-      margin: '6px 0',
-      padding: '16px 20px 16px 24px',
-      clipPath: PARA_R(18),
-      ...style,
-    }}>
-      {/* Left accent bar */}
-      <div style={{
-        position: 'absolute', left: 0, top: 0, bottom: 0, width: 3,
-        background: accentColor || DARK.success,
-        clipPath: PARA_L(0),
-      }} />
-      {children}
-    </div>
-  )
+function GlassRow({ children, style }) {
+  return <div style={{ padding: '16px 0 18px', borderTop: '1px solid var(--kt-line)', ...style }}>{children}</div>
 }
 
 /* ── ViewProgress ──────────────────────────────────────────────────── */
@@ -183,32 +154,31 @@ export function ViewProgress({ projects, pinned, onTogglePin }) {
         const total   = p.total_tasks || 0
         const overdue = countOverdue(tasks)
         return (
-          <GlassRow key={p.id} accentColor={color}>
+          <GlassRow key={p.id}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                 <PinButton projectId={p.id} pinned={pinned} onToggle={onTogglePin} />
                 <span style={{
-                  fontSize: 12, fontWeight: 800, color: HI, letterSpacing: '0.06em',
+                  fontSize: 16, color: HI,
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                  textTransform: 'uppercase',
                 }}>
                   {p.name}
                 </span>
                 {overdue > 0 && <Label color={STATUS_COLOR.failed}>! {overdue} overdue</Label>}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-                <span style={{ fontSize: 10, color: 'rgba(var(--kt-ink-rgb), 0.15)', fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontSize: 13, color: 'var(--kt-muted)', fontVariantNumeric: 'tabular-nums' }}>
                   {relativeTime(p.updated_at)}
                 </span>
-                <span style={{ fontSize: 24, fontWeight: 900, color, letterSpacing: '-0.04em', lineHeight: 1 }}>
-                  {pct}<span style={{ fontSize: 11, fontWeight: 500, color: DIM }}>%</span>
+                <span style={{ fontSize: 24, fontWeight: 500, color, letterSpacing: '-0.04em', lineHeight: 1 }}>
+                  {pct}<span style={{ fontSize: 13, fontWeight: 500, color: DIM }}>%</span>
                 </span>
-                <span style={{ fontSize: 11, color: DIM }}>{done}/{total}</span>
+                <span style={{ fontSize: 13, color: DIM }}>{done}/{total}</span>
               </div>
             </div>
             {p.description && (
               <div style={{
-                fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.3)', marginBottom: 8,
+                fontSize: 13, color: 'var(--kt-muted)', marginBottom: 8,
                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 500,
               }}>
                 {p.description}
@@ -237,8 +207,8 @@ export function ViewHealth({ projects, pinned, onTogglePin }) {
     <div style={{ paddingTop: 8 }}>
       <div style={{ display: 'flex', gap: 20, paddingBottom: 14, marginBottom: 4 }}>
         {legend.map(([c, l]) => (
-          <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, color: DIM, fontWeight: 700, letterSpacing: '0.1em' }}>
-            <span style={{ width: 12, height: 4, background: c, clipPath: PARA(4) }} />{l}
+          <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: DIM, fontWeight: 500 }}>
+            <span style={{ width: 12, height: 4, background: c }} />{l}
           </span>
         ))}
       </div>
@@ -252,23 +222,23 @@ export function ViewHealth({ projects, pinned, onTogglePin }) {
         const color   = urgencyColor(u)
         const uLabel  = t(u > 0.55 ? 'overview.urgent' : u > 0.28 ? 'overview.warning' : u > 0.08 ? 'overview.caution' : 'overview.healthy')
         return (
-          <GlassRow key={p.id} accentColor={color}>
+          <GlassRow key={p.id}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                 <PinButton projectId={p.id} pinned={pinned} onToggle={onTogglePin} />
-                <span style={{ fontSize: 12, fontWeight: 800, color: HI, letterSpacing: '0.06em', textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: 16, color: HI, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {p.name}
                 </span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
-                <span style={{ fontSize: 10, color: 'rgba(var(--kt-ink-rgb), 0.15)', fontVariantNumeric: 'tabular-nums' }}>{relativeTime(p.updated_at)}</span>
-                <span style={{ fontSize: 11, color: DIM }}>{total} tasks</span>
+                <span style={{ fontSize: 13, color: 'var(--kt-muted)', fontVariantNumeric: 'tabular-nums' }}>{relativeTime(p.updated_at)}</span>
+                <span style={{ fontSize: 13, color: DIM }}>{total} tasks</span>
                 <Label color={color}>{uLabel}</Label>
               </div>
             </div>
             {p.description && (
               <div style={{
-                fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.3)', marginBottom: 8,
+                fontSize: 13, color: 'var(--kt-muted)', marginBottom: 8,
                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 500,
               }}>
                 {p.description}
@@ -277,7 +247,7 @@ export function ViewHealth({ projects, pinned, onTogglePin }) {
             <StackedBar done={done} active={active} failed={failed} total={total} height={12} />
             <div style={{ display: 'flex', gap: 20, marginTop: 10 }}>
               {[[STATUS_COLOR.done, done, 'done'], [STATUS_COLOR.in_progress, active, 'active'], [STATUS_COLOR.failed, failed, 'failed']].map(([c, n, l]) => (
-                <span key={l} style={{ fontSize: 11, color: n > 0 ? c : 'rgba(var(--kt-ink-rgb), 0.15)', fontWeight: 700, letterSpacing: '0.04em' }}>
+                <span key={l} style={{ fontSize: 13, color: n > 0 ? c : 'rgba(var(--kt-ink-rgb), 0.15)', fontWeight: 500 }}>
                   {n} <span style={{ fontWeight: 400, opacity: 0.6 }}>{l}</span>
                 </span>
               ))}
@@ -365,14 +335,13 @@ export function ViewCompare({ projects }) {
       {/* Header */}
       <div style={{
         display: 'grid', gridTemplateColumns: '1fr repeat(6, 52px)',
-        padding: '8px 20px 8px 24px',
-        background: 'rgba(var(--kt-ink-rgb), 0.057)',
-        clipPath: PARA_R(14),
+        padding: '8px 0',
+
         marginBottom: 4,
       }}>
-        <span style={{ fontSize: 9, color: DIM, letterSpacing: '0.14em', fontWeight: 800 }}>{t('overview.colProject')}</span>
+        <span style={{ fontSize: 12, color: DIM, fontWeight: 500 }}>{t('overview.colProject')}</span>
         {cols.map(c => (
-          <span key={c} style={{ fontSize: 9, color: DIM, letterSpacing: '0.12em', fontWeight: 800, textAlign: 'right' }}>{c}</span>
+          <span key={c} style={{ fontSize: 12, color: DIM, fontWeight: 500, textAlign: 'right' }}>{c}</span>
         ))}
       </div>
       {projects.map(p => {
@@ -388,16 +357,15 @@ export function ViewCompare({ projects }) {
         const vals    = [total, done, active, failed, overdue, `${pct}%`]
         const vColors = [MID, STATUS_COLOR.done, STATUS_COLOR.in_progress, failed > 0 ? STATUS_COLOR.failed : DIM, overdue > 0 ? STATUS_COLOR.failed : DIM, color]
         return (
-          <GlassRow key={p.id} accentColor={color} style={{ padding: '12px 20px 12px 24px' }}>
+          <GlassRow key={p.id} style={{ padding: '12px 0' }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr repeat(6, 52px)', alignItems: 'center' }}>
               <span style={{
-                fontSize: 12, fontWeight: 800, color: HI, letterSpacing: '0.05em',
-                textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                fontSize: 16, color: HI, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
               }}>
                 {p.name}
               </span>
               {vals.map((v, i) => (
-                <span key={i} style={{ fontSize: 15, fontWeight: 800, color: vColors[i], textAlign: 'right', letterSpacing: '-0.02em' }}>{v}</span>
+                <span key={i} style={{ fontSize: 15, fontWeight: 500, color: vColors[i], textAlign: 'right', letterSpacing: '-0.02em' }}>{v}</span>
               ))}
             </div>
           </GlassRow>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Bot, Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { updateLlmSettings } from '../../api/client'
 import { qk } from '../../api/queryKeys'
 import { DARK } from '../../constants/theme'
@@ -65,7 +65,7 @@ export default function LlmSettingsPanel({ settings }) {
 
   return (
     <div className="kt-card kt-card-section">
-      <SectionTitle icon={<Bot size={16} color={DARK.success} />} title={t('settings.aiAssistant')} />
+      <SectionTitle title={t('settings.aiAssistant')} />
 
       <ControlRow label={t('settings.provider')} hint={t('settings.llmProviderHint')}>
         <Segmented
@@ -81,22 +81,22 @@ export default function LlmSettingsPanel({ settings }) {
           onChange={e => { setModel(e.target.value); setDirty(true); setModelCheck(null) }}
           placeholder={t('settings.llmModelPlaceholder')}
           className="kt-input"
-          style={{ fontFamily: 'monospace', fontSize: 12 }}
+          style={{ fontFamily: 'monospace', fontSize: 13.5 }}
         />
       </ControlRow>
 
       {modelCheck?.checked && modelCheck.ok === true && (
-        <div style={{ fontSize: 12, color: DARK.success, marginTop: -8, marginBottom: 12 }}>
+        <div style={{ fontSize: 13.5, color: DARK.success, marginTop: -8, marginBottom: 12 }}>
           {t('settings.llmModelVerified')}
         </div>
       )}
       {modelCheck?.checked && modelCheck.ok === false && (
-        <div style={{ fontSize: 12, color: DARK.warning, marginTop: -8, marginBottom: 12 }}>
+        <div style={{ fontSize: 13.5, color: DARK.warning, marginTop: -8, marginBottom: 12 }}>
           {t('settings.llmModelNotFoundPrefix')}: {modelCheck.detail}
         </div>
       )}
       {modelCheck && !modelCheck.checked && modelCheck.detail && (
-        <div style={{ fontSize: 12, color: DARK.textDim, marginTop: -8, marginBottom: 12 }}>
+        <div style={{ fontSize: 13.5, color: DARK.textDim, marginTop: -8, marginBottom: 12 }}>
           {t('settings.llmModelUnverifiedPrefix')}: {modelCheck.detail}
         </div>
       )}
@@ -107,7 +107,7 @@ export default function LlmSettingsPanel({ settings }) {
           onChange={e => { setBaseUrl(e.target.value); setDirty(true) }}
           placeholder={t('settings.llmBaseUrlPlaceholder')}
           className="kt-input"
-          style={{ fontFamily: 'monospace', fontSize: 12 }}
+          style={{ fontFamily: 'monospace', fontSize: 13.5 }}
         />
       </ControlRow>
 
@@ -152,7 +152,7 @@ export default function LlmSettingsPanel({ settings }) {
       </InfoRow>
 
       <InfoRow label={t('settings.llmUsageTitle', { days: settings.llm_usage_window_days ?? 30 })}>
-        <span style={{ fontFamily: 'monospace', fontSize: 12 }}>
+        <span style={{ fontFamily: 'monospace', fontSize: 13.5 }}>
           {t('settings.llmUsageValue', {
             input: (settings.llm_usage_input_tokens ?? 0).toLocaleString(),
             output: (settings.llm_usage_output_tokens ?? 0).toLocaleString(),
@@ -161,7 +161,7 @@ export default function LlmSettingsPanel({ settings }) {
       </InfoRow>
 
       {message && (
-        <div style={{ fontSize: 12, marginTop: 8, color: message.type === 'error' ? DARK.danger : DARK.success }}>
+        <div style={{ fontSize: 13.5, marginTop: 8, color: message.type === 'error' ? DARK.danger : DARK.success }}>
           {message.text}
         </div>
       )}

@@ -85,17 +85,17 @@ export default function MembershipPanel({ projectId, task, depth = 0 }) {
           decision and say so nowhere. */}
       <GoverningDecisions nodeId={task.id} className="kt-membership-governed" editable />
 
-      <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(var(--kt-ink-rgb), 0.4)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+      <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--kt-muted)', marginBottom: 8 }}>
         {t('membership.title')}
       </div>
       {memberships.length <= 1 ? (
-        <div style={{ fontSize: 12, color: 'rgba(var(--kt-ink-rgb), 0.2)', marginBottom: 8 }}>{t('membership.onlyHere')}</div>
+        <div style={{ fontSize: 13.5, color: 'var(--kt-muted)', marginBottom: 8 }}>{t('membership.onlyHere')}</div>
       ) : (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
           {memberships.map(pid => {
             const isCurrent = pid === projectId
             return (
-              <span key={pid} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, padding: '2px 8px', borderRadius: 9999, background: 'rgba(129,140,248,0.1)', border: '1px solid rgba(129,140,248,0.25)', color: '#818cf8' }}>
+              <span key={pid} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, padding: '2px 8px', borderRadius: 9999, background: 'rgba(129,140,248,0.1)', border: '1px solid rgba(129,140,248,0.25)', color: '#818cf8' }}>
                 {nameOf(pid)}{isCurrent ? ` (${t('membership.thisProject')})` : ''}
                 {/* No primary (ADR-0032): any membership can be unlinked, incl. the
                     current project, as long as it is not the last one. */}
@@ -112,7 +112,7 @@ export default function MembershipPanel({ projectId, task, depth = 0 }) {
           value={pick}
           onChange={e => setPick(e.target.value)}
           aria-label={t('membership.pickProject')}
-          style={{ flex: 1, padding: '4px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 5, fontSize: 11, background: 'rgba(var(--kt-ink-rgb), 0.05)', color: 'var(--kt-ink)', outline: 'none' }}
+          style={{ flex: 1, padding: '4px 8px', border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 5, fontSize: 13, background: 'rgba(var(--kt-ink-rgb), 0.05)', color: 'var(--kt-ink)', outline: 'none' }}
         >
           <option value="">{t('membership.pickProject')}</option>
           {linkable.map(p => (
@@ -124,7 +124,7 @@ export default function MembershipPanel({ projectId, task, depth = 0 }) {
 
       {(containerTypeKeys.size > 0 || extraContainers.length > 0) && (
         <div style={{ marginTop: 12 }}>
-          <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(var(--kt-ink-rgb), 0.4)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+          <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--kt-muted)', marginBottom: 8 }}>
             {t('membership.containers')}
           </div>
           {extraContainers.length > 0 && (
@@ -135,8 +135,8 @@ export default function MembershipPanel({ projectId, task, depth = 0 }) {
                 const color = nt?.color || '#818cf8'
                 const label = node?.title || cid.slice(-8)
                 return (
-                  <span key={cid} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, padding: '2px 8px', borderRadius: 9999, background: `${color}1a`, border: `1px solid ${color}40`, color }}>
-                    {nt && <b style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: 0.4 }}>{nt.label}</b>}
+                  <span key={cid} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, padding: '2px 8px', borderRadius: 9999, background: `${color}1a`, border: `1px solid ${color}40`, color }}>
+                    {nt && <b style={{ fontSize: 12 }}>{nt.label}</b>}
                     {label}
                     <button aria-label={`unlink container ${label}`} onClick={() => handleUnlinkContainer(cid)} style={{ background: 'none', border: 'none', cursor: 'pointer', color, padding: 0, display: 'flex' }}>
                       <X size={9} />

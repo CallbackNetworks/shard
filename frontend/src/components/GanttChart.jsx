@@ -101,7 +101,7 @@ export default function GanttChart({ tasks, onUpdateTask }) {
     <div style={{ overflow: 'auto', minHeight: 200 }}>
       {/* Zoom controls */}
       <div style={{ display: 'flex', gap: 4, padding: '8px 16px', borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.07)', alignItems: 'center' }}>
-        <span style={{ fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.3)', marginRight: 6, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('gantt.zoom')}</span>
+        <span style={{ fontSize: 11, color: 'var(--kt-muted)', marginRight: 6, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('gantt.zoom')}</span>
         {ZOOM_LEVELS.map((z, i) => (
           <button
             key={z.labelKey}
@@ -126,7 +126,7 @@ export default function GanttChart({ tasks, onUpdateTask }) {
       }}>
         <div style={{
           width: TASK_NAME_W, minWidth: TASK_NAME_W, flexShrink: 0,
-          padding: '8px 16px', fontSize: 11, fontWeight: 600, color: 'rgba(var(--kt-ink-rgb), 0.35)',
+          padding: '8px 16px', fontSize: 11, fontWeight: 600, color: 'var(--kt-muted)',
           borderRight: '1px solid rgba(var(--kt-ink-rgb), 0.05)',
         }}>
           {t('gantt.issue')}
@@ -140,7 +140,7 @@ export default function GanttChart({ tasks, onUpdateTask }) {
                 <div style={{ position: 'absolute', left: `${left}%`, top: 0, bottom: 0, width: 1, background: 'rgba(var(--kt-ink-rgb), 0.095)' }} />
                 <div style={{
                   position: 'absolute', left: `${left}%`, width: `${nextLeft - left}%`,
-                  padding: '8px 4px', fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.25)',
+                  padding: '8px 4px', fontSize: 11, color: 'var(--kt-muted)',
                   overflow: 'hidden', whiteSpace: 'nowrap',
                 }}>
                   {fmtDate(week)}
@@ -158,7 +158,7 @@ export default function GanttChart({ tasks, onUpdateTask }) {
 
       {/* Rows */}
       {visibleTasks.length === 0 ? (
-        <div style={{ padding: 48, textAlign: 'center', color: 'rgba(var(--kt-ink-rgb), 0.25)', fontSize: 13 }}>
+        <div style={{ padding: 48, textAlign: 'center', color: 'var(--kt-muted)', fontSize: 13 }}>
           {t('gantt.noIssues')}
         </div>
       ) : (
@@ -290,17 +290,17 @@ export default function GanttChart({ tasks, onUpdateTask }) {
         {Object.entries(STATUS_COLOR).map(([s, c]) => {
           const STATUS_LEGEND_KEYS = { todo: 'todo', in_progress: 'inProgress', done: 'done', failed: 'failed' }
           return (
-            <span key={s} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.35)' }}>
+            <span key={s} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--kt-muted)' }}>
               <span style={{ width: 10, height: 10, borderRadius: 2, background: c, display: 'inline-block' }} />
               {STATUS_LEGEND_KEYS[s] ? t(STATUS_LEGEND_KEYS[s]) : s.charAt(0).toUpperCase() + s.slice(1)}
             </span>
           )
         })}
-        <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.35)' }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--kt-muted)' }}>
           <span style={{ width: 10, height: 10, background: 'rgba(var(--kt-ink-rgb), 0.2)', borderRadius: '50%', display: 'inline-block' }} />
           {t('gantt.noDates')}
         </span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.35)' }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--kt-muted)' }}>
           <svg width="16" height="10"><line x1="0" y1="5" x2="16" y2="5" stroke="#ffa42b" strokeWidth="1.5" strokeDasharray="4 2" opacity="0.5" /></svg>
           Dependency
         </span>

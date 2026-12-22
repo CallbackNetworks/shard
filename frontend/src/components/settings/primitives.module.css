@@ -3,19 +3,13 @@
 .statusBadge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
-  font-size: 11px;
-  font-weight: 700;
-  background: rgba(var(--kt-ink-rgb), 0.076);
-  color: var(--kt-faint, #6b7280);
-  border: 1px solid var(--kt-line, #3a3a3a);
+  gap: 6px;
+  font-size: 14px;
+  color: var(--kt-muted);
 }
 
 .statusBadgeOk {
-  background: color-mix(in srgb, var(--kt-hit) 12%, transparent);
-  color: #34d399;
-  border-color: color-mix(in srgb, var(--kt-hit) 25%, transparent);
+  color: var(--kt-ink);
 }
 
 .sectionTitle {
@@ -27,8 +21,8 @@
 
 .sectionTitleText {
   margin: 0;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 500;
   color: var(--kt-ink, #ffffff);
 }
 
@@ -41,14 +35,14 @@
 }
 
 .infoRowLabel {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--kt-muted, #9ca3af);
 }
 
 .infoRowValue {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--kt-ink, #ffffff);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .controlRow {
@@ -69,8 +63,8 @@
 }
 
 .controlRowHint {
-  font-size: 11px;
-  color: var(--kt-faint, #6b7280);
+  font-size: 13px;
+  color: var(--kt-muted);
 }
 
 .controlRowControl {
@@ -86,8 +80,8 @@
 
 .segmentedBtn {
   padding: 5px 12px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 500;
   cursor: pointer;
   border: none;
   background: transparent;

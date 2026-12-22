@@ -72,7 +72,7 @@ export default function AssistantPanel() {
         <div style={{ width: 28, height: 28, background: BRAND, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           <MessageCircle size={14} color="var(--kt-bg)" />
         </div>
-        <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: DARK.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span style={{ flex: 1, fontSize: 14, fontWeight: 500, color: DARK.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {chat.conversation?.title || t('assistant.title')}
         </span>
         <button onClick={() => setShowConvList(v => !v)} title={t('assistant.conversations')} className="kt-icon-btn">
@@ -98,11 +98,11 @@ export default function AssistantPanel() {
               onChange={e => chat.setSearch(e.target.value)}
               placeholder={t('assistant.searchConversations')}
               className="kt-input"
-              style={{ fontSize: 11 }}
+              style={{ fontSize: 13 }}
             />
           </div>
           {chat.conversations.length === 0 ? (
-            <div style={{ padding: '12px 14px', fontSize: 12, color: DARK.textDim }}>
+            <div style={{ padding: '12px 14px', fontSize: 13.5, color: DARK.textDim }}>
               {chat.search ? t('assistant.noMatches') : t('assistant.noConversations')}
             </div>
           ) : chat.conversations.map(c => (
@@ -114,7 +114,7 @@ export default function AssistantPanel() {
                 background: c.id === chat.convId ? DARK.infoBg : 'transparent',
               }}
             >
-              <span style={{ flex: 1, fontSize: 12, color: DARK.textMid, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.title}</span>
+              <span style={{ flex: 1, fontSize: 13.5, color: DARK.textMid, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.title}</span>
               <button
                 onClick={(e) => { e.stopPropagation(); chat.deleteConversation(c.id) }}
                 aria-label={t('delete')}
@@ -131,7 +131,7 @@ export default function AssistantPanel() {
         {!chat.convId ? (
           <div style={{ textAlign: 'center', padding: '40px 20px', color: DARK.textDim }}>
             <MessageCircle size={32} style={{ marginBottom: 10, opacity: 0.35 }} />
-            <p style={{ fontSize: 13 }}>{t('assistant.noConversations')}</p>
+            <p style={{ fontSize: 14 }}>{t('assistant.noConversations')}</p>
             <button onClick={chat.createConversation} className="kt-btn kt-btn-primary" style={{ marginTop: 10 }}>
               {t('assistant.newChat')}
             </button>

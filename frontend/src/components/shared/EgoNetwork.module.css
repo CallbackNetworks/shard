@@ -41,19 +41,18 @@
 }
 
 .nodeLabel {
-  font-size: 10px;
+  font-size: 13px;
   fill: var(--kt-muted, #9ca3af);
 }
 
 .centerLabel {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 500;
   fill: var(--kt-ink, #ffffff);
 }
 
 .relLabel {
-  font-size: 9px;
-  letter-spacing: 0.04em;
+  font-size: 12px;
   fill: var(--kt-faint, #6b7280);
 }
 
@@ -61,6 +60,6 @@
 .note {
   margin: 0;
   padding: 12px 0;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--kt-faint, #6b7280);
 }

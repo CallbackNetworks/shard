@@ -79,7 +79,7 @@ function FieldInput({ spec, value, onChange }) {
   if (spec.kind === 'json') {
     return (
       <textarea {...common} rows={3} aria-label={spec.label}
-        style={{ ...common.style, fontFamily: 'monospace', fontSize: 12, resize: 'vertical' }}
+        style={{ ...common.style, fontFamily: 'monospace', fontSize: 13.5, resize: 'vertical' }}
         value={typeof value === 'string' ? value : JSON.stringify(value ?? null)}
         onChange={e => onChange(e.target.value)} />
     )
@@ -153,7 +153,7 @@ export default function NodeFieldsPanel({ node, typeMeta, invalidateKeys }) {
     <div className="kt-card" style={{ padding: 16, marginBottom: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
         <SlidersHorizontal size={15} color="#818cf8" />
-        <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: DARK.text }}>{t('nodeFields.title')}</h3>
+        <h3 style={{ margin: 0, fontSize: 14, fontWeight: 500, color: DARK.text }}>{t('nodeFields.title')}</h3>
         {dirty && (
           <button className="kt-btn kt-btn-primary" style={{ marginLeft: 'auto' }}
             disabled={save.isPending} onClick={() => save.mutate()}>
@@ -161,7 +161,7 @@ export default function NodeFieldsPanel({ node, typeMeta, invalidateKeys }) {
           </button>
         )}
         {saved && !dirty && (
-          <span style={{ marginLeft: 'auto', fontSize: 11, color: DARK.success, display: 'flex', alignItems: 'center', gap: 4 }}>
+          <span style={{ marginLeft: 'auto', fontSize: 13, color: DARK.success, display: 'flex', alignItems: 'center', gap: 4 }}>
             <Check size={12} /> {t('nodeFields.saved')}
           </span>
         )}
@@ -169,7 +169,7 @@ export default function NodeFieldsPanel({ node, typeMeta, invalidateKeys }) {
 
       {specs.map(spec => (
         <div key={spec.key} style={{ marginTop: 10 }}>
-          <label style={{ fontSize: 12, fontWeight: 600, color: DARK.textMid, display: 'block', marginBottom: 4 }}>
+          <label style={{ fontSize: 13.5, fontWeight: 500, color: DARK.textMid, display: 'block', marginBottom: 4 }}>
             {spec.label}
           </label>
           <FieldInput spec={spec} value={valueOf(spec.key)}
@@ -179,12 +179,12 @@ export default function NodeFieldsPanel({ node, typeMeta, invalidateKeys }) {
 
       {extras.length > 0 && (
         <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${DARK.border}` }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: DARK.textMid }}>{t('nodeFields.undeclared')}</div>
-          <div style={{ fontSize: 11, color: DARK.textDim, marginTop: 2, marginBottom: 6 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 500, color: DARK.textMid }}>{t('nodeFields.undeclared')}</div>
+          <div style={{ fontSize: 13, color: DARK.textDim, marginTop: 2, marginBottom: 6 }}>
             {t('nodeFields.undeclaredHint')}
           </div>
           {extras.map(k => (
-            <div key={k} style={{ display: 'flex', gap: 8, fontSize: 12, padding: '3px 0' }}>
+            <div key={k} style={{ display: 'flex', gap: 8, fontSize: 13.5, padding: '3px 0' }}>
               <code style={{ color: DARK.textDim, flex: '0 0 40%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k}</code>
               <span style={{ color: DARK.textMid, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {typeof data[k] === 'object' ? JSON.stringify(data[k]) : String(data[k])}

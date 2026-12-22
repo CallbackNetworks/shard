@@ -50,13 +50,13 @@
    takes neither the priority nor the status family (ADR-0088, ADR-0174). */
 .silentNote {
   color: var(--kt-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .explainer {
   margin: 0;
   padding: 10px 14px;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--kt-muted);
   border-bottom: 1px solid rgba(var(--kt-ink-rgb), 0.06);
 }
@@ -136,7 +136,7 @@
   align-items: center;
   gap: 3px;
   flex-wrap: wrap;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--kt-muted);
 }
 
@@ -159,12 +159,10 @@
 }
 
 .sectionTitle {
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--kt-muted);
   margin-bottom: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .taskRow {
@@ -175,13 +173,13 @@
 }
 
 .taskStatus {
-  font-size: 10px;
+  font-size: 13px;
   flex-shrink: 0;
 }
 
 .taskTitle {
   flex: 1;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--kt-ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -189,7 +187,7 @@
 }
 
 .none {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--kt-muted);
   padding: 4px 0;
 }

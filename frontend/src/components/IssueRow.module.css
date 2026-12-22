@@ -125,7 +125,7 @@
   border: 1px solid var(--kt-line);
   background: var(--kt-elev);
   color: var(--kt-ink);
-  font-size: 13px;
+  font-size: 14px;
   color-scheme: dark;
 }
 :global([data-theme='light']) .date {

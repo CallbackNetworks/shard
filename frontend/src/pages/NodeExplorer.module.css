@@ -4,8 +4,8 @@
    otherwise push the grid wider than the viewport (ADR-0134). */
 .layout {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 190px minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 48px;
   align-items: start;
 }
 
@@ -16,14 +16,14 @@
 .filters,
 .results,
 .detail {
-  padding: 16px;
+  padding: 0;
+  border-top: 0;
 }
 
 .filterHead {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--kt-faint);
-  text-transform: uppercase;
   letter-spacing: 1px;
   margin-bottom: 8px;
 }
@@ -39,7 +39,7 @@
   color: var(--kt-ink);
   cursor: pointer;
   text-align: left;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .typeRow:hover { background: var(--kt-hover); }
@@ -63,7 +63,7 @@
 /* The type's real total, from a server-side COUNT. The page it replaces printed the
    length of the page it had drawn, so 144 tasks read as "100 nodes". */
 .typeCount {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--kt-faint);
   font-variant-numeric: tabular-nums;
 }
@@ -71,7 +71,7 @@
 /* Loose is a shape, not a state, so it gets a glyph rather than a status hue — the
    status family's four colours mean the state machine and nothing else (ADR-0088). */
 .looseGlyph {
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1;
   width: 7px;
   text-align: center;
@@ -95,14 +95,14 @@
   align-items: center;
   gap: 8px;
   margin: 10px 0 6px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--kt-faint);
 }
 
 .sortSelect {
   margin-left: auto;
   width: auto;
-  font-size: 11px;
+  font-size: 13px;
   padding: 3px 6px;
 }
 
@@ -118,7 +118,7 @@
 
 .readOnlyHint {
   margin: 0 0 12px;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--kt-faint);
 }
 
@@ -141,7 +141,7 @@
 
 .rowTitle {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--kt-ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -149,15 +149,10 @@
 }
 
 .typeChip {
-  font-size: 9px;
-  font-weight: 700;
-  padding: 1px 5px;
   flex-shrink: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  color: var(--chip);
-  background: color-mix(in srgb, var(--chip) 13%, transparent);
-  border: 1px solid color-mix(in srgb, var(--chip) 27%, transparent);
+  width: 66px;
+  font-size: 13.5px;
+  color: var(--kt-muted);
 }
 
 .iconBtn {
@@ -182,16 +177,16 @@
   margin-top: 12px;
 }
 
-.dim { font-size: 12px; color: var(--kt-faint); }
+.dim { font-size: 13.5px; color: var(--kt-faint); }
 
 .detailTitle {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--kt-ink);
   text-decoration: none;
 }
 
-.detailMeta { font-size: 11px; color: var(--kt-faint); }
+.detailMeta { font-size: 13px; color: var(--kt-faint); }
 
 .detailHead {
   display: flex;
@@ -214,10 +209,10 @@
   gap: 8px;
   padding: 7px 0;
   border-bottom: 1px solid var(--kt-line);
-  font-size: 12px;
+  font-size: 13.5px;
 }
 
-.relName { color: #818cf8; font-weight: 600; }
+.relName { color: var(--kt-muted); }
 
 .neighbour {
   flex: 1;
@@ -227,14 +222,14 @@
   border: none;
   cursor: pointer;
   padding: 0;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--kt-ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.rawId { flex: 1; color: var(--kt-muted); font-size: 11px; }
+.rawId { flex: 1; color: var(--kt-muted); font-size: 13px; }
 
 /* A status is a value the column holds, not a member of a fixed vocabulary, so only the
    four the design system names carry a hue and the rest fall back to neutral (ADR-0088). */
@@ -255,7 +250,7 @@
   gap: 8px;
   width: 100%;
   padding: 4px 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--kt-ink);
   cursor: pointer;
 }
@@ -269,7 +264,7 @@
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--kt-faint);
   font-variant-numeric: tabular-nums;
 }
@@ -283,7 +278,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--kt-faint);
   cursor: pointer;
   border-bottom: 1px solid var(--kt-line);
@@ -300,11 +295,11 @@
   background: color-mix(in srgb, var(--kt-hit) 8%, transparent);
 }
 
-.bulkCount { font-size: 12px; font-weight: 700; color: var(--kt-ink); }
-.bulkLabel { font-size: 12px; color: var(--kt-faint); }
+.bulkCount { font-size: 13.5px; font-weight: 500; color: var(--kt-ink); }
+.bulkLabel { font-size: 13.5px; color: var(--kt-faint); }
 
 .error {
   margin: 0 0 10px;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--kt-status-failed, #fb7185);
 }

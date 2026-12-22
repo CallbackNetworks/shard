@@ -148,7 +148,7 @@ function SubjectPicker({ selected, onPick, t }) {
 
   if (selected) {
     return (
-      <span className="kt-chip" style={{ fontSize: 11 }}>
+      <span className="kt-chip" style={{ fontSize: 13 }}>
         {selected.type}: {selected.title}
         <button onClick={() => onPick(null)} className="kt-icon-btn kt-icon-btn-danger" style={{ marginLeft: 4 }}>
           <X size={10} />
@@ -163,7 +163,7 @@ function SubjectPicker({ selected, onPick, t }) {
         onChange={e => setTerm(e.target.value)}
         placeholder={t('rules.subjectPlaceholder')}
         className="kt-input"
-        style={{ width: 220, fontSize: 11 }}
+        style={{ width: 220, fontSize: 13 }}
       />
       {results.length > 0 && (
         <div className="kt-card kt-rule-subject-results">
@@ -302,7 +302,7 @@ function RuleModal({ initial, onSave, onClose, t }) {
       <FormField label="Project ID (optional, leave blank for global)">
         <input value={form.project_id} onChange={e => set('project_id', e.target.value)} placeholder="(all projects)" className="kt-input" />
       </FormField>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: DARK.textMid, cursor: 'pointer' }}>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, color: DARK.textMid, cursor: 'pointer' }}>
         <input type="checkbox" checked={form.active} onChange={e => set('active', e.target.checked)} />
         Active
       </label>
@@ -369,12 +369,12 @@ export default function WorkflowRules() {
           <p className="kt-page-subtitle">Automate task actions with if-this-then-that rules</p>
         </div>
         <button onClick={() => setModal({ mode: 'create' })} data-tour="rules-new" className="kt-btn kt-btn-primary">
-          <Plus size={13} /> New Rule
+          {t('rules.new')}
         </button>
       </div>
 
       {isLoading ? (
-        <div style={{ color: 'rgba(var(--kt-ink-rgb), 0.3)', fontSize: 13 }}>Loading…</div>
+        <div style={{ color: 'var(--kt-muted)', fontSize: 14 }}>Loading…</div>
       ) : rules.length === 0 ? (
         <EmptyState
           icon={<GitMerge size={36} className="kt-empty-icon" />}
@@ -382,7 +382,7 @@ export default function WorkflowRules() {
           hint={t('rules.emptyHint')}
           action={(
             <button onClick={() => setModal({ mode: 'create' })} className="kt-btn kt-btn-primary">
-              <Plus size={13} /> {t('rules.new')}
+              {t('rules.new')}
             </button>
           )}
         />
@@ -390,36 +390,31 @@ export default function WorkflowRules() {
         <div className="kt-stack" data-tour="rules-list">
           {rules.map((rule, ruleIdx) => (
             <div key={rule.id} className="kt-card" style={{
-              padding: '14px 18px',
               animation: 'fadeUpIn 0.35s ease forwards',
               animationDelay: `${ruleIdx * 0.06}s`,
               opacity: 0,
             }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                    <span style={{ fontWeight: 600, fontSize: 14, color: DARK.text }}>{rule.name}</span>
-                    <span style={{
-                      fontSize: 10, padding: '1px 8px', fontWeight: 600,
-                      background: rule.active ? 'color-mix(in srgb, var(--kt-hit) 15%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.07)',
-                      color: rule.active ? DARK.success : '#6b7280',
-                    }}>{rule.active ? 'active' : 'paused'}</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+                <div style={{ flex: '1 1 300px' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 14px', marginBottom: 6 }}>
+                    <span style={{ fontWeight: 500, fontSize: 17, color: DARK.text }}>{rule.name}</span>
+                    <span className="kt-badge" style={{ color: 'var(--kt-muted)' }}>{rule.active ? t('active') : t('paused')}</span>
                     {/* "ran 47×" answers a question nobody asked. A rule that fires
                         constantly and changes nothing looks identical to one that works,
                         so the effect count sits next to it — and stands out when it is
                         zero, because that is the case worth acting on (ADR-0053). */}
                     {rule.run_count > 0 && (
-                      <span style={{ fontSize: 10, color: 'rgba(var(--kt-ink-rgb), 0.2)' }}>
+                      <span style={{ fontSize: 13, color: 'var(--kt-muted)' }}>
                         {t('rules.ranCount', { n: rule.run_count })}
                         {' · '}
-                        <span style={{ color: rule.effect_count ? undefined : DARK.warning }}>
+                        <span style={{ color: rule.effect_count ? undefined : DARK.text }}>
                           {t('rules.withEffect', { n: rule.effect_count || 0 })}
                         </span>
                       </span>
                     )}
                   </div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', fontSize: 11 }}>
-                    <span className="kt-chip" style={{ color: DARK.success, background: DARK.successBg }}>
+                  <div style={{ display: 'flex', gap: '2px 14px', flexWrap: 'wrap' }}>
+                    <span className="kt-chip">
                       when: {triggerLabel(rule.trigger, t)}
                     </span>
                     {/* The rule read back, not its JSON transcribed. `title` keeps the
@@ -431,7 +426,7 @@ export default function WorkflowRules() {
                       </span>
                     ))}
                     {(rule.actions || []).map((a, i) => (
-                      <span key={i} className="kt-chip" title={`${a.type} ${a.value}`} style={{ color: DARK.success, background: DARK.successBg }}>
+                      <span key={i} className="kt-chip" title={`${a.type} ${a.value}`}>
                         → {actionLabel(a.type, t)}: {valueLabel(a.value, actionValues[a.type])}
                       </span>
                     ))}
@@ -447,30 +442,30 @@ export default function WorkflowRules() {
                     </div>
                   )}
                 </div>
-                <div style={{ display: 'flex', gap: 6, flexShrink: 0, marginLeft: 12, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <button
                     onClick={() => toggleMut.mutate({ id: rule.id, active: !rule.active })}
                     className="kt-btn"
-                    style={{ fontSize: 11 }}
+                    style={{ fontSize: 13 }}
                   >
                     {rule.active ? 'Pause' : 'Resume'}
                   </button>
-                  <button onClick={() => setModal({ mode: 'edit', data: rule })} className="kt-btn" style={{ fontSize: 11 }}>Edit</button>
-                  <button onClick={() => { if (confirm(`Delete rule "${rule.name}"?`)) deleteMut.mutate(rule.id) }} className="kt-btn kt-btn-danger" style={{ fontSize: 11 }}>
+                  <button onClick={() => setModal({ mode: 'edit', data: rule })} className="kt-btn" style={{ fontSize: 13 }}>Edit</button>
+                  <button onClick={() => { if (confirm(`Delete rule "${rule.name}"?`)) deleteMut.mutate(rule.id) }} className="kt-btn kt-btn-danger" style={{ fontSize: 13 }}>
                     <Trash2 size={11} />
                   </button>
                 </div>
               </div>
 
               {/* Test section */}
-              <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(var(--kt-ink-rgb), 0.05)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.2)' }}>{t('rules.dryRun')}</span>
+              <div style={{ marginTop: 10, paddingTop: 10, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 13, color: 'var(--kt-muted)' }}>{t('rules.dryRun')}</span>
                 <SubjectPicker selected={subject} onPick={setSubject} t={t} />
                 <button
                   onClick={() => testMut.mutate({ ruleId: rule.id, nodeId: subject.id })}
                   disabled={!subject}
                   className="kt-btn"
-                  style={{ fontSize: 11, opacity: subject ? 1 : 0.4 }}
+                  style={{ fontSize: 13, opacity: subject ? 1 : 0.4 }}
                 >
                   <Play size={10} /> {t('rules.test')}
                 </button>
@@ -487,12 +482,12 @@ export default function WorkflowRules() {
                     would do" is the half of the question a subject can answer. */}
                 {testResults[rule.id] && (
                   testResults[rule.id].would_fire === false ? (
-                    <span style={{ fontSize: 11, color: 'rgba(var(--kt-ink-rgb), 0.3)' }}>
+                    <span style={{ fontSize: 13, color: 'var(--kt-muted)' }}>
                       {t('rules.wouldNotFire')}
                     </span>
                   ) : (
                     <>
-                      <span style={{ fontSize: 11, color: DARK.textMid }}>
+                      <span style={{ fontSize: 13, color: DARK.textMid }}>
                         {testResults[rule.id].would_fire === null
                           ? t('rules.dependsOnChange')
                           : t('rules.wouldChange', {

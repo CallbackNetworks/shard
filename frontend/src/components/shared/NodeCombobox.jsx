@@ -89,7 +89,7 @@ export default function NodeCombobox({ type = null, filter = null, excludeIds = 
           maxHeight: 240, overflowY: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
         }}>
           {options.length === 0 ? (
-            <div style={{ padding: '10px 12px', fontSize: 12, color: DARK.textDim }}>
+            <div style={{ padding: '10px 12px', fontSize: 13.5, color: DARK.textDim }}>
               {isFetching ? t('loading') : t('nodeCombobox.noResults')}
             </div>
           ) : (
@@ -109,13 +109,12 @@ export default function NodeCombobox({ type = null, filter = null, excludeIds = 
                   }}
                 >
                   <span style={{
-                    fontSize: 9, fontWeight: 700, padding: '1px 5px', borderRadius: 3, flexShrink: 0,
-                    textTransform: 'uppercase', letterSpacing: 0.4,
+                    fontSize: 12, fontWeight: 500, padding: '1px 5px', borderRadius: 3, flexShrink: 0,
                     color, background: `${color}22`, border: `1px solid ${color}44`,
                   }}>
                     {nt?.label || n.type}
                   </span>
-                  <span style={{ flex: 1, fontSize: 13, color: DARK.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <span style={{ flex: 1, fontSize: 14, color: DARK.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {n.title || <em style={{ color: DARK.textDim }}>{t('nodeCombobox.untitled')}</em>}
                   </span>
                 </div>

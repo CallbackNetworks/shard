@@ -22,7 +22,7 @@ export default function QuickAddTask({ projectId }) {
   if (!open) {
     return (
       <button onClick={(e) => { e.stopPropagation(); setOpen(true) }} className={s.openBtn}>
-        + TASK
+        {t('project.newIssue')}
       </button>
     )
   }

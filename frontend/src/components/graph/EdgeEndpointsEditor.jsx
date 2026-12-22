@@ -39,7 +39,7 @@ function EndpointFields({ legend, spec, nodeTypes, onChange }) {
 
   return (
     <fieldset style={{ border: `1px solid ${DARK.border}`, borderRadius: 4, padding: '8px 10px', margin: 0, minWidth: 0 }}>
-      <legend style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', color: DARK.textDim, padding: '0 4px' }}>
+      <legend style={{ fontSize: 13, fontWeight: 500, color: DARK.textDim, padding: '0 4px' }}>
         {legend}
       </legend>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
@@ -50,7 +50,7 @@ function EndpointFields({ legend, spec, nodeTypes, onChange }) {
             aria-pressed={types.includes(nt.key)}
             onClick={() => emit({ types: toggle(types, nt.key), roles })}
             style={{
-              fontSize: 11, padding: '2px 7px', borderRadius: 3, cursor: 'pointer',
+              fontSize: 13, padding: '2px 7px', borderRadius: 3, cursor: 'pointer',
               border: `1px solid ${types.includes(nt.key) ? (nt.color || '#818cf8') : DARK.border}`,
               background: types.includes(nt.key) ? `${nt.color || '#818cf8'}22` : 'transparent',
               color: types.includes(nt.key) ? (nt.color || '#818cf8') : DARK.textMid,
@@ -68,7 +68,7 @@ function EndpointFields({ legend, spec, nodeTypes, onChange }) {
             aria-pressed={roles.includes(role)}
             onClick={() => emit({ types, roles: toggle(roles, role) })}
             style={{
-              fontSize: 11, padding: '2px 7px', borderRadius: 3, cursor: 'pointer',
+              fontSize: 13, padding: '2px 7px', borderRadius: 3, cursor: 'pointer',
               border: `1px dashed ${roles.includes(role) ? '#818cf8' : DARK.border}`,
               background: roles.includes(role) ? 'rgba(129,140,248,0.13)' : 'transparent',
               color: roles.includes(role) ? '#818cf8' : DARK.textMid,
@@ -79,7 +79,7 @@ function EndpointFields({ legend, spec, nodeTypes, onChange }) {
         ))}
       </div>
       {types.length === 0 && roles.length === 0 && (
-        <p style={{ margin: '6px 0 0', fontSize: 11, color: DARK.textDim }}>{t('graphTypes.anyNode')}</p>
+        <p style={{ margin: '6px 0 0', fontSize: 13, color: DARK.textDim }}>{t('graphTypes.anyNode')}</p>
       )}
     </fieldset>
   )
@@ -109,7 +109,7 @@ export default function EdgeEndpointsEditor({ item, nodeTypes, onSave, onCancel,
       />
 
       {item.is_containment ? (
-        <p style={{ margin: 0, fontSize: 11, color: DARK.textDim }}>{t('graphTypes.containmentRule')}</p>
+        <p style={{ margin: 0, fontSize: 13, color: DARK.textDim }}>{t('graphTypes.containmentRule')}</p>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10 }}>
           <EndpointFields
@@ -127,7 +127,7 @@ export default function EdgeEndpointsEditor({ item, nodeTypes, onSave, onCancel,
         </div>
       )}
 
-      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: DARK.textMid, cursor: 'pointer' }}>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, color: DARK.textMid, cursor: 'pointer' }}>
         <input
           type="checkbox"
           checked={draft.is_symmetric}

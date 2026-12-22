@@ -78,9 +78,9 @@ export default function RelationPicker({
   // project` and `identity owns project` are both legal and do not mean the same thing.
   const linked = current ? (linkedByRel?.get(current.rel_type) ?? null) : null
 
-  if (isLoading) return <div style={{ fontSize: 12, color: DARK.textDim }}>{t('loading')}</div>
+  if (isLoading) return <div style={{ fontSize: 13.5, color: DARK.textDim }}>{t('loading')}</div>
   if (options.length === 0) {
-    return <div style={{ fontSize: 12, color: DARK.textDim }}>{t('relationPicker.noOptions')}</div>
+    return <div style={{ fontSize: 13.5, color: DARK.textDim }}>{t('relationPicker.noOptions')}</div>
   }
 
   return (
@@ -124,13 +124,13 @@ export default function RelationPicker({
           served all along and drawn only on the type-registry page — the one screen
           where you can read the rule but not act on it. */}
       {current?.description && !compact && (
-        <p style={{ margin: '6px 0 0', fontSize: 11, lineHeight: 1.5, color: DARK.textDim, maxWidth: 620 }}>
+        <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.5, color: DARK.textDim, maxWidth: 620 }}>
           {current.description}
         </p>
       )}
 
       {attachMut.isError && (
-        <div style={{ fontSize: 12, color: DARK.danger, marginTop: 6 }}>
+        <div style={{ fontSize: 13.5, color: DARK.danger, marginTop: 6 }}>
           {attachMut.error?.response?.data?.detail || t('nodePage.attachFailed')}
         </div>
       )}

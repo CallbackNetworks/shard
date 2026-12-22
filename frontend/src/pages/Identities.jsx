@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { qk } from '../api/queryKeys'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, Edit3, Trash2, Link2, Unlink, Shield } from 'lucide-react'
+import { Edit3, Trash2, Link2, Unlink, Shield } from 'lucide-react'
 import {
   getIdentities, createIdentity, deleteIdentity, getNode, getNodeTypes,
   getProjects, linkProjectIdentity, unlinkProjectIdentity,
@@ -109,7 +109,7 @@ export default function Identities() {
         <button onClick={() => setShowCreate(true)}
           data-tour="identities-new"
           className="kt-btn kt-btn-primary">
-          <Plus size={14} />{t('identities.new')}
+          {t('identities.new')}
         </button>
       </div>
 
@@ -131,54 +131,46 @@ export default function Identities() {
             const isLinking = linkingId === identity.id
 
             return (
-              <div key={identity.id} className="kt-card" style={{ padding: '16px 20px' }}>
+              <div key={identity.id} className="kt-card">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <div style={{
                     width: 40, height: 40, borderRadius: 0, background: identity.color,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: '#fff', fontWeight: 700, fontSize: identity.avatar?.length > 1 ? 16 : 18,
+                    color: '#fff', fontWeight: 500, fontSize: identity.avatar?.length > 1 ? 16 : 18,
                     flexShrink: 0,
                   }}>
                     {identity.avatar || identity.name.charAt(0).toUpperCase()}
                   </div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 600, fontSize: 16, color: DARK.text }}>{identity.name}</div>
+                    <div style={{ fontWeight: 500, fontSize: 16, color: DARK.text }}>{identity.name}</div>
                     {identity.description && (
-                      <div style={{ fontSize: 13, color: 'rgba(var(--kt-ink-rgb), 0.35)', marginTop: 2 }}>{identity.description}</div>
+                      <div style={{ fontSize: 14, color: 'var(--kt-muted)', marginTop: 2 }}>{identity.description}</div>
                     )}
                   </div>
-                  <span className="kt-badge" style={{ color: 'rgba(var(--kt-ink-rgb), 0.35)', background: 'rgba(var(--kt-ink-rgb), 0.06)' }}>
-                    {identity.project_count} project{identity.project_count !== 1 ? 's' : ''}
+                  <span className="kt-badge" style={{ color: 'var(--kt-muted)' }}>
+                    {t('identities.projectCount', { count: identity.project_count })}
                   </span>
-                  <div style={{ display: 'flex', gap: 4 }}>
+                  <div style={{ display: 'flex', gap: 10 }}>
                     {/* Share link, calendar link, rotate, PIN, expiry, guest notes and
                         view count all live in the one share panel behind this button. */}
                     <button onClick={() => setSettingsId(settingsId === identity.id ? null : identity.id)}
                       title={t('identities.settings')} aria-label={t('identities.settings')}
-                      style={{
-                        background: settingsId === identity.id ? 'color-mix(in srgb, var(--kt-hit) 12%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.06)',
-                        border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 0, padding: '6px 8px', cursor: 'pointer', fontSize: 13, display: 'flex', alignItems: 'center',
-                        color: settingsId === identity.id ? BRAND : DARK.text,
-                      }}>
+                      className="kt-icon-btn" style={{ color: settingsId === identity.id ? BRAND : undefined }}>
                       <Shield size={13} />
                     </button>
                     <button onClick={() => setLinkingId(isLinking ? null : identity.id)}
                       title={t('identities.projects')} aria-label={t('identities.projects')}
-                      style={{
-                        background: isLinking ? 'color-mix(in srgb, var(--kt-hit) 12%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.06)',
-                        border: '1px solid rgba(var(--kt-ink-rgb), 0.1)', borderRadius: 0, padding: '6px 8px', cursor: 'pointer', fontSize: 13, display: 'flex', alignItems: 'center',
-                        color: isLinking ? BRAND : DARK.text,
-                      }}>
+                      className="kt-icon-btn" style={{ color: isLinking ? BRAND : undefined }}>
                       <Link2 size={13} />
                     </button>
                     <button onClick={() => setEditingId(identity.id)}
                       title={t('edit')} aria-label={t('edit')}
-                      className="kt-btn" style={{ padding: '6px 8px', color: DARK.text }}>
+                      className="kt-icon-btn">
                       <Edit3 size={13} />
                     </button>
                     <button onClick={() => { if (confirm(`Delete persona "${identity.name}"?`)) deleteMut.mutate(identity.id) }}
                       title={t('delete')} aria-label={t('delete')}
-                      className="kt-btn kt-btn-danger" style={{ padding: '6px 8px' }}>
+                      className="kt-icon-btn kt-icon-btn-danger">
                       <Trash2 size={13} />
                     </button>
                   </div>
@@ -186,12 +178,10 @@ export default function Identities() {
 
                 {/* Linked projects */}
                 {linked.size > 0 && !isLinking && (
-                  <div style={{ display: 'flex', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: '4px 18px', marginTop: 10, flexWrap: 'wrap' }}>
                     {projects.filter(p => linked.has(p.id)).map(p => (
                       <span key={p.id} style={{
-                        fontSize: 12, padding: '3px 10px', borderRadius: 0,
-                        background: identity.color + '18', color: identity.color,
-                        border: `1px solid ${identity.color}33`, fontWeight: 500,
+                        fontSize: 14, color: 'var(--kt-muted)',
                       }}>
                         {p.name}
                       </span>
@@ -216,7 +206,7 @@ export default function Identities() {
                 {/* Project linking panel */}
                 {isLinking && (
                   <div className="kt-panel" style={{ marginTop: 12, padding: '12px 16px' }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: DARK.text }}>{t('identities.linkUnlinkProjects')}</div>
+                    <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8, color: DARK.text }}>{t('identities.linkUnlinkProjects')}</div>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       {projects.map(p => {
                         const isLinked = linked.has(p.id)
@@ -228,7 +218,7 @@ export default function Identities() {
                             }
                             style={{
                               display: 'flex', alignItems: 'center', gap: 4,
-                              fontSize: 12, padding: '4px 10px', borderRadius: 0, cursor: 'pointer',
+                              fontSize: 13.5, padding: '4px 10px', borderRadius: 0, cursor: 'pointer',
                               background: isLinked ? identity.color + '18' : 'rgba(var(--kt-ink-rgb), 0.095)',
                               color: isLinked ? identity.color : 'rgba(var(--kt-ink-rgb), 0.4)',
                               border: isLinked ? `1px solid ${identity.color}55` : '1px solid rgba(var(--kt-ink-rgb), 0.1)',

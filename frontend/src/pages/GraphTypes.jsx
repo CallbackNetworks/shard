@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { qk } from '../api/queryKeys'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Shapes, Spline, Plus, Trash2, Lock, Pencil, Check, X } from 'lucide-react'
+import { Trash2, Lock, Pencil, Check, X } from 'lucide-react'
 import {
   getNodeTypes, createNodeType, updateNodeType, deleteNodeType,
   getEdgeTypes, createEdgeType, updateEdgeType, deleteEdgeType, getFieldVocabulary,
@@ -17,19 +17,16 @@ function SectionTitle({ icon, title, hint }) {
     <div style={{ marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         {icon}
-        <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: DARK.text }}>{title}</h3>
+        <h3 style={{ margin: 0, fontSize: 15, fontWeight: 500, color: DARK.text }}>{title}</h3>
       </div>
-      {hint && <p style={{ margin: '6px 0 0', fontSize: 12, color: DARK.textDim }}>{hint}</p>}
+      {hint && <p style={{ margin: '6px 0 0', fontSize: 13.5, color: DARK.textDim }}>{hint}</p>}
     </div>
   )
 }
 
 function RoleBadge({ label }) {
   return (
-    <span style={{
-      fontSize: 10, fontWeight: 700, padding: '1px 6px', textTransform: 'uppercase', letterSpacing: 0.5,
-      background: 'rgba(129,140,248,0.14)', color: '#818cf8', border: '1px solid rgba(129,140,248,0.25)',
-    }}>
+    <span style={{ fontSize: 13.5, color: 'var(--kt-muted)' }}>
       {label}
     </span>
   )
@@ -78,10 +75,10 @@ function TypeRow({ item, onDelete, deleting, onEdit, sub, children }) {
       {item.color && (
         <span style={{ width: 10, height: 10, borderRadius: 2, background: item.color, flexShrink: 0 }} />
       )}
-      <span style={{ fontSize: 13, fontWeight: 600, color: DARK.text }}>{item.label}</span>
-      <code style={{ fontSize: 11, color: DARK.textDim }}>{item.key}</code>
+      <span style={{ fontSize: 14, fontWeight: 500, color: DARK.text }}>{item.label}</span>
+      <code style={{ fontSize: 13, color: DARK.textDim }}>{item.key}</code>
       {item.usage_count > 0 && (
-        <span style={{ fontSize: 10, color: DARK.textDim }} title={t('graphTypes.usageHint')}>
+        <span style={{ fontSize: 13, color: DARK.textDim }} title={t('graphTypes.usageHint')}>
           {t('graphTypes.usage', { n: item.usage_count })}
         </span>
       )}
@@ -112,7 +109,7 @@ function TypeRow({ item, onDelete, deleting, onEdit, sub, children }) {
         )}
       </div>
     </div>
-    {sub && <div style={{ fontSize: 11, marginTop: 3 }}>{sub}</div>}
+    {sub && <div style={{ fontSize: 13, marginTop: 3 }}>{sub}</div>}
     </div>
   )
 }
@@ -121,7 +118,7 @@ function TypeRow({ item, onDelete, deleting, onEdit, sub, children }) {
 function RoleToggles({ roles, onChange }) {
   const { t } = useTranslation()
   return NODE_ROLE_DEFS.map(({ role, labelKey }) => (
-    <label key={role} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: DARK.textMid, cursor: 'pointer' }}>
+    <label key={role} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 13.5, color: DARK.textMid, cursor: 'pointer' }}>
       <input
         type="checkbox"
         aria-label={t(labelKey)}
@@ -148,7 +145,7 @@ function NodeTypeEditRow({ item, onSave, onCancel, saving, vocabulary }) {
   const incomplete = draft.fields.some(f => !f.key || !f.label || (f.kind === 'enum' && !f.options?.length))
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '9px 0', borderBottom: `1px solid ${DARK.border}` }}>
-      <code style={{ fontSize: 11, color: DARK.textDim }}>{item.key}</code>
+      <code style={{ fontSize: 13, color: DARK.textDim }}>{item.key}</code>
       <input
         className="kt-input" style={{ width: 150 }}
         aria-label={t('graphTypes.labelPlaceholder')}
@@ -237,19 +234,17 @@ export default function GraphTypes() {
           <h1 className="kt-page-title">{t('graphTypes.title')}</h1>
           <p className="kt-page-subtitle">{t('graphTypes.subtitle')}</p>
         </div>
-        <Shapes size={22} color="#818cf8" />
       </div>
 
       <div className="kt-settings-grid">
         {/* Node types */}
         <div className="kt-card kt-card-section" data-tour="types-nodes">
           <SectionTitle
-            icon={<Shapes size={16} color="#818cf8" />}
             title={t('graphTypes.nodeTypes')}
             hint={t('graphTypes.nodeTypesHint')}
           />
           {nodeLoading ? (
-            <div style={{ fontSize: 12, color: DARK.textDim }}>{t('loading')}</div>
+            <div style={{ fontSize: 13.5, color: DARK.textDim }}>{t('loading')}</div>
           ) : (
             nodeTypes.map(item => (
               item.key === editingKey ? (
@@ -300,7 +295,7 @@ export default function GraphTypes() {
               disabled={!nodeForm.key || !nodeForm.label || nodeCreate.isPending}
               onClick={() => nodeCreate.mutate(nodeForm)}
             >
-              <Plus size={12} /> {t('graphTypes.add')}
+              {t('graphTypes.add')}
             </button>
           </div>
         </div>
@@ -308,19 +303,18 @@ export default function GraphTypes() {
         {/* Edge types */}
         <div className="kt-card kt-card-section" data-tour="types-edges">
           <SectionTitle
-            icon={<Spline size={16} color="#818cf8" />}
             title={t('graphTypes.edgeTypes')}
             hint={t('graphTypes.edgeTypesHint')}
           />
           {edgeLoading ? (
-            <div style={{ fontSize: 12, color: DARK.textDim }}>{t('loading')}</div>
+            <div style={{ fontSize: 13.5, color: DARK.textDim }}>{t('loading')}</div>
           ) : (
             edgeTypes.map(item => (
               item.key === editingEdgeKey ? (
                 <div key={item.key} style={{ borderBottom: `1px solid ${DARK.border}`, padding: '9px 0' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: DARK.text }}>{item.label}</span>
-                    <code style={{ fontSize: 11, color: DARK.textDim }}>{item.key}</code>
+                    <span style={{ fontSize: 14, fontWeight: 500, color: DARK.text }}>{item.label}</span>
+                    <code style={{ fontSize: 13, color: DARK.textDim }}>{item.key}</code>
                   </div>
                   <EdgeEndpointsEditor
                     item={item}
@@ -364,7 +358,7 @@ export default function GraphTypes() {
               value={edgeForm.label}
               onChange={e => setEdgeForm({ ...edgeForm, label: e.target.value })}
             />
-            <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: DARK.textMid, cursor: 'pointer' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 13.5, color: DARK.textMid, cursor: 'pointer' }}>
               <input
                 type="checkbox"
                 checked={edgeForm.is_containment}
@@ -377,7 +371,7 @@ export default function GraphTypes() {
               disabled={!edgeForm.key || !edgeForm.label || edgeCreate.isPending}
               onClick={() => edgeCreate.mutate(edgeForm)}
             >
-              <Plus size={12} /> {t('graphTypes.add')}
+              {t('graphTypes.add')}
             </button>
           </div>
         </div>

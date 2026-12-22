@@ -58,8 +58,8 @@ const ACTION_GROUPS = [
 const chip = (active) => ({
   padding: '5px 12px',
   cursor: 'pointer',
-  fontSize: 11,
-  fontWeight: 700,
+  fontSize: 13,
+  fontWeight: 500,
   background: active ? 'color-mix(in srgb, var(--kt-hit) 12%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.076)',
   color: active ? BRAND : DARK.textMid,
   border: `1px solid ${active ? 'color-mix(in srgb, var(--kt-hit) 32%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.08)'}`,
@@ -336,7 +336,7 @@ export default function Activity() {
           >
             <ChevronLeft size={14} /> {t('previous')}
           </button>
-          <span style={{ fontSize: 11, color: DARK.textDim }}>
+          <span style={{ fontSize: 13, color: DARK.textDim }}>
             {page * PAGE_SIZE + 1}–{page * PAGE_SIZE + filtered.length}
           </span>
           <button

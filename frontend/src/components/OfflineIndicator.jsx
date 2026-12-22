@@ -17,7 +17,7 @@ export default function OfflineIndicator() {
       background: isOnline ? DARK.elevated : 'color-mix(in srgb, var(--kt-hit) 15%, transparent)',
       border: `1px solid ${isOnline ? 'rgba(var(--kt-ink-rgb), 0.1)' : 'color-mix(in srgb, var(--kt-hit) 32%, transparent)'}`,
       color: isOnline ? DARK.text : DARK.success,
-      fontSize: 12, fontWeight: 600,
+      fontSize: 13.5, fontWeight: 500,
       boxShadow: '6px 6px 0 rgba(0,0,0,0.35)',
     }}>
       {!isOnline && (
@@ -38,7 +38,7 @@ export default function OfflineIndicator() {
           style={{
             background: 'none', border: 'none', cursor: 'pointer',
             color: DARK.info, display: 'flex', alignItems: 'center', gap: 3,
-            fontSize: 11, padding: 0,
+            fontSize: 13, padding: 0,
           }}
         >
           <RefreshCw size={12} style={{ animation: syncing ? 'spin 1s linear infinite' : 'none' }} />
