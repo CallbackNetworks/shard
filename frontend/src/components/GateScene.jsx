@@ -24,8 +24,8 @@ export default function GateScene({ lang, title, hint, corner, children }) {
       <b className={s.brand}>Shard</b>
       {corner && <div className={s.corner}>{corner}</div>}
       <div className={s.way}>
-        <h1>{title}</h1>
-        {hint && <p>{hint}</p>}
+        <h1 data-keep>{title}</h1>
+        {hint && <p data-keep>{hint}</p>}
         {children}
       </div>
     </main>

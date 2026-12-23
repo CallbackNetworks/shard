@@ -21,6 +21,8 @@ const COLLAPSED = 104
 export default function ProjectScene({ project, hot, children }) {
   const { t, i18n } = useTranslation()
   const root = useRef(null)
+  const about = useRef(null)
+  const state = useRef(null)
   const { data: projects = [] } = useQuery({ queryKey: qk.projects(), queryFn: getProjects })
 
   // The page has fresher tasks than the shared list does after an edit, and the range
@@ -53,6 +55,25 @@ export default function ProjectScene({ project, hot, children }) {
   }, [tasks, day, stage])
   useEffect(() => { stage.current?.setHot(hot) }, [hot, stage])
 
+  // How tall the header has to be for the description and the sentence not to meet.
+  useEffect(() => {
+    const el = root.current, line = state.current
+    if (!el || !line || typeof ResizeObserver === 'undefined') return undefined
+    const measure = () => {
+      const top = about.current ? about.current.offsetTop + about.current.offsetHeight : 150
+      const need = `${Math.ceil(top + 16 + line.offsetHeight + (parseFloat(getComputedStyle(line).bottom) || 0))}px`
+      if (el.style.getPropertyValue('--need') === need) return
+      el.style.setProperty('--need', need)
+      // The picture and the fold both go by the header's height.
+      window.dispatchEvent(new Event('resize'))
+    }
+    const watch = new ResizeObserver(measure)
+    watch.observe(line)
+    if (about.current) watch.observe(about.current)
+    measure()
+    return () => watch.disconnect()
+  }, [project.description])
+
   useEffect(() => {
     const main = document.getElementById('main-content'), el = root.current
     if (!main || !el) return undefined
@@ -76,15 +97,15 @@ export default function ProjectScene({ project, hot, children }) {
         <svg className={s.lines} ref={svg} aria-hidden="true" />
         <div ref={tags} hidden />
         <div className={s.shade} />
-        <div className={s.back}>
+        <div className={s.back} data-keep>
           <Link to="/">{t('dashboard.title')}</Link>
           <AncestryTrail nodeId={project.id} className={s.trail} />
         </div>
-        <h1 className={project.name.length > 26 ? s.long : undefined}>{project.name}</h1>
-        {project.description && <p className={s.about}>{project.description}</p>}
-        <div className={s.actions}>{children}</div>
+        <h1 className={project.name.length > 26 ? s.long : undefined} data-keep>{project.name}</h1>
+        {project.description && <p className={s.about} ref={about} data-keep>{project.description}</p>}
+        <div className={s.actions} data-keep>{children}</div>
       </div>
-      <p className={s.state} data-tour="project-progress">
+      <p className={s.state} ref={state} data-tour="project-progress" data-clear>
         {project.status === 'archived' && <>{t('archived')}. </>}
         {late.length > 0 && <><b className={s.late}>{t('scene.late', { count: late.length })}</b>{t('scene.oldest', { date: day(oldest) })} </>}
         {failed.length > 0 && <><b className={s.failed}>{t('scene.failed', { count: failed.length })}</b>{t('scene.stop')} </>}

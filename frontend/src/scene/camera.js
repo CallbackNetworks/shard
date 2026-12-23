@@ -17,10 +17,11 @@ const HOME_X = 6.15
  * date axis stays straight enough to read against.
  *
  * @param view {x, az, k} what to look at, from which side, how close
- * @param box  {w, h, foot, inset, small, project, fold, hero} the space it has to fill
+ * @param box  {w, h, foot, inset, small, project, fold, hero, shift} the space it has to fill;
+ *             `shift` moves a project's mountain right, out from behind its words
  */
 export function camera(view, box) {
-  const { w, foot, inset, small, project, look, fold = 0, hero } = box
+  const { w, foot, inset, small, project, look, fold = 0, hero, shift = 0 } = box
   const at = [view.x, 0.55, 4]
   const pos = [
     at[0] + DIST * Math.cos(TILT) * Math.sin(view.az),
@@ -41,7 +42,7 @@ export function camera(view, box) {
   }
   if (project) {
     F *= mix(1, small ? 0.42 : 0.21, fold)
-    cx = mix(w * (small ? 0.66 : 0.735), w - (small ? 70 : 430), fold)
+    cx = mix(w * (small ? 0.66 : 0.735) + shift, w - (small ? 70 : 430), fold)
     cy = mix(hero - (small ? 40 : 62), small ? 66 : 76, fold)
   }
   const a = sub([view.x, 0, AXIS_Z], pos)
@@ -51,15 +52,6 @@ export function camera(view, box) {
 export function project(c, x, y, z) {
   const d = sub([x, y, z], c.pos), k = dot(d, c.f)
   return [c.cx + dot(d, c.r) / k * c.F, c.cy - dot(d, c.up) / k * c.F]
-}
-
-export function matrix(c) {
-  const n = 8, f = 130, X = 2 * c.F / c.w, Y = 2 * c.F / c.h, ox = 2 * c.cx / c.w - 1, oy = 1 - 2 * c.cy / c.h
-  const zz = (f + n) / (f - n), zw = -2 * f * n / (f - n)
-  const R = [[...c.r, -dot(c.r, c.pos)], [...c.up, -dot(c.up, c.pos)], [...c.f, -dot(c.f, c.pos)]]
-  const m = []
-  for (let i = 0; i < 4; i++) m.push(X * R[0][i] + ox * R[2][i], Y * R[1][i] + oy * R[2][i], zz * R[2][i] + (i === 3 ? zw : 0), R[2][i])
-  return m
 }
 
 /** Where to stand for a given mountain. `wide` frames the whole range. */

@@ -1,5 +1,5 @@
-import { AXIS, GRID, SUN, findPeak } from './terrain'
-import { AXIS_Z, DIST, camera, matrix, mix, project as toScreen, stand } from './camera'
+import { AXIS, GRID, findPeak } from './terrain'
+import { AXIS_Z, DIST, camera, mix, project as toScreen, stand } from './camera'
 import { createRenderer } from './renderer'
 
 const SMALL = '(max-width: 768px)'
@@ -29,8 +29,7 @@ export function warmLand(land, key) {
 
 export class RidgeStage {
   constructor({ host, svg, tags, mode, look = null, still = false, onPick, onReady }) {
-    // The stage makes its own canvas: a context handed back on `destroy` stays lost
-    // for the life of its element, so a remount needs a fresh one.
+    // The stage makes its own canvas, so a remount starts from a clean one.
     const canvas = document.createElement('canvas')
     host.replaceChildren(canvas)
     Object.assign(this, { host, canvas, svg, tags, mode, look, still, onPick, onReady })
@@ -68,6 +67,7 @@ export class RidgeStage {
     cancelAnimationFrame(this.raf)
     clearTimeout(this.soon)
     this.worker?.terminate()
+    this.watch?.disconnect()
     this.renderer?.destroy()
     this.canvas.remove()
     this.tags?.replaceChildren()
@@ -159,14 +159,41 @@ export class RidgeStage {
       w: rect.width, h: rect.height, small, project: this.mode === 'peak', hero: rect.height,
       // With no rail the picture keeps the page's own margin instead.
       inset: rail ? Math.max(0, rail.right - rect.left) : 43,
-      look: small ? null : this.look,
-      foot: this.look?.foot && !small ? rect.height * this.look.foot : rect.height - (band && !small ? band.offsetHeight : small ? 14 : 0),
+      look: this.lookFor(small),
+      foot: this.lookFor(small)?.foot ? rect.height * this.lookFor(small).foot : rect.height - (band && !small ? band.offsetHeight : small ? 14 : 0),
     }
     this.canvas.width = rect.width * dpr
     this.canvas.height = rect.height * dpr
+    // The words can change size with no resize of the window (another language, a
+    // font arriving), and the land has to be drawn again around them.
+    if (this.mode === 'bare' && !this.watch && typeof ResizeObserver !== 'undefined') {
+      this.watch = new ResizeObserver(() => { if (this.ready && !this.dead) this.kick() })
+      for (const el of this.host.closest('[data-scene-root]')?.querySelectorAll('[data-keep]') || []) this.watch.observe(el)
+    }
     this.aim()
     this.settle()
   }
+
+  // A phone has no room beside the picture, so a look applies there only through its
+  // own `phone` part: where the mountain's foot stands and how high its summit may reach.
+  lookFor(small) { return small ? this.look?.phone || null : this.look }
+
+  // Words a scene keeps the picture away from: `data-clear` is the sentence beside the
+  // axis, `data-keep` anything else the mountain must not stand behind. Each is measured
+  // as text and not as the box around it, in the host's own coordinates.
+  wordBoxes(selector) {
+    const root = this.host.closest('[data-scene-root]')
+    if (!root || !document.createRange) return []
+    const o = this.host.getBoundingClientRect()
+    return [...root.querySelectorAll(selector)].map(el => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      const q = range.getBoundingClientRect?.()
+      return q?.width ? { left: q.left - o.left, right: q.right - o.left, top: q.top - o.top, bottom: q.bottom - o.top } : null
+    }).filter(Boolean)
+  }
+
+  clearBox() { return this.wordBoxes('[data-clear]')[0] || null }
 
   // Jump to where the camera should be, with no travel.
   settle() {
@@ -181,9 +208,11 @@ export class RidgeStage {
 
   aim() {
     const p = this.shown
-    this.box.look = this.box.small ? null : this.look
+    this.box.look = this.lookFor(this.box.small)
     this.to = stand(p.peak, { small: this.box.small, project: this.box.project, look: this.box.look, wide: this.wide })
     if (this.box.look?.top) this.frameUp(p)
+    if (this.box.project && this.box.small) this.duck(p)
+    if (this.box.project && !this.box.small) this.shy()
     const a = p.xs[0], b = p.xs[p.xs.length - 1]
     this.footTo = [Math.max(a, p.peak[0] - 1.3) - 0.62, Math.min(b, p.peak[0] + 1.3) + 0.62, p.z + 0.45, p.peak[1]]
     this.open = this.mode === 'range' ? this.chooseLabels() : {}
@@ -193,12 +222,54 @@ export class RidgeStage {
   // A portrait rather than a view: the mountain's own foot stands at `foot`, wherever in
   // the range it is, and the camera goes as close as keeps its summit under `top`.
   frameUp(p) {
-    const { h } = this.box, look = this.look, want = h * look.foot
+    const { h, small } = this.box, look = this.box.look, want = h * look.foot
     const at = y => { const c = camera(this.to, this.box); return toScreen(c, p.peak[0], y, p.z)[1] }
     this.box.foot = want
-    const rise = at(0) - at(p.peak[1])
-    this.box.look = { ...look, zoom: Math.min(look.most, look.zoom * Math.min(want - look.top, h * 0.42) / rise) }
-    this.box.foot += want - at(0)
+    // How close the camera stands depends on where the foot is, so on a phone, where
+    // that pull is strong, one pass leaves the mountain in the wrong place: repeat it.
+    for (let n = 0; n < (small ? 6 : 1); n++) {
+      const rise = at(0) - at(p.peak[1])
+      this.box.look = { ...look, zoom: Math.min(look.most, this.box.look.zoom * Math.min(want - look.top, h * 0.42) / rise) }
+      this.box.foot += want - at(0)
+    }
+  }
+
+  // On a phone the project's sentence sits above its mountain: stand further back
+  // until the summit is under the words.
+  duck(p) {
+    const clear = this.clearBox()
+    if (!clear) return
+    const at = y => toScreen(camera(this.to, this.box), p.peak[0], y, p.z)[1]
+    const ground = at(0), summit = at(p.peak[1]), limit = clear.bottom + 14
+    if (summit < limit && ground > limit) this.to.k *= Math.max(0.5, (ground - limit) / (ground - summit))
+  }
+
+  // Beside a project's words: no part of the mountain may stand behind them, because
+  // lines behind letters cannot be read through. It first moves right, as far as the
+  // page allows, and then stands back.
+  shy() {
+    const words = this.wordBoxes('[data-keep], [data-clear]')
+    this.box.shift = 0
+    if (!words.length) return
+    const land = []
+    for (let j = 0; j < GRID.H; j += 6) for (let i = 0; i < GRID.W; i += 3) {
+      const y = this.ground[4 * (j * GRID.W + i)]
+      if (y >= 0.1) land.push([GRID.X0 + i * GRID.C, y, GRID.Z0 + j * GRID.C])
+    }
+    for (let n = 0; n < 4; n++) {
+      const c = camera(this.to, this.box)
+      let need = 0, at = 0, right = -Infinity
+      for (const point of land) {
+        const [x, y] = toScreen(c, ...point)
+        if (x > right) right = x
+        for (const w of words) if (y > w.top - 10 && y < w.bottom + 10 && w.right + 28 - x > need) { need = w.right + 28 - x; at = x }
+      }
+      if (need <= 0) return
+      const move = Math.min(need, Math.max(0, this.box.w - 24 - right))
+      this.box.shift += move
+      const cx = c.cx + move, edge = at + need
+      if (need - move > 1) this.to.k *= cx > edge ? Math.max(0.6, (cx - edge) / (cx - at - move)) : 0.6
+    }
   }
 
   /* ---- labels ---- */
@@ -291,7 +362,9 @@ export class RidgeStage {
     const sel = same ? Math.min(1, Math.max(0, this.still ? 1 : age)) : k < 0.4 ? 1 - k * 2.5 : Math.min(1, Math.max(0, k * 1.6 - 0.6))
     const lit = !same && k < 0.4 ? this.before : this.shown
     this.renderer.draw({
-      matrix: matrix(c), eye: c.pos, distance: DIST, sun: SUN, rise, sel,
+      camera: c, distance: DIST, rise, sel,
+      // Where the land has words standing in front of it, it fades out around them.
+      quiet: this.mode === 'bare' ? this.wordBoxes('[data-keep]') : [],
       spots: lit.xs.map(x => [x, lit.z]), solo: this.box.project ? 1 : 0,
     })
     if (this.box.project) this.drawPeak(c)
@@ -349,7 +422,10 @@ export class RidgeStage {
     const { box } = this, o = Math.max(0, 1 - this.fold * 3)
     this.svg.style.opacity = o
     if (!o) return
-    const left = box.small ? 16 : box.w * 0.47, pt = x => toScreen(c, x, 0, AXIS_Z), a = pt(0), b = pt(AXIS)
+    const pt = x => toScreen(c, x, 0, AXIS_Z), a = pt(0), b = pt(AXIS), clear = box.small || this.fold ? null : this.clearBox()
+    // The axis starts after the sentence beside it, never through it.
+    const beside = clear && a[1] > clear.top - 12 && a[1] < clear.bottom + 12 ? clear.right + 18 : 0
+    const left = box.small ? 16 : Math.max(box.w * 0.47, beside)
     const x0 = Math.max(left, a[0]), x1 = Math.min(box.w + 10, b[0]), y = x => a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])
     let g = `<path d="M${x0},${y(x0)}L${x1},${y(x1)}" stroke="#fff" stroke-opacity=".26"/>`
     for (const m of this.land.months) {

@@ -3,7 +3,9 @@
   --mut: #979fa5;
   position: sticky;
   /* Scrolls away until only its last 104px are left, then stays. */
-  --hero: clamp(300px, 46vh, 430px);
+  /* Never shorter than its words need (`--need`, measured): the description hangs from
+     the top and the sentence stands on the bottom, and on a short window they met. */
+  --hero: max(var(--need, 0px), clamp(300px, 46vh, 430px));
   top: calc(104px - var(--hero));
   z-index: 30;
   height: var(--hero);
@@ -14,7 +16,7 @@
   font-variant-numeric: tabular-nums;
 }
 .plain {
-  --hero: 250px;
+  --hero: max(var(--need, 0px), 250px);
 }
 /* Held at the top of the window while the box around it slides up past it. */
 .pinned {

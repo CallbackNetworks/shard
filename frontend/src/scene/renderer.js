@@ -1,121 +1,237 @@
-import { GRID } from './terrain'
+import { GRID, SUN } from './terrain'
 
-// One lit mesh in raw WebGL2. A 3D library would be the largest dependency in the
-// app and this draws exactly one object with one light, so the whole of it is here.
+// The land is drawn as slices (ADR-0180): cross-sections a fixed distance apart, each a
+// thin line with a face fading down from it, the nearer ones covering the further. A
+// lit mesh was drawn here before, and a mountain filmed close showed the grid it was
+// made of. A line stays a line at any distance. Plain 2D canvas, no WebGL.
 
-const SHARED = `
-vec3 sky(vec2 p){return mix(vec3(.020,.023,.026),vec3(.0018,.0022,.003),smoothstep(.55,1.,p.y))*(1.+.7*smoothstep(.75,0.,p.x));}
-float n1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-vec3 tone(vec3 c){c=c*(1.+c*.35)/(1.+c);c=pow(c,vec3(1./2.1));c=mix(c,c*c*(3.-2.*c),.55);return c+(n1(gl_FragCoord.xy*.731)-.5)*.016;}`
-
-const SKY_VERT = `void main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,.9999,1);}`
-const SKY_FRAG = `${SHARED}uniform vec2 S;out vec4 o;void main(){o=vec4(tone(sky(gl_FragCoord.xy/S)),1);}`
-
+/** Every STEP-th row of the ground is a slice: 0.075 world units apart. */
+export const STEP = 6
 export const MAX_SPOTS = 48
+// Below this the land is the plain: a slice is only as wide as the slope it crosses.
+const EPS = 0.03
+const MIN_RUN = 24
+const GAP = 6
+// A slice that rises no higher than this has no slope to show: it would be a flat
+// line at the mountain's foot, which says nothing and reads as a contour.
+const MIN_TOP = 0.1
+const LEVELS = 8
+const INK = '236,238,240'
+const FACE = 0.26
 
-// The outermost vertices are pulled far out so the plain has no visible edge.
-const LAND_VERT = `layout(location=0) in uint id;uniform sampler2D ta;uniform mat4 M;uniform float rise;uniform vec2 K[${MAX_SPOTS}];uniform int nK;out vec3 q;out vec2 uv;out float own;
-void main(){ivec2 g=ivec2(int(id)%${GRID.W},int(id)/${GRID.W});float y=texelFetch(ta,g,0).r;vec2 x=vec2(${GRID.X0},${GRID.Z0})+vec2(g)*${GRID.C};uv=(vec2(g)+.5)/vec2(${GRID.W},${GRID.H});own=0.;
-for(int i=0;i<nK;i++){vec2 d=(x-K[i])/vec2(.36,.40);own+=.17*exp(-dot(d,d)*.5);}
-if(g.x==0)x.x-=40.;if(g.x==${GRID.W - 1})x.x+=40.;if(g.y==0)x.y-=50.;if(g.y==${GRID.H - 1})x.y+=14.;q=vec3(x.x,y,x.y);gl_Position=M*vec4(x.x,y*rise,x.y,1);}`
+const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
 
-// `spot` is how much of the ground here belongs to the selected row: the selected
-// mountain keeps its light and the others lose theirs. The rock is never tinted.
-const LAND_FRAG = `${SHARED}
-uniform float solo;uniform sampler2D ta,tb;uniform vec3 E,L;uniform vec2 S;uniform float sel,rise,off;in vec3 q;in vec2 uv;in float own;out vec4 o;
-void main(){vec4 a=texture(ta,uv);vec2 g=texture(tb,uv).rg*rise;vec3 n=normalize(vec3(g.x,1.,g.y)),d=normalize(q-E);float s=length(q-E)-off;
-float slope=1.-n.y,ao=a.a*a.a,gr=n1(floor(q.xz*420.))*.5+n1(floor(q.xz*190.))*.5;
-vec3 alb=mix(vec3(.034,.036,.039),vec3(.25,.25,.252),smoothstep(.02,.42,a.r*rise))*(.86+.28*gr);alb*=mix(1.,.72,smoothstep(.25,.6,slope));
-float df=max(dot(n,L),0.);vec3 hv=normalize(L-d);
-vec3 c=alb*(vec3(3.5,3.28,3.)*df*a.b+vec3(.07,.082,.098)*(.5+.5*n.y)*ao*1.5+vec3(.05,.055,.06)*max(dot(n,-L*vec3(1,0,1)),0.)*ao);
-c+=vec3(.2,.19,.175)*pow(max(dot(n,hv),0.),38.)*a.b*.5;
-float spot=smoothstep(.02,.36,own);c*=mix(1.,mix(mix(1.,mix(.30,.055,solo),smoothstep(.03,.30,a.r)),1.34,spot),sel);
-float fog=1.-exp(-pow(max(s-3.,0.)*.06,1.5));fog=max(fog,(1.-smoothstep(0.,.22,q.y))*smoothstep(2.,18.,s)*.45);
-o=vec4(tone(mix(sky(gl_FragCoord.xy/S),c,1.-fog)),1);}`
-
-function program(gl, vert, frag) {
-  const p = gl.createProgram()
-  for (const [type, src] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]]) {
-    const sh = gl.createShader(type)
-    gl.shaderSource(sh, `#version 300 es\nprecision highp float;precision highp sampler2D;${src}`)
-    gl.compileShader(sh)
-    gl.attachShader(p, sh)
+/**
+ * Cut the baked ground into slices. Pure: the same ground gives the same slices.
+ *
+ * A slice is drawn only where the land stands above the plain, so flat ground stays
+ * empty. `base` is how bright each point of the line is before any selection: facing
+ * the sun and out of shadow is bright, and a line thins out as the land flattens, so
+ * it has no hard end.
+ *
+ * @returns {{j:number, z:number, runs:{a:number, n:number, h:Float32Array, base:Float32Array, top:number, spot:Float32Array|null}[]}[]}
+ */
+export function cutSlices(ground, slope) {
+  const { W, H, Z0, C } = GRID
+  const slices = []
+  for (let j = 2; j <= H - 3; j += STEP) {
+    const spans = []
+    let a = -1
+    for (let i = 2; i <= W - 3; i++) {
+      const up = ground[4 * (j * W + i)] > EPS
+      if (up && a < 0) a = i
+      if ((!up || i === W - 3) && a >= 0) {
+        const b = up ? i : i - 1, last = spans[spans.length - 1]
+        if (last && a - last[1] <= GAP) last[1] = b
+        else spans.push([a, b])
+        a = -1
+      }
+    }
+    const runs = []
+    for (const [s, e] of spans) {
+      if (e - s + 1 < MIN_RUN) continue
+      const from = Math.max(2, s - 3), to = Math.min(W - 3, e + 3), n = to - from + 1
+      const h = new Float32Array(n), base = new Float32Array(n)
+      let top = 0
+      for (let i = 0; i < n; i++) {
+        const k = j * W + from + i, y = Math.max(0, ground[4 * k]), sx = slope[4 * k], sz = slope[4 * k + 1]
+        const facing = (sx * SUN[0] + SUN[1] + sz * SUN[2]) / Math.hypot(sx, 1, sz)
+        h[i] = y
+        base[i] = (0.16 + 0.64 * ss(0.05, 0.75, facing) * ground[4 * k + 2]) * ss(0.03, 0.16, y)
+        if (y > h[top]) top = i
+      }
+      if (h[top] >= MIN_TOP) runs.push({ a: from, n, h, base, top, spot: null })
+    }
+    if (runs.length) slices.push({ j, z: Z0 + j * C, runs })
   }
-  gl.linkProgram(p)
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'shader link failed')
-  const cache = {}
-  return { p, u: name => (cache[name] ??= gl.getUniformLocation(p, name)) }
+  return slices
 }
 
-/** Returns null where WebGL2 is missing; the page then simply has no picture. */
-export function createRenderer(canvas) {
-  let gl = null
-  try { gl = canvas.getContext('webgl2', { antialias: true }) } catch { return null }
-  if (!gl) return null
-  gl.getExtension('OES_texture_float_linear')
-  const { W, H } = GRID
-  const back = program(gl, SKY_VERT, SKY_FRAG)
-  const land = program(gl, LAND_VERT, LAND_FRAG)
-  const buffers = []
-  let count = 0
-
-  const setGround = maps => {
-    maps.forEach((data, i) => {
-      gl.activeTexture(gl.TEXTURE0 + i)
-      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, W, H, 0, gl.RGBA, gl.FLOAT, data)
-      for (const [k, v] of [
-        [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-      ]) gl.texParameteri(gl.TEXTURE_2D, k, v)
-    })
-    if (count) return
-    const ids = new Uint32Array(W * H).map((_, i) => i)
-    const ix = new Uint32Array((W - 1) * (H - 1) * 6)
-    for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) {
-      const k = j * W + i
-      ix.set([k, k + W, k + 1, k + 1, k + W, k + W + 1], count)
-      count += 6
+// The sky the old renderer drew, kept: it is the light the pages were set against.
+function paintSky(canvas, width, height) {
+  const w = Math.max(1, Math.ceil(width / 2)), h = Math.max(1, Math.ceil(height / 2))
+  const small = document.createElement('canvas')
+  small.width = w
+  small.height = h
+  const g = small.getContext('2d'), image = g.createImageData(w, h), d = image.data
+  const tone = c => { c = c * (1 + c * 0.35) / (1 + c); c = Math.pow(c, 1 / 2.1); return c + (c * c * (3 - 2 * c) - c) * 0.55 }
+  const side = new Float32Array(w)
+  for (let x = 0; x < w; x++) side[x] = 1 + 0.7 * (1 - ss(0, 0.75, (x + 0.5) / w))
+  let seed = 7
+  for (let y = 0; y < h; y++) {
+    const t = ss(0.55, 1, 1 - (y + 0.5) / h)
+    const r = 0.020 + (0.0018 - 0.020) * t, gr = 0.023 + (0.0022 - 0.023) * t, b = 0.026 + (0.003 - 0.026) * t
+    for (let x = 0; x < w; x++) {
+      // A little grain, or a gradient this dark breaks into bands.
+      seed = (seed * 16807) % 2147483647
+      const n = (seed / 2147483647 - 0.5) * 0.016, k = (y * w + x) * 4, s = side[x]
+      d[k] = (tone(r * s) + n) * 255
+      d[k + 1] = (tone(gr * s) + n) * 255
+      d[k + 2] = (tone(b * s) + n) * 255
+      d[k + 3] = 255
     }
-    const vb = gl.createBuffer(), eb = gl.createBuffer()
-    buffers.push(vb, eb)
-    gl.bindBuffer(gl.ARRAY_BUFFER, vb)
-    gl.bufferData(gl.ARRAY_BUFFER, ids, gl.STATIC_DRAW)
-    gl.enableVertexAttribArray(0)
-    gl.vertexAttribIPointer(0, 1, gl.UNSIGNED_INT, 0, 0)
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eb)
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW)
-    gl.enable(gl.DEPTH_TEST)
+  }
+  g.putImageData(image, 0, 0)
+  canvas.width = width
+  canvas.height = height
+  const c = canvas.getContext('2d')
+  c.imageSmoothingEnabled = false
+  c.drawImage(small, 0, 0, width, height)
+}
+
+/** Returns null where there is no 2D canvas; the page then simply has no picture. */
+export function createRenderer(canvas) {
+  let g = null
+  try { g = canvas.getContext('2d') } catch { return null }
+  if (!g) return null
+  const { W, X0, C } = GRID
+  const sky = document.createElement('canvas')
+  let skyKey = '', skyFill = null, slices = null, spotKey = ''
+  const X = new Float32Array(W), Y = new Float32Array(W), level = new Uint8Array(W), at = new Uint16Array(W)
+
+  const setGround = ([ground, slope]) => { slices = cutSlices(ground, slope); spotKey = '' }
+
+  // How much of each point belongs to the lit mountain: the same sum the ground was
+  // raised with, so the light ends where that mountain does.
+  const aim = spots => {
+    const key = spots.map(s => `${s[0].toFixed(3)}:${s[1].toFixed(3)}`).join(',')
+    if (key === spotKey) return
+    spotKey = key
+    for (const s of slices) for (const r of s.runs) {
+      const near = spots.filter(q => Math.abs(q[1] - s.z) < 1.6)
+      if (!near.length) { r.spot = null; continue }
+      r.spot ||= new Float32Array(r.n)
+      const dz = near.map(q => ((s.z - q[1]) / 0.40) ** 2)
+      for (let i = 0; i < r.n; i++) {
+        const x = X0 + (r.a + i) * C
+        let own = 0
+        for (let q = 0; q < near.length; q++) own += 0.17 * Math.exp(-(((x - near[q][0]) / 0.36) ** 2 + dz[q]) * 0.5)
+        r.spot[i] = ss(0.02, 0.36, own)
+      }
+    }
   }
 
-  const draw = ({ matrix, eye, distance, sun, spots, sel, rise, solo }) => {
+  const draw = ({ camera: c, distance = 0, spots = [], sel = 0, rise = 1, solo = 0, quiet = [] }) => {
     const { width, height } = canvas
-    gl.viewport(0, 0, width, height)
-    gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT)
-    gl.useProgram(back.p)
-    gl.uniform2f(back.u('S'), width, height)
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
-    if (!count) return
-    gl.useProgram(land.p)
-    gl.uniform1i(land.u('ta'), 0)
-    gl.uniform1i(land.u('tb'), 1)
-    gl.uniformMatrix4fv(land.u('M'), false, matrix)
-    gl.uniform3f(land.u('E'), ...eye)
-    gl.uniform3f(land.u('L'), ...sun)
-    gl.uniform2f(land.u('S'), width, height)
-    gl.uniform1f(land.u('sel'), sel)
-    gl.uniform1f(land.u('rise'), rise)
-    gl.uniform1f(land.u('off'), distance)
-    gl.uniform1f(land.u('solo'), solo)
-    const n = Math.min(spots.length, MAX_SPOTS)
-    if (n) gl.uniform2fv(land.u('K'), new Float32Array(spots.slice(0, n).flat()))
-    gl.uniform1i(land.u('nK'), n)
-    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0)
+    if (!width || !height) return
+    if (skyKey !== `${width}x${height}`) {
+      skyKey = `${width}x${height}`
+      paintSky(sky, width, height)
+      skyFill = g.createPattern(sky, 'no-repeat')
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.drawImage(sky, 0, 0)
+    if (!slices || !c) return
+    aim(spots.slice(0, MAX_SPOTS))
+    const k = width / c.w, [px, py, pz] = c.pos, [fx, fy, fz] = c.f, [rx, ry, rz] = c.r, [ux, uy, uz] = c.up
+    const dim = solo ? 0.055 : 0.30
+    g.lineWidth = 1.1 * k
+    g.lineJoin = 'bevel'
+    for (const s of slices) {
+      const dz = s.z - pz, fz0 = dz * fz, rz0 = dz * rz, uz0 = dz * uz
+      for (const r of s.runs) {
+        const n = r.n
+        const reach = (X0 + (r.a + n / 2) * C - px) * fx - py * fy + fz0
+        // Ground far behind what is being looked at sinks into the sky.
+        const air = Math.exp(-Math.pow(Math.max(reach - distance - 3, 0) * 0.06, 1.5))
+        // From far away the points of a slice stand closer than a pixel or two: every
+        // `stride`-th is enough, and the last one always, so the line still reaches its end.
+        const stride = Math.max(1, Math.round(2 * reach / (C * c.F)))
+        let m = 0, top = 1e9, left = 1e9, right = -1e9
+        for (let i = 0; i < n; i = i === n - 1 ? n : Math.min(n - 1, i + stride)) {
+          const dx = X0 + (r.a + i) * C - px, dy = r.h[i] * rise - py, q = dx * fx + dy * fy + fz0
+          const x = (c.cx + (dx * rx + dy * ry + rz0) / q * c.F) * k, y = (c.cy - (dx * ux + dy * uy + uz0) / q * c.F) * k
+          X[m] = x
+          Y[m] = y
+          at[m++] = i
+          if (y < top) top = y
+          if (x < left) left = x
+          if (x > right) right = x
+        }
+        if (right < -20 || left > width + 20 || top > height + 20) continue
+        // Where the slice meets the plain, under its two ends.
+        const foot = i => {
+          const dx = X0 + (r.a + i) * C - px, q = dx * fx - py * fy + fz0
+          return [(c.cx + (dx * rx - py * ry + rz0) / q * c.F) * k, (c.cy - (dx * ux - py * uy + uz0) / q * c.F) * k]
+        }
+        const f0 = foot(0), f1 = foot(n - 1), bottom = Math.max(f0[1], f1[1])
+        if (bottom < -20) continue
+        const weigh = i => {
+          const lit = r.spot ? r.spot[i] : 0, rest = 1 + (dim - 1) * ss(0.03, 0.30, r.h[i])
+          return 1 + (rest + (1.34 - rest) * lit - 1) * sel
+        }
+        g.beginPath()
+        g.moveTo(f0[0], f0[1])
+        for (let i = 0; i < m; i++) g.lineTo(X[i], Y[i])
+        g.lineTo(f1[0], f1[1])
+        g.closePath()
+        // The face first hides what stands behind it, then takes its own light.
+        g.fillStyle = skyFill
+        g.fill()
+        // A low slice has a faint face, so the foot dissolves into the floor.
+        const glow = FACE * Math.min(1.2, weigh(r.top)) * air * ss(0.1, 0.5, r.h[r.top])
+        if (glow > 0.004 && bottom - top > 1) {
+          const fade = g.createLinearGradient(0, top, 0, bottom)
+          fade.addColorStop(0, `rgba(255,255,255,${glow.toFixed(3)})`)
+          fade.addColorStop(1, 'rgba(255,255,255,0)')
+          g.fillStyle = fade
+          g.fill()
+        }
+        let most = 0
+        for (let i = 0; i < m; i++) {
+          const v = Math.min(LEVELS - 1, Math.floor(Math.min(1, r.base[at[i]] * weigh(at[i]) * air) * LEVELS))
+          level[i] = v
+          if (v > most) most = v
+        }
+        for (let l = 1; l <= most; l++) {
+          let open = false, any = false
+          g.beginPath()
+          for (let i = 0; i < m - 1; i++) {
+            if (Math.max(level[i], level[i + 1]) === l) {
+              if (!open) g.moveTo(X[i], Y[i])
+              g.lineTo(X[i + 1], Y[i + 1])
+              open = any = true
+            } else open = false
+          }
+          if (any) {
+            g.strokeStyle = `rgba(${INK},${(l / (LEVELS - 1)).toFixed(3)})`
+            g.stroke()
+          }
+        }
+      }
+    }
+    // Words stand in front of the sky alone. Around each `quiet` box (CSS pixels) the
+    // land is covered by the sky again, in rings, so it fades out instead of being cut.
+    g.fillStyle = skyFill
+    g.globalAlpha = 0.45
+    for (const q of quiet) for (let n = 0; n < 8; n++) {
+      const pad = (18 + n * 5) * k
+      g.fillRect(q.left * k - pad, q.top * k - pad, (q.right - q.left) * k + 2 * pad, (q.bottom - q.top) * k + 2 * pad)
+    }
+    g.globalAlpha = 1
   }
 
-  // Browsers cap live contexts at around sixteen and drop the oldest silently, so
-  // walking between projects has to hand each one back.
-  const destroy = () => gl.getExtension('WEBGL_lose_context')?.loseContext()
+  const destroy = () => { slices = null }
 
   return { setGround, draw, destroy }
 }

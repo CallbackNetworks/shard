@@ -18,7 +18,9 @@ import s from '../components/bulletin/Bulletin.module.css'
 
 const SEGMENTS = ['headlines', 'night', 'weeks', 'log']
 // Where the camera stands: close on one project's mountain, or back from all of them.
-const NEAR = { at: 0.5, zoom: 2, most: 3.2, foot: 0.56, top: 104 }
+// On a phone the picture is the top 400px and the words start at 250: the mountain
+// stands whole in between.
+const NEAR = { at: 0.5, zoom: 2, most: 3.2, foot: 0.56, top: 104, phone: { at: 0.5, zoom: 1, most: 2.6, foot: 0.54, top: 104 } }
 const FAR = { wide: true, zoom: 1.15, foot: 0.72 }
 const NONE = []
 
