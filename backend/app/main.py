@@ -13,7 +13,7 @@ from sqlalchemy import inspect as sa_inspect
 logger = logging.getLogger(__name__)
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app import db_schema
+from app import db_schema, log_setup
 from app.database import engine
 from app.models import Base
 from app.routers import (
@@ -87,6 +87,7 @@ _mcp_transport = _build_mcp_transport()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    log_setup.calm_tracebacks()
     # Creating a schema is the only half of this the application does. Upgrading an
     # existing one is a deploy step, because the lifespan runs once per uvicorn worker
     # and concurrent upgrades would apply the same revisions twice — app/db_schema.py
@@ -336,6 +337,10 @@ if _mcp_transport is not None:
     from app.mcp_server.server import mcp_route
 
     app.router.routes.append(mcp_route(_mcp_transport))
+
+# Whatever configured logging on the way here (the MCP server does), errors are written
+# down plainly: drawing them stopped the server answering under a burst of them (ADR-0182).
+log_setup.calm_tracebacks()
 
 
 @app.exception_handler(ServiceError)
