@@ -18,13 +18,36 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
  * `look` moves the picture aside for words beside it: `{ at, zoom }`, the lit mountain's
  * place across the width and how much closer to stand.
  */
+/**
+ * Raise a land in a worker. `stop` gives up on it.
+ *
+ * A worker terminated while its own script is still arriving leaves that request open
+ * for good, and a page with a request open never looks idle to anything waiting for it
+ * to (a screenshot, a test). So a worker says when it is up, and one stopped before that
+ * is terminated the moment it does.
+ */
+function raiseLand(land, key, onGround) {
+  const worker = new Worker(new URL('./terrain.worker.js', import.meta.url), { type: 'module' })
+  let up = false, wanted = true
+  worker.onmessage = ({ data }) => {
+    if (data === 'up') {
+      up = true
+      if (!wanted) worker.terminate()
+      return
+    }
+    worker.terminate()
+    if (wanted) onGround(data)
+  }
+  worker.postMessage({ key, rows: land.rows.map(r => ({ z: r.z, xs: r.xs })) })
+  return { stop: () => { wanted = false; if (up) worker.terminate() } }
+}
+
 /** Raise a land ahead of time, so that cutting to it later is a read and not a wait. */
 export function warmLand(land, key) {
   if (typeof Worker === 'undefined' || !land.rows.length) return { done: Promise.resolve(), cancel: () => {} }
-  const worker = new Worker(new URL('./terrain.worker.js', import.meta.url), { type: 'module' })
-  const done = new Promise(resolve => { worker.onmessage = () => { worker.terminate(); resolve() } })
-  worker.postMessage({ key, rows: land.rows.map(r => ({ z: r.z, xs: r.xs })) })
-  return { done, cancel: () => worker.terminate() }
+  let job = null
+  const done = new Promise(resolve => { job = raiseLand(land, key, resolve) })
+  return { done, cancel: () => job.stop() }
 }
 
 export class RidgeStage {
@@ -66,7 +89,7 @@ export class RidgeStage {
     window.removeEventListener('pointermove', this.onPointer)
     cancelAnimationFrame(this.raf)
     clearTimeout(this.soon)
-    this.worker?.terminate()
+    this.worker?.stop()
     this.watch?.disconnect()
     this.renderer?.destroy()
     this.canvas.remove()
@@ -86,10 +109,8 @@ export class RidgeStage {
   }
 
   startLand(land, key) {
-    this.worker?.terminate()
-    this.worker = new Worker(new URL('./terrain.worker.js', import.meta.url), { type: 'module' })
-    this.worker.onmessage = ({ data }) => {
-      this.worker.terminate()
+    this.worker?.stop()
+    this.worker = raiseLand(land, key, data => {
       this.worker = null
       if (this.dead) return
       const first = !this.ready
@@ -109,8 +130,7 @@ export class RidgeStage {
       if (first) this.born = performance.now()
       this.resize()
       this.onReady?.(key)
-    }
-    this.worker.postMessage({ key, rows: land.rows.map(r => ({ z: r.z, xs: r.xs })) })
+    })
   }
 
   /** Where to stand from the next land on (or now, if nothing else is about to change). */

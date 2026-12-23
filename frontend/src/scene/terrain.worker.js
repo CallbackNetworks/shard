@@ -33,6 +33,10 @@ async function ground(key, rows) {
   return h
 }
 
+// Said once the script is here. Whoever started this worker may stop it at any time
+// after that; stopping it sooner leaves the request for this file open for ever.
+self.postMessage('up')
+
 self.onmessage = async ({ data: { key, rows } }) => {
   const [a, b] = light(await ground(key, rows))
   self.postMessage([a, b], [a.buffer, b.buffer])
