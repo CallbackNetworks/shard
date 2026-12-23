@@ -1210,8 +1210,10 @@ A goal is a container-role node (ADR-0041) — written through `POST /nodes` wit
 `"type": "goal"`, and it may `contains` both projects and tasks directly. Progress is
 task-weighted across the whole subtree.
 
-#### `GET /goals?status=` · `GET /goals/{id}`
-Returns per-project breakdown plus subtree progress.
+#### `GET /goals?status=&tz_offset=` · `GET /goals/{id}`
+Returns per-project breakdown, subtree progress and the `outlook` (ADR-0181): the state the
+goal is in and where the pace of the last four weeks puts its end. The fields are described
+under `GET /api/v1/goals`, which serves the same listing.
 
 ---
 
@@ -1801,6 +1803,45 @@ minutes east of UTC and only decides what counts as a day.
 - `finished` — tasks closed per day over 56 days by the owner, by agents and by anything else.
 
 The internal twin is `GET /api/activity/bulletin`.
+
+#### `GET /api/v1/goals?status=&tz_offset=` — requires `read`
+Every goal and whether it will land by its date (ADR-0181), as the Goals page tells it. Each
+goal carries its subtree rollup (`total_tasks`, `done_tasks`: top-level tasks, ADR-0068), its
+`projects`, and an `outlook`:
+
+- `state` — for an open goal: `empty` (nothing attached, so nothing to measure), `ready`
+  (everything done, not closed), `still` (nothing finished lately), `nodate`, `late` (past its
+  date), `slip` (the whole range lands after the date), `close` (the range straddles it) or
+  `course`. For a closed one: `reached` or `dropped`, with `closed_at`.
+- `recent`, `weeks`, `left` — what the forecast is made of: `recent` tasks finished over the
+  last `weeks` (four, or the goal's age if it is younger), `left` still to do. Every task in
+  the goal today counts, including ones added later.
+- `lands_at`, `lands_from`, `lands_to` — where that pace ends, and the range around it. The
+  range is wide when few tasks stand behind it; `rough` is `true` under six.
+- `move_to` — a Friday a whole day past the range, offered when the goal is `late`, `slip` or
+  `close`: a date that settles it.
+- `climb` — `{t, done}` points, about one a week: how many were done by when. A task that was
+  done before the activity log could see it counts from the start and never as `recent`.
+- `past_date` — the date's day is over where the reader is (`tz_offset`, minutes east of UTC).
+
+```json
+{
+  "id": "…", "title": "Ship Payment Gateway v2", "status": "active",
+  "target_date": "2026-12-10T00:00:00+00:00", "total_tasks": 25, "done_tasks": 18,
+  "outlook": {
+    "state": "late", "past_date": true, "started": "2026-08-20T00:00:00+00:00",
+    "recent": 8, "weeks": 4.0, "left": 7, "rough": false,
+    "lands_at": "2027-01-15T22:05:00+00:00", "lands_from": "2027-01-10T…", "lands_to": "2027-01-22T…",
+    "move_to": "2027-01-29T00:00:00+00:00",
+    "climb": [ { "t": "2026-08-20T00:00:00+00:00", "done": 0 }, { "t": "2026-12-22T10:05:00+00:00", "done": 18 } ]
+  }
+}
+```
+
+A goal is written like any node: `POST /api/v1/nodes` with `type: "goal"`, its state in
+`status` (`active`, `completed`, `cancelled`) and its date in `due_date`; work is attached
+with a `contains` edge from the goal. A key scoped to a container sees only the goals inside
+it. The internal twin is `GET /api/goals`.
 
 #### `GET /api/v1/tools-schema` — requires `read`
 Machine-readable tool definitions for LLM function calling / tool use.

@@ -199,6 +199,9 @@
 .head h1.long {
   font-size: clamp(26px, 2.5vw, 38px);
 }
+.head h1.short {
+  min-height: 0;
+}
 .head h1:lang(zh) {
   letter-spacing: 0;
   word-break: auto-phrase;

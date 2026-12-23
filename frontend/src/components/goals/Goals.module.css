@@ -1,0 +1,562 @@
+/* The Goals page (ADR-0181). It stands on the bulletin's desk (Bulletin.module.css): the
+   footage, the lower third, the running order and the bar along the bottom are that
+   file's. Here is only what a goal adds: its chart, the landing view, the list, the sheet. */
+
+/* ---- the story ---- */
+.head h1 {
+  min-height: 0;
+}
+.track {
+  position: relative;
+  height: 112px;
+  padding: 0 20px;
+  border-top: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+}
+.track svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.track text {
+  font-size: 14px;
+  fill: var(--mut);
+}
+.track .inkWord {
+  fill: var(--ink);
+}
+.track .lateWord {
+  fill: var(--late);
+}
+.dueWord {
+  cursor: pointer;
+  text-underline-offset: 4px;
+}
+.dueWord:hover,
+.dueWord:focus-visible {
+  text-decoration: underline;
+}
+.acts {
+  padding: 8px 20px 6px;
+  background: var(--deep);
+  color: var(--soft);
+  line-height: 1.45;
+}
+.acts p {
+  min-height: 1.45em;
+  margin: 0;
+  padding: 4px 0;
+}
+.acts div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.acts div > * {
+  padding: 10px 0;
+  color: var(--mut);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+.acts div > :first-child {
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+.acts div > :disabled,
+.sheet button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.acts div > :hover,
+.acts div > :focus-visible {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+.order ol .it {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+/* A goal's name is the thing being read here: it wraps, it is not cut. */
+.order ol .it span {
+  display: -webkit-box;
+  overflow: hidden;
+  line-height: 1.2;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.clause {
+  white-space: nowrap;
+}
+.order ol .it em {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.order header button {
+  padding: 10px 0;
+}
+.order header button:hover {
+  color: var(--ink);
+}
+
+/* ---- will it land ---- */
+.rows {
+  --row: 54px;
+  position: relative;
+}
+.axis {
+  position: relative;
+  height: 26px;
+  margin-left: 324px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.axis span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.axis .now {
+  color: var(--ink);
+}
+.row {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  width: 100%;
+  height: var(--row);
+  transition: opacity 0.15s;
+}
+.row > span {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  justify-content: space-between;
+  min-width: 0;
+}
+.row b {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 500;
+  line-height: 1.2;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.row small {
+  flex: none;
+  font-size: 14px;
+  color: var(--mut);
+}
+.row svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.rows .row:focus-visible {
+  outline-offset: -3px;
+}
+.pointing .row:not(.hi) {
+  opacity: 0.34;
+}
+.today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+.read {
+  margin: 0;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.read li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 7px 16px;
+  color: var(--soft);
+}
+.read svg {
+  display: block;
+  overflow: visible;
+}
+
+/* ---- all goals ---- */
+.all {
+  position: absolute;
+  z-index: 1;
+  inset: 84px 48px 60px var(--left);
+  overflow: auto;
+}
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+}
+.top h1 {
+  margin: 0;
+  font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.all .link,
+.sheet .link {
+  padding: 10px 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+.all h2 {
+  display: flex;
+  gap: 12px;
+  margin: 26px 0 8px;
+  font-size: 16px;
+  font-weight: 500;
+}
+.all h2 span {
+  font-weight: 400;
+  color: var(--mut);
+}
+.all .line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px 120px 200px 90px;
+  gap: 0 20px;
+  align-items: baseline;
+  width: 100%;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  line-height: 1.45;
+}
+.all .line:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.line b {
+  font-weight: 400;
+  color: var(--ink);
+}
+.line small {
+  font-size: 14px;
+  color: var(--mut);
+}
+.line .lateInk {
+  color: var(--late);
+}
+.line u {
+  text-align: right;
+  text-decoration: none;
+  color: var(--ink);
+  opacity: 0;
+}
+.line:hover u,
+.line:focus-visible u {
+  opacity: 1;
+}
+
+/* ---- the sheet: the one place a goal is written ---- */
+.veil {
+  position: fixed;
+  /* Above everything the app pins to the window: its own corner buttons included. */
+  z-index: 10040;
+  inset: 0;
+  background: rgba(5, 6, 7, 0.62);
+}
+.sheet {
+  position: fixed;
+  z-index: 10041;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(520px, 100vw);
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 40px 30px;
+  overflow: auto;
+  background: #141619;
+  color: var(--ink);
+}
+.sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  color: var(--mut);
+}
+.sheet header button,
+.work button {
+  margin: -10px 0;
+  padding: 10px 0;
+  color: var(--mut);
+}
+.sheet header button:hover,
+.work button:hover {
+  color: var(--ink);
+}
+.sheet label {
+  display: block;
+  margin-top: 24px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.sheet textarea,
+.sheet input[type='search'] {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+  resize: none;
+}
+.sheet textarea {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.sheet textarea:focus,
+.sheet input[type='search']:focus {
+  border-color: var(--mut);
+}
+/* At rest the date reads like every other date on the page; focused, it is the browser's
+   own field, so the part being changed is the part that is lit. */
+.date {
+  position: relative;
+  display: inline-block;
+  min-width: 200px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 16px;
+  color: var(--ink);
+}
+.date input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  color-scheme: dark;
+  font: inherit;
+  opacity: 0;
+  cursor: pointer;
+}
+.date input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.date:focus-within {
+  outline: 2px solid var(--ink);
+}
+.date:focus-within b {
+  visibility: hidden;
+}
+.date:focus-within input {
+  opacity: 1;
+}
+.date b {
+  font-weight: 400;
+}
+.sheet h3 {
+  margin: 28px 0 6px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--mut);
+}
+.work {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.work small {
+  margin-left: 10px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.hint {
+  margin: 0;
+  color: var(--mut);
+}
+.wrong {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--fail-ink);
+}
+.wrong:empty {
+  display: none;
+}
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  align-items: center;
+  margin-top: 30px;
+}
+.sheet .save {
+  padding: 12px 24px;
+  background: var(--plate);
+  color: var(--on);
+  font-weight: 500;
+}
+.sheet .gone {
+  display: block;
+  margin-top: 40px;
+  padding: 8px 0;
+  font-size: 14px;
+  color: var(--mut);
+}
+
+/* What an action did, and the way back from it. */
+.undo {
+  position: absolute;
+  z-index: 5;
+  left: var(--left);
+  top: 78px;
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  padding: 6px 20px;
+  background: var(--plate);
+  color: var(--on);
+  font-weight: 500;
+}
+.undo button {
+  padding: 10px 0;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+@media (max-width: 900px) {
+  /* Clear of the app's own buttons pinned to the top of a phone. */
+  .story {
+    scroll-margin-top: 104px;
+  }
+  .acts div {
+    gap: 0 18px;
+  }
+  .acts div > * {
+    font-size: 14px;
+  }
+  .acts div > :first-child {
+    flex: 1 0 100%;
+    font-size: 16px;
+  }
+  .axis {
+    margin-left: 0;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    height: auto;
+    padding: 12px 0 14px;
+  }
+  .all {
+    position: relative;
+    inset: auto;
+    margin: 112px 16px 24px;
+    overflow: visible;
+  }
+  .all .line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 13px 0;
+  }
+  .line > :nth-child(2),
+  .line > :nth-child(3),
+  .line > :nth-child(5) {
+    display: none;
+  }
+  .sheet {
+    padding: 24px 16px;
+  }
+  .sheet header button,
+  .work button,
+  .sheet .link,
+  .sheet .gone {
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+  }
+  .work {
+    align-items: center;
+    padding: 4px 0;
+  }
+  .sheet .save,
+  .date,
+  .sheet input[type='search'] {
+    min-height: 44px;
+  }
+  .undo {
+    position: fixed;
+    top: auto;
+    left: 16px;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    justify-content: space-between;
+  }
+  .undo button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* The sheet is drawn outside the scene, over the whole app, so it carries its own ink. */
+.sheet,
+.veil {
+  --ink: #eceeef;
+  --soft: #c9ced2;
+  --mut: #a3abb1;
+  --plate: #eceeef;
+  --on: #0b0c0e;
+  --line: rgba(255, 255, 255, 0.12);
+  --fail-ink: #f0808d;
+  font-size: 16px;
+}
+.sheet button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sheet :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.sheet .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.nextOne {
+  padding: 8px 0;
+}

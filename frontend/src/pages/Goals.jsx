@@ -1,504 +1,284 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { useQuery } from '@tanstack/react-query'
-import { Target, Plus, Trash2, Edit2, Calendar, Link2, CheckCircle2, XCircle, Clock } from 'lucide-react'
-import { getGoals, createGoal, updateGoal, deleteGoal, getProjects, getContainedTasks, createTask } from '../api/client'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { getGoals, getProjects, saveGoal } from '../api/client'
 import { qk } from '../api/queryKeys'
-import { BRAND, DARK, GOAL_STATUS_COLORS as STATUS_COLORS, STATUS_COLOR } from '../constants/theme'
-import FormModal from '../components/shared/FormModal'
-import EmptyState from '../components/shared/EmptyState'
-import { useInvalidatingMutation } from '../hooks/useCrudMutations'
-import FormField from '../components/shared/FormField'
-import { nodeHref } from '../utils/nodeHref'
 import { useNodeTypeMap } from '../hooks/useNodeTypeMap'
+import useRidge, { landFor, useWarmLands } from '../scene/useRidge'
+import { nextDate, openGoals, readGoal } from '../utils/goalOutlook'
+import { nodeHref } from '../utils/nodeHref'
+import { refreshInterval, useUiPrefs } from '../utils/uiPrefs'
+import Third from '../components/bulletin/Third'
+import AllGoals from '../components/goals/AllGoals'
+import { ClimbDefs } from '../components/goals/GoalClimb'
+import GoalSheet from '../components/goals/GoalSheet'
+import Landing from '../components/goals/Landing'
+import Story from '../components/goals/Story'
+import { dateOf, nextSeason } from '../components/goals/words'
+import b from '../components/bulletin/Bulletin.module.css'
+import s from '../components/goals/Goals.module.css'
 
-/* ── Directly-held tasks (ADR-0041: a goal contains tasks directly) ── */
-function GoalTasks({ goalId }) {
-  const { t } = useTranslation()
-  const [title, setTitle] = useState('')
-  const { data: tasks = [] } = useQuery({
-    queryKey: qk.containedTasks(goalId),
-    queryFn: () => getContainedTasks(goalId),
-  })
+const SEGMENTS = ['headlines', 'landing', 'all']
+const NEAR = { at: 0.5, zoom: 2, most: 3.2, foot: 0.56, top: 104, phone: { at: 0.5, zoom: 1, most: 2.6, foot: 0.54, top: 104 } }
+const FAR = { wide: true, zoom: 1.15, foot: 0.72 }
+const NONE = []
+const UNDO_FOR = 8000
 
-  const addMut = useInvalidatingMutation({
-    // A goal is a container (ADR-0041); createTask posts to /nodes with container_id.
-    mutationFn: (taskTitle) => createTask(goalId, { title: taskTitle }),
-    invalidateKeys: [['contained-tasks', goalId], ['goals']],
-    onSuccess: () => setTitle(''),
-  })
-
-  const submit = () => {
-    const value = title.trim()
-    if (value) addMut.mutate(value)
-  }
-
-  return (
-    <div style={{ marginTop: 12 }}>
-      <div style={{ fontSize: 13, color: 'var(--kt-muted)', marginBottom: 6 }}>
-        {t('goals.tasks')}{tasks.length > 0 ? ` (${tasks.length})` : ''}
-      </div>
-      {tasks.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginBottom: 8 }}>
-          {tasks.map(task => (
-            <div key={task.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, color: DARK.textMid }}>
-              <span style={{
-                width: 6, height: 6, borderRadius: '50%', flexShrink: 0,
-                background: STATUS_COLOR[task.status] || STATUS_COLOR.todo,
-              }} />
-              <span style={{
-                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                textDecoration: task.status === 'done' ? 'line-through' : 'none',
-                opacity: task.status === 'done' ? 0.6 : 1,
-              }}>
-                {task.title}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-      <div style={{ display: 'flex', gap: 6 }}>
-        <input
-          value={title}
-          onChange={e => setTitle(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') submit() }}
-          placeholder={t('goals.addTaskPlaceholder')}
-          className="kt-input"
-          style={{ flex: 1, fontSize: 13.5, padding: '4px 8px' }}
-        />
-        <button onClick={submit} disabled={!title.trim()} className="kt-btn" style={{ fontSize: 13, opacity: title.trim() ? 1 : 0.4 }}>
-          {t('goals.addTask')}
-        </button>
-      </div>
-    </div>
-  )
+function useNow() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 20000)
+    return () => clearInterval(id)
+  }, [])
+  return now
 }
 
-/* ── Goal Form Modal ── */
-function GoalForm({ projects, initial, onSave, onClose }) {
-  const { t } = useTranslation()
-  const [form, setForm] = useState(initial ? {
-    title: initial.title,
-    description: initial.description || '',
-    target_date: initial.target_date ? initial.target_date.slice(0, 10) : '',
-    project_ids: (initial.projects || []).map(p => p.project_id),
-  } : {
-    title: '',
-    description: '',
-    target_date: '',
-    project_ids: [],
-  })
-
-  const set = (key, val) => setForm(f => ({ ...f, [key]: val }))
-
-  const toggleProject = (projectId) => {
-    set('project_ids', form.project_ids.includes(projectId)
-      ? form.project_ids.filter(id => id !== projectId)
-      : [...form.project_ids, projectId]
-    )
-  }
-
-  const handleSubmit = () => {
-    if (!form.title.trim()) return
-    onSave({
-      title: form.title.trim(),
-      description: form.description.trim() || null,
-      target_date: form.target_date || null,
-      project_ids: form.project_ids,
-    })
-  }
-
-  return (
-    <FormModal
-      title={initial ? t('goals.editTitle') : t('goals.createTitle')}
-      onClose={onClose}
-      onSubmit={handleSubmit}
-      submitLabel={initial ? t('save') : t('create')}
-      submitDisabled={!form.title.trim()}
-    >
-      <FormField label={t('goals.titleLabel')} required>
-        <input
-          value={form.title}
-          onChange={e => set('title', e.target.value)}
-          placeholder={t('goals.titlePlaceholder')}
-          className="kt-input"
-          autoFocus
-        />
-      </FormField>
-
-      <FormField label={t('goals.descriptionLabel')}>
-        <textarea
-          value={form.description}
-          onChange={e => set('description', e.target.value)}
-          placeholder={t('goals.descriptionPlaceholder')}
-          rows={3}
-          className="kt-input"
-          style={{ resize: 'vertical' }}
-        />
-      </FormField>
-
-      <FormField label={t('goals.targetDate')}>
-        <input
-          type="date"
-          value={form.target_date}
-          onChange={e => set('target_date', e.target.value)}
-          className="kt-input"
-          style={{ colorScheme: 'dark' }}
-        />
-      </FormField>
-
-      <FormField label={t('goals.linkProjects')}>
-        <div className="kt-panel" style={{ maxHeight: 180, overflow: 'auto', padding: 4 }}>
-          {projects.length === 0 ? (
-            <div style={{ padding: 12, fontSize: 13.5, color: 'var(--kt-muted)', textAlign: 'center' }}>
-              {t('goals.noProjects')}
-            </div>
-          ) : projects.map(p => (
-            <label key={p.id} style={{
-              display: 'flex', alignItems: 'center', gap: 8, padding: '5px 8px',
-              borderRadius: 4, cursor: 'pointer',
-              background: form.project_ids.includes(p.id) ? 'color-mix(in srgb, var(--kt-hit) 10%, transparent)' : 'transparent',
-            }}>
-              <input
-                type="checkbox"
-                checked={form.project_ids.includes(p.id)}
-                onChange={() => toggleProject(p.id)}
-                style={{ cursor: 'pointer', accentColor: BRAND }}
-              />
-              <span style={{ fontSize: 13.5, color: form.project_ids.includes(p.id) ? DARK.text : DARK.textMid }}>
-                {p.name}
-              </span>
-              {p.progress != null && (
-                <span style={{ fontSize: 13, color: 'var(--kt-muted)', marginLeft: 'auto' }}>
-                  {Math.round(p.progress)}%
-                </span>
-              )}
-            </label>
-          ))}
-        </div>
-      </FormField>
-    </FormModal>
-  )
-}
-
-/* ── Goal Card ── */
-function GoalCard({ goal, onEdit, onDelete }) {
-  const { t } = useTranslation()
-  const typeByKey = useNodeTypeMap()
-  const [hovered, setHovered] = useState(false)
-  const statusStyle = STATUS_COLORS[goal.status] || STATUS_COLORS.active
-  const progress = goal.progress != null ? Math.round(goal.progress) : 0
-  // "0%" and "nothing linked" are different states; only one of them is a
-  // measurement (ADR-0089). The API reports the subtree size beside the rate.
-  const measured = (goal.total_tasks ?? 0) > 0
-
-  const isOverdue = goal.target_date && goal.status === 'active' && new Date(goal.target_date) < new Date()
-  const daysLeft = goal.target_date
-    ? Math.ceil((new Date(goal.target_date) - new Date()) / (1000 * 60 * 60 * 24))
-    : null
-
-  return (
-    <div
-      className="kt-card"
-      style={hovered ? { borderColor: BRAND } : undefined}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-    >
-      {/* Header row */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-        <Target size={14} style={{ color: statusStyle.color, marginTop: 2, flexShrink: 0 }} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {/* A goal holds the `container` role, so it has a page of its own —
-                with the tasks it holds and the relations panel every node now carries
-                (ADR-0155). Nothing on this card linked to it (ADR-0147's rule). */}
-            <Link to={nodeHref({ id: goal.id, type: 'goal' }, typeByKey)} className="kt-card-title" style={{ color: 'inherit', textDecoration: 'none' }}>
-              {goal.title}
-            </Link>
-            <span className="kt-badge" style={{ color: 'var(--kt-muted)' }}>
-              {t(`goals.status.${goal.status}`)}
-            </span>
-          </div>
-
-          {/* Description (truncated) */}
-          {goal.description && (
-            <div className="kt-card-description">
-              {goal.description.length > 120
-                ? goal.description.slice(0, 120) + '...'
-                : goal.description}
-            </div>
-          )}
-
-          {/* Target date */}
-          {goal.target_date && (
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 4,
-              fontSize: 13, marginTop: 6,
-              color: isOverdue ? DARK.danger : daysLeft != null && daysLeft <= 7 ? DARK.warning : '#6b7280',
-            }}>
-              <Calendar size={10} />
-              <span>
-                {new Date(goal.target_date).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}
-              </span>
-              {goal.status === 'active' && daysLeft != null && (
-                <span style={{ marginLeft: 4, fontSize: 13 }}>
-                  {isOverdue
-                    ? t('goals.overdue', { days: Math.abs(daysLeft) })
-                    : t('goals.daysLeft', { days: daysLeft })}
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* Progress bar */}
-          <div style={{ marginTop: 10 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-              <span style={{ fontSize: 13, color: DARK.textDim }}>
-                {measured ? t('goals.progressOf', { done: goal.done_tasks ?? 0, total: goal.total_tasks }) : t('goals.noTasksLinked')}
-              </span>
-              {measured && (
-                <span style={{ fontSize: 13, fontWeight: 500, color: progress >= 100 ? DARK.success : DARK.textMid }}>
-                  {progress}%
-                </span>
-              )}
-            </div>
-            {measured && <div className="kt-progress-track" style={{
-              height: 4, borderRadius: 0, background: 'rgba(var(--kt-ink-rgb), 0.08)', overflow: 'hidden',
-            }}>
-              <div className="kt-progress-fill" style={{
-                height: '100%', borderRadius: 0,
-                width: `${Math.min(progress, 100)}%`,
-                background: progress >= 100
-                  ? DARK.success
-                  : progress >= 50
-                  ? BRAND
-                  : DARK.warning,
-                transition: 'width 0.3s ease',
-              }} />
-            </div>}
-          </div>
-
-          {/* Linked projects chips */}
-          {goal.projects && goal.projects.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
-              {goal.projects.map(p => (
-                <span key={p.project_id} className="kt-chip" style={{ color: DARK.textMid }}>
-                  <Link2 size={9} />
-                  <span>{p.project_name}</span>
-                  <span style={{
-                    fontWeight: 500,
-                    color: p.progress >= 100 ? DARK.success : p.progress >= 50 ? BRAND : DARK.warning,
-                  }}>
-                    {Math.round(p.progress || 0)}%
-                  </span>
-                </span>
-              ))}
-            </div>
-          )}
-
-          {/* Tasks held directly by this goal (ADR-0041) */}
-          <GoalTasks goalId={goal.id} />
-        </div>
-
-        {/* Action buttons (visible on hover) */}
-        <div style={{
-          display: 'flex', gap: 4, flexShrink: 0,
-          opacity: hovered ? 1 : 0, transition: 'opacity 0.15s ease',
-        }}>
-          <button
-            onClick={() => onEdit(goal)}
-            className="kt-icon-btn"
-            title={t('edit')}
-          >
-            <Edit2 size={13} />
-          </button>
-          <button
-            onClick={() => onDelete(goal)}
-            className="kt-icon-btn kt-icon-btn-danger"
-            title={t('delete')}
-          >
-            <Trash2 size={13} />
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/* ── Status Filter Tabs ── */
-function StatusTabs({ active, onChange, counts }) {
-  const { t } = useTranslation()
-  const tabs = [
-    { key: '', label: t('goals.filterAll'), icon: null },
-    { key: 'active', label: t('goals.filterActive'), icon: Clock },
-    { key: 'completed', label: t('goals.filterCompleted'), icon: CheckCircle2 },
-    { key: 'cancelled', label: t('goals.filterCancelled'), icon: XCircle },
-  ]
-
-  return (
-    <div className="kt-toolbar" style={{ marginBottom: 16 }}>
-      {tabs.map(tab => {
-        const isActive = active === tab.key
-        const count = tab.key === '' ? counts.all : counts[tab.key] || 0
-        const Icon = tab.icon
-        return (
-          <button
-            key={tab.key}
-            onClick={() => onChange(tab.key)}
-            className={`kt-btn${isActive ? ' kt-badge-accent' : ''}`}
-            style={{
-              borderColor: isActive ? BRAND : 'transparent',
-              background: isActive ? 'color-mix(in srgb, var(--kt-hit) 12%, transparent)' : 'transparent',
-              color: isActive ? DARK.text : DARK.textMid,
-            }}
-          >
-            {Icon && <Icon size={11} />}
-            <span>{tab.label}</span>
-            <span className="kt-badge" style={{
-              background: isActive ? 'color-mix(in srgb, var(--kt-hit) 16%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.076)',
-              color: isActive ? BRAND : '#4b5563',
-            }}>
-              {count}
-            </span>
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-/* ── Main Goals Page ── */
+/**
+ * Goals, told the way the Activity page tells the night (ADR-0181).
+ *
+ * Three angles on one answer from the server: each goal in turn with what can be done
+ * about it, all of them on one line of time to see which will land, and the plain list.
+ * A goal is written in one place, the sheet. The footage is the mountain of the first
+ * project the goal keeps score from.
+ */
 export default function Goals() {
-  const { t } = useTranslation()
-  const [showForm, setShowForm] = useState(false)
-  const [editTarget, setEditTarget] = useState(null)
-  const [statusFilter, setStatusFilter] = useState('')
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language
+  const prefs = useUiPrefs()
+  const types = useNodeTypeMap()
+  const client = useQueryClient()
+  const [params, setParams] = useSearchParams()
+  const segment = SEGMENTS.includes(params.get('view')) ? params.get('view') : 'headlines'
+  const go = useCallback(key => setParams(prev => {
+    const next = new URLSearchParams(prev)
+    if (key === 'headlines') next.delete('view'); else next.set('view', key)
+    return next
+  }, { replace: true }), [setParams])
 
-  const { data: goals = [], isLoading } = useQuery({
-    queryKey: qk.goals(statusFilter),
-    queryFn: () => getGoals(statusFilter ? { status: statusFilter } : {}),
+  const { data, isError, refetch } = useQuery({
+    queryKey: qk.goals(), queryFn: () => getGoals(), refetchInterval: refreshInterval(120000, prefs), staleTime: 30000,
+  })
+  const { data: all = NONE } = useQuery({ queryKey: qk.projects(), queryFn: getProjects })
+  const projects = useMemo(() => all.filter(p => p.status === 'active'), [all])
+  const clock = useNow(), now = clock.getTime()
+  const goals = useMemo(() => (data || NONE).map(readGoal), [data])
+  const open = useMemo(() => openGoals(goals), [goals])
+  const [selected, setSelected] = useState(null)
+  const [sheet, setSheet] = useState(null)
+  const [did, setDid] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  const root = useRef(null)
+  const [height, setHeight] = useState(900)
+  const [narrow, setNarrow] = useState(false)
+  useEffect(() => {
+    const measure = () => { setHeight(root.current?.clientHeight || window.innerHeight); setNarrow(window.innerWidth <= 900) }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+
+  // The picture: the mountain of the first project this goal keeps score from, if that
+  // project has one. Anything else is filmed from far back.
+  const standing = useMemo(() => new Set(landFor(projects).land.rows.map(r => r.id)), [projects])
+  const ownShot = useCallback(goal => goal?.projects.find(id => standing.has(id)) || null, [standing])
+  // Until a story says otherwise the picture is the first goal's: raising the whole range
+  // first, only to cut away from it a moment later, would double the wait for a picture.
+  const [cutTo, setShot] = useState(undefined)
+  const shot = cutTo === undefined ? ownShot(open[0]) : cutTo
+  const beat = useRef({ shot: null, odd: false })
+  if (beat.current.shot !== shot) beat.current = { shot, odd: !beat.current.odd }
+  const near = standing.has(shot)
+  const { host, svg, tags, ready, current } = useRidge({
+    projects: data ? projects : NONE, only: near ? shot : null, mode: 'bare', look: near ? NEAR : FAR, wide: true,
+  })
+  const others = useMemo(() => [...new Set(open.flatMap(g => g.projects))].filter(id => standing.has(id)).slice(0, 8), [open, standing])
+  useWarmLands(projects, others, ready)
+  const cut = useCallback(goal => setShot(ownShot(goal)), [ownShot])
+
+  // Where the keyboard goes after something changed: back to the goal's own row.
+  const [toRow, setToRow] = useState(null)
+  useEffect(() => {
+    if (!toRow) return undefined
+    let tries = 0
+    // The row may not be on the page yet (another angle is still leaving): look until it is.
+    const id = setInterval(() => {
+      const el = root.current?.querySelector(`[data-goal="${toRow.id}"]`)
+        || (++tries > (toRow.id ? 8 : 1) ? root.current?.querySelector('[data-row]') || root.current?.querySelector('[data-tour="goals-new"], [data-new]') : null)
+      if (!el) return
+      el.focus({ preventScroll: true })
+      setToRow(null)
+    }, 120)
+    return () => clearInterval(id)
+  }, [toRow, data])
+
+  // What a sheet read about a goal's work is thrown away, never fetched again here: after
+  // a delete there is no such goal to ask about, and asking is a "not found" on screen.
+  const refresh = useCallback(() => {
+    client.removeQueries({ queryKey: qk.goalWork() })
+    return client.invalidateQueries({ queryKey: qk.goals() })
+  }, [client])
+
+  // Where the keyboard goes when nothing changed: back to what was pressed, once it can
+  // take focus again. A button disabled while saving drops focus on the floor otherwise.
+  const returnTo = useRef(null)
+  useEffect(() => {
+    if (busy || !returnTo.current) return
+    const el = returnTo.current()
+    returnTo.current = null
+    el?.focus?.({ preventScroll: true })
   })
 
-  const { data: projects = [] } = useQuery({
-    queryKey: qk.projects(),
-    queryFn: getProjects,
-  })
-
-  // Compute counts across all goals (unfiltered) for tab badges
-  const { data: allGoals = [] } = useQuery({
-    queryKey: qk.goals(),
-    queryFn: () => getGoals(),
-    staleTime: 30000,
-  })
-
-  const counts = {
-    all: allGoals.length,
-    active: allGoals.filter(g => g.status === 'active').length,
-    completed: allGoals.filter(g => g.status === 'completed').length,
-    cancelled: allGoals.filter(g => g.status === 'cancelled').length,
-  }
-
-  const createMut = useInvalidatingMutation({
-    mutationFn: createGoal,
-    invalidateKeys: [['goals']],
-    successMessage: t('goals.created'),
-    onSuccess: () => setShowForm(false),
-  })
-
-  const updateMut = useInvalidatingMutation({
-    mutationFn: ({ id, data }) => updateGoal(id, data),
-    invalidateKeys: [['goals']],
-    successMessage: t('goals.updated'),
-    onSuccess: () => setEditTarget(null),
-  })
-
-  const deleteMut = useInvalidatingMutation({
-    mutationFn: deleteGoal,
-    invalidateKeys: [['goals']],
-    successMessage: t('goals.deleted'),
-  })
-
-  const handleSave = (form) => {
-    if (editTarget) {
-      updateMut.mutate({ id: editTarget.id, data: form })
-    } else {
-      createMut.mutate(form)
+  // What an action did stays on screen for a while, with the way back from it.
+  const timer = useRef(0)
+  const arm = useCallback(() => { clearTimeout(timer.current); timer.current = setTimeout(() => setDid(null), UNDO_FOR) }, [])
+  const hold = useCallback(() => clearTimeout(timer.current), [])
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const change = useCallback(async (goal, patch, kind, words, pressed) => {
+    const back = { id: goal.id, target_date: goal.end ? new Date(goal.end).toISOString() : null, status: goal.status }
+    // The button itself, not whatever has focus: a click does not focus a button everywhere.
+    const from = pressed || document.activeElement
+    // Said at once: a press that shows nothing gets pressed again, on something else.
+    hold()
+    setToRow(null)
+    setBusy(true)
+    setDid({ said: t('goals.did.saving') })
+    try {
+      await saveGoal({ id: goal.id, ...patch })
+    } catch {
+      // Nothing was written, and saying nothing would leave the reader guessing.
+      setDid({ said: t('goals.did.failed', { name: goal.name }) })
+      returnTo.current = () => (from?.isConnected && from !== document.body ? from : root.current?.querySelector(`[data-goal="${goal.id}"]`))
+      setBusy(false)
+      arm()
+      return
     }
-  }
-
-  const handleEdit = (goal) => setEditTarget(goal)
-
-  const handleDelete = (goal) => {
-    if (window.confirm(t('goals.deleteConfirm', { title: goal.title }))) {
-      deleteMut.mutate(goal.id)
+    await refresh()
+    setBusy(false)
+    setDid({ said: t(`goals.did.${kind}`, words), back, kind, words })
+    setToRow({ id: goal.id })
+    arm()
+  }, [refresh, arm, hold, t])
+  const undo = async () => {
+    const { back, kind, words } = did
+    hold()
+    // A row still waiting to take focus from the action before would take it from here.
+    setToRow(null)
+    setBusy(true)
+    // The button stays where it is while it works, so the keyboard is not left nowhere.
+    setDid({ said: t('goals.did.saving'), back, kind, words, again: did.again })
+    try {
+      await saveGoal(back)
+    } catch {
+      // The bar stays, says what is still true, and offers the same way back again.
+      setDid({ said: t(`goals.did.still.${kind}`, words), back, kind, words, again: true })
+      returnTo.current = () => root.current?.querySelector('[data-undo]')
+      setBusy(false)
+      return
     }
+    await refresh()
+    setBusy(false)
+    setDid(null)
+    setSelected(back.id)
+    setToRow({ id: back.id })
   }
+
+  const act = useCallback((key, goal, pressed) => {
+    if (key === 'move') return change(goal, { target_date: new Date(goal.move).toISOString() }, 'moved', { name: goal.name, date: dateOf(goal.move, lang) }, pressed)
+    if (key === 'drop') return change(goal, { status: 'cancelled' }, 'dropped', { name: goal.name }, pressed)
+    if (key === 'reached') return change(goal, { status: 'completed' }, 'reached', { name: goal.name }, pressed)
+    return setSheet({ id: goal.id, want: key === 'setDate' ? 'date' : key === 'attach' ? 'attach' : null })
+  }, [change, lang])
+  const saved = async (id, deleted) => {
+    // Closed before anything is read again, so nothing still on screen asks about a goal
+    // that may be gone.
+    flushSync(() => setSheet(null))
+    if (deleted && selected === sheet?.id) setSelected(null)
+    await refresh()
+    if (id) setSelected(id)
+    // A deleted goal has no row to go back to: the keyboard lands on the first one left.
+    setToRow({ id: id || '' })
+    if (deleted) { setDid({ said: t('goals.did.deleted', { name: deleted }) }); arm() }
+  }
+  const pick = id => { setSelected(id); if (segment !== 'headlines') go('headlines'); setToRow({ id }) }
+  // On a phone the story is above the list it was picked from: bring it into view, or the
+  // press looks as if it did nothing.
+  const select = id => {
+    setSelected(id)
+    if (narrow) setTimeout(() => root.current?.querySelector('[data-tour="goals-story"]')?.scrollIntoView({ block: 'start', behavior: 'auto' }), 220)
+  }
+
+  const reached = goals.filter(g => g.status === 'completed' && g.closed && new Date(g.closed).getFullYear() === clock.getFullYear()).length
+  const next = nextDate(open, now)
+  const empty = data && !open.length
+  const footage = segment === 'headlines'
+  const room = height - 84 - (height <= 790 ? 300 : 350) - 34
+  const name = key => (narrow ? t(`goals.segShort.${key}`) : t(`goals.seg.${key}`))
+  const editing = sheet && (sheet.id ? data?.find(g => g.id === sheet.id) : null)
 
   return (
-    <div className="kt-page">
-      {/* Header */}
-      <div className="kt-page-header">
-        <div className="kt-page-heading">
-          <h1 className="kt-page-title">{t('goals.title')}</h1>
-          <div className="kt-page-subtitle">
-            {t('goals.subtitle')}
-          </div>
-        </div>
-        <button
-          onClick={() => setShowForm(true)}
-          data-tour="goals-new"
-          className="kt-btn kt-btn-primary"
-        >
-          <Plus size={13} /> {t('goals.create')}
-        </button>
+    <div className={b.scene} data-scene-root ref={root} data-segment={segment}>
+      <ClimbDefs />
+      <div className={`${b.canvas} ${footage && current ? '' : b.away}`} aria-hidden="true">
+        <div className={beat.current.odd ? b.pushAgain : b.push}><div ref={host} className={b.host} /></div>
       </div>
+      <svg ref={svg} style={{ display: 'none' }} /><div ref={tags} hidden />
+      <div className={`${b.shade} ${footage ? '' : b.studio}`} />
 
-      {/* Status filter tabs */}
-      <div data-tour="goals-tabs">
-        <StatusTabs active={statusFilter} onChange={setStatusFilter} counts={counts} />
-      </div>
+      <nav className={b.tabs} aria-label={t('goals.angles')} data-tour="goals-tabs">
+        {SEGMENTS.map(key => (
+          <button key={key} type="button" aria-current={segment === key ? 'page' : undefined} onClick={() => go(key)}>{name(key)}</button>
+        ))}
+        {data && <span>{reached ? t('goals.countReached', { open: open.length, reached }) : t('goals.count', { count: open.length })}</span>}
+      </nav>
 
-      {/* Content */}
-      {isLoading ? (
-        <div style={{ textAlign: 'center', padding: 48, color: 'var(--kt-muted)', fontSize: 14 }}>{t('loading')}</div>
-      ) : goals.length === 0 ? (
-        <EmptyState
-          icon={<Target size={36} className="kt-empty-icon" />}
-          message={statusFilter ? t('goals.emptyFiltered') : t('goals.empty')}
-          hint={t('goals.emptyHint')}
-          action={!statusFilter && (
-            <button onClick={() => setShowForm(true)} className="kt-btn kt-btn-primary">
-              {t('goals.create')}
-            </button>
-          )}
-        />
-      ) : (
-        <div className="kt-stack" data-tour="goals-list">
-          {goals.map((goal, i) => (
-            <div key={goal.id} style={{
-              animation: 'fadeUpIn 0.35s ease forwards',
-              animationDelay: `${i * 0.06}s`,
-              opacity: 0,
-            }}>
-              <GoalCard
-                goal={goal}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
-              />
-            </div>
-          ))}
+      {did && (
+        <div className={s.undo} role="status" onPointerEnter={hold} onPointerLeave={arm} onFocus={hold} onBlur={arm}>
+          <span>{did.said}</span>
+          {did.back && <button type="button" data-undo aria-disabled={busy || undefined} onClick={busy ? undefined : undo}>{did.again ? t('goals.did.again') : t('goals.did.undo')}</button>}
         </div>
       )}
 
-      {/* Form modal */}
-      {(showForm || editTarget) && (
-        <GoalForm
-          projects={projects}
-          initial={editTarget}
-          onSave={handleSave}
-          onClose={() => { setShowForm(false); setEditTarget(null) }}
+      {!data && !isError && <p className={b.sr} role="status">{t('loading')}</p>}
+      {isError && !data && (
+        <div className={b.desk}>
+          <Third id="error" short tag={t('goals.noAnswer')} title={t('goals.error')} line={<button type="button" className={s.link} onClick={() => refetch()}>{t('goals.retry')}</button>} />
+        </div>
+      )}
+      {empty && segment !== 'all' && (
+        <div className={b.desk}>
+          <Third
+            id="none" two tag={t('goals.none.tag')} title={t('goals.none.title', { season: nextSeason(now, t) })}
+            line={<>{t('goals.none.line')} <button type="button" className={s.link} data-tour="goals-new" onClick={() => setSheet({ id: null })}>{t('goals.new')}</button></>}
+          />
+        </div>
+      )}
+      {data && !empty && segment === 'headlines' && (
+        <Story
+          open={open} selected={selected} now={now} href={goal => nodeHref({ id: goal.id, type: 'goal' }, types)}
+          busy={busy} onSelect={select} onCut={cut} onAct={act} onNew={() => setSheet({ id: null })}
         />
+      )}
+      {data && !empty && segment === 'landing' && <Landing open={open} now={now} narrow={narrow} room={room} onOpen={pick} />}
+      {data && segment === 'all' && <AllGoals open={open} goals={goals} now={now} onEdit={id => setSheet({ id })} onNew={() => setSheet({ id: null })} />}
+
+      <footer className={b.foot}>
+        <p className={b.clock}>
+          <time>{clock.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', hour12: false })}</time>
+          <small>{clock.toLocaleDateString(lang, { weekday: 'short' })}</small>
+        </p>
+        {next && (
+          <div className={b.due}>
+            <b>{t('goals.next')}</b>
+            <button type="button" className={s.nextOne} onClick={() => pick(next.id)}>{t('goals.nextOne', { name: next.name, date: dateOf(next.end, lang) })}</button>
+          </div>
+        )}
+      </footer>
+
+      {sheet && (sheet.id ? editing : true) && (
+        <GoalSheet key={sheet.id || 'new'} goal={editing || null} want={sheet.want} onClose={() => setSheet(null)} onSaved={saved} />
       )}
     </div>
   )

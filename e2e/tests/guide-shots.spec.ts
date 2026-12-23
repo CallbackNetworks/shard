@@ -102,6 +102,7 @@ test.describe('guide screenshots', () => {
   let projectId: string
   let taskIds: string[] = []
   let keyId = ''
+  let goalId = ''
 
   test.beforeAll(async ({ request }) => {
     // The pictures are only worth taking against work that looks like work. A shot
@@ -160,6 +161,17 @@ test.describe('guide screenshots', () => {
     }
   })
 
+  // The Goals page asks whether a goal will land (ADR-0181), which needs a goal with work
+  // in it and a date to hold it against. It keeps score from the project seeded above.
+  test.beforeAll(async ({ request }) => {
+    const goal = await request.post(`${API}/api/nodes`, {
+      data: { type: 'goal', title: 'Close the security review', status: 'active', due_date: new Date(Date.now() + 21 * 86400000).toISOString() },
+    })
+    if (!goal.ok()) return
+    goalId = (await goal.json()).id
+    await request.post(`${API}/api/nodes/${goalId}/edges`, { data: { target_id: projectId, rel_type: 'contains' } })
+  })
+
   // The Activity page tells what others did while you were away (ADR-0179), so somebody
   // else has to have done something: an agent, through the door agents use.
   test.beforeAll(async ({ request }) => {
@@ -180,6 +192,8 @@ test.describe('guide screenshots', () => {
 
   test.afterAll(async ({ request }) => {
     if (keyId) await request.delete(`${API}/api/api-keys/${keyId}`)
+    // Before its project: deleting a goal leaves what it contains alone (ADR-0131).
+    if (goalId) await request.delete(`${API}/api/nodes/${goalId}`)
     // Deleting the container cascades its tasks (ADR-0131), so a rerun does not
     // accumulate a new "Guide Tour" project every time.
     if (projectId) await request.delete(`${API}/api/nodes/${projectId}`)
@@ -204,6 +218,9 @@ test.describe('guide screenshots', () => {
   })
 
   test('the rest of the app', async ({ page }) => {
+    // Two of these pages wait for a land to rise before they are photographed (Activity,
+    // Goals), and on a machine with no GPU that alone can take a minute each.
+    test.setTimeout(480000)
     // The numbering is capture order and nothing else — it is deliberately *not*
     // reading order. `docs/screenshots.md` and `README.md` reference these by name,
     // so renumbering to match a rewritten guide would rename eighteen files to move

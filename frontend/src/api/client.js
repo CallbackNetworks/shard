@@ -372,7 +372,10 @@ export const unlinkDecisionRelation = (id, otherId, relType) => detachNodeEdge(i
 // Goals — reads stay on /goals (enriched: per-project breakdown + subtree progress);
 // writes go through the generic node/edge surface (ADR-0041 step c). A goal is a
 // container node, and its linked projects are `goal -> project` `contains` edges.
-export const getGoals = (params = {}) => api.get('/goals', { params }).then(r => r.data)
+// `tz_offset` (minutes east of UTC) decides when a goal's date is over: at the end of
+// that day where the reader is, not at midnight UTC.
+export const getGoals = (params = {}) =>
+  api.get('/goals', { params: { tz_offset: -new Date().getTimezoneOffset(), ...params } }).then(r => r.data)
 
 // Current project links of a goal: outgoing `contains` edges whose target is a project.
 const goalProjectIds = async (goalId) =>
@@ -403,7 +406,31 @@ export const updateGoal = async (id, { project_ids, target_date, description, ..
   return node
 }
 
-export const deleteGoal = (id) => deleteNode(id)
+export const deleteGoal = (id) => api.delete(`/nodes/${id}`, { _silent: true })
+
+// What a goal keeps score from: everything it `contains` directly, projects and tasks alike.
+export const getGoalWork = async (goalId) =>
+  (await getNodeEdges(goalId))
+    .filter(e => e.source_id === goalId && e.rel_type === 'contains' && e.target)
+    .map(e => ({ id: e.target_id, title: e.target.title, type: e.target.type }))
+
+// The goal sheet saves in one go (ADR-0181): the sentence, the date, the state, and which
+// work is attached. `attach` / `detach` are node ids; everything else is optional.
+// Whoever calls these says what went wrong in its own words, in place (the sheet, the
+// bar on the page), so the generic toast is switched off: one failure, one message.
+const QUIET = { _silent: true }
+export const saveGoal = async ({ id, title, target_date, status, attach = [], detach = [] }) => {
+  const patch = {}
+  if (title !== undefined) patch.title = title
+  if (target_date !== undefined) patch.due_date = target_date
+  if (status !== undefined) patch.status = status
+  const node = id
+    ? (Object.keys(patch).length ? (await api.patch(`/nodes/${id}`, patch, QUIET)).data : { id })
+    : (await api.post('/nodes', { type: 'goal', status: 'active', ...patch }, QUIET)).data
+  for (const other of detach) await api.delete(`/nodes/${node.id}/edges`, { ...QUIET, params: { target_id: other, rel_type: 'contains' } })
+  for (const other of attach) await api.post(`/nodes/${node.id}/edges`, { target_id: other, rel_type: 'contains' }, QUIET)
+  return node
+}
 
 // Saved Filters
 export const getSavedFilters = (projectId) =>

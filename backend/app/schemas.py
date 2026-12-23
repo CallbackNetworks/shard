@@ -966,6 +966,42 @@ class GoalOut(BaseModel):
     # only one of those is a measurement (ADR-0089).
     total_tasks: int = 0
     done_tasks: int = 0
+    # Where it stands and where its pace puts its end (ADR-0181). Absent on a read that
+    # did not ask the log.
+    outlook: "GoalOutlookOut | None" = None
+
+
+class GoalClimbPoint(BaseModel):
+    t: datetime
+    done: int
+
+
+class GoalOutlookOut(BaseModel):
+    """A goal's standing, with everything its forecast is made of beside it.
+
+    ``state`` is ``empty`` / ``ready`` / ``still`` / ``nodate`` / ``late`` / ``slip`` /
+    ``close`` / ``course`` for an open goal and ``reached`` / ``dropped`` for a closed one.
+    ``recent`` tasks were finished over the last ``weeks`` and ``left`` remain; that pace
+    lands at ``lands_at``, somewhere between ``lands_from`` and ``lands_to``. ``rough`` says
+    the pace rests on few tasks. ``move_to`` is a date that would settle a goal that is
+    late, slipping or too close to call.
+    """
+
+    model_config = ConfigDict(from_attributes=True)
+
+    state: str
+    started: datetime
+    left: int = 0
+    recent: int = 0
+    weeks: float = 4
+    climb: list[GoalClimbPoint] = []
+    lands_at: datetime | None = None
+    lands_from: datetime | None = None
+    lands_to: datetime | None = None
+    rough: bool = False
+    past_date: bool = False
+    move_to: datetime | None = None
+    closed_at: datetime | None = None
 
 
 class GoalProjectOut(BaseModel):

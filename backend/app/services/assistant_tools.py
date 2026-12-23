@@ -31,6 +31,7 @@ from app.services import (
     bulletin,
     cycle_admin,
     decision_admin,
+    goal_outlook,
     graph,
     next_up,
     recurrence_admin,
@@ -76,6 +77,19 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "since": {"type": "string", "description": "ISO 8601 time to start from; omit for when the owner left"},
+            },
+        },
+    },
+    {
+        "name": "get_goals",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "status": {
+                    "type": "string",
+                    "enum": ["active", "completed", "cancelled"],
+                    "description": "Only goals in this status",
+                },
             },
         },
     },
@@ -655,6 +669,8 @@ async def dispatch_tool(tool_name: str, tool_input: dict, db: Session) -> str:
             return _tool_get_next_up(db, **tool_input)
         elif tool_name == "get_bulletin":
             return _tool_get_bulletin(db, **tool_input)
+        elif tool_name == "get_goals":
+            return _tool_get_goals(db, **tool_input)
         elif tool_name == "create_decision":
             return _tool_create_decision(db, **tool_input)
         elif tool_name == "tag_task_with_decision":
@@ -747,6 +763,11 @@ def _tool_get_next_up(db: Session, project_id: str | None = None, limit: int = n
     if project_id:
         projects = [p for p in projects if p.id == project_id]
     return json.dumps(next_up.compute(db, projects, limit=limit or None), default=str)
+
+
+def _tool_get_goals(db: Session, status: str | None = None) -> str:
+    """The Goals page's account (ADR-0181) — the same listing `/api/v1/goals` serves."""
+    return json.dumps([g.model_dump(mode="json") for g in goal_outlook.listing(db, status=status)])
 
 
 def _tool_get_bulletin(db: Session, since: str | None = None) -> str:

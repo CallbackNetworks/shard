@@ -16,6 +16,7 @@ from app.routers.external_api.comments import sub_router as comments_router
 from app.routers.external_api.dependencies import sub_router as dependencies_router
 from app.routers.external_api.edge_types import sub_router as edge_types_router
 from app.routers.external_api.email import sub_router as email_router
+from app.routers.external_api.goals import sub_router as goals_router
 from app.routers.external_api.intake import sub_router as intake_router
 from app.routers.external_api.integrations import sub_router as integrations_router
 from app.routers.external_api.labels import sub_router as labels_router
@@ -54,6 +55,7 @@ router.include_router(email_router)
 router.include_router(summary_router)
 router.include_router(next_up_router)
 router.include_router(bulletin_router)
+router.include_router(goals_router)
 router.include_router(activity_router)
 router.include_router(search_router)
 router.include_router(comments_router)

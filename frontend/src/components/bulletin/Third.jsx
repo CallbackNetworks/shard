@@ -26,8 +26,11 @@ export function useCue(key, value) {
   return [on.value, leaving]
 }
 
-/** The lower third: what state a thing is in, its name, and what happened to it. */
-export default function Third({ id, tag, tone, where, title, line, action, two = false, leaving = false, ...rest }) {
+/**
+ * The lower third: what state a thing is in, its name, and what happened to it.
+ * `short` is for a headline that is one line by nature: it does not hold room for two.
+ */
+export default function Third({ id, tag, tone, where, title, line, action, two = false, short = false, leaving = false, ...rest }) {
   return (
     <section key={id} className={`${s.third} ${leaving ? s.leave : ''}`} {...rest}>
       <div className={`${s.strap} ${s.wipe}`}>
@@ -35,7 +38,7 @@ export default function Third({ id, tag, tone, where, title, line, action, two =
         {where && (where.to ? <Link className={s.where} to={where.to}>{where.name}</Link> : <span className={s.where}>{where.name}</span>)}
       </div>
       <div className={`${s.head} ${s.wipe}`} style={{ '--d': '.06s' }}>
-        <h1 className={`${s.rise} ${title.length > 46 ? s.long : ''}`} style={{ '--d': '.18s' }}>{title}</h1>
+        <h1 className={`${s.rise} ${typeof title === 'string' && title.length > 46 ? s.long : ''} ${short ? s.short : ''}`} style={{ '--d': '.18s' }}>{title}</h1>
       </div>
       <div className={`${s.more} ${two ? s.two : ''} ${s.wipe}`} style={{ '--d': '.12s' }}>
         <p>{line}</p>

@@ -49,6 +49,8 @@ const NO_PROSE = new Set([
   'components/GateScene.jsx',
   // The bulletin's lower third: the segment that shows it hands it every word.
   'components/bulletin/Third.jsx',
+  // A goal's chart: lines, a face and two squares. Its words are drawn by whoever mounts it.
+  'components/goals/GoalClimb.jsx',
   'App.jsx',
 ])
 

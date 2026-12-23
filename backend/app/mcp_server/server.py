@@ -636,6 +636,25 @@ async def _get_next_up(project_id: str | None = None, limit: int = 7) -> str:
     return json.dumps(result) if not isinstance(result, str) else result
 
 
+async def _get_goals(status: str | None = None) -> str:
+    result = await _get("/goals", params={"status": status} if status else {})
+    return json.dumps(result) if not isinstance(result, str) else result
+
+
+@mcp.tool(
+    description=(
+        "Every goal and whether it will land by its date, the way the Goals page tells it. Each has "
+        "total_tasks and done_tasks and an outlook: state is empty, ready, still, nodate, late, slip, "
+        "close or course for an open goal and reached or dropped for a closed one; recent tasks were "
+        "finished over the last weeks and left remain, which lands at lands_at, between lands_from "
+        "and lands_to (rough when fewer than six finished tasks stand behind it). status narrows to "
+        "active, completed or cancelled. To write a goal use the node tools with type goal."
+    )
+)
+async def get_goals(status: Literal["active", "completed", "cancelled"] | None = None) -> str:
+    return await _get_goals(status=status)
+
+
 async def _get_bulletin(since: str | None = None) -> str:
     result = await _get("/bulletin", params={"since": since} if since else {})
     return json.dumps(result) if not isinstance(result, str) else result

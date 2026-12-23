@@ -47,6 +47,8 @@ export const qk = {
   deliveries: key('deliveries'),
   edgeTypes: key('edge-types'),
   focusTargets: key('focus-targets'),
+  goalFind: key('goal-find'),
+  goalWork: key('goal-work'),
   goals: key('goals'),
   governingDecisions: key('governing-decisions'),
   graphMap: key('graph-map'),
