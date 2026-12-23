@@ -1155,7 +1155,7 @@ async def test_manage_attachments_upload_without_bytes_says_so():
 @pytest.mark.asyncio
 async def test_list_tools_count():
     tools = await mcp_server.mcp.list_tools()
-    assert len(tools) == 55
+    assert len(tools) == 56
 
 
 @pytest.mark.asyncio
@@ -1219,6 +1219,7 @@ async def test_list_tools_names():
         "list_decisions",
         "create_decision",
         "get_next_up",
+        "get_bulletin",
         "whoami",
         "export_decision",
         # ADR-0118: a decision is its own node type with relations of its own; supersession

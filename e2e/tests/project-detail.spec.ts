@@ -45,11 +45,8 @@ test.afterAll(async ({ request }) => {
 })
 
 test.describe('Project Detail', () => {
-  // `.kt-route-shell` is the routed page, and the activity ticker is its sibling
-  // inside <main> (App.jsx). Scoping matters more than it looks: every ticker entry
-  // names both a task and the project it was created in, so an unscoped text locator
-  // matches a marquee span first — and because that span is animating, the failure
-  // arrives as a stability timeout rather than the assertion you wrote.
+  // `.kt-route-shell` is the routed page; the bell, the palette and the assistant are
+  // outside it and also name tasks and projects.
   const content = (page) => page.locator('.kt-route-shell')
 
   test('the seeded project is reachable from the dashboard', async ({ page }) => {

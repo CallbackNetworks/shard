@@ -37,7 +37,7 @@ export function camera(view, box) {
   if (look) {
     // The view follows the lit mountain, so `at` is where that mountain stands.
     F *= look.zoom
-    cx = w * look.at
+    if (!look.wide) cx = w * look.at
   }
   if (project) {
     F *= mix(1, small ? 0.42 : 0.21, fold)
@@ -64,7 +64,7 @@ export function matrix(c) {
 
 /** Where to stand for a given mountain. `wide` frames the whole range. */
 export function stand(peak, { small, project, look, wide }) {
-  if (look && !small) return { x: peak[0], az: 0, k: 1 }
+  if (look && !look.wide && !small) return { x: peak[0], az: 0, k: 1 }
   if (project) return { x: peak[0], az: 0.1, k: small ? 1.05 : 1.27 }
   if (small) return { x: peak[0], az: 0, k: 1 }
   if (wide) return { x: HOME_X, az: 0, k: 1 }

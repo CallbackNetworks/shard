@@ -15,8 +15,14 @@ i18n
     interpolation: { escapeValue: false },
   })
 
+// The page says which language it is in: a screen reader picks its voice by it, and the
+// stylesheet breaks and spaces Chinese by it.
+const say = lng => { if (typeof document !== 'undefined') document.documentElement.lang = lng }
+say(i18n.language)
+
 i18n.on('languageChanged', (lng) => {
   localStorage.setItem('lang', lng)
+  say(lng)
 })
 
 export default i18n

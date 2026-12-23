@@ -636,6 +636,11 @@ async def _get_next_up(project_id: str | None = None, limit: int = 7) -> str:
     return json.dumps(result) if not isinstance(result, str) else result
 
 
+async def _get_bulletin(since: str | None = None) -> str:
+    result = await _get("/bulletin", params={"since": since} if since else {})
+    return json.dumps(result) if not isinstance(result, str) else result
+
+
 async def _create_decision(project_id: str, name: str, status: str = "proposed", description: str | None = None) -> str:
     """A decision is a node (ADR-0118) with its state on the status column (ADR-0130).
 
@@ -928,6 +933,19 @@ async def list_tasks(
 )
 async def get_next_up(project_id: str | None = None, limit: int = 7) -> str:
     return await _get_next_up(project_id=project_id, limit=limit)
+
+
+@mcp.tool(
+    description=(
+        "What happened since the owner was last here, the way their Activity page tells it: one "
+        "story per task or container touched by an agent, CI or automation, grouped as needs_you "
+        "(failed, late, unreadable build), finished, open and changed; which agent had which task "
+        "open and when; the events themselves; and tasks finished per day by the owner and by "
+        "agents over eight weeks. since is an ISO 8601 time and defaults to when the owner left."
+    )
+)
+async def get_bulletin(since: str | None = None) -> str:
+    return await _get_bulletin(since=since)
 
 
 @mcp.tool(

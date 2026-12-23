@@ -1,357 +1,151 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import { Activity as ActivityIcon, Filter, ChevronLeft, ChevronRight } from 'lucide-react'
-import { getActivity, getProjects } from '../api/client'
+import { getBulletin, getProjects } from '../api/client'
 import { qk } from '../api/queryKeys'
-import { BRAND, DARK, STATUS_COLOR } from '../constants/theme'
-import { actionGroup, buildActivitySignals, bucketActivitySignals, summarizeActivitySignals } from '../utils/activitySignals'
-import RuleOutcomeChips from '../components/shared/RuleOutcomeChips'
-import { useRuleVocabulary } from '../hooks/useRuleVocabulary'
-import { formatTimestamp, absoluteTime } from '../utils/datetime'
-import { useUiPrefs } from '../utils/uiPrefs'
-import useBreakpoint from '../hooks/useBreakpoint'
+import useRidge, { landFor, useWarmLands } from '../scene/useRidge'
+import { dueToday, shorten } from '../utils/bulletin'
+import { taskHref } from '../utils/nodeHref'
+import { refreshInterval, useUiPrefs } from '../utils/uiPrefs'
+import { sinceWords } from '../components/bulletin/words'
+import Headlines from '../components/bulletin/Headlines'
+import Night from '../components/bulletin/Night'
+import Weeks from '../components/bulletin/Weeks'
+import Log from '../components/bulletin/Log'
+import Third from '../components/bulletin/Third'
+import s from '../components/bulletin/Bulletin.module.css'
 
-const PAGE_SIZE = 50
+const SEGMENTS = ['headlines', 'night', 'weeks', 'log']
+// Where the camera stands: close on one project's mountain, or back from all of them.
+const NEAR = { at: 0.5, zoom: 2, most: 3.2, foot: 0.56, top: 104 }
+const FAR = { wide: true, zoom: 1.15, foot: 0.72 }
+const NONE = []
 
-const ACTION_COLORS = {
-  'task.created':        BRAND,
-  'task.status_changed': BRAND,
-  'task.assigned':       DARK.info,
-  'task.deleted':        DARK.danger,
-  'task.done':           STATUS_COLOR.done,
-  'task.failed':         STATUS_COLOR.failed,
-  'task.due_soon':       BRAND,
-  'task.overdue':        STATUS_COLOR.failed,
-  'project.created':     BRAND,
-  'project.archived':    DARK.textDim,
-  'project.complete':    STATUS_COLOR.done,
-  'share.viewed':        DARK.textDim,
-  'comment.created':     DARK.info,
-  // Automation writes rule.executed / rule.skipped; rule.triggered is a *notification*
-  // event and never reaches this feed. The two "it did not work" actions are warnings on
-  // purpose — ADR-0050/0051 exist to make them visible, and textDim is the dimmest thing
-  // on the page.
-  'rule.executed':          BRAND,
-  'rule.skipped':           DARK.warning,
-  'rule.failed':            DARK.danger,
-  'webhook.unmapped_status': DARK.warning,
-}
-
-/** A rule run that changed nothing is not the same event as one that did, so it does not
- *  get the same colour even though the action string is identical (ADR-0053). */
-function entryColor(entry) {
-  if (entry.action === 'rule.executed' && entry.meta?.effect_count === 0) return DARK.textDim
-  return ACTION_COLORS[entry.action] || DARK.textDim
-}
-
-const ACTION_GROUPS = [
-  { key: 'all', label: 'All' },
-  { key: 'task', label: 'Tasks' },
-  { key: 'project', label: 'Projects' },
-  { key: 'comment', label: 'Comments' },
-  { key: 'share', label: 'Share' },
-  { key: 'rule', label: 'Rules' },
-  { key: 'webhook', label: 'Webhooks' },
-]
-
-const chip = (active) => ({
-  padding: '5px 12px',
-  cursor: 'pointer',
-  fontSize: 13,
-  fontWeight: 500,
-  background: active ? 'color-mix(in srgb, var(--kt-hit) 12%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.076)',
-  color: active ? BRAND : DARK.textMid,
-  border: `1px solid ${active ? 'color-mix(in srgb, var(--kt-hit) 32%, transparent)' : 'rgba(var(--kt-ink-rgb), 0.08)'}`,
-  transition: 'all 0.15s',
-})
-
-const VIEW_MODES = ['log', 'timeline', 'wall']
-
-function SignalMarker({ signal }) {
-  return (
-    <span
-      className={`kt-activity-signal-marker is-${signal.marker}`}
-      style={{ '--signal-color': signal.color }}
-      title={`${signal.action} / ${signal.detail}`}
-    />
-  )
-}
-
-function ActivityTimeline({ signals, isMobile }) {
-  const buckets = bucketActivitySignals(signals, isMobile ? 12 : 24)
-  const max = Math.max(...buckets.map(bucket => bucket.count), 1)
-
-  if (isMobile) {
-    return (
-      <div className="kt-activity-timeline-mobile">
-        {signals.map(signal => (
-          <article key={signal.id} className="kt-activity-timeline-row">
-            <SignalMarker signal={signal} />
-            <div>
-              <strong>{signal.detail}</strong>
-              <span>{signal.action}{signal.projectName ? ` / ${signal.projectName}` : ''}</span>
-            </div>
-          </article>
-        ))}
-      </div>
-    )
+function segmentName(key, t, narrow) {
+  if (narrow) {
+    if (key === 'night') return t('bulletin.short.night')
+    if (key === 'weeks') return t('bulletin.short.weeks')
+    if (key === 'log') return t('bulletin.short.log')
   }
-
-  return (
-    <div className="kt-activity-timeline-view">
-      <div className="kt-activity-density">
-        {buckets.map(bucket => (
-          <span
-            key={bucket.index}
-            style={{ height: `${Math.max(8, (bucket.count / max) * 74)}%` }}
-            title={`${bucket.count} events`}
-          />
-        ))}
-      </div>
-      <div className="kt-activity-rail">
-        {signals.map(signal => (
-          <button
-            key={signal.id}
-            className={`kt-activity-rail-marker is-${signal.marker}`}
-            style={{ left: `${signal.position}%`, '--signal-color': signal.color }}
-            title={`${signal.action} / ${signal.detail}`}
-          >
-            <span className="kt-sr-only">{signal.detail}</span>
-          </button>
-        ))}
-      </div>
-      <div className="kt-activity-timeline-feed">
-        {signals.slice(0, 8).map(signal => (
-          <article key={signal.id}>
-            <SignalMarker signal={signal} />
-            <div>
-              <strong>{signal.detail}</strong>
-              <span>{signal.action}{signal.projectName ? ` / ${signal.projectName}` : ''}</span>
-            </div>
-          </article>
-        ))}
-      </div>
-    </div>
-  )
+  switch (key) {
+    case 'night': return t('bulletin.seg.night')
+    case 'weeks': return t('bulletin.seg.weeks')
+    case 'log': return t('bulletin.seg.log')
+    default: return t('bulletin.seg.headlines')
+  }
 }
 
-function ActivityWall({ signals }) {
-  const groups = summarizeActivitySignals(signals)
-  return (
-    <div className="kt-activity-wall">
-      {groups.map(group => (
-        <section key={group.group} className="kt-activity-wall-panel">
-          <div className="kt-activity-wall-head">
-            <span>{group.group}</span>
-            <b>{group.count}</b>
-          </div>
-          <div className="kt-activity-wall-grid">
-            {signals.filter(signal => signal.group === group.group).slice(0, 18).map(signal => (
-              <SignalMarker key={signal.id} signal={signal} />
-            ))}
-          </div>
-          {group.latest && (
-            <div className="kt-activity-wall-latest">
-              <strong>{group.latest.detail}</strong>
-              <span>{group.latest.projectName || group.latest.action}</span>
-            </div>
-          )}
-        </section>
-      ))}
-    </div>
-  )
+function useNow() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 20000)
+    return () => clearInterval(id)
+  }, [])
+  return now
 }
 
+/**
+ * What happened while you were away, told as a news bulletin (ADR-0179).
+ *
+ * Four angles on one answer from the server, each with a question of its own: what
+ * changed and what needs me, who was on what and when, who does the work over weeks, and
+ * the log itself. The footage behind the headlines is the project's own mountain.
+ */
 export default function Activity() {
-  const { t } = useTranslation()
-  const bp = useBreakpoint()
-  const isMobile = bp === 'mobile'
-  useUiPrefs() // re-render when timestamp/time-format preferences change
-  const [projectFilter, setProjectFilter] = useState('')
-  const [actionFilter, setActionFilter] = useState('all')
-  const [viewMode, setViewMode] = useState('log')
-  const [page, setPage] = useState(0)
+  const { t, i18n } = useTranslation()
+  const prefs = useUiPrefs()
+  const [params, setParams] = useSearchParams()
+  const segment = SEGMENTS.includes(params.get('view')) ? params.get('view') : 'headlines'
+  const go = useCallback(key => setParams(prev => {
+    const next = new URLSearchParams(prev)
+    if (key === 'headlines') next.delete('view'); else next.set('view', key)
+    return next
+  }, { replace: true }), [setParams])
+  const toLog = useCallback(() => go('log'), [go])
 
-  const { data: projects = [] } = useQuery({
-    queryKey: qk.projects(),
-    queryFn: getProjects,
+  const { data, isError, refetch } = useQuery({
+    queryKey: qk.bulletin(), queryFn: getBulletin, refetchInterval: refreshInterval(60000, prefs), staleTime: 30000,
   })
+  const { data: all = NONE } = useQuery({ queryKey: qk.projects(), queryFn: getProjects })
+  const projects = useMemo(() => all.filter(p => p.status === 'active'), [all])
+  const now = useNow()
+  const [selected, setSelected] = useState(null)
 
-  const params = { limit: PAGE_SIZE, offset: page * PAGE_SIZE }
-  if (projectFilter) params.project_id = projectFilter
+  // How much room there is decides how much of a busy night the running order holds.
+  const root = useRef(null)
+  const [height, setHeight] = useState(900)
+  const [narrow, setNarrow] = useState(false)
+  useEffect(() => {
+    const measure = () => { setHeight(root.current?.clientHeight || window.innerHeight); setNarrow(window.innerWidth <= 900) }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+  const room = Math.max(8, Math.floor((height - 420) / 36))
 
-  const { data: activities = [], isLoading } = useQuery({
-    queryKey: qk.activity(projectFilter, page),
-    queryFn: () => getActivity(params),
-    keepPreviousData: true,
-  })
+  const [shot, setShot] = useState(null)
+  // The canvas is the stage's own and must not be remounted, so a new shot restarts the
+  // slow push by swapping between two names for the same movement.
+  const beat = useRef({ shot: null, odd: false })
+  if (beat.current.shot !== shot) beat.current = { shot, odd: !beat.current.odd }
+  // Each story is filmed at its own project's mountain, alone: in the full range the ones
+  // in front stand in the way. A project with nothing late has none, and gets the range.
+  const standing = useMemo(() => new Set(landFor(projects).land.rows.map(r => r.id)), [projects])
+  const near = standing.has(shot)
+  const { host, svg, tags, ready, current } = useRidge({ projects, only: near ? shot : null, mode: 'bare', look: near ? NEAR : FAR, wide: true })
+  const others = useMemo(() => [...new Set((data?.stories || []).map(x => x.project_id))].filter(id => standing.has(id)).slice(0, 8), [data, standing])
+  useWarmLands(projects, others, ready)
 
-  // An executed rule's actions are read back here in the same words the Rules page uses
-  // to write them (ADR-0058); the same record shown two ways is a record nobody can match
-  // to its rule.
-  const ruleVocabulary = useRuleVocabulary()
-
-  const filtered = actionFilter === 'all'
-    ? activities
-    : activities.filter(a => a.action.startsWith(actionFilter + '.'))
-
-  const projectMap = Object.fromEntries(projects.map(p => [p.id, p.name]))
-  const signals = buildActivitySignals(filtered, projectMap)
-  const groupCounts = Object.fromEntries(ACTION_GROUPS.map(group => [
-    group.key,
-    group.key === 'all' ? activities.length : activities.filter(a => actionGroup(a) === group.key).length,
-  ]))
-  const latest = filtered[0]
+  const since = sinceWords(data, t, i18n.language, now)
+  const quiet = data && !data.stories.length
+  const footage = segment === 'headlines' || quiet
+  const due = useMemo(() => dueToday(projects, now), [projects, now])
 
   return (
-    <div className="kt-page kt-activity-page">
-      {/* Header */}
-      <div className="kt-page-header">
-        <div className="kt-page-heading">
-          <h1 className="kt-page-title">{t('activity.title')}</h1>
-          <div className="kt-page-subtitle">
-            {filtered.length} events / {latest ? `${latest.action} ${formatTimestamp(latest.created_at)}` : 'no signal'}
-          </div>
-        </div>
-        <ActivityIcon size={22} color={BRAND} />
+    <div className={s.scene} data-scene-root ref={root} data-segment={segment}>
+      <div className={`${s.canvas} ${footage && current ? '' : s.away}`} aria-hidden="true">
+        <div className={beat.current.odd ? s.pushAgain : s.push}><div ref={host} className={s.host} /></div>
       </div>
+      <svg ref={svg} style={{ display: 'none' }} /><div ref={tags} hidden />
+      <div className={`${s.shade} ${footage ? '' : s.studio}`} />
 
-      <div className={isMobile ? 'kt-activity-shell kt-activity-shell-mobile' : 'kt-activity-shell'}>
-        <aside className="kt-activity-console" data-tour="activity-console">
-          <div className="kt-activity-console-title">
-            <Filter size={13} />
-            Signal Filter
-          </div>
-          <select
-            value={projectFilter}
-            onChange={e => { setProjectFilter(e.target.value); setPage(0) }}
-            className="kt-input"
-          >
-            <option value="">{t('activity.allProjects')}</option>
-            {projects.filter(p => p.status === 'active').map(p => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
+      <nav className={s.tabs} aria-label={t('bulletin.angles')} data-tour="bulletin-tabs">
+        {SEGMENTS.map(key => (
+          <button key={key} type="button" aria-current={segment === key ? 'page' : undefined} onClick={() => go(key)}>{segmentName(key, t, narrow)}</button>
+        ))}
+        <span>{segment === 'weeks' ? t('bulletin.eightWeeks') : since}</span>
+      </nav>
 
-          <div role="group" aria-label="Filter by type" className="kt-activity-filter-list">
-            {ACTION_GROUPS.map(g => (
-              <button
-                key={g.key}
-                onClick={() => { setActionFilter(g.key); setPage(0) }}
-                style={chip(actionFilter === g.key)}
-                className={actionFilter === g.key ? 'kt-activity-filter is-active' : 'kt-activity-filter'}
-                aria-pressed={actionFilter === g.key}
-              >
-                <span>{g.label}</span>
-                <b>{groupCounts[g.key] || 0}</b>
-              </button>
-            ))}
-          </div>
-        </aside>
-
-        <section className="kt-activity-log" data-tour="activity-feed">
-          <div className="kt-activity-view-toggle" data-tour="activity-views" role="group" aria-label="Activity view mode">
-            {VIEW_MODES.map(mode => (
-              <button
-                key={mode}
-                onClick={() => setViewMode(mode)}
-                className={viewMode === mode ? 'is-active' : ''}
-                aria-pressed={viewMode === mode}
-              >
-                {t(`activity.view.${mode}`)}
-              </button>
-            ))}
-          </div>
-
-          {isLoading && (
-            <div className="kt-loading" style={{ minHeight: 220 }}>
-              <span>{t('loading')}</span>
-              <span>EVENTS</span>
-              <span>SIGNAL</span>
-            </div>
-          )}
-
-          {!isLoading && filtered.length === 0 && (
-            <div className="kt-empty">
-              <ActivityIcon size={32} className="kt-empty-icon" />
-              <div className="kt-empty-title">{t('activity.noActivity')}</div>
-            </div>
-          )}
-
-          {!isLoading && filtered.length > 0 && viewMode === 'timeline' && (
-            <ActivityTimeline signals={signals} isMobile={isMobile} />
-          )}
-
-          {!isLoading && filtered.length > 0 && viewMode === 'wall' && (
-            <ActivityWall signals={signals} />
-          )}
-
-          {!isLoading && filtered.length > 0 && viewMode === 'log' && (
-            <div className="kt-activity-list">
-              {filtered.map((entry, i) => {
-                const color = entryColor(entry)
-                const group = actionGroup(entry).toUpperCase()
-                return (
-                  <article key={entry.id || i} className="kt-activity-event" style={{ animationDelay: `${i * 0.035}s` }}>
-                    <div className="kt-activity-event-index">{String(page * PAGE_SIZE + i + 1).padStart(2, '0')}</div>
-                    <div className="kt-activity-event-body">
-                      <div className="kt-activity-event-detail">
-                        {entry.detail || entry.action}
-                      </div>
-                      <RuleOutcomeChips records={entry.meta?.actions} specs={ruleVocabulary?.action_values} />
-                      <div className="kt-activity-event-meta">
-                        <span className="kt-chip" style={{ color, borderColor: `${color}55` }}>{entry.action}</span>
-                        <span>{group}</span>
-                        {entry.project_id && projectMap[entry.project_id] && <span>{projectMap[entry.project_id]}</span>}
-                        {entry.actor && <span>by {entry.actor}</span>}
-                      </div>
-                    </div>
-                    <time className="kt-activity-event-time">
-                      <span>{formatTimestamp(entry.created_at)}</span>
-                      <small>{absoluteTime(entry.created_at)}</small>
-                    </time>
-                  </article>
-                )
-              })}
-            </div>
-          )}
-        </section>
-      </div>
-
-      {/* Pagination */}
-      {!isLoading && (
-        <div style={{
-          display: 'flex', justifyContent: 'center', gap: 12, marginTop: 20,
-          alignItems: 'center',
-        }}>
-          <button
-            onClick={() => setPage(p => Math.max(0, p - 1))}
-            disabled={page === 0}
-            style={{
-              ...chip(false), opacity: page === 0 ? 0.3 : 1,
-              cursor: page === 0 ? 'default' : 'pointer',
-              display: 'flex', alignItems: 'center', gap: 4,
-            }}
-          >
-            <ChevronLeft size={14} /> {t('previous')}
-          </button>
-          <span style={{ fontSize: 13, color: DARK.textDim }}>
-            {page * PAGE_SIZE + 1}–{page * PAGE_SIZE + filtered.length}
-          </span>
-          <button
-            onClick={() => setPage(p => p + 1)}
-            disabled={activities.length < PAGE_SIZE}
-            style={{
-              ...chip(false), opacity: activities.length < PAGE_SIZE ? 0.3 : 1,
-              cursor: activities.length < PAGE_SIZE ? 'default' : 'pointer',
-              display: 'flex', alignItems: 'center', gap: 4,
-            }}
-          >
-            {t('next')} <ChevronRight size={14} />
-          </button>
+      {!data && !isError && <p className={s.sr} role="status">{t('loading')}</p>}
+      {isError && !data && (
+        <div className={s.desk}>
+          <Third id="error" tag={t('bulletin.noAnswer')} title={t('bulletin.error')} line={<button type="button" onClick={() => refetch()}>{t('bulletin.retry')}</button>} />
         </div>
       )}
+      {data && segment === 'log' && <Log data={data} projects={projects} sinceWords={since} />}
+      {data && segment === 'weeks' && <Weeks finished={data.finished} />}
+      {quiet && (segment === 'headlines' || segment === 'night') && (
+        <div className={s.desk}>
+          <Third id="quiet" tag={t('bulletin.quiet')} title={t('bulletin.quietTitle')} line={due.length ? t('bulletin.quietDue', { count: due.length }) : t('bulletin.quietLine')} />
+        </div>
+      )}
+      {data && !quiet && segment === 'headlines' && (
+        <Headlines stories={data.stories} room={room} selected={selected} onSelect={setSelected} onCut={setShot} onLog={toLog} />
+      )}
+      {data && !quiet && segment === 'night' && <Night data={data} room={room} height={height - 84 - 350} />}
+
+      <footer className={s.foot}>
+        <p className={s.clock}>
+          <time>{now.toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit', hour12: false })}</time>
+          <small>{now.toLocaleDateString(i18n.language, { weekday: 'short' })}</small>
+        </p>
+        <div className={s.due}>
+          <b>{due.length ? t('bulletin.dueToday') : t('bulletin.nothingDue')}</b>
+          {due.slice(0, 3).map(task => <Link key={task.id} to={taskHref(task)}>{shorten(task.title, 34)}</Link>)}
+          {due.length > 3 && <span>{t('bulletin.andMore', { count: due.length - 3 }).trim()}</span>}
+        </div>
+      </footer>
     </div>
   )
 }

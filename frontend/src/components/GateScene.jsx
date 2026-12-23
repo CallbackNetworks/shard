@@ -18,7 +18,7 @@ export default function GateScene({ lang, title, hint, corner, children }) {
   return (
     <main className={s.gate} lang={lang} data-scene-root>
       <div className={s.canvas} ref={host} aria-hidden="true" />
-      <svg ref={svg} hidden />
+      <svg ref={svg} style={{ display: 'none' }} />
       <div ref={tags} hidden />
       <div className={s.shade} />
       <b className={s.brand}>Shard</b>

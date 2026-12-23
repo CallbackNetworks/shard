@@ -1,9 +1,12 @@
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import ActivityLog, Node
-from app.schemas import ActivityLogOut
+from app.schemas import ActivityLogOut, BulletinOut
+from app.services import bulletin
 
 router = APIRouter(prefix="/activity", tags=["activity"])
 
@@ -28,9 +31,12 @@ def _with_node_type(db: Session, entries: list[ActivityLog]) -> list[ActivityLog
     out = []
     for e in entries:
         subject = e.task_id or (e.meta or {}).get("node_id")
+        kind, name = bulletin.hand(e.actor)
         out.append(
             ActivityLogOut.model_validate(e, from_attributes=True).model_copy(
                 update={
+                    "hand": kind,
+                    "hand_name": name,
                     "node_type": types.get(subject),
                     # Same lookup, other end (ADR-0174): whether the project the row
                     # names still exists. A row about a deleted project used to be a
@@ -40,6 +46,16 @@ def _with_node_type(db: Session, entries: list[ActivityLog]) -> list[ActivityLog
             )
         )
     return out
+
+
+@router.get("/bulletin", response_model=BulletinOut)
+def get_bulletin(
+    since: datetime | None = Query(None, description="Start here instead of at the owner's last absence"),
+    tz_offset: int = Query(0, ge=-840, le=840, description="Minutes east of UTC, for what counts as a day"),
+    db: Session = Depends(get_db),
+):
+    """What happened since the owner was last here, and what of it needs them (ADR-0179)."""
+    return bulletin.compute(db, since=since, tz_offset=tz_offset)
 
 
 @router.get("", response_model=list[ActivityLogOut])

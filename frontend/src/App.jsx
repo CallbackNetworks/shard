@@ -7,7 +7,6 @@ import PWAInstallPrompt from './components/PWAInstallPrompt'
 import OfflineIndicator from './components/OfflineIndicator'
 import KeyboardShortcutsHelp from './components/KeyboardShortcutsHelp'
 import Sidebar from './components/Sidebar'
-import GlobalActivityTicker from './components/GlobalActivityTicker'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { ThemeProvider, useTheme } from './context/ThemeContext'
 import { IdentityFocusProvider } from './context/IdentityFocusContext'
@@ -172,9 +171,6 @@ function Layout() {
         <Sidebar onOpenPalette={openPalette} />
       </div>
       <main id="main-content" className="layout-main" role="main" style={{ flex: 1, overflow: 'auto', background: theme.bgAlt }}>
-        {/* The moving strip and the activity curve belong to the page about activity. On
-            every other page they were two more things saying "look here" (ADR-0177). */}
-        {location.pathname === '/activity' && <GlobalActivityTicker />}
         <div key={location.pathname} className="kt-route-shell">
           <Suspense fallback={<LoadingSpinner />}>
             <Routes>

@@ -1,26 +1,37 @@
 # Activity and notifications
 
-## The activity log
+## While you were away
 
-Everything that has ever happened, in one place.
+The Activity page answers one question: what happened since you were last here, and
+does any of it need you?
 
 ![Activity](/guide/11-activity.png)
 
-**Filtering.** The left column narrows by project and by kind of event. The number
-beside each kind tells you how noisy it is before you click it.
+"Last here" is worked out from your own changes: the last thing you did before a gap of
+four hours or more. Reading the page does not count as doing something, so looking at it
+does not make it forget the night.
 
-**Three ways to read it.**
+There are four ways to look at the same hours, along the top:
 
-- **Timeline** spreads events across the last day, so bursts are visible as bursts.
-- **Wall** groups them by what happened — useful for "what kind of thing has been
-  going on?"
-- **Log** is the plain reverse-chronological list.
+- **Headlines** shows one thing at a time, over that project's own mountain, with
+  everything else listed beside it. What **needs you** is always at the top and is never
+  folded away: work that failed, went late, or came back with a build result nobody could
+  read. Press a row for its story, or **Play it through** to go down the list. It waits
+  while you are reading.
+- **Hour by hour** shows who had what open and when. Point at a piece of work for its
+  name, or drag across to see who was on what at any moment.
+- **Who does the work** counts finished tasks over eight weeks, yours and your agents'.
+  Point at a day, or use the arrow keys, to read it.
+- **Full log** is everything ever written down, newest first, with a line where you left.
+  Narrow it to one hand (agents, CI, rules, you, visitors), to what needs you, or to a
+  project. **Watch** keeps a node or a type as a filter of its own.
 
-**Every line goes somewhere.** Each entry names a task or a project and links to it,
-so "what changed?" and "take me there" are one click apart.
+A task that failed and was fixed while you were away counts as finished: each one is
+judged by how it stands now.
 
-**History outlives its subject.** Deleting a project does not delete its activity
-record. Retiring the thing must not retire the account of what happened to it.
+**Every line goes somewhere.** Each one links to the task or project it is about.
+
+**History outlives its subject.** Deleting a project does not delete its activity record.
 
 ## Notifications
 

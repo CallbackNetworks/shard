@@ -180,3 +180,4 @@
 | [0176](0176-one-identity-and-the-land-made-of-late-work.md) | 產品自己的樣子：一頁的圖必須回答那頁的問題、總覽與專案頁用逾期工作堆成的地形（Worker + 原生 WebGL2 + IndexedDB 快取）、決策頁一次問一題加取代線路圖、全站單一字體 Archivo、橘色只代表逾期 | Accepted | 2026-12-22 |
 | [0177](0177-quiet-pages-speak-the-same-language.md) | 辦事用的頁面不畫圖，只說同一種話：改共用 `.kt-*` 類別（卡片變成列、標籤變成文字、每頁一顆實心按鈕）、字級與對比下限、警告不再用琥珀色、跑馬燈只留在活動頁 | Accepted | 2026-12-22 |
 | [0178](0178-the-share-page-is-the-same-land.md) | 外人看到的是同一座山：分享頁用同一片地形加一排門、決策借用擁有者的線路圖、登入／PIN／失效連結共用一個門口畫面、斷線不再把頁面換成「找不到」、`next` 只接受站內路徑 | Accepted | 2026-12-22 |
+| [0179](0179-the-activity-page-is-a-bulletin.md) | 活動頁改成新聞：伺服器從紀錄推出你何時離開、之後哪些工作需要你，四個角度（頭條、逐時、誰做的、完整紀錄），畫面是各專案自己的山，不自動播放、拿掉跑馬燈；同一份給 v1、MCP `get_bulletin` 和助理 | Accepted | 2026-12-22 |

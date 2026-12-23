@@ -23,6 +23,7 @@ const key = (name) => (...args) => [name, ...args.filter((a) => a !== undefined)
 
 export const qk = {
   activity: key('activity'),
+  bulletin: key('bulletin'),
   activityWatches: key('activity-watches'),
   agentActivity: key('agent-activity'),
   agentSummary: key('agent-summary'),
@@ -46,7 +47,6 @@ export const qk = {
   deliveries: key('deliveries'),
   edgeTypes: key('edge-types'),
   focusTargets: key('focus-targets'),
-  globalActivityTicker: key('global-activity-ticker'),
   goals: key('goals'),
   governingDecisions: key('governing-decisions'),
   graphMap: key('graph-map'),

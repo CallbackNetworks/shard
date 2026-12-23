@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends
 from app.routers.external_api.activity import sub_router as activity_router
 from app.routers.external_api.agent_context import sub_router as agent_context_router
 from app.routers.external_api.analytics import sub_router as analytics_router
+from app.routers.external_api.bulletin import sub_router as bulletin_router
 from app.routers.external_api.cicd import sub_router as cicd_router
 from app.routers.external_api.comments import sub_router as comments_router
 from app.routers.external_api.dependencies import sub_router as dependencies_router
@@ -52,6 +53,7 @@ router.include_router(stats_router)
 router.include_router(email_router)
 router.include_router(summary_router)
 router.include_router(next_up_router)
+router.include_router(bulletin_router)
 router.include_router(activity_router)
 router.include_router(search_router)
 router.include_router(comments_router)

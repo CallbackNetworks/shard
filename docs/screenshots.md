@@ -111,6 +111,10 @@ with the projects it is made of.
 
 ## Activity
 
+What happened while you were away, told as a bulletin over each project's own mountain:
+what needs you is at the top, before anything has moved (ADR-0179). The other angles are
+hour by hour, who does the work, and the full log.
+
 ![Activity](screenshots/11-activity.png)
 
 ---

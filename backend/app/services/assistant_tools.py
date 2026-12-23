@@ -28,6 +28,7 @@ from app.services import (
     analytics_admin,
     ancestry,
     attachment_admin,
+    bulletin,
     cycle_admin,
     decision_admin,
     graph,
@@ -66,6 +67,15 @@ TOOLS = [
             "properties": {
                 "project_id": {"type": "string", "description": "Narrow to one project"},
                 "limit": {"type": "integer", "description": "How many to return; 0 for every ranked task"},
+            },
+        },
+    },
+    {
+        "name": "get_bulletin",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "since": {"type": "string", "description": "ISO 8601 time to start from; omit for when the owner left"},
             },
         },
     },
@@ -643,6 +653,8 @@ async def dispatch_tool(tool_name: str, tool_input: dict, db: Session) -> str:
             return _tool_analyze_decisions(db, tool_input["project_id"])
         elif tool_name == "get_next_up":
             return _tool_get_next_up(db, **tool_input)
+        elif tool_name == "get_bulletin":
+            return _tool_get_bulletin(db, **tool_input)
         elif tool_name == "create_decision":
             return _tool_create_decision(db, **tool_input)
         elif tool_name == "tag_task_with_decision":
@@ -735,6 +747,11 @@ def _tool_get_next_up(db: Session, project_id: str | None = None, limit: int = n
     if project_id:
         projects = [p for p in projects if p.id == project_id]
     return json.dumps(next_up.compute(db, projects, limit=limit or None), default=str)
+
+
+def _tool_get_bulletin(db: Session, since: str | None = None) -> str:
+    """The Activity page's account (ADR-0179) — the same service `/api/v1/bulletin` serves."""
+    return json.dumps(bulletin.compute(db, since=datetime.fromisoformat(since) if since else None), default=str)
 
 
 def _tool_list_tasks(db: Session, project_id: str, status: str | None = None, priority: str | None = None) -> str:

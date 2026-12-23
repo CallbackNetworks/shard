@@ -97,6 +97,7 @@ test.describe('guide screenshots', () => {
 
   let projectId: string
   let taskIds: string[] = []
+  let keyId = ''
 
   test.beforeAll(async ({ request }) => {
     // The pictures are only worth taking against work that looks like work. A shot
@@ -148,7 +149,26 @@ test.describe('guide screenshots', () => {
     }
   })
 
+  // The Activity page tells what others did while you were away (ADR-0179), so somebody
+  // else has to have done something: an agent, through the door agents use.
+  test.beforeAll(async ({ request }) => {
+    const made = await request.post(`${API}/api/api-keys`, { data: { name: 'guide', scopes: ['read', 'write'] } })
+    if (!made.ok()) return
+    const { id, key } = await made.json()
+    keyId = id
+    const work: Array<[string, number, string[]]> = [
+      ['claude', 4, ['in_progress', 'done']], ['claude', 7, ['in_progress', 'done']], ['claude', 1, ['todo', 'in_progress']],
+      ['codex', 9, ['in_progress', 'done']], ['codex', 10, ['in_progress', 'failed']],
+    ]
+    for (const [agent, i, steps] of work) {
+      for (const status of steps) {
+        await request.patch(`${API}/api/v1/nodes/${taskIds[i]}`, { headers: { 'X-API-Key': key, 'X-Agent-Id': agent }, data: { status } })
+      }
+    }
+  })
+
   test.afterAll(async ({ request }) => {
+    if (keyId) await request.delete(`${API}/api/api-keys/${keyId}`)
     // Deleting the container cascades its tasks (ADR-0131), so a rerun does not
     // accumulate a new "Guide Tour" project every time.
     if (projectId) await request.delete(`${API}/api/nodes/${projectId}`)

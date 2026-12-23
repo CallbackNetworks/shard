@@ -391,7 +391,7 @@ Per-agent-key activity summary: what each agent key has been assigned and touche
 ### Activity
 
 #### `GET /activity-watches` · `POST /activity-watches` · `DELETE /activity-watches/{id}`
-Curves a user registered on the activity ticker (ADR-0105). A watch is either one node
+Filters a user keeps on the activity log (ADR-0105, ADR-0179). A watch is either one node
 (`kind="node"`, `target_id`) or every node of a type (`kind="node_type"`, `target_type`).
 No column is added to `activity_logs` — matching resolves against the live `nodes` table at
 read time.
@@ -1785,6 +1785,22 @@ returned in rank order — and `limit=0` returns every ranked task without quota
 ```
 
 `done_today` uses the UTC date of the task's last update; no task records a completion time.
+
+#### `GET /api/v1/bulletin?since=&tz_offset=` — requires `read`
+What happened since the owner was last here (ADR-0179), as their Activity page tells it.
+`since` defaults to the owner's last write before an absence of four hours or more; `left` is
+`false` when there was none and the window is simply the last 24 hours. `tz_offset` is
+minutes east of UTC and only decides what counts as a day.
+
+- `stories` — one per task or container that somebody other than the owner touched, judged by
+  how it stands **now**, in `group` order: `needs_you` (`failed`, `late`, `build_failed`,
+  `unread_build`), `finished`, `open`, `changed`. `hand` is `agent`, `ci`, `automation` or
+  `you`, and `name` says which agent.
+- `events` — the log rows behind them, newest first, without the ones that changed nothing.
+- `work` — which agent had which task open, from its first word on it to finishing it.
+- `finished` — tasks closed per day over 56 days by the owner, by agents and by anything else.
+
+The internal twin is `GET /api/activity/bulletin`.
 
 #### `GET /api/v1/tools-schema` — requires `read`
 Machine-readable tool definitions for LLM function calling / tool use.

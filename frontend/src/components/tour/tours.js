@@ -127,9 +127,9 @@ export const TOURS = [
     route: '/activity',
     nameKey: 'tour.activity.name',
     steps: [
-      { id: 'console', anchor: '[data-tour="activity-console"]', placement: 'right' },
-      { id: 'views', anchor: '[data-tour="activity-views"]', placement: 'bottom' },
-      { id: 'feed', anchor: '[data-tour="activity-feed"]', placement: 'top' },
+      { id: 'order', anchor: '[data-tour="bulletin-order"]', placement: 'left' },
+      { id: 'story', anchor: '[data-tour="bulletin-story"]', placement: 'top' },
+      { id: 'tabs', anchor: '[data-tour="bulletin-tabs"]', placement: 'bottom' },
     ],
   },
   {

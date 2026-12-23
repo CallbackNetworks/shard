@@ -1,5 +1,5 @@
 import re
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -749,6 +749,9 @@ class ActivityLogOut(BaseModel):
     # Whether ``project_id`` still names a live node (ADR-0174). ``None`` when the row
     # names no project. Resolved by the same router lookup as ``node_type``.
     project_live: bool | None = None
+    # Whose hand it was, read off `actor` once for every surface (`services.bulletin.hand`).
+    hand: str | None = None
+    hand_name: str | None = None
 
 
 # --- Activity Watches (ADR-0105) ---
@@ -1480,3 +1483,77 @@ class GraphEventOut(BaseModel):
     actor: str | None = None
     data: dict | None = None
     created_at: datetime
+
+
+# ---------------------------------------------------------------------------
+# The bulletin (ADR-0179)
+# ---------------------------------------------------------------------------
+
+
+class BulletinStory(BaseModel):
+    id: str
+    type: str
+    title: str
+    group: Literal["needs_you", "finished", "open", "changed"]
+    kind: str = Field(
+        description="failed, late, build_failed, unread_build, done, working, comments, created, "
+        "stuck, progress, build_passed or updated"
+    )
+    at: datetime
+    hand: Literal["you", "agent", "ci", "automation", "visitor"]
+    name: str
+    project_id: str | None
+    project_name: str | None
+    failures: int
+    comments: int
+    events: int
+
+
+class BulletinEvent(BaseModel):
+    id: str
+    at: datetime
+    hand: Literal["you", "agent", "ci", "automation", "visitor"]
+    name: str
+    action: str
+    detail: str | None
+    status: str | None
+    subject_id: str | None
+    title: str | None
+    project_id: str | None
+    actions: list[dict] | None
+
+
+class BulletinWork(BaseModel):
+    name: str
+    subject_id: str
+    start: datetime
+    end: datetime
+    open: bool
+
+
+class BulletinDay(BaseModel):
+    date: date
+    you: int
+    agents: int
+    others: int
+
+
+class BulletinAgent(BaseModel):
+    name: str
+    done: int
+
+
+class BulletinFinished(BaseModel):
+    days: list[BulletinDay]
+    agents: list[BulletinAgent] = Field(description="Tasks finished per agent over the last four of the eight weeks")
+
+
+class BulletinOut(BaseModel):
+    since: datetime
+    left: bool = Field(description="False when no absence was found and `since` is simply the last 24 hours")
+    generated_at: datetime
+    truncated: bool
+    stories: list[BulletinStory]
+    events: list[BulletinEvent]
+    work: list[BulletinWork]
+    finished: BulletinFinished

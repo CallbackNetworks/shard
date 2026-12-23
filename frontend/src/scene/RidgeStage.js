@@ -18,6 +18,15 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
  * `look` moves the picture aside for words beside it: `{ at, zoom }`, the lit mountain's
  * place across the width and how much closer to stand.
  */
+/** Raise a land ahead of time, so that cutting to it later is a read and not a wait. */
+export function warmLand(land, key) {
+  if (typeof Worker === 'undefined' || !land.rows.length) return { done: Promise.resolve(), cancel: () => {} }
+  const worker = new Worker(new URL('./terrain.worker.js', import.meta.url), { type: 'module' })
+  const done = new Promise(resolve => { worker.onmessage = () => { worker.terminate(); resolve() } })
+  worker.postMessage({ key, rows: land.rows.map(r => ({ z: r.z, xs: r.xs })) })
+  return { done, cancel: () => worker.terminate() }
+}
+
 export class RidgeStage {
   constructor({ host, svg, tags, mode, look = null, still = false, onPick, onReady }) {
     // The stage makes its own canvas: a context handed back on `destroy` stays lost
@@ -99,9 +108,15 @@ export class RidgeStage {
       this.build()
       if (first) this.born = performance.now()
       this.resize()
-      this.onReady?.()
+      this.onReady?.(key)
     }
     this.worker.postMessage({ key, rows: land.rows.map(r => ({ z: r.z, xs: r.xs })) })
+  }
+
+  /** Where to stand from the next land on (or now, if nothing else is about to change). */
+  setLook(look) {
+    this.look = look
+    if (this.ready) this.resize()
   }
 
   setLabels(labels) {
@@ -113,7 +128,7 @@ export class RidgeStage {
   select(id, { wide = true } = {}) {
     this.wanted = id
     this.wide = wide
-    if (!this.ready) return
+    if (!this.ready || !this.box) return
     const next = this.land.rows.find(r => r.id === id) || this.shown
     this.before = this.shown
     this.shown = next
@@ -145,7 +160,7 @@ export class RidgeStage {
       // With no rail the picture keeps the page's own margin instead.
       inset: rail ? Math.max(0, rail.right - rect.left) : 43,
       look: small ? null : this.look,
-      foot: rect.height - (band && !small ? band.offsetHeight : small ? 14 : 0),
+      foot: this.look?.foot && !small ? rect.height * this.look.foot : rect.height - (band && !small ? band.offsetHeight : small ? 14 : 0),
     }
     this.canvas.width = rect.width * dpr
     this.canvas.height = rect.height * dpr
@@ -166,11 +181,24 @@ export class RidgeStage {
 
   aim() {
     const p = this.shown
+    this.box.look = this.box.small ? null : this.look
     this.to = stand(p.peak, { small: this.box.small, project: this.box.project, look: this.box.look, wide: this.wide })
+    if (this.box.look?.top) this.frameUp(p)
     const a = p.xs[0], b = p.xs[p.xs.length - 1]
     this.footTo = [Math.max(a, p.peak[0] - 1.3) - 0.62, Math.min(b, p.peak[0] + 1.3) + 0.62, p.z + 0.45, p.peak[1]]
     this.open = this.mode === 'range' ? this.chooseLabels() : {}
     this.dress()
+  }
+
+  // A portrait rather than a view: the mountain's own foot stands at `foot`, wherever in
+  // the range it is, and the camera goes as close as keeps its summit under `top`.
+  frameUp(p) {
+    const { h } = this.box, look = this.look, want = h * look.foot
+    const at = y => { const c = camera(this.to, this.box); return toScreen(c, p.peak[0], y, p.z)[1] }
+    this.box.foot = want
+    const rise = at(0) - at(p.peak[1])
+    this.box.look = { ...look, zoom: Math.min(look.most, look.zoom * Math.min(want - look.top, h * 0.42) / rise) }
+    this.box.foot += want - at(0)
   }
 
   /* ---- labels ---- */

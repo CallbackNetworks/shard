@@ -220,6 +220,8 @@ export const getFocusTargets = () => api.get('/focus-targets').then(r => r.data)
 
 // Activity
 export const getActivity = (params = {}) => api.get('/activity', { params }).then(r => r.data)
+// Minutes east of UTC: what counts as a day is the reader's (ADR-0179).
+export const getBulletin = () => api.get('/activity/bulletin', { params: { tz_offset: -new Date().getTimezoneOffset() } }).then(r => r.data)
 export const getActivityWatches = () => api.get('/activity-watches').then(r => r.data)
 export const createActivityWatch = (data) => api.post('/activity-watches', data).then(r => r.data)
 export const deleteActivityWatch = (id) => api.delete(`/activity-watches/${id}`)

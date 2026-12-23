@@ -41,3 +41,10 @@ export function isDueWithin(task, days, now = new Date()) {
   limit.setDate(limit.getDate() + days)
   return due <= limit
 }
+
+/** Due on the reader's own calendar day and still open, whatever the hour. */
+export function isDueOn(task, day = new Date()) {
+  if (!task?.due_date) return false
+  if (NOT_OVERDUE_STATUSES.has(task.status)) return false
+  return new Date(task.due_date).toDateString() === day.toDateString()
+}

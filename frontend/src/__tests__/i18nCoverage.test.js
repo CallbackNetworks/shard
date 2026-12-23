@@ -47,6 +47,8 @@ const NO_PROSE = new Set([
   'components/share/ShareSection.jsx',
   // The frame around the login and the PIN page: every word is a prop from the page.
   'components/GateScene.jsx',
+  // The bulletin's lower third: the segment that shows it hands it every word.
+  'components/bulletin/Third.jsx',
   'App.jsx',
 ])
 
@@ -148,7 +150,7 @@ describe('the two locales describe the same app', () => {
       'integrations.signingSecretPlaceholder', 'integrations.authBearer',
       'integrations.authBasic', 'integrations.authApiKey', 'integrations.taskCreated',
       'webhookLogs.httpCode', 'project.colId', 'overview.colPct',
-      'project.repoUrlPlaceholder', 'settings.llmBaseUrl',
+      'project.repoUrlPlaceholder', 'settings.llmBaseUrl', 'bulletin.hand.ci',
     ])
     const identical = Object.keys(en).filter(k => zh[k] === en[k] && !PROPER_NOUNS.has(k))
     expect(identical).toEqual([])

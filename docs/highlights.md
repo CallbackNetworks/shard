@@ -197,7 +197,7 @@ The dashboard opens on the one task that most needs you, over a landscape built 
 - **Widget toggle:** Show/hide any section (due this week, briefing, agent tasks, live signals)
 - **Server-persisted preferences:** Widget configuration survives across devices
 - **Time tracking:** Inline start/stop timer on every task with elapsed time display
-- **Activity ticker:** Real-time feed of recent activity across all projects
+- **While you were away:** the Activity page tells what agents, CI and rules did since you left, what needs you first (ADR-0179)
 
 ---
 
