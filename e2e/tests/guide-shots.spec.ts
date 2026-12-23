@@ -70,9 +70,13 @@ async function shoot(page: Page, name: string, opts: { full?: boolean } = {}) {
  * and it is a picture that never fails — which is the whole failure mode this file
  * exists to avoid.
  */
-async function open(page: Page, path: string) {
+async function open(page: Page, path: string, { scene = false } = {}) {
   await page.goto(path)
   await page.waitForLoadState('networkidle')
+  // A page that opens on a picture mounts it only once its data is in. Without this the
+  // check below finds no scene yet, takes that for a page that has none, and the
+  // Overview was photographed as an empty column for three releases.
+  if (scene) await page.waitForSelector('[data-scene-root]', { timeout: 60000 })
   const shell = page.locator('.kt-route-shell')
   await expect(shell).toBeVisible({ timeout: 15000 })
   await expect
@@ -121,6 +125,13 @@ test.describe('guide screenshots', () => {
       { title: 'Replace the flaky upload test', status: 'failed', priority: 'medium', due_date: new Date(now - 27 * 86400000).toISOString() },
       { title: 'Document the retry policy', status: 'todo', priority: 'low', due_date: new Date(now - 24 * 86400000).toISOString() },
       { title: 'Agree the support rota', status: 'todo', priority: 'medium', due_date: new Date(now - 20 * 86400000).toISOString() },
+      // The agents below finish or fail three of the late ones. Below six late and open
+      // the land falls back to creation dates, which are all today, and nothing rises:
+      // these keep the mountain standing. Added at the end so the indices above hold.
+      { title: 'Renew the signing certificate', status: 'todo', priority: 'high', due_date: new Date(now - 40 * 86400000).toISOString() },
+      { title: 'Close the audit findings', status: 'todo', priority: 'medium', due_date: new Date(now - 37 * 86400000).toISOString() },
+      { title: 'Update the on-call runbook', status: 'todo', priority: 'low', due_date: new Date(now - 26 * 86400000).toISOString() },
+      { title: 'Archive the old exports', status: 'todo', priority: 'low', due_date: new Date(now - 22 * 86400000).toISOString() },
     ]
     for (const seed of seeds) {
       const res = await request.post(`${API}/api/nodes`, { data: { type: 'task', container_id: projectId, ...seed } })
@@ -175,7 +186,7 @@ test.describe('guide screenshots', () => {
   })
 
   test('overview', async ({ page }) => {
-    await open(page, '/')
+    await open(page, '/', { scene: true })
     await shoot(page, '01-overview')
     // The two the guide's "jump from anywhere" chapter needs: the numbers, and a
     // narrowed list arrived at by clicking one of them.
@@ -184,10 +195,10 @@ test.describe('guide screenshots', () => {
   })
 
   test('project views', async ({ page }) => {
-    await open(page, `/projects/${projectId}`)
+    await open(page, `/projects/${projectId}`, { scene: true })
     await shoot(page, '03-project-issues')
     for (const [tab, name] of [['board', '04-project-board'], ['timeline', '05-project-timeline'], ['calendar', '06-project-calendar'], ['table', '07-project-table']]) {
-      await open(page, `/projects/${projectId}?tab=${tab}`)
+      await open(page, `/projects/${projectId}?tab=${tab}`, { scene: true })
       await shoot(page, name)
     }
   })
@@ -239,7 +250,7 @@ test.describe('guide screenshots', () => {
   })
 
   test('the project cycles tab', async ({ page }) => {
-    await open(page, `/projects/${projectId}?tab=cycles`)
+    await open(page, `/projects/${projectId}?tab=cycles`, { scene: true })
     await shoot(page, '19-project-cycles')
   })
 
@@ -264,7 +275,7 @@ test.describe('guide screenshots', () => {
   })
 
   test('the command palette', async ({ page }) => {
-    await open(page, '/')
+    await open(page, '/', { scene: true })
     // The palette is a keyboard gesture, so it is opened by the gesture. Reaching
     // into the app's state to force it open would photograph a state a user cannot
     // produce, and would keep passing if the shortcut broke.
