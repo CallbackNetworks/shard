@@ -671,7 +671,10 @@ Query parameters:
 ```
 
 #### `GET /analytics/status-trend`
-Daily task count breakdown by status over time.
+How many tasks stood in each status at the end of each day (UTC), read back from the activity
+log: a task finished on Tuesday is unfinished on Monday. The last day is now. Top-level tasks
+only (ADR-0068). A task whose changes were never logged keeps its present status throughout,
+and a deleted task is in no day.
 
 Query parameters:
 - `project_id` — filter by project
@@ -1922,6 +1925,8 @@ Every analytics report takes `read`.
 #### `GET /api/v1/analytics/velocity`
 #### `GET /api/v1/analytics/heatmap`
 #### `GET /api/v1/analytics/status-trend`
+Each day as it stood then, not by today's status; see `GET /analytics/status-trend` above.
+
 #### `GET /api/v1/analytics/finished-by-project?project_id=&tz_offset=`
 
 The planning half — what will happen rather than what did (ADR-0086):

@@ -25,6 +25,13 @@ which `docker compose up -d --build` on its own does not — see
   `/api/v1/next-up`, project stats, the summary, the analytics overview and share pages
   (ADR-0183).
 
+### Fixed
+
+- The status trend counted every past day with today's statuses, so work showed as finished
+  before it was. It is now read back from the activity log, on the Analytics page, on share
+  pages, in `/api/v1/analytics/status-trend` and in MCP `get_analytics`. Without a project it
+  also counts a task and its subtasks once, like every other total.
+
 ### Added
 
 - Published images. `docker compose -f docker-compose.selfhost.yml pull` with

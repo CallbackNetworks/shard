@@ -9,6 +9,7 @@ trend, velocity) used to be written out once per router; the public share page n
 too, and a third copy is a third answer to a question that has one.
 """
 
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func
@@ -79,32 +80,55 @@ def heatmap_by_project(
     return out
 
 
-def status_trend(db: Session, *, days: int = 30, project_ids: list[str] | None = None) -> list[dict]:
-    """Per day, how many tasks existed by then, split by their status now.
+#: The states the trend splits a day into, as ``TaskView`` reads them.
+TREND_STATUSES = ("todo", "in_progress", "done", "failed")
 
-    A size, so it follows the one size rule (ADR-0068): a project's whole subtree, top-level
-    tasks only. It read the direct children instead, subtasks included, and so the share
-    page's status flow ended on a total the headline above it did not print.
+
+def status_trend(
+    db: Session, *, days: int = 30, project_ids: list[str] | None = None, now: datetime | None = None
+) -> list[dict]:
+    """Per day, how many tasks existed by its end, split by the status each had *then*.
+
+    Read backwards: every task starts from its status now and the log's changes are undone,
+    newest first, so the last day always agrees with the numbers beside it. A task the log
+    never saw change has had one status since it was written down. This used to count every
+    past day with today's status, which drew finished work as finished before it was.
+
+    A size, so it follows the one size rule (ADR-0068): top-level tasks only, a project's
+    over its whole subtree. A deleted task is in no day, because nothing says where it was.
     """
-    task_ids = None
-    if project_ids is not None:
-        task_ids = set()
-        for pid in project_ids:
-            task_ids |= set(graph.subtree_task_ids(db, pid, top_level_only=True))
-    now = datetime.now(UTC)
+    now = now or datetime.now(UTC)
+    ends = [
+        (now - timedelta(days=i)).replace(hour=23, minute=59, second=59, microsecond=999999)
+        for i in range(days - 1, -1, -1)
+    ]
+    tasks = db.query(Node.id, Node.status, Node.created_at).filter(graph.task_type_filter(db))
+    if project_ids is None:
+        tasks = tasks.filter(graph.top_level_task_filter(db))
+    else:
+        within = {tid for pid in project_ids for tid in graph.subtree_task_ids(db, pid, top_level_only=True)}
+        tasks = tasks.filter(Node.id.in_(within))
+    rows = tasks.all()
+    born = {tid: ensure_aware(created) for tid, _, created in rows}
+    # An empty status reads as "todo" everywhere else (TaskView), so it does here.
+    status = {tid: state or "todo" for tid, state, _ in rows}
+
+    changes = [
+        (ensure_aware(at), tid, (meta or {}).get("old_status") or "todo")
+        for tid, meta, at in db.query(ActivityLog.task_id, ActivityLog.meta, ActivityLog.created_at)
+        .filter(ActivityLog.action == "task.status_changed", ActivityLog.created_at > ends[0])
+        .order_by(ActivityLog.created_at)
+        if tid in status
+    ]
+
     result = []
-    for i in range(days - 1, -1, -1):
-        day = (now - timedelta(days=i)).replace(hour=23, minute=59, second=59)
-        q = db.query(Node.status, func.count(Node.id)).filter(graph.task_type_filter(db), Node.created_at <= day)
-        if task_ids is not None:
-            q = q.filter(Node.id.in_(task_ids))
-        rows = q.group_by(Node.status).all()
-        entry = {"date": day.strftime("%Y-%m-%d"), "todo": 0, "in_progress": 0, "done": 0, "failed": 0}
-        for status, count in rows:
-            if status in entry:
-                entry[status] = count
-        result.append(entry)
-    return result
+    for end in reversed(ends):
+        while changes and changes[-1][0] > end:
+            _, tid, before = changes.pop()
+            status[tid] = before
+        counts = Counter(state for tid, state in status.items() if born[tid] <= end)
+        result.append({"date": end.strftime("%Y-%m-%d"), **{s: counts[s] for s in TREND_STATUSES}})
+    return result[::-1]
 
 
 def velocity(db: Session, project_id: str) -> list[dict]:

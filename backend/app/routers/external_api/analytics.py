@@ -89,7 +89,7 @@ def api_analytics_heatmap(
 @sub_router.get(
     "/analytics/status-trend",
     summary="Task status trend over time",
-    description="""Daily snapshot of task counts by status (todo, in_progress, done, failed) over the last N days.
+    description="""Task counts by status (todo, in_progress, done, failed) at the end of each of the last N days, each day as it stood then: read back from the activity log, top-level tasks only.
 
 Useful for agents tracking project momentum and detecting stalls. Optionally filter by `project_id`. If the API key is project-scoped, data is restricted to that project. Requires `read` scope.""",
     responses=_auth_errors,

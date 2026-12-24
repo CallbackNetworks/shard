@@ -19,6 +19,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.models import ActivityLog
 from app.services import analytics_admin, graph
 from tests.factories import make_project, make_task
 
@@ -272,3 +273,74 @@ class TestCriticalPath:
     def test_an_empty_project_has_no_path(self, db, project):
         result = analytics_admin.critical_path(db, project.id)
         assert result is not None
+
+
+class TestStatusTrend:
+    """Each day is told as it was, not with today's status (the log is replayed backwards)."""
+
+    NOW = datetime(2026, 12, 24, 10, 0, tzinfo=UTC)
+
+    def _task(self, db, project, *, born, status, moves=(), **kw):
+        """A task written down ``born`` days ago, with its logged moves as
+        ``(days ago, old, new)``."""
+        task = make_task(db, project_id=project.id, title="t", status=status, **kw)
+        task.created_at = self.NOW - timedelta(days=born)
+        for ago, old, new in moves:
+            db.add(
+                ActivityLog(
+                    action="task.status_changed",
+                    project_id=project.id,
+                    task_id=task.id,
+                    meta={"old_status": old, "new_status": new},
+                    created_at=self.NOW - timedelta(days=ago),
+                )
+            )
+        db.commit()
+        return task
+
+    def _days(self, db, days, project_ids=None):
+        trend = analytics_admin.status_trend(db, days=days, project_ids=project_ids, now=self.NOW)
+        return [tuple(d[k] for k in ("todo", "in_progress", "done", "failed")) for d in trend]
+
+    def test_a_task_is_done_from_the_day_it_was_done(self, db, project):
+        self._task(db, project, born=4, status="done", moves=[(3, "todo", "in_progress"), (1, "in_progress", "done")])
+        assert self._days(db, 6, [project.id]) == [
+            (0, 0, 0, 0),
+            (1, 0, 0, 0),
+            (0, 1, 0, 0),
+            (0, 1, 0, 0),
+            (0, 0, 1, 0),
+            (0, 0, 1, 0),
+        ]
+
+    def test_work_reopened_was_done_in_between(self, db, project):
+        self._task(db, project, born=5, status="todo", moves=[(3, "todo", "done"), (1, "done", "todo")])
+        assert [d[2] for d in self._days(db, 5, [project.id])] == [0, 1, 1, 0, 0]
+
+    def test_a_day_ends_on_its_last_move(self, db, project):
+        self._task(
+            db, project, born=2, status="failed", moves=[(1.2, "todo", "in_progress"), (1.1, "in_progress", "failed")]
+        )
+        assert self._days(db, 3, [project.id]) == [(1, 0, 0, 0), (0, 0, 0, 1), (0, 0, 0, 1)]
+
+    def test_a_change_before_the_window_is_already_in_it(self, db, project):
+        self._task(db, project, born=30, status="done", moves=[(20, "todo", "done")])
+        assert self._days(db, 3, [project.id]) == [(0, 0, 1, 0)] * 3
+
+    def test_done_without_a_record_of_it_was_never_anything_else(self, db, project):
+        self._task(db, project, born=1, status="done")
+        assert self._days(db, 3, [project.id]) == [(0, 0, 0, 0), (0, 0, 1, 0), (0, 0, 1, 0)]
+
+    def test_unscoped_counts_a_task_and_its_subtasks_once(self, db, project):
+        parent = self._task(db, project, born=1, status="todo")
+        self._task(db, project, born=1, status="done", parent_id=parent.id)
+        assert self._days(db, 1) == self._days(db, 1, [project.id]) == [(1, 0, 0, 0)]
+
+    def test_it_reads_what_the_task_pipeline_writes(self, client, db, project):
+        task = make_task(db, project_id=project.id, title="t", status="todo")
+        task.created_at = datetime.now(UTC) - timedelta(days=3)
+        db.commit()
+        assert client.patch(f"/api/nodes/{task.id}", json={"status": "done"}).status_code == 200
+
+        trend = analytics_admin.status_trend(db, days=3, project_ids=[project.id])
+        assert [(d["todo"], d["done"]) for d in trend] == [(1, 0), (1, 0), (0, 1)]
