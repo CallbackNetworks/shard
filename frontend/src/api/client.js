@@ -613,8 +613,9 @@ export const getContainedTasks = (id) => api.get(`/nodes/${id}/contained-tasks`)
 // The other half of a container's children: the containers below it, each with the
 // task rollup of its own subtree (ADR-0065). Server owns the rollup rule.
 export const getContainerSubtree = (id) => api.get(`/nodes/${id}/subtree`).then(r => r.data)
-export const getGraphMap = ({ types, includeData } = {}) => {
+export const getGraphMap = ({ types, includeData, limit } = {}) => {
   const params = {}
+  if (limit) params.limit = limit
   if (types?.length) params.types = types.join(',')
   if (includeData) params.include = 'data'
   return api.get('/graph/map', { params }).then(r => r.data)

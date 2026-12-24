@@ -84,7 +84,7 @@ change; only a new *root-level* route does.
 |---|---|---|
 | `auth` | `/auth` | Login, logout, token verify |
 | `nodes` | `/nodes` | **The write surface** — node create/update/delete, edges, share facade, events |
-| `nodes.graph_router` | `/graph` | One-shot `{nodes, edges}` map slice for the structure view |
+| `nodes.graph_router` | `/graph` | One-shot `{nodes, edges}` slice for the Hierarchy page |
 | `graph_types` | `/graph-types` | Node-type / edge-type vocabulary (roles are edited here) |
 | `projects` | `/projects` | Project reads, share-views, expiry |
 | `tasks` | `/projects/{pid}/tasks` | Task reads + sub-resources (reorder, export, external issue) |

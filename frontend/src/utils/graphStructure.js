@@ -2,11 +2,10 @@ import { STATUS_COLOR } from '../constants/theme'
 import { taskRisk } from './structureMap'
 import { hasNodeRole } from '../constants/nodeRoles'
 
-// Full graph-native derivation for the structure map (ADR-0037): consumes the
-// raw /graph/map slice (with data) plus the type registries and produces the
-// same shape deriveStructureMap built from the entity APIs — so the visual
-// layer (territory / mindmap / network) keeps working while roles come from
-// the registry instead of hardcoded entity kinds:
+// Full graph-native derivation for the shared page's map (ADR-0037, ADR-0157): takes a
+// slice in the /graph/map shape plus the type registries, so roles come from the
+// registry instead of hardcoded entity kinds. The owner's own page has its own model
+// since ADR-0185 (utils/whereWork.js).
 //   - every container-role node (project or custom) becomes a "project" card
 //   - every task-role node (task or custom task-like) becomes a task chip
 //   - custom plain nodes and custom edge types surface in the network view
@@ -322,79 +321,5 @@ export function deriveGraphStructure(slice, nodeTypes = [], edgeTypes = [], now 
     customLinks,
     dependencyLinks,
     stats,
-    // Raw containment index, kept for focusGraph (ADR-0081): a focus target may
-    // be any container-role node, not just identity, so narrowing needs a real
-    // downward contains-walk rather than a single identity-id match.
-    childrenOf,
-  }
-}
-
-// Narrow a derived graph to one focus target's world (focus rail, ADR-0081):
-// the target itself, everything nested under it via `contains` (sub-containers,
-// identities, directly-filed projects), and every project owned (`owns`) by an
-// identity in that branch.
-export function focusGraph(graph, focusId) {
-  if (!focusId) return graph
-  const branch = new Set([focusId])
-  const queue = [focusId]
-  while (queue.length) {
-    const current = queue.shift()
-    for (const child of graph.childrenOf?.get(current) || []) {
-      if (!branch.has(child.id)) {
-        branch.add(child.id)
-        queue.push(child.id)
-      }
-    }
-  }
-  const identityIdsInBranch = new Set(graph.identityNodes.filter(i => branch.has(i.id)).map(i => i.id))
-  const projectNodes = graph.projectNodes.filter(
-    p => branch.has(p.id) || p.identityIds.some(id => identityIdsInBranch.has(id))
-  )
-  const keep = new Set(projectNodes.map(p => p.id))
-  const taskNodes = graph.taskNodes.filter(t => keep.has(t.projectId))
-  const allTaskNodes = graph.allTaskNodes.filter(t => keep.has(t.projectId))
-  const dependencyTaskNodes = graph.dependencyTaskNodes.filter(t => keep.has(t.projectId))
-  const keptTaskIds = new Set(dependencyTaskNodes.map(t => t.id))
-  const identityNodes = graph.identityNodes.filter(i => identityIdsInBranch.has(i.id))
-  // Goals render as container cards (ADR-0041); no dedicated goal-node set remains.
-  const goalNodes = []
-  const decisionNodes = graph.decisionNodes.filter(d => d.projectId && keep.has(d.projectId))
-  const customNodes = graph.customNodes.filter(n => n.parentProjectId && keep.has(n.parentProjectId))
-  const keptKeys = new Set([
-    ...projectNodes.map(p => `project:${p.id}`),
-    ...taskNodes.map(t => `task:${t.id}`),
-    ...identityNodes.map(i => `identity:${i.id}`),
-    ...decisionNodes.map(d => `decision:${d.id}`),
-    ...customNodes.map(n => `custom:${n.id}`),
-  ])
-  const dependencyLinks = graph.dependencyLinks.filter(
-    l => keptTaskIds.has(l.from.replace('task:', '')) && keptTaskIds.has(l.to.replace('task:', ''))
-  )
-  return {
-    ...graph,
-    identityNodes,
-    projectNodes,
-    taskNodes,
-    allTaskNodes,
-    dependencyTaskNodes,
-    goalNodes,
-    decisionNodes,
-    customNodes,
-    links: graph.links.filter(l => keptKeys.has(l.from) && keptKeys.has(l.to)),
-    customLinks: graph.customLinks.filter(l => keptKeys.has(l.from) && keptKeys.has(l.to)),
-    dependencyLinks,
-    stats: {
-      ...graph.stats,
-      identities: identityNodes.length,
-      projects: projectNodes.length,
-      tasks: taskNodes.length,
-      goals: projectNodes.filter(p => p.typeKey === 'goal').length,
-      decisions: decisionNodes.length,
-      customNodes: customNodes.length,
-      failedProjects: projectNodes.filter(p => p.failed > 0).length,
-      overdueProjects: projectNodes.filter(p => p.overdue > 0).length,
-      unownedProjects: projectNodes.filter(p => p.identityIds.length === 0).length,
-      dependencies: dependencyLinks.length,
-    },
   }
 }

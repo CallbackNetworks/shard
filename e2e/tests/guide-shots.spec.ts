@@ -229,7 +229,6 @@ test.describe('guide screenshots', () => {
     // some pictures around inside one page, and break two documents doing it.
     const pages: Array<[string, string]> = [
       ['/analytics', '08-analytics'],
-      ['/structure', '09-structure-map'],
       ['/decisions', '10-decisions'],
       ['/activity', '11-activity'],
       ['/assistant', '12-assistant'],
@@ -250,6 +249,64 @@ test.describe('guide screenshots', () => {
     for (const [path, name] of pages) {
       await open(page, path)
       await shoot(page, name)
+    }
+  })
+
+  /**
+   * The Hierarchy page (ADR-0185) says who has the work and what waits for what, so it
+   * needs people who have some and tasks that wait. Made here and taken away here: the
+   * other pictures are of one project and must not fill up with these.
+   */
+  test('the hierarchy', async ({ page, request }) => {
+    const made: string[] = []
+    const make = async (data: Record<string, unknown>) => {
+      const res = await request.post(`${API}/api/nodes`, { data })
+      expect(res.ok(), `${data.type} was refused: ${res.status()}`).toBe(true)
+      const { id } = await res.json()
+      made.push(id)
+      return id as string
+    }
+    const tie = async (from: string, to: string, rel_type: string) => {
+      const res = await request.post(`${API}/api/nodes/${from}/edges`, { data: { target_id: to, rel_type } })
+      expect(res.ok(), `${rel_type} was refused: ${res.status()}`).toBe(true)
+    }
+    const late = (days: number) => new Date(Date.now() - days * 86400000).toISOString()
+    try {
+      const maria = await make({ type: 'identity', title: 'Maria Garcia' })
+      const alex = await make({ type: 'identity', title: 'Alex Chen' })
+      await tie(maria, projectId, 'contains')
+      const plans: Array<[string, string, 'contains' | 'owns', string[]]> = [
+        ['Mobile App Redesign', maria, 'contains', ['Agree the new navigation', 'Redraw the empty states', 'Test it with five people', 'Ship it to the beta group']],
+        ['Billing', maria, 'owns', ['Move to the new provider', 'Reconcile last month', 'Retire the old invoices']],
+        ['Data Pipeline', alex, 'contains', ['Pick a scheduler', 'Port the nightly jobs', 'Backfill the gaps', 'Turn the old one off', 'Write down who to call']],
+        ['Support Desk', alex, 'contains', ['Answer the oldest ten', 'Write the three missing articles']],
+      ]
+      const tasks: string[][] = []
+      for (const [title, who, how, names] of plans) {
+        const project = await make({ type: 'project', title })
+        await tie(who, project, how)
+        const ids: string[] = []
+        for (const [i, name] of names.entries()) {
+          ids.push(await make({ type: 'task', container_id: project, title: name, status: 'todo', priority: 'medium', ...(i === 0 ? { due_date: late(6) } : {}) }))
+        }
+        tasks.push(ids)
+      }
+      const [app, billing, pipeline] = tasks
+      // The one that waits is where `depends_on` starts.
+      const waits: Array<[string, string]> = [
+        [pipeline[1], pipeline[0]], [pipeline[2], pipeline[1]], [pipeline[3], pipeline[1]], [billing[1], pipeline[2]],
+        [app[1], app[0]], [app[2], app[1]], [app[3], app[2]],
+        [billing[2], billing[0]],
+      ]
+      for (const [task, first] of waits) await tie(task, first, 'depends_on')
+      await open(page, '/structure')
+      await page.waitForSelector('[data-tour="structure-map"]')
+      await shoot(page, '09-structure-map')
+      await open(page, '/structure?view=waits')
+      await page.waitForSelector('[data-tour="structure-map"]')
+      await shoot(page, '29-what-waits')
+    } finally {
+      for (const id of made.reverse()) await request.delete(`${API}/api/nodes/${id}`)
     }
   })
 

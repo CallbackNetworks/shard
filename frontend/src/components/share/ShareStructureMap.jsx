@@ -11,12 +11,10 @@ import s from './ShareStructureMap.module.css'
 import { useShareT } from './shareLang'
 
 /**
- * The shared work, drawn (ADR-0157). Same derivation, same layout algorithms and the
- * same canvas the owner's `/structure` page uses — fed a slice projected from the
- * public payload instead of `GET /api/graph/map`, so the picture a visitor sees cannot
- * drift from the one the owner sees. What this page does *not* take from that page is
- * its orchestration: no search, no filters, no focus, no navigation. A visitor has
- * nowhere to jump to, so a node here selects and nothing more.
+ * The shared work, drawn (ADR-0157), from a slice projected out of the public payload.
+ * It shared its canvas and layouts with the owner's `/structure` page until ADR-0185
+ * gave that page two pictures of its own; this one is now their only user. A visitor
+ * has nowhere to jump to, so a node here selects and nothing more.
  *
  * Dependencies are always drawn (`viewMode = 'dependencies'`): "what is waiting on
  * what" is most of why a stranger opens this link, and it is the relation the page
@@ -26,12 +24,10 @@ import { useShareT } from './shareLang'
  * own i18n, which is the price of drawing it with the same component.
  */
 
-// The owner's map defaults to `territory`, which is a menu of container cards and says
-// nothing about a share holding one project. `sankey` is the default here because it is
-// the layout that grows *downwards*: `lines` puts every task in one row, so a project
-// with a dozen of them is 2350px wide and the fit-to-frame scale drops it to 37% —
-// legible on a full page, unreadable in a band inside a document. Names match the
-// owner's map (ADR-0058: the same thing keeps the same word).
+// `sankey` is the default because it is the layout that grows *downwards*: `lines` puts
+// every task in one row, so a project with a dozen of them is 2350px wide and the
+// fit-to-frame scale drops it to 37% — legible on a full page, unreadable in a band
+// inside a document.
 const STYLES = ['sankey', 'lines', 'network']
 
 // The layouts place one row of task cards under a container; past this the row stops
@@ -177,7 +173,6 @@ export default function ShareStructureMap({ payload, color, title }) {
           isNodeMuted={isNodeMuted}
           isLinkMuted={isLinkMuted}
           onSelect={setSelected}
-          showEmpty={false}
           taskColumnLabel={t('share.structure.tasksColumn')}
         />
       </div>

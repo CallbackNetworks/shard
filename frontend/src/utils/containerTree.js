@@ -1,4 +1,4 @@
-// The container hierarchy behind every structure-map style (ADR-0069).
+// The container hierarchy behind every style of the shared page's map (ADR-0069).
 //
 // `contains` edges make containers nest to any depth, but the map used to draw
 // one flat row of container cards: an inserted level became a sibling of the

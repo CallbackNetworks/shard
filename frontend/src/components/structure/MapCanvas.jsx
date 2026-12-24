@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Boxes, GitFork, Network, Target, UserRound } from 'lucide-react'
 import { computePath, networkPath, ribbonPath, treePath } from '../../utils/structureMapLayout'
 
-function GraphNode({ children, active, muted, color, label, onClick, onDoubleClick, className = '', style }) {
+function GraphNode({ children, active, muted, color, label, onClick, className = '', style }) {
   return (
     <button
       type="button"
@@ -17,7 +17,6 @@ function GraphNode({ children, active, muted, color, label, onClick, onDoubleCli
       ].filter(Boolean).join(' ')}
       style={{ '--node-color': color, ...style }}
       onClick={onClick}
-      onDoubleClick={onDoubleClick}
     >
       {children}
     </button>
@@ -33,11 +32,6 @@ export default function MapCanvas({
   isNodeMuted,
   isLinkMuted,
   onSelect,
-  onOpen,
-  showEmpty,
-  onClearFilters,
-  // The owner's map draws a ranked slice of *signal* tasks and says so. The share map
-  // draws every task the payload holds (ADR-0157), where that heading would be a lie.
   taskColumnLabel,
 }) {
   const { t } = useTranslation()
@@ -129,7 +123,7 @@ export default function MapCanvas({
           )}
           {drawn.has('task') && (
             <div className="kt-map-col-label" style={{ left: layout.columns.task.x, top: layout.labelY ?? layout.padY ?? 6, width: layout.columns.task.w }}>
-              {taskColumnLabel || t('structure.signalTasks')}
+              {taskColumnLabel}
             </div>
           )}
         </>
@@ -141,11 +135,8 @@ export default function MapCanvas({
           color={node.color}
           active={selectedNodeKey === node.id}
           muted={isNodeMuted(node.data)}
-          // A canvas with nowhere to jump (the public share map) must not promise one:
-          // the hint is part of the label only when there is an `onOpen` behind it.
-          label={`${node.name} · ${node.data.status || node.data.risk || node.type}${onOpen ? ` — ${t('structure.doubleClickOpen')}` : ''}`}
+          label={`${node.name} · ${node.data.status || node.data.risk || node.type}`}
           onClick={() => onSelect(node.data)}
-          onDoubleClick={onOpen ? () => onOpen(node.data) : undefined}
           className={`is-${node.type}`}
           style={{ left: node.x, top: node.y, width: node.w, minHeight: node.h }}
         >
@@ -183,13 +174,6 @@ export default function MapCanvas({
           {(node.type === 'goal' || node.type === 'decision') && <em>{node.data.status}</em>}
         </GraphNode>
       ))}
-      {showEmpty && (
-        <div className="kt-map-empty">
-          <strong>{t('structure.noMatches')}</strong>
-          <span>{t('structure.noMatchesHint')}</span>
-          <button type="button" onClick={onClearFilters}>{t('structure.clearFilters')}</button>
-        </div>
-      )}
     </div>
   )
 }

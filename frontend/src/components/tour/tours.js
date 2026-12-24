@@ -78,10 +78,9 @@ export const TOURS = [
     route: '/structure',
     nameKey: 'tour.structure.name',
     steps: [
-      { id: 'style', anchor: '[data-tour="structure-style"]', placement: 'bottom' },
-      { id: 'filters', anchor: '[data-tour="structure-filters"]', placement: 'bottom' },
-      { id: 'stats', anchor: '[data-tour="structure-stats"]', placement: 'bottom' },
-      { id: 'canvas', anchor: '[data-tour="structure-canvas"]', placement: 'top' },
+      { id: 'questions', anchor: '[data-tour="structure-questions"]', placement: 'bottom' },
+      { id: 'answer', anchor: '[data-tour="structure-answer"]', placement: 'top' },
+      { id: 'map', anchor: '[data-tour="structure-lines"], [data-tour="structure-map"]', placement: 'bottom' },
     ],
   },
   {

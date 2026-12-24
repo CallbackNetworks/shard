@@ -20,23 +20,32 @@ They are kept as separate lines because folding them together would make "this i
 mine" read as one more level of nesting. A project can live in one place and belong
 to someone who is somewhere else.
 
-## The structure map
+## The Hierarchy page
 
-![The structure map](/guide/09-structure-map.png)
+![Where the work is](/guide/09-structure-map.png)
 
-The map draws the `contains` nesting. Four styles, same data:
+The Hierarchy page answers two questions. The first is **where the work is**. Every
+unfinished task is one line, from the organization, through the persona, to the project it
+is in. Where the lines are thick is where the work is, and the sentence says it in words.
 
-- **Tree** nests children under their parents, indented.
-- **Sankey** shows the same nesting as flowing bands, ordered depth-first.
-- **Territory** draws each child *inside* its parent's card, so nesting is literal.
-- **Network** is the free-floating web, with lines you can follow by eye.
+- An **orange** end is a late task. A **rose** one has something failed in it.
+- A **dashed** line is a project that belongs to somebody but is not filed under them: there
+  is an `owns` line and no `contains`. Press it and *File it there* puts it in its place. You
+  can undo that.
+- Work that nobody has stands at the bottom, under *With no owner*.
+- A project under two people is one row with lines from both. Its tasks count once.
 
-Drag to pan, scroll to zoom, and use the buttons for zoom and fit. Click a box to
-select it, double-click to open it.
+Press any name to follow its lines and read about that one alone. Press it again, press
+Escape or go back, and it is about everything again.
 
-**Filtering never loses work.** If a filter hides a box that had children, the
-children move up to the top level rather than disappearing with their parent. You
-can always trust that what is on the map is everything the filter matched.
+![What waits for what](/guide/29-what-waits.png)
+
+The second is **what waits for what**. A line runs from the task that comes first to the
+task that waits for it. The sentence names the one holding up the most that nothing is
+holding up in turn, which makes it the one to start on. You make these on a task, under its
+dependencies.
+
+On a phone both are lists, in the same order, with the lines down the side.
 
 ## How big is a project?
 

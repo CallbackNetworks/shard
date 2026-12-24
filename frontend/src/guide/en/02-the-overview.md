@@ -143,7 +143,7 @@ tabs says which focus it is, with *Show everything* beside it.
 
 The menu is grouped by what you are doing, with a gap between groups:
 
-- What is happening now: the Overview, the structure map, activity, analytics
+- What is happening now: the Overview, the Hierarchy page, activity, analytics
 - Thinking it through: goals, decisions, templates, the assistant
 - The plumbing: integrations, automation rules, delivery logs, API keys
 - The raw graph: the data explorer and item types

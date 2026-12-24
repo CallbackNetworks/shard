@@ -40,8 +40,6 @@ function walk(dir, out = []) {
 // "where does this node open":
 //   - `nodeHref.js` is the rule itself; `App.jsx` declares the routes it returns.
 //   - `NodePage.jsx` offers the *same* node's container view — one node, two lenses.
-//   - `MapInspector.jsx` offers "open node page" beside the subject's own page, as the
-//     deliberate raw-node escape hatch, and compares the two so it never draws both.
 //   - `ProjectDetail.jsx` falls back to the node page for a `?focus=` id it could not
 //     find on the board; sending it through the rule would route it back here.
 //     `ContainerView.jsx` does the same for its own list.
@@ -51,7 +49,6 @@ const ALLOWED = new Set([
   'utils/nodeHref.js',
   'App.jsx',
   'pages/NodePage.jsx',
-  'components/structure/MapInspector.jsx',
   'pages/ProjectDetail.jsx',
   'pages/ContainerView.jsx',
   'components/NodeRelationsPanel.jsx',
@@ -76,7 +73,7 @@ describe('one rule decides where a node opens', () => {
     // has shipped twice; naming the callers is what makes the first assertion mean
     // "they all go through the rule" rather than "nobody navigates anywhere".
     const callers = [
-      'pages/StructureMap.jsx',
+      'components/structure/words.js',
       'pages/NodeExplorer.jsx',
       'components/ChildContainersPanel.jsx',
       'components/shared/AncestryTrail.jsx',

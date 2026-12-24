@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { deriveGraphStructure, focusGraph } from '../graphStructure'
+import { deriveGraphStructure } from '../graphStructure'
 
 const nodeTypes = [
   // roles is the canonical capability surface (ADR-0040); NodeTypeOut no longer
@@ -160,57 +160,5 @@ describe('deriveGraphStructure', () => {
     expect(graph.dependencyLinks).toEqual([
       { from: 'task:t2', to: 'task:t1', type: 'dependency', projectId: 'p1' },
     ])
-  })
-})
-
-describe('focusGraph', () => {
-  const graph = deriveGraphStructure(fixture(), nodeTypes, edgeTypes)
-
-  it('returns the graph unchanged without a focus', () => {
-    expect(focusGraph(graph, null)).toBe(graph)
-  })
-
-  it('narrows to the focused identity world', () => {
-    const focused = focusGraph(graph, 'i1')
-    expect(focused.projectNodes.map(p => p.id)).toEqual(['p1']) // c1 has no owner
-    expect(focused.taskNodes.map(t => t.id).sort()).toEqual(['t1', 't2'])
-    expect(focused.customNodes.map(n => n.id)).toEqual(['n1'])
-    expect(focused.stats.projects).toBe(1)
-    expect(focused.stats.unownedProjects).toBe(0)
-    // Cross-boundary links disappear.
-    expect(focused.links.every(l => !l.from.includes('c1') && !l.to.includes('c1'))).toBe(true)
-  })
-})
-
-// ADR-0081: a focus target is not only identity — any container-role node
-// (e.g. a custom "organization" type sitting above identity) is a valid
-// target, and narrowing walks contains+owns rather than matching one id.
-describe('focusGraph — non-identity targets (ADR-0081)', () => {
-  const orgNodeTypes = [
-    ...nodeTypes,
-    { key: 'organization', label: 'Organization', is_builtin: false, roles: ['container'], color: '#f59e0b' },
-  ]
-
-  function orgFixture() {
-    const nodes = [
-      { id: 'org1', type: 'organization', title: 'CGCG', data: {} },
-      { id: 'i1', type: 'identity', title: 'Me', data: { color: '#abc' } },
-      { id: 'p1', type: 'project', title: 'Owned via identity', status: 'active', data: {} },
-      { id: 'p2', type: 'project', title: 'Filed directly under the org', status: 'active', data: {} },
-      { id: 'p3', type: 'project', title: 'Unrelated', status: 'active', data: {} },
-    ]
-    const edges = [
-      { id: 'e1', source_id: 'org1', target_id: 'i1', rel_type: 'contains' },
-      { id: 'e2', source_id: 'i1', target_id: 'p1', rel_type: 'owns' },
-      { id: 'e3', source_id: 'org1', target_id: 'p2', rel_type: 'contains' },
-    ]
-    return { nodes, edges }
-  }
-
-  it('narrows to every project reachable via contains and owns beneath the organization', () => {
-    const graph = deriveGraphStructure(orgFixture(), orgNodeTypes, edgeTypes)
-    const focused = focusGraph(graph, 'org1')
-    expect(focused.projectNodes.map(p => p.id).sort()).toEqual(['org1', 'p1', 'p2'])
-    expect(focused.identityNodes.map(i => i.id)).toEqual(['i1'])
   })
 })

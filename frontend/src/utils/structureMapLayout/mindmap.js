@@ -31,7 +31,7 @@ export function buildMindMapLayout({ visibleProjects, visibleIdentityNodes, visi
 
   // Goals live in a full-width labelled band above the columns; decisions get
   // a matching band below. Relations stay data-only: their arcs render only
-  // while a linked node is selected (mirrors the territory view language).
+  // while a linked node is selected.
   const goalLane = laneNodes.filter(n => n.lane === 'goal')
   const decisionLane = laneNodes.filter(n => n.lane === 'decision')
   const bandCols = Math.max(1, Math.floor((contentW + goalGapH) / (goalW + goalGapH)))

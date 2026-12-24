@@ -75,11 +75,15 @@ rather than hidden.
 
 ## Structure
 
-The container hierarchy, drawn four ways from one forest. Parenting resolves within
-the visible set: a filtered-out parent promotes its children rather than taking them
-with it (ADR-0069).
+Who has the work: one line for each unfinished task, from the organization through the
+persona to its project. A dashed one belongs to somebody but is not filed under them
+(ADR-0185).
 
-![Structure map](screenshots/09-structure-map.png)
+![Where the work is](screenshots/09-structure-map.png)
+
+What waits for what, and the task to start on.
+
+![What waits for what](screenshots/29-what-waits.png)
 
 ---
 

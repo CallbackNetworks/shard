@@ -9,7 +9,7 @@ const ABS_SCALE_MAX = 2
 // Movement below this (px) is a tap/click; beyond it the gesture is a drag.
 const TAP_SLOP = 7
 
-// Pan/zoom/fit state for the structure-map canvas: tracks the frame size via
+// Pan/zoom/fit state for the shared page's map canvas: tracks the frame size via
 // ResizeObserver, computes a fit-to-frame scale, and exposes pointer/keyboard/
 // wheel handlers that pan and zoom around the cursor. Two simultaneous
 // pointers drive a pinch gesture (zoom around the finger midpoint), since

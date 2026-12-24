@@ -1376,7 +1376,7 @@ any CI job still posting to it starts failing silently from the runner's point o
 ### Graph
 
 #### `GET /graph/map?types=&include=data&limit=`
-One-shot `{nodes, edges}` slice of the whole graph (ADR-0037), used by the structure map.
+One-shot `{nodes, edges}` slice of the whole graph (ADR-0037), used by the Hierarchy page.
 
 #### `GET /nodes?type=&query=&status=&unfiled=&sort=&limit=&offset=` · `GET /nodes/{id}`
 The filter lives in `services/node_listing` and both doors call it, so this and

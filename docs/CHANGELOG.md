@@ -28,6 +28,11 @@ which `docker compose up -d --build` on its own does not — see
   how long does it take, are your estimates right. Pick a project and all three are about it.
   The four numbers, heatmap, burndown, velocity and status trend are gone from this page. A
   cycle's burndown is on the project's Cycles tab, and every report stays in the API (ADR-0184).
+- The Hierarchy page answers two questions: where the work is, one line for each unfinished
+  task from the organization through the persona to its project, and what waits for what,
+  with the task to start on. A project that belongs to somebody but is not filed under them
+  can be filed there from the page, and that can be undone. The four drawing styles, zoom,
+  search, filters and the six numbers are gone. Share pages keep their map (ADR-0185).
 
 ### Fixed
 
