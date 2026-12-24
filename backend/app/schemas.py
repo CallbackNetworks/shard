@@ -748,6 +748,10 @@ class WebhookDeliveryOut(BaseModel):
     next_retry_at: datetime | None
     delivered_at: datetime | None
     created_at: datetime
+    # How it stands (ok / again / gave / cut / sending) and why it did not arrive, decided
+    # once in ``delivery_admin`` so the page and an agent read the same answer.
+    state: str | None = None
+    why: str | None = None
 
 
 # --- Activity Log ---

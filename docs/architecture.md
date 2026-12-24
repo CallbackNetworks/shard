@@ -99,7 +99,7 @@ change; only a new *root-level* route does.
 | `bulk` | `/projects/{pid}/tasks/bulk-update` | Multi-task update in one request |
 | `imports` | `/projects/{pid}/import/*` | GitHub / Linear / Trello import |
 | `integrations` | `/integrations` | Outbound notification targets + templates + health |
-| `webhook_logs` | `/integrations/{id}/deliveries`, `/deliveries` | Delivery logs, manual retry, purge |
+| `webhook_logs` | `/integrations/{id}/deliveries`, `/deliveries` | Delivery logs, two-week summary per integration, manual retry, purge |
 | `notifications` | `/notifications` | In-app notification feed |
 | `cicd` | `/cicd/trigger/*` | Outbound build triggers |
 | `api_keys` | `/api-keys` | API key management + agent usage summary |
@@ -205,7 +205,7 @@ the actions bypassed the write surfaces entirely.
 **`scheduler.py`** — asyncio background loop, ticks every 3600 seconds. Seven jobs:
 1. Due-date reminders (`task.due_soon` / `task.overdue`)
 2. Recurring task generation from `RecurrenceRule` templates
-3. Failed webhook delivery retries (backoff: 1, 5, 30, 120, 360 min)
+3. Failed webhook delivery retries (whatever is due at each hourly tick; five attempts in all)
 4. Daily summary email at `SUMMARY_HOUR` UTC
 5. Weekly digest email on `DIGEST_DAY`
 6. SLA aging checks on stalled tasks

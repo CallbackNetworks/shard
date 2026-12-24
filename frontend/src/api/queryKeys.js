@@ -26,6 +26,7 @@ export const qk = {
   bulletin: key('bulletin'),
   activityWatches: key('activity-watches'),
   allDeliveries: key('all-deliveries'),
+  deliverySummary: key('delivery-summary'),
   ancestry: key('ancestry'),
   apiKeys: key('api-keys'),
   assistantConv: key('assistant-conv'),

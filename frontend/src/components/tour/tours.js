@@ -155,8 +155,9 @@ export const TOURS = [
     route: '/webhook-logs',
     nameKey: 'tour.webhookLogs.name',
     steps: [
-      { id: 'filters', anchor: '[data-tour="logs-filters"]', placement: 'bottom' },
-      { id: 'table', anchor: '[data-tour="logs-table"]', placement: 'top' },
+      { id: 'answer', anchor: '[data-tour="deliveries-answer"]', placement: 'top' },
+      { id: 'lines', anchor: '[data-tour="deliveries-lines"]', placement: 'bottom' },
+      { id: 'tabs', anchor: '[data-tour="deliveries-tabs"]', placement: 'bottom' },
     ],
   },
   {

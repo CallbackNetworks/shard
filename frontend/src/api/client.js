@@ -266,6 +266,7 @@ export const dismissNotification = (id) => api.delete(`/notifications/${id}`)
 // Webhook delivery logs
 export const getAllDeliveries = (params = {}) =>
   api.get('/deliveries', { params }).then(r => r.data)
+export const getDeliverySummary = () => api.get('/deliveries/summary').then(r => r.data)
 export const getDeliveries = (integrationId, params = {}) =>
   api.get(`/integrations/${integrationId}/deliveries`, { params }).then(r => r.data)
 export const retryDelivery = (deliveryId) =>

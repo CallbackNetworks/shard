@@ -481,7 +481,11 @@ async def _list_deliveries(
     status: str | None = None,
     limit: int = 20,
     delivery_id: str | None = None,
+    summary: bool = False,
 ) -> str:
+    if summary:
+        result = await _get("/deliveries/summary")
+        return json.dumps(result) if not isinstance(result, str) else result
     if delivery_id:
         result = await _get(f"/deliveries/{delivery_id}")
         return json.dumps(result) if not isinstance(result, str) else result
@@ -1343,8 +1347,8 @@ async def list_integrations() -> str:
         "than one integration: 'events' (deliverable event names), 'sources' (causes an "
         "integration can narrow to), 'templates' (ready-made configs for common CI/CD "
         "platforms; pass integration_id to fetch one by template id), 'health' (delivery "
-        "success rate for one integration) and 'retry_all' (re-send every failed delivery "
-        "for one integration)."
+        "success rate for one integration) and 'retry_all' (send again what did not arrive "
+        "in two weeks, oldest first; it stops at the first failure and says how many remain)."
     )
 )
 async def manage_integration(
@@ -1362,7 +1366,9 @@ async def manage_integration(
         "this is how you find out yours is not arriving. Filter by integration_id or status "
         "(pending/success/failed/dead), or pass delivery_id to fetch one attempt in full — "
         "with the request headers redacted, since a delivery log is a second path out for a "
-        "credential (ADR-0085)."
+        "credential (ADR-0085). Pass summary=true for the short answer instead: every "
+        "integration with how each delivery of the last two weeks stood (ok / again / gave / "
+        "cut) and why."
     )
 )
 async def list_deliveries(
@@ -1370,11 +1376,14 @@ async def list_deliveries(
     status: str | None = None,
     limit: int = 20,
     delivery_id: str | None = None,
+    summary: bool = False,
 ) -> str:
-    return await _list_deliveries(integration_id=integration_id, status=status, limit=limit, delivery_id=delivery_id)
+    return await _list_deliveries(
+        integration_id=integration_id, status=status, limit=limit, delivery_id=delivery_id, summary=summary
+    )
 
 
-@mcp.tool(description="Retry one failed or dead webhook delivery. The retry backoff starts over.")
+@mcp.tool(description="Send one webhook delivery again: a failed or dead one, or one a restart interrupted.")
 async def retry_delivery(delivery_id: str) -> str:
     return await _retry_delivery(delivery_id=delivery_id)
 

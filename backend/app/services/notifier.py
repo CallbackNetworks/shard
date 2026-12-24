@@ -314,6 +314,8 @@ async def _send_webhook_background(
             if resp.is_success:
                 delivery.status = "success"
                 delivery.delivered_at = now
+                # Arrived, so the scheduler has nothing left to try.
+                delivery.next_retry_at = None
                 logger.info("Notified %s [%s] → %s", name, itype, resp.status_code)
             else:
                 delivery.error = f"HTTP {resp.status_code}"
@@ -331,7 +333,7 @@ async def _send_webhook_background(
             delivery = bg_db.query(WebhookDelivery).filter(WebhookDelivery.id == delivery_id).first()
             if not delivery:
                 return
-            delivery.error = str(exc)[:500]
+            delivery.error = (str(exc) or type(exc).__name__)[:500]
             if delivery.attempt >= MAX_ATTEMPTS:
                 delivery.status = "dead"
                 delivery.next_retry_at = None
@@ -362,13 +364,14 @@ async def _send_webhook_inline(
         if resp.is_success:
             delivery.status = "success"
             delivery.delivered_at = now
+            delivery.next_retry_at = None
             db.commit()
             logger.info("Notified %s [%s] → %s", integration.name, integration.type, resp.status_code)
             return True
         else:
             raise httpx.HTTPStatusError(f"HTTP {resp.status_code}", request=resp.request, response=resp)
     except httpx.HTTPError as exc:
-        delivery.error = str(exc)[:500]
+        delivery.error = (str(exc) or type(exc).__name__)[:500]
         if delivery.attempt >= MAX_ATTEMPTS:
             delivery.status = "dead"
             delivery.next_retry_at = None

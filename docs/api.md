@@ -313,7 +313,12 @@ Pre-built integration configurations (Slack, Discord, …) to start from.
 Delivery success rate and recent failure summary for one integration.
 
 #### `POST /integrations/{id}/retry-all`
-Re-queue every failed delivery for this integration.
+Send again what did not arrive in the last two weeks (failed, dead, or interrupted), oldest
+first, one at a time. Stops at the first failure.
+
+```json
+{ "retried": 3, "succeeded": 2, "failed": 1, "stopped": true, "remaining": 4, "why": "down" }
+```
 
 ---
 
@@ -955,7 +960,7 @@ returned (ADR-0055).
 
 #### `GET /integrations/{id}/deliveries`
 Query parameters:
-- `status` — filter by delivery status (`pending`, `success`, `failed`, `dead`)
+- `status` — filter by delivery status (`pending`, `success`, `failed`, `dead`); several may be given, separated by commas
 - `limit` — max results (default 50, max 200)
 - `offset` — pagination offset
 
@@ -970,6 +975,8 @@ Query parameters:
     "request_headers": { ... },
     "attempt": 1,
     "status": "success",
+    "state": "ok",
+    "why": null,
     "status_code": 200,
     "response_body": "OK",
     "error": null,
@@ -979,14 +986,45 @@ Query parameters:
 ]
 ```
 
+`state` is what the delivery came to: `ok`, `again` (failed, will be retried), `gave` (given
+up after five attempts), `cut` (still pending after two minutes: the process was restarted
+while sending, so the outcome is unknown) or `sending`. `why` is the reason when it is not
+`ok`: `key` (401/403), `gone` (404/410), `busy` (429), `moved` (3xx), `down` (5xx), `body`
+(any other 4xx), `slow` (timed out), `lost` (no connection), `cut`.
+
 #### `GET /deliveries`
 All deliveries across every integration; same query parameters as above.
+
+#### `GET /deliveries/summary?days=14`
+Every integration with what was sent to it in the window, oldest first, for the Webhook Logs
+page. No payloads or headers.
+
+```json
+{
+  "days": 14,
+  "now": "ISO 8601",
+  "places": [
+    {
+      "id": "uuid", "name": "Build bot", "kind": "web", "host": "ci.example.com",
+      "events": ["task.done"], "since": null, "code": 401, "said": "token expired",
+      "sent": [
+        { "id": "uuid", "event": "task.done", "at": "ISO 8601", "state": "gave", "why": "key", "tries": 5, "delivered_at": null }
+      ]
+    }
+  ]
+}
+```
+
+`kind` is `web`, `mail` (email integrations write no delivery rows) or `off` (disabled).
+`since` is set only when nothing has arrived since before the window began. `code` and
+`said` are the newest failure's status code and the message in its response.
 
 #### `GET /deliveries/{id}`
 Get a single delivery record with full details.
 
 #### `POST /deliveries/{id}/retry`
-Manually retry a failed or dead delivery. Resets the attempt counter.
+Send a failed, dead or interrupted delivery again now, to the integration's current URL.
+One that arrives is no longer retried by the scheduler.
 
 #### `DELETE /deliveries?older_than_days=30`
 Purge old delivery records. Default: older than 30 days.
@@ -2068,7 +2106,7 @@ credentials nailed shut. Credentials are withheld on read and `null` on write me
 "unchanged" (ADR-0063), so a client can GET, edit one field and PATCH back without
 destroying a secret it was never shown.
 
-#### `GET /api/v1/deliveries` · `GET /api/v1/deliveries/{id}` (`read`)
+#### `GET /api/v1/deliveries` · `GET /api/v1/deliveries/summary` · `GET /api/v1/deliveries/{id}` (`read`)
 #### `POST /api/v1/deliveries/{id}/retry` (`write`) · `DELETE /api/v1/deliveries` (`admin`)
 The delivery log — a webhook's failure mode is silence, so this is how an agent learns one
 failed. Secret header names are derived from the integration and redacted on read as well as

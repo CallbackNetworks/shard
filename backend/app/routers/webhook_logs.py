@@ -40,6 +40,12 @@ def list_all_deliveries(
     )
 
 
+@router.get("/deliveries/summary")
+def delivery_summary(days: int = Query(delivery_admin.WINDOW_DAYS, ge=1, le=90), db: Session = Depends(get_db)):
+    """Every place Shard sends to, with how each delivery in the window stood."""
+    return delivery_admin.summary(db, days=days)
+
+
 @router.get("/integrations/{integration_id}/deliveries", response_model=list[WebhookDeliveryOut])
 def list_deliveries(
     integration_id: str,
@@ -82,7 +88,7 @@ async def manual_retry(delivery_id: str, db: Session = Depends(get_db)):
 
 @router.post("/integrations/{integration_id}/retry-all")
 async def bulk_retry(integration_id: str, db: Session = Depends(get_db)):
-    """Retry all failed/dead deliveries for an integration."""
+    """Send again what did not arrive in two weeks, oldest first, stopping at the first failure."""
     return await delivery_admin.retry_all(db, integration_id)
 
 

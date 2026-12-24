@@ -1,226 +1,316 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { RefreshCw, ChevronDown, ChevronUp, ScrollText, Trash2 } from 'lucide-react'
-import { getAllDeliveries, getIntegrations, retryDelivery, purgeDeliveries } from '../api/client'
+import { bulkRetryDeliveries, getAllDeliveries, getDeliverySummary, purgeDeliveries, retryDelivery } from '../api/client'
 import { qk } from '../api/queryKeys'
-import { DARK, DELIVERY_STATUS_TEXT as STATUS_COLORS } from '../constants/theme'
-import { alpha } from '../utils/color'
-import useBreakpoint from '../hooks/useBreakpoint'
-import { useInvalidatingMutation } from '../hooks/useCrudMutations'
-import EmptyState from '../components/shared/EmptyState'
+import useClock from '../hooks/useClock'
+import { refreshInterval, useUiPrefs } from '../utils/uiPrefs'
+import { DAY, DAYS, boardOf, fromSummary, gapsOf, leadOf } from '../utils/deliveryStanding'
+import Foot from '../components/bulletin/Foot'
+import Lines from '../components/deliveries/Lines'
+import Sent from '../components/deliveries/Sent'
+import { plateWords } from '../components/deliveries/words'
+import b from '../components/bulletin/Bulletin.module.css'
+import s from '../components/deliveries/Deliveries.module.css'
 
-function DeliveryRow({ delivery, integrationMap, isMobile }) {
-  const [expanded, setExpanded] = useState(false)
-  const { t } = useTranslation()
+const ONLY = ['all', 'missed', 'again']
+/** What the list asks the server for under each choice. */
+const STATUS = { missed: 'failed,dead,pending', again: 'failed' }
+const PAGE = 50
+/** Narrower than this the lines go under the names; narrower still, the words go over both. */
+const STACK = 1150, SLIM = 700
 
-  const retry = useInvalidatingMutation({
-    mutationFn: () => retryDelivery(delivery.id),
-    invalidateKeys: [['all-deliveries']],
-  })
+const scroller = () => document.getElementById('main-content')
 
-  const integration = integrationMap[delivery.integration_id]
-  const ts = delivery.delivered_at || delivery.created_at
+function useWidth() {
+  const [width, setWidth] = useState(() => window.innerWidth)
+  useEffect(() => {
+    const read = () => setWidth(window.innerWidth)
+    window.addEventListener('resize', read)
+    return () => window.removeEventListener('resize', read)
+  }, [])
+  return width
+}
 
+function Acts({ actions, busy, onAct }) {
   return (
-    <>
-      <tr
-        onClick={() => setExpanded(v => !v)}
-        style={{ cursor: 'pointer', background: expanded ? 'rgba(var(--kt-ink-rgb), 0.038)' : 'transparent' }}
-      >
-        <td style={tdStyle}>
-          <span style={{
-            fontSize: 13, fontWeight: 500, padding: '2px 8px', borderRadius: 9999,
-            background: alpha(STATUS_COLORS[delivery.status] || '#6b7280', 13),
-            color: STATUS_COLORS[delivery.status] || '#6b7280',
-          }}>
-            {delivery.status}
-          </span>
-        </td>
-        <td style={tdStyle}>{delivery.event}</td>
-        <td style={{ ...tdStyle, color: 'var(--kt-muted)' }}>{integration?.name || delivery.integration_id.slice(0, 8)}</td>
-        <td style={{ ...tdStyle, textAlign: 'center' }}>{delivery.status_code || '—'}</td>
-        <td style={{ ...tdStyle, textAlign: 'center' }}>{delivery.attempt}</td>
-        <td style={{ ...tdStyle, color: 'var(--kt-muted)', whiteSpace: 'nowrap', fontSize: 13 }}>
-          {ts ? new Date(ts).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}
-        </td>
-        <td style={{ ...tdStyle, textAlign: 'right' }} onClick={e => e.stopPropagation()}>
-          {['failed', 'dead'].includes(delivery.status) && (
-            <button
-              onClick={() => retry.mutate()}
-              disabled={retry.isPending}
-              className="kt-btn"
-              style={{ padding: '4px 10px' }}
-            >
-              <RefreshCw size={10} />
-              {retry.isPending ? t('retrying') : t('retry')}
-            </button>
-          )}
-          {expanded ? <ChevronUp size={12} style={{ marginLeft: 8, color: 'var(--kt-muted)' }} /> : <ChevronDown size={12} style={{ marginLeft: 8, color: 'var(--kt-muted)' }} />}
-        </td>
-      </tr>
-      {expanded && (
-        <tr style={{ background: 'rgba(var(--kt-ink-rgb), 0.038)' }}>
-          <td colSpan={7} style={{ padding: '8px 16px 16px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12 }}>
-              <div>
-                <div style={{ fontSize: 13, color: 'var(--kt-muted)', marginBottom: 4, fontWeight: 500 }}>{t('webhookLogs.requestUrl')}</div>
-                <div style={{ fontSize: 13, color: 'var(--kt-muted)', wordBreak: 'break-all' }}>{delivery.request_url}</div>
-              </div>
-              {delivery.error && (
-                <div>
-                  <div style={{ fontSize: 13, color: DARK.danger, marginBottom: 4, fontWeight: 500 }}>{t('error')}</div>
-                  <div style={{ fontSize: 13, color: DARK.danger }}>{delivery.error}</div>
-                </div>
-              )}
-              {delivery.response_body && (
-                <div style={{ gridColumn: '1 / -1' }}>
-                  <div style={{ fontSize: 13, color: 'var(--kt-muted)', marginBottom: 4, fontWeight: 500 }}>{t('webhookLogs.responseBody')}</div>
-                  <pre style={{
-                    fontSize: 13, color: 'var(--kt-muted)', background: 'rgba(0,0,0,0.3)',
-                    padding: 8, overflow: 'auto', maxHeight: 120, margin: 0,
-                  }}>{delivery.response_body}</pre>
-                </div>
-              )}
-              <div style={{ gridColumn: '1 / -1' }}>
-                <div style={{ fontSize: 13, color: 'var(--kt-muted)', marginBottom: 4, fontWeight: 500 }}>{t('webhookLogs.payload')}</div>
-                <pre style={{
-                  fontSize: 13, color: 'var(--kt-muted)', background: 'rgba(0,0,0,0.3)',
-                  padding: 8, overflow: 'auto', maxHeight: 150, margin: 0,
-                }}>{JSON.stringify(delivery.payload, null, 2)}</pre>
-              </div>
-            </div>
-          </td>
-        </tr>
-      )}
-    </>
+    <div className={s.do}>
+      {actions.map(a => (a.to
+        ? <Link key={a.label} to={a.to}>{a.label}</Link>
+        : <button key={a.label} type="button" data-act={a.act} disabled={a.disabled} aria-disabled={busy || undefined} onClick={busy || a.disabled ? undefined : () => onAct(a)}>{a.label}</button>))}
+    </div>
   )
 }
 
-const tdStyle = {
-  padding: '8px 12px', fontSize: 13.5, color: DARK.text,
-  borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.05)', verticalAlign: 'middle',
-}
-
-const thStyle = {
-  padding: '8px 12px', fontSize: 13, fontWeight: 500, color: 'var(--kt-muted)',
-  background: 'rgba(var(--kt-ink-rgb), 0.03)', borderBottom: '1px solid rgba(var(--kt-ink-rgb), 0.07)',
-  textAlign: 'left', whiteSpace: 'nowrap',
-}
-
+/**
+ * Webhook deliveries (ADR-0186): does it arrive, and what was sent.
+ *
+ * One line for each place Shard sends to. It runs while things arrive and stops where
+ * they stopped, and the words say which place, since when, why, and what can be done.
+ * The angle, the place picked out and the list's filters are in the address.
+ */
 export default function WebhookLogs() {
-  const { t } = useTranslation()
-  const bp = useBreakpoint()
-  const isMobile = bp === 'mobile'
-  const [statusFilter, setStatusFilter] = useState('')
-  const [integrationFilter, setIntegrationFilter] = useState('')
-  const [offset, setOffset] = useState(0)
-  const limit = 50
+  const { t, i18n } = useTranslation()
+  const prefs = useUiPrefs(), clock = useClock(), client = useQueryClient()
+  const [params, setParams] = useSearchParams()
+  const view = params.get('view') === 'log' ? 'log' : 'arrive'
+  const only = ONLY.includes(params.get('only')) ? params.get('only') : 'all'
+  const to = params.get('to') || ''
+  const width = useWidth(), stack = width < STACK, slim = width < SLIM
 
-  const { data: integrations = [] } = useQuery({
-    queryKey: qk.integrations(),
-    queryFn: getIntegrations,
+  const summary = useQuery({ queryKey: qk.deliverySummary(), queryFn: getDeliverySummary, refetchInterval: refreshInterval(60000, prefs), staleTime: 15000 })
+  const read = useMemo(() => (summary.data ? fromSummary(summary.data) : null), [summary.data])
+  const now = read?.now ?? 0
+
+  // A re-send that has just failed outweighs what got through before it.
+  const [halted, setHalted] = useState(() => new Set())
+  // The order the places were first drawn in, kept while the page is up.
+  const order = useRef(null)
+  const board = useMemo(() => {
+    if (!read) return null
+    const next = boardOf(read.places, { order: order.current, halted })
+    order.current = next.map(x => x.p.id)
+    return next
+  }, [read, halted])
+
+  const asked = params.get('at')
+  const at = board?.some(x => x.p.id === asked) ? asked : null
+  const [top, setTop] = useState(null)
+  const [sure, setSure] = useState(null), [did, setDid] = useState(null), [busy, setBusy] = useState(null)
+  const [turn, setTurn] = useState(0), [said, setSaid] = useState('')
+  const lead = board ? leadOf(board) : null
+  // On a phone the answer opens under the name, unless the words above already give it.
+  const below = slim && !!at && top !== at && lead !== at
+  const say = { t, lang: i18n.language, now, at, sure, did }
+  const words = board ? plateWords(board, { ...say, top: below }) : null
+  const answer = board && below ? plateWords(board, say) : null
+
+  // ---- the list ----
+  const [open, setOpen] = useState(null), [old, setOld] = useState(null)
+  const since = useMemo(() => (now ? new Date(Math.floor(now / 36e5) * 36e5 - DAYS * DAY).toISOString() : null), [now])
+  const list = useInfiniteQuery({
+    queryKey: qk.allDeliveries(only, to, since),
+    queryFn: ({ pageParam }) => getAllDeliveries({ ...(STATUS[only] && { status: STATUS[only] }), ...(to && { integration_id: to }), since, limit: PAGE, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (last, all) => (last.length < PAGE ? undefined : all.length * PAGE),
+    enabled: view === 'log' && !!since, placeholderData: was => was, refetchInterval: refreshInterval(60000, prefs),
+  })
+  // A row that moved from one page to the next between two fetches is shown once.
+  const rows = useMemo(() => [...new Map((list.data?.pages || []).flat().map(row => [row.id, row])).values()], [list.data])
+  const title = useMemo(() => {
+    if (!read) return ''
+    const place = read.places.find(p => p.id === to), name = place?.name
+    const all = (place ? [place] : read.places).flatMap(p => p.sent)
+    if (!all.length) return place ? t('deliveries.logNone', { name }) : t('deliveries.none')
+    const missed = all.filter(x => x.state !== 'ok'), cut = missed.filter(x => x.state === 'cut').length
+    const count = only === 'all' ? all.length : only === 'again' ? all.filter(x => x.state === 'again').length : missed.length
+    if (only === 'again') return count ? t('deliveries.logTry', { count }) : t('deliveries.logTry0')
+    if (only === 'missed' && cut) return cut === count ? t('deliveries.logUnsure', { count }) : t('deliveries.logMixed', { count })
+    if (only === 'missed') return count ? t(place ? 'deliveries.logToMissed' : 'deliveries.logMissed', { count, name }) : t(place ? 'deliveries.logToMissed0' : 'deliveries.logMissed0', { name })
+    return t(place ? 'deliveries.logTo' : 'deliveries.logAll', { count, name })
+  }, [read, only, to, t])
+
+  // ---- the address ----
+  const root = useRef(null), desk = useRef(null)
+  const go = useCallback((next, replace) => {
+    const want = { view, at, only, to, ...next }
+    const put = { view: want.view === 'log' ? 'log' : null, at: want.view === 'log' ? null : want.at, only: want.view === 'log' && want.only !== 'all' ? want.only : null, to: want.view === 'log' ? want.to : null }
+    setParams(Object.fromEntries(Object.entries(put).filter(([, v]) => v)), { replace })
+  }, [view, at, only, to, setParams])
+
+  // After a press: where the keyboard goes, and the name under the finger stays put.
+  const next = useRef(null)
+  const then = useCallback((focus, hold) => { next.current = { focus, hold } }, [])
+  useLayoutEffect(() => {
+    const todo = next.current
+    if (!todo) return
+    next.current = null
+    // What was pressed may be gone by now (a row that arrived leaves the list of misses).
+    // The headline to go to is the one under the name, where the answer opened there.
+    const find = sel => root.current?.querySelector(sel)
+    const el = todo.focus && ((todo.focus === 'h1' && find(`.${s.ans} h2`)) || find(todo.focus) || find('h1'))
+    el?.focus({ preventScroll: true })
+    const box = scroller()
+    if (!stack || !box) return
+    const name = todo.hold && root.current.querySelector(`[data-id="${CSS.escape(todo.hold.id)}"]`)
+    if (name) box.scrollTop += name.getBoundingClientRect().top - todo.hold.top
+    // The answer was pressed for, so it is brought into sight.
+    const read = root.current.querySelector(`.${s.ans}`) || (todo.hold?.words && desk.current)
+    if (!read) return
+    const r = read.getBoundingClientRect(), over = r.bottom + 16 - window.innerHeight
+    if (read === desk.current) { if (r.top < 0 || r.top > window.innerHeight * 0.6) box.scrollTop += r.top - 12 } else if (over > 0) box.scrollTop += Math.min(over, (name?.getBoundingClientRect().top ?? over) - 16)
   })
 
-  const integrationMap = Object.fromEntries(integrations.map(i => [i.id, i]))
+  const pick = useCallback((id, el) => {
+    const hold = el ? { id, top: el.getBoundingClientRect().top } : null
+    setTop(null); setSure(null)
+    go({ at: at === id ? null : id })
+    then(`[data-id="${CSS.escape(id)}"]`, hold)
+  }, [at, go, then])
+  const release = useCallback(() => {
+    if (!at) return
+    const id = at
+    setTop(null); setSure(null)
+    go({ at: null })
+    then(stack ? `[data-id="${CSS.escape(id)}"]` : 'h1')
+  }, [at, stack, go, then])
 
-  const { data: deliveries = [], isLoading, refetch } = useQuery({
-    queryKey: qk.allDeliveries(statusFilter, integrationFilter, offset),
-    queryFn: () => getAllDeliveries({
-      ...(statusFilter && { status: statusFilter }),
-      ...(integrationFilter && { integration_id: integrationFilter }),
-      limit,
-      offset,
-    }),
-  })
+  const refresh = () => Promise.all([qk.deliverySummary(), qk.allDeliveries()].map(queryKey => client.invalidateQueries({ queryKey })))
+  const halt = (id, yes) => setHalted(was => { const set = new Set(was); if (yes) set.add(id); else set.delete(id); return set })
+  const act = async a => {
+    const place = board?.find(x => x.p.id === a.id)
+    // From the words on a phone, the place they name becomes the place they are about.
+    if (a.act === 'pick') { if (slim) setTop(a.id); setSure(null); go({ at: a.id }); then('h1', { words: true }); return }
+    if (a.act === 'log') { setOpen(null); go({ view: 'log', to: a.id, only: a.only ? 'missed' : 'all' }); then('h1'); scroller()?.scrollTo?.(0, 0); return }
+    if (a.act === 'ask') { setSure(a.id); if (at !== a.id) go({ at: a.id }); then('[data-act="nosend"]'); setSaid(t('deliveries.ask')); return }
+    if (a.act === 'nosend') { setSure(null); then('[data-act="ask"]'); return }
+    if (a.act === 'reload') { summary.refetch(); return }
+    setBusy(a.id)
+    if (a.act === 'try') {
+      setDid({ id: a.id, s: 'busy' })
+      const first = place.r.m[0]
+      const ok = await retryDelivery(first.id).then(row => row.status === 'success', () => false)
+      halt(a.id, !ok)
+      await refresh()
+      setDid({ id: a.id, s: ok ? 'worked' : 'no' })
+      setSaid(ok ? t('deliveries.worked', { name: place.p.name }) : t('deliveries.still'))
+    }
+    if (a.act === 'rest') {
+      const cut = place.r.s === 'unsure'
+      const got = await bulkRetryDeliveries(a.id).catch(() => ({ stopped: true, succeeded: 0, why: null }))
+      halt(a.id, got.stopped)
+      await refresh()
+      setSure(null)
+      setDid(got.stopped ? { id: a.id, s: 'halt', n: got.succeeded, why: got.why } : { id: a.id, s: 'all', cut })
+      setSaid(got.stopped ? t(got.succeeded ? 'deliveries.halt' : 'deliveries.halt0', { name: place.p.name }) : t(cut ? 'deliveries.sentCut' : 'deliveries.sentAll'))
+    }
+    if (at !== a.id) go({ at: a.id })
+    setBusy(null)
+    then('h1')
+  }
 
-  const purge = useInvalidatingMutation({
-    mutationFn: () => purgeDeliveries(30),
-    invalidateKeys: [['all-deliveries']],
-  })
+  const resend = async row => {
+    setBusy(row.id)
+    const ok = await retryDelivery(row.id).then(got => got.status === 'success', () => false)
+    halt(row.integration_id, !ok)
+    await refresh()
+    setBusy(null)
+    setDid({ id: row.id, s: ok ? 'worked' : 'no' })
+    setSaid(t(ok ? 'deliveries.resent' : 'deliveries.resentNo'))
+    then(`[data-row="${CSS.escape(row.id)}"]`)
+  }
+  const onOld = async what => {
+    if (what === 'ask') { setOld('ask'); then('[data-old="no"]'); return }
+    if (what === 'no') { setOld(null); then('[data-old="ask"]'); return }
+    const ok = await purgeDeliveries(30).then(() => true, () => false)
+    await refresh()
+    setOld(ok ? 'done' : 'failed')
+    setSaid(t(ok ? 'deliveries.oldDone' : 'deliveries.oldFailed'))
+    then('[data-old="said"]')
+  }
+
+  useEffect(() => {
+    const hear = e => {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('[role="dialog"], [aria-modal="true"]')) return
+      if (sure) { setSure(null); then('[data-act="ask"]') } else if (old === 'ask') { setOld(null); then('[data-old="ask"]') } else if (view === 'log' && open) { const id = open; setOpen(null); then(`[data-row="${CSS.escape(id)}"]`) } else if (view === 'arrive' && at) {
+        const id = at
+        setTop(null)
+        go({ at: null })
+        then(`[data-id="${CSS.escape(id)}"]`)
+      }
+    }
+    document.addEventListener('keydown', hear)
+    return () => document.removeEventListener('keydown', hear)
+  }, [sure, old, view, open, at, go, then])
+
+  // The rail is lettering over this page, as it is over a picture.
+  useEffect(() => {
+    document.documentElement.setAttribute('data-scene', 'on')
+    return () => document.documentElement.removeAttribute('data-scene')
+  }, [])
+
+  const bare = !!words?.bare, hasWords = !!words
+  // Where the words stand, for the lines that run beside them.
+  const [room, setRoom] = useState(null)
+  useLayoutEffect(() => {
+    const scene = root.current, plate = desk.current
+    if (stack || !scene || !plate) { setRoom(null); return undefined }
+    const measure = () => {
+      const box = scene.getBoundingClientRect(), d = plate.getBoundingClientRect()
+      const got = { width: box.width, height: box.height, x0: Math.round(d.left - box.left), deskTop: Math.round(d.top - box.top), deskRight: Math.round(d.right - box.left) }
+      setRoom(was => (was && Object.keys(got).every(k => was[k] === got[k]) ? was : got))
+    }
+    measure()
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    watch?.observe(scene); watch?.observe(plate)
+    return () => watch?.disconnect()
+  }, [stack, view, hasWords, bare])
+
+  const broken = !read && summary.isError
+  const marks = useMemo(() => {
+    if (!board) return {}
+    const all = board.flatMap(x => x.p.sent)
+    return { gap: board.some(x => gapsOf(x.p, now, { back: x.r.s === 'back' }).length), miss: all.some(x => x.state !== 'ok' && x.state !== 'cut'), cut: all.some(x => x.state === 'cut') }
+  }, [board, now])
+  const shown = view === 'log' ? 'list' : bare || broken ? 'bare' : 'pic'
+  const onEmpty = e => { if (view === 'arrive' && at && !stack && !e.target.closest('button, a, section, nav, footer')) release() }
+  const plate = broken ? { tag: t('deliveries.tag.noAnswer'), title: t('deliveries.error'), lines: [], actions: [{ act: 'reload', label: t('deliveries.retry') }] } : words
 
   return (
-    <div className="kt-page">
-      <div className="kt-page-header">
-        <div className="kt-page-heading">
-          <h1 className="kt-page-title">{t('webhookLogs.title')}</h1>
-          <div className="kt-page-subtitle">{t('webhookLogs.subtitle')}</div>
-        </div>
-        <div className="kt-toolbar">
-          <button onClick={() => refetch()} className="kt-btn">
-            <RefreshCw size={12} /> Refresh
-          </button>
-          <button
-            onClick={() => { if (window.confirm(t('webhookLogs.purgeConfirm'))) purge.mutate() }}
-            className="kt-btn kt-btn-danger"
-          >
-            <Trash2 size={12} /> {t('webhookLogs.purgeOld')}
-          </button>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div data-tour="logs-filters" style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-        <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setOffset(0) }} className="kt-input" style={{ width: 'auto' }}>
-          <option value="">{t('webhookLogs.allStatuses')}</option>
-          <option value="success">{t('success')}</option>
-          <option value="failed">{t('failed')}</option>
-          <option value="dead">{t('webhookLogs.dead')}</option>
-          <option value="pending">{t('pending')}</option>
-        </select>
-        <select value={integrationFilter} onChange={e => { setIntegrationFilter(e.target.value); setOffset(0) }} className="kt-input" style={{ width: 'auto' }}>
-          <option value="">{t('webhookLogs.allIntegrations')}</option>
-          {integrations.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
-        </select>
-      </div>
-
-      {/* Table */}
-      <div className="kt-panel" data-tour="logs-table" style={{ overflow: 'hidden' }}>
-        {isLoading ? (
-          <div style={{ textAlign: 'center', padding: 48, color: 'var(--kt-muted)', fontSize: 14 }}>Loading...</div>
-        ) : deliveries.length === 0 ? (
-          <EmptyState
-            icon={<ScrollText size={32} className="kt-empty-icon" />}
-            message={t('webhookLogs.noDeliveries')}
-          />
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr>
-                  <th style={thStyle}>{t('status')}</th>
-                  <th style={thStyle}>{t('event')}</th>
-                  <th style={thStyle}>{t('webhookLogs.integration')}</th>
-                  <th style={{ ...thStyle, textAlign: 'center' }}>{t('webhookLogs.httpCode')}</th>
-                  <th style={{ ...thStyle, textAlign: 'center' }}>{t('webhookLogs.attempts')}</th>
-                  <th style={thStyle}>{t('time')}</th>
-                  <th style={{ ...thStyle, textAlign: 'right' }}>{t('actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {deliveries.map(d => (
-                  <DeliveryRow key={d.id} delivery={d} integrationMap={integrationMap} isMobile={isMobile} />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Pagination */}
-      {(deliveries.length === limit || offset > 0) && (
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 16 }}>
-          <button onClick={() => setOffset(Math.max(0, offset - limit))} disabled={offset === 0} className="kt-btn">
-            {t('previous')}
-          </button>
-          <span style={{ fontSize: 13.5, color: 'var(--kt-muted)', padding: '6px 12px' }}>
-            {offset + 1}–{offset + deliveries.length}
-          </span>
-          <button onClick={() => setOffset(offset + limit)} disabled={deliveries.length < limit} className="kt-btn">
-            {t('next')}
-          </button>
-        </div>
+    <div className={`${b.scene} ${s.page} ${stack ? s.stack : ''} ${s[shown]}`} ref={root} data-view={view} onClick={onEmpty}>
+      <div className={`${b.shade} ${b.studio}`} />
+      {!(shown === 'bare') && (
+        <nav className={b.tabs} aria-label={t('deliveries.questions')} data-tour="deliveries-tabs">
+          <button type="button" aria-current={view === 'arrive' ? 'page' : undefined} onClick={() => view !== 'arrive' && go({ view: 'arrive', at: null })}>{t('deliveries.tabs.arrive')}</button>
+          <button type="button" aria-current={view === 'log' ? 'page' : undefined} onClick={() => { if (view !== 'log') { setOpen(null); go({ view: 'log', only: 'all', to: '' }) } }}>{t('deliveries.tabs.log')}</button>
+        </nav>
       )}
+      {!read && !broken && <p className={s.loading} role="status">{t('deliveries.loading')}</p>}
+
+      {view === 'arrive' && plate && (
+        <section className={s.desk} ref={desk} data-tour="deliveries-answer">
+          <div className={s.strap}>
+            <span className={s.tag}>{plate.tag}</span>
+            {plate.picked && <button type="button" className={s.back} onClick={release}>{t('deliveries.all')}</button>}
+          </div>
+          <div className={s.head}><h1 tabIndex={-1} aria-live="polite">{plate.title}</h1></div>
+          <div className={s.more}>
+            {plate.lines.length > 0 && <p>{plate.lines.map(line => <span key={line}>{line}</span>)}</p>}
+            <Acts actions={plate.actions} busy={!!busy} onAct={act} />
+          </div>
+        </section>
+      )}
+      {view === 'arrive' && board && !bare && (
+        <Lines
+          stack={stack} slim={slim} board={board} now={now} at={at} lead={lead} top={top} room={room} turn={turn}
+          onPick={pick} onTurn={() => setTurn(n => n + 1)}
+          answer={answer && (
+            <div className={s.ans}>
+              <h2 tabIndex={-1}>{answer.title}</h2>
+              {answer.lines.length > 0 && <p>{answer.lines.map(line => <span key={line}>{line}</span>)}</p>}
+              <Acts actions={answer.actions} busy={!!busy} onAct={act} />
+            </div>
+          )}
+        />
+      )}
+      {view === 'log' && read && (
+        <Sent
+          title={title} rows={rows} places={read.places} now={now} only={only} to={to} open={open} did={did} busy={busy}
+          more={!!list.hasNextPage} fetching={list.isFetchingNextPage} loading={list.isLoading} sure={old}
+          onOnly={key => { setOpen(null); go({ only: key }, true) }}
+          onTo={id => { setOpen(null); go({ to: id }, true) }}
+          onOpen={id => { setDid(null); setOpen(was => (was === id ? null : id)) }}
+          onResend={resend} onMore={() => list.fetchNextPage()} onOld={onOld}
+        />
+      )}
+
+      <Foot now={clock}>
+        {shown === 'pic' && marks.gap && <span className={s.key}><svg width="44" height="18" aria-hidden="true"><path d="M0 12H15M31 12H44" stroke="currentColor" strokeWidth="1.3" /></svg>{t('deliveries.key.gap')}</span>}
+        {shown === 'pic' && marks.miss && <span className={s.key}><svg width="10" height="18" aria-hidden="true"><path d="M5 1v16" className={s.miss} /></svg>{t('deliveries.key.miss')}</span>}
+        {shown === 'pic' && marks.cut && <span className={s.key}><svg width="10" height="18" aria-hidden="true"><path d="M5 1v16" className={`${s.miss} ${s.dim}`} /></svg>{t('deliveries.key.cut')}</span>}
+      </Foot>
+      <p className={s.sr} role="status">{said}</p>
     </div>
   )
 }

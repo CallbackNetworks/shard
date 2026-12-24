@@ -150,7 +150,7 @@ describe('the two locales describe the same app', () => {
       'integrations.webhookUrlPlaceholder', 'integrations.recipientsPlaceholder',
       'integrations.signingSecretPlaceholder', 'integrations.authBearer',
       'integrations.authBasic', 'integrations.authApiKey', 'integrations.taskCreated',
-      'webhookLogs.httpCode', 'project.colId', 'overview.colPct',
+      'project.colId', 'overview.colPct',
       'project.repoUrlPlaceholder', 'settings.llmBaseUrl', 'bulletin.hand.ci',
     ])
     const identical = Object.keys(en).filter(k => zh[k] === en[k] && !PROPER_NOUNS.has(k))

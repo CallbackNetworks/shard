@@ -236,6 +236,33 @@ def api_list_deliveries(
 
 
 @sub_router.get(
+    "/deliveries/summary",
+    summary="Does it arrive: every target and how each delivery stood",
+    description=(
+        "One entry per integration this key can see, with its deliveries over the last `days` "
+        "oldest first: `state` is `ok`, `again` (will be retried), `gave` (given up) or `cut` "
+        "(interrupted by a restart, outcome unknown), and `why` names the reason. Requires `read` scope."
+    ),
+    responses=_auth_errors,
+)
+def api_delivery_summary(
+    days: int = Query(delivery_admin.WINDOW_DAYS, ge=1, le=90),
+    db: Session = Depends(get_db),
+    api_key: ApiKey = Depends(_get_api_key),
+):
+    _require_scope(api_key, "read")
+
+    def allowed(integration: Integration) -> bool:
+        try:
+            _owned(db, api_key, integration, writing=False)
+        except HTTPException:
+            return False
+        return True
+
+    return delivery_admin.summary(db, days=days, allowed=allowed)
+
+
+@sub_router.get(
     "/deliveries/{delivery_id}",
     response_model=WebhookDeliveryOut,
     summary="One delivery attempt",
@@ -252,7 +279,10 @@ def api_get_delivery(delivery_id: str, db: Session = Depends(get_db), api_key: A
     "/deliveries/{delivery_id}/retry",
     response_model=WebhookDeliveryOut,
     summary="Retry one failed delivery",
-    description="Only `failed` or `dead` deliveries can be retried; the backoff starts over. Requires `write` scope.",
+    description=(
+        "A `failed` or `dead` delivery, or one a restart interrupted, is sent again to the "
+        "integration's current address. Requires `write` scope."
+    ),
     responses=_auth_errors,
 )
 async def api_retry_delivery(delivery_id: str, db: Session = Depends(get_db), api_key: ApiKey = Depends(_get_api_key)):
@@ -276,7 +306,7 @@ def api_integration_health(integration_id: str, db: Session = Depends(get_db), a
 
 @sub_router.post(
     "/integrations/{integration_id}/retry-all",
-    summary="Retry every failed delivery for an integration",
+    summary="Send again what did not arrive, oldest first, stopping at the first failure",
     responses=_auth_errors,
 )
 async def api_retry_all(integration_id: str, db: Session = Depends(get_db), api_key: ApiKey = Depends(_get_api_key)):

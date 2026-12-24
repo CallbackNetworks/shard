@@ -46,7 +46,7 @@ export default function DeliveryLog({ integrationId }) {
 
   const bulkRetryMut = useInvalidatingMutation({
     mutationFn: () => bulkRetryDeliveries(integrationId),
-    invalidateKeys: [['deliveries', integrationId], ['integration-health', integrationId]],
+    invalidateKeys: [['deliveries', integrationId], ['integration-health', integrationId], qk.deliverySummary()],
     onSuccess: (data) => {
       globalAddToast(t('integrations.bulkRetryResult', data), 'info')
     },

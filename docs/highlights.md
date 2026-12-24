@@ -166,7 +166,7 @@ Every task gets a unique callback URL. Point your CI/CD pipeline at it and task 
 - **Signature verification:** Supports GitHub HMAC-SHA256, GitLab token, and generic HMAC signatures
 - **Replay protection:** Optional timestamp-based rejection of stale webhook deliveries
 - **Outbound notifications:** When tasks complete, Shard fires webhooks (with HMAC signing) or sends emails to configured integrations
-- **Retry with backoff:** Failed outbound deliveries retry at `[1, 5, 30, 120, 360]` minute intervals
+- **Retry with backoff:** Failed outbound deliveries are retried about once an hour, five attempts in all
 
 ---
 

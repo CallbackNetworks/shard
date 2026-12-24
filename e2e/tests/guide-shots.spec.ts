@@ -242,7 +242,6 @@ test.describe('guide screenshots', () => {
       // describing a screen the reader had never been shown.
       ['/goals', '20-goals'],
       ['/templates', '21-templates'],
-      ['/webhook-logs', '23-webhook-logs'],
       ['/api-keys', '24-api-keys'],
       ['/guide', '27-guide'],
     ]
@@ -250,6 +249,40 @@ test.describe('guide screenshots', () => {
       await open(page, path)
       await shoot(page, name)
     }
+  })
+
+  /**
+   * The Webhook Logs page (ADR-0186) draws two weeks of deliveries, and one of its lines
+   * has to stop for the picture to show what the page is for. Two weeks of history and a
+   * receiver that has been refusing since Tuesday cannot be made through the API in a test
+   * run, so this one picture is of the real page over a summary written here.
+   */
+  test('the webhook deliveries', async ({ page }) => {
+    const now = Date.now(), HOUR = 3600000
+    let seed = 7
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    const place = (id: string, name: string, perDay: number, miss: (h: number) => string | null, more = {}) => {
+      const sent = Array.from({ length: perDay * 14 }, (_, i) => {
+        const h = rnd() * 14 * 24, why = miss(h)
+        const at = new Date(now - h * HOUR).toISOString()
+        return { id: `${id}-${i}`, event: rnd() < 0.6 ? 'task.done' : 'task.created', at, state: why ? (h < 4 ? 'again' : 'gave') : 'ok', why, tries: why ? Math.min(5, 1 + Math.floor(h)) : 1, delivered_at: why ? null : at }
+      }).sort((a, b) => (a.at < b.at ? -1 : 1))
+      return { id, name, kind: 'web', host: `${id}.example.com`, events: ['task.done', 'task.created'], since: null, code: null, said: null, sent, ...more }
+    }
+    const summary = {
+      days: 14,
+      now: new Date(now).toISOString(),
+      places: [
+        place('build', 'Build bot', 7, h => (h < 52 ? 'key' : null), { code: 401, said: 'token expired' }),
+        place('chat', 'Team chat', 11, h => (h > 170 && h < 174 ? 'down' : null)),
+        place('wall', 'Wall display', 30, () => null),
+        place('nightly', 'Nightly build', 3, () => null),
+      ],
+    }
+    await page.route('**/api/deliveries/summary*', route => route.fulfill({ json: summary }))
+    await open(page, '/webhook-logs')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Build')
+    await shoot(page, '23-webhook-logs')
   })
 
   /**

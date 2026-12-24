@@ -357,7 +357,7 @@ Add `"project_id"` to scope the subscription to one project.
 
 A task the scheduler generated carries `source: "scheduler"` in the payload, which is how
 you tell scheduled work apart from a task somebody just typed. Deliveries are HMAC-signed
-(`X-Signature`), logged, and retried on failure at 1, 5, 30, 120 and 360 minutes.
+(`X-Signature`), logged, and retried on failure about once an hour, five attempts in all.
 
 **A retry can wake the same agent twice for the same task.** If your work has a side effect
 that must not happen twice (sending mail, opening a PR), make that action idempotent on your

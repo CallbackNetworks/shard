@@ -37,13 +37,20 @@ explicitly.
 
 ## The delivery log
 
-![The delivery log](/guide/23-webhook-logs.png)
+![Webhook deliveries](/guide/23-webhook-logs.png)
 
-Every attempt is recorded: the event, where it went, the HTTP code that came back,
-and how many attempts it took. Open a row for the exact request and response.
+**Webhook Logs** opens on the delivery status. Each integration has one line covering the
+last two weeks; it rises with the number of notifications delivered and breaks where
+delivery stopped. Each mark under a line is one notification that was not delivered. The
+panel states which integration is failing, since when and why, with the actions available.
 
-Failures are retried on a widening schedule — after 1 minute, then 5, 30, 120 and
-360. After that the delivery is marked **dead**.
+The **Delivery log** tab lists every notification. Open a row for the response and the
+exact request.
+
+A failed notification is retried about once an hour, five attempts in all. After that it
+is given up. **Resend** sends with the original content, oldest first, and stops at the
+first failure. A notification interrupted by a restart is shown as unconfirmed; resending
+it may deliver it twice.
 
 This log exists because **a webhook's failure mode is silence**. Nothing goes wrong
 on your screen when a webhook stops arriving somewhere else, so it has to be written

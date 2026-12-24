@@ -33,6 +33,13 @@ which `docker compose up -d --build` on its own does not — see
   with the task to start on. A project that belongs to somebody but is not filed under them
   can be filed there from the page, and that can be undone. The four drawing styles, zoom,
   search, filters and the six numbers are gone. Share pages keep their map (ADR-0185).
+- The Webhook Logs page says whether notifications arrive: one line for each integration
+  over two weeks, broken where delivery stopped, with which integration, since when, why and
+  what can be done. The log of every delivery is its second tab. The old table, its status
+  filter and the Refresh button are gone (ADR-0186).
+- **Resending changes.** `POST /integrations/{id}/retry-all` (both APIs, MCP
+  `manage_integration`) sends the last two weeks' undelivered notifications oldest first and
+  stops at the first failure; its result adds `stopped`, `remaining` and `why`.
 
 ### Fixed
 
@@ -40,9 +47,18 @@ which `docker compose up -d --build` on its own does not — see
   before it was. It is now read back from the activity log, on share pages, in
   `/api/v1/analytics/status-trend` and in MCP `get_analytics`. Without a project it
   also counts a task and its subtasks once, like every other total.
+- A notification resent by hand and delivered was still retried by the scheduler later. It
+  no longer is.
+- A notification interrupted by a restart stayed pending for good with no way to send it.
+  It now reads as unconfirmed and can be resent.
+- The docs gave a retry schedule of 1, 5, 30, 120 and 360 minutes. Retries run about once
+  an hour, five attempts in all; the docs now say so.
 
 ### Added
 
+- `GET /deliveries/summary` (internal, `/api/v1`, MCP `list_deliveries(summary=true)`): every
+  integration with its deliveries of the last two weeks, each with a `state` and a `why`.
+  Delivery rows carry the same two fields, and `status` accepts a comma-separated list.
 - `work-history`, the report behind the Analytics page, on `/api/v1/analytics/work-history`
   and in MCP `get_analytics`.
 - A number on the Analytics page opens the Overview's task list with exactly what it counted:

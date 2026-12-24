@@ -143,10 +143,11 @@ speaking either protocol (ADR-0096, ADR-0097).
 ![Workflow rules](screenshots/13-workflow-rules.png)
 ![Integrations](screenshots/14-integrations.png)
 
-Every delivery attempt is logged with a widening retry schedule, because a webhook's
-failure mode is silence (ADR-0085).
+Every delivery is logged and retried about once an hour, because a webhook's failure mode is
+silence (ADR-0085). The page draws one line for each integration and says which one is not
+being reached, since when and why (ADR-0186).
 
-![Delivery log](screenshots/23-webhook-logs.png)
+![Webhook deliveries](screenshots/23-webhook-logs.png)
 
 ---
 

@@ -366,7 +366,9 @@ Add arbitrary HTTP headers to outbound requests. Useful for:
 
 ### Viewing Logs
 
-In the UI, go to **Integrations** → click an integration → **Recent Deliveries**. Use the dropdown filters to narrow by event type or status.
+In the UI, **Webhook Logs** shows one line per integration and says which one is not being
+reached, since when and why; its **Delivery log** tab lists every delivery. Per integration:
+**Integrations** → click an integration → **Recent Deliveries**. Use the dropdown filters to narrow by event type or status.
 
 Via API:
 ```bash
@@ -399,9 +401,10 @@ Health stats are shown inline on each integration card in the UI.
 
 ### Automatic Retries
 
-Failed deliveries are retried automatically with exponential backoff:
-- Retry intervals: **1 min**, **5 min**, **30 min**, **2 hours**, **6 hours**
-- After all retries exhausted, status becomes `dead`
+Failed deliveries are retried automatically:
+- The scheduler looks once an hour and sends again whatever is due, so a failed delivery is
+  retried about hourly
+- Five attempts in all; after the last, status becomes `dead`
 
 ### Manual Retry
 
@@ -411,7 +414,8 @@ POST /deliveries/{delivery_id}/retry
 
 ### Bulk Retry
 
-Retry all failed/dead deliveries for an integration at once:
+Send again what did not arrive in the last two weeks, oldest first. It stops at the first
+failure and says how many remain:
 ```bash
 POST /integrations/{id}/retry-all
 ```

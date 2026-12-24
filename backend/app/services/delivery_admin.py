@@ -10,7 +10,9 @@ It also carries the redaction that ``request_headers`` needed before this log co
 served to an API key at all — see ``public_headers``.
 """
 
+import json
 from datetime import UTC, datetime, timedelta
+from urllib.parse import urlsplit
 
 from sqlalchemy.orm import Session
 
@@ -22,6 +24,62 @@ from app.services.errors import Invalid, NotFound
 _ALWAYS_SECRET = ("authorization",)
 
 REDACTED = "***"
+
+# What the delivery page draws and what a bulk re-send reaches back over (ADR-0186).
+WINDOW_DAYS = 14
+# A request is given ten seconds. A row still pending well after that was cut off by a
+# restart: nobody knows whether it arrived, and nothing will try it again by itself.
+STALE_AFTER = timedelta(minutes=2)
+
+
+def _aware(moment: datetime | None) -> datetime | None:
+    """SQLite hands back naive datetimes; they were written in UTC."""
+    return moment if moment is None or moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+def state_of(delivery, now: datetime | None = None) -> str:
+    """How one delivery stands: ``ok``, ``again`` (will be retried), ``gave`` (given up),
+    ``cut`` (interrupted, outcome unknown) or ``sending``."""
+    if delivery.status == "success":
+        return "ok"
+    if delivery.status == "pending":
+        return "cut" if _aware(delivery.created_at) < (now or datetime.now(UTC)) - STALE_AFTER else "sending"
+    return "again" if delivery.status == "failed" and delivery.next_retry_at else "gave"
+
+
+def reason_of(delivery, state: str | None = None) -> str | None:
+    """Why a delivery did not arrive, as one of a fixed set the page has a sentence for."""
+    state = state or state_of(delivery)
+    if state in ("ok", "sending"):
+        return None
+    if state == "cut":
+        return "cut"
+    code = delivery.status_code
+    if code:
+        if code in (401, 403):
+            return "key"
+        if code in (404, 410):
+            return "gone"
+        if code == 429:
+            return "busy"
+        if 300 <= code < 400:
+            return "moved"
+        return "down" if code >= 500 else "body"
+    return "slow" if "timeout" in (delivery.error or "").lower().replace("timed out", "timeout") else "lost"
+
+
+def said_of(body: str | None) -> str | None:
+    """The one line of a target's answer worth quoting, when it sent a readable one."""
+    try:
+        answer = json.loads(body or "")
+    except ValueError:
+        return None
+    if not isinstance(answer, dict):
+        return None
+    for key in ("error", "message", "detail", "description"):
+        if isinstance(answer.get(key), str) and answer[key].strip():
+            return answer[key].strip()[:120]
+    return None
 
 
 def secret_header_names(integration: Integration | None) -> set[str]:
@@ -66,8 +124,11 @@ def _redacted(db: Session, deliveries: list[WebhookDelivery]) -> list[WebhookDel
     caller must not commit after calling this — every consumer here is a read."""
     ids = {d.integration_id for d in deliveries}
     by_id = {i.id: i for i in db.query(Integration).filter(Integration.id.in_(ids)).all()} if ids else {}
+    now = datetime.now(UTC)
     for d in deliveries:
         d.request_headers = public_headers(d.request_headers, by_id.get(d.integration_id))
+        d.state = state_of(d, now)
+        d.why = reason_of(d, d.state)
     return deliveries
 
 
@@ -97,7 +158,8 @@ def list_deliveries(
     if integration_id:
         q = q.filter(WebhookDelivery.integration_id == integration_id)
     if status:
-        q = q.filter(WebhookDelivery.status == status)
+        # Several at once, since "did not arrive" is three of them.
+        q = q.filter(WebhookDelivery.status.in_([part.strip() for part in status.split(",") if part.strip()]))
     if event:
         q = q.filter(WebhookDelivery.event == event)
     if status_code:
@@ -156,40 +218,140 @@ def health(db: Session, integration_id: str) -> dict:
     }
 
 
+def summary(db: Session, *, days: int = WINDOW_DAYS, allowed=None) -> dict:
+    """Every place Shard sends to and how each delivery to it stood, oldest first.
+
+    This is what "does it arrive" is read from, by the page and by an agent alike: the
+    rows are small (no payload, no headers), so two weeks of them is one answer.
+    ``allowed`` narrows the integrations, for a key that may not see all of them.
+    """
+    now = datetime.now(UTC)
+    since = now - timedelta(days=days)
+    integrations = [
+        i for i in db.query(Integration).order_by(Integration.created_at, Integration.id) if not allowed or allowed(i)
+    ]
+    rows = (
+        db.query(
+            WebhookDelivery.id,
+            WebhookDelivery.integration_id,
+            WebhookDelivery.event,
+            WebhookDelivery.status,
+            WebhookDelivery.status_code,
+            WebhookDelivery.error,
+            WebhookDelivery.attempt,
+            WebhookDelivery.next_retry_at,
+            WebhookDelivery.created_at,
+            WebhookDelivery.delivered_at,
+        )
+        .filter(WebhookDelivery.created_at >= since)
+        .order_by(WebhookDelivery.created_at, WebhookDelivery.id)
+        .all()
+    )
+    sent: dict[str, list[dict]] = {}
+    for row in rows:
+        state = state_of(row, now)
+        if state == "sending":
+            continue
+        sent.setdefault(row.integration_id, []).append(
+            {
+                "id": row.id,
+                "event": row.event,
+                "at": _aware(row.created_at).isoformat(),
+                "state": state,
+                "why": reason_of(row, state),
+                "tries": row.attempt,
+                "delivered_at": _aware(row.delivered_at).isoformat() if state == "ok" and row.delivered_at else None,
+            }
+        )
+    places = []
+    for integration in integrations:
+        mine = sent.get(integration.id, [])
+        place = {
+            "id": integration.id,
+            "name": integration.name,
+            "kind": "mail" if integration.type == "email" else "web" if integration.active else "off",
+            "host": urlsplit(integration.url or "").hostname,
+            "events": list(integration.events or []),
+            "sent": mine,
+            "since": None,
+            "code": None,
+            "said": None,
+        }
+        missed = [x for x in mine if x["state"] != "ok"]
+        if missed:
+            last = db.query(WebhookDelivery).filter(WebhookDelivery.id == missed[-1]["id"]).first()
+            place["code"], place["said"] = last.status_code, said_of(last.response_body)
+        # Not arriving since before the window began: say since when, not "for two weeks".
+        if mine and mine[0]["state"] != "ok":
+            of_place = db.query(WebhookDelivery.created_at).filter(WebhookDelivery.integration_id == integration.id)
+            arrived = (
+                of_place.filter(WebhookDelivery.status == "success", WebhookDelivery.created_at < since)
+                .order_by(WebhookDelivery.created_at.desc())
+                .first()
+            )
+            after = of_place.filter(WebhookDelivery.created_at > arrived[0]) if arrived else of_place
+            first = after.order_by(WebhookDelivery.created_at).first()
+            if first and _aware(first[0]) < since:
+                place["since"] = _aware(first[0]).isoformat()
+        places.append(place)
+    return {"days": days, "now": now.isoformat(), "places": places}
+
+
+def _can_resend(delivery: WebhookDelivery, now: datetime) -> bool:
+    return delivery.status in ("failed", "dead") or state_of(delivery, now) == "cut"
+
+
 async def retry(db: Session, delivery_id: str) -> WebhookDelivery:
     from app.services.notifier import retry_delivery
 
     delivery = db.query(WebhookDelivery).filter(WebhookDelivery.id == delivery_id).first()
     if not delivery:
         raise NotFound("Delivery not found")
-    if delivery.status not in ("failed", "dead"):
-        raise Invalid("Only failed or dead deliveries can be retried")
+    if not _can_resend(delivery, datetime.now(UTC)):
+        raise Invalid("Only failed, dead or interrupted deliveries can be retried")
     delivery.attempt = 0  # a manual retry starts the backoff over
     await retry_delivery(db, delivery)
     db.refresh(delivery)
     return _redacted(db, [delivery])[0]
 
 
-async def retry_all(db: Session, integration_id: str) -> dict:
+async def retry_all(db: Session, integration_id: str, *, days: int = WINDOW_DAYS) -> dict:
+    """Send again what did not arrive in the window, oldest first, stopping at the first
+    that fails: a target that is still down is not sent the rest one timeout at a time."""
     from app.services.notifier import retry_delivery
 
     _require_integration(db, integration_id)
-    failed = (
-        db.query(WebhookDelivery)
+    now = datetime.now(UTC)
+    due = [
+        d
+        for d in db.query(WebhookDelivery)
         .filter(
             WebhookDelivery.integration_id == integration_id,
-            WebhookDelivery.status.in_(["failed", "dead"]),
+            WebhookDelivery.status.in_(["failed", "dead", "pending"]),
+            WebhookDelivery.created_at >= now - timedelta(days=days),
         )
+        .order_by(WebhookDelivery.created_at, WebhookDelivery.id)
         .all()
-    )
-    retried = succeeded = 0
-    for delivery in failed:
+        if _can_resend(d, now)
+    ]
+    succeeded = 0
+    why = None
+    for delivery in due:
         delivery.attempt = 0
-        result = await retry_delivery(db, delivery)
-        retried += 1
-        if result:
-            succeeded += 1
-    return {"retried": retried, "succeeded": succeeded, "failed": retried - succeeded}
+        if not await retry_delivery(db, delivery):
+            db.refresh(delivery)
+            why = reason_of(delivery)
+            break
+        succeeded += 1
+    stopped = succeeded < len(due)
+    return {
+        "retried": succeeded + stopped,
+        "succeeded": succeeded,
+        "failed": int(stopped),
+        "stopped": stopped,
+        "remaining": len(due) - succeeded,
+        "why": why,
+    }
 
 
 def purge(db: Session, *, older_than_days: int = 30, status: str | None = None) -> None:
