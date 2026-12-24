@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { climbShape } from '../../utils/goalOutlook'
+import { softLine } from '../../utils/softLine'
 import { isLate } from './words'
 
 /** The fills every climb shares. Mounted once by the page. */
@@ -35,7 +36,7 @@ export function ClimbDefs() {
 export default function GoalClimb({ goal, x, height, now }) {
   const id = `goal-guess-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const q = climbShape(goal, x, height, now)
-  const line = `M${q.line.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}`
+  const line = softLine(q.line)
   const ink = isLate(goal) ? 'var(--late)' : 'var(--ink)'
   const square = (cx, fill, stroke) => (
     <rect x={Math.round(cx) - 3.5} y={q.top - 3.5} width="7" height="7" fill={fill} stroke={stroke} shapeRendering="crispEdges" />

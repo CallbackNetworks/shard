@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { softLine } from '../../utils/softLine'
 
 const W = 176, H = 28, TOP = 2, BASE = H - 1
 
@@ -14,17 +15,15 @@ export default function FinishedLine({ days, most }) {
   const total = (days || []).reduce((a, b) => a + b, 0)
   if (!total) return <i />
   const y = k => BASE - (BASE - TOP) * k / most
-  const points = [[0, BASE]]
+  // Added up week by week: a day at a time is a staircase at this size.
+  const weeks = Math.ceil(days.length / 7)
   let k = 0
-  days.forEach((n, i) => {
-    if (!n) return
-    const x = (i + 0.5) / days.length * W
-    points.push([x, y(k)])
-    k += n
-    points.push([x, y(k)])
-  })
-  points.push([W, y(k)])
-  const line = points.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('')
+  const points = [[0, BASE]]
+  for (let i = 1; i <= weeks; i++) {
+    k += days.slice((i - 1) * 7, i * 7).reduce((a, b) => a + b, 0)
+    points.push([i / weeks * W, y(k)])
+  }
+  const line = softLine(points)
   return (
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('overview.finishedIn', { count: total })}>
       <defs>
@@ -33,7 +32,7 @@ export default function FinishedLine({ days, most }) {
           <stop offset="1" stopColor="#eceeef" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <path d={`${line}L${W} ${BASE}Z`} fill={`url(#${id})`} />
+      <path d={`${line}V${BASE}H0Z`} fill={`url(#${id})`} />
       <path d={line} fill="none" stroke="var(--ink)" strokeWidth="1.25" strokeLinejoin="round" />
     </svg>
   )
