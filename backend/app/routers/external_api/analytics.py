@@ -39,6 +39,29 @@ def api_analytics_overview(
 
 
 @sub_router.get(
+    "/analytics/finished-by-project",
+    summary="Tasks finished per day, by project",
+    description=(
+        "How many tasks each project finished on each of the last 56 days, oldest first, over the same "
+        "top-level tasks its progress counts. `from` is the first day. A project that finished nothing is "
+        "left out. `tz_offset` is minutes east of UTC. Requires `read` scope."
+    ),
+    responses=_auth_errors,
+)
+def api_finished_by_project(
+    project_id: str | None = Query(None, description="Only this project"),
+    tz_offset: int = Query(0, ge=-840, le=840),
+    db: Session = Depends(get_db),
+    api_key: ApiKey = Depends(_get_api_key),
+):
+    _require_scope(api_key, "read")
+    if project_id is not None:
+        _check_project_access(db, api_key, project_id)
+    ids = [project_id] if project_id else _project_ids_in_scope(db, api_key)
+    return analytics_admin.finished_by_project(db, tz_offset=tz_offset, project_ids=ids)
+
+
+@sub_router.get(
     "/analytics/heatmap",
     summary="Activity heatmap data",
     description="""Daily activity counts for the last year (or a custom date range). Useful for visualizing work cadence.

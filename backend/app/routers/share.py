@@ -19,7 +19,7 @@ from app.models import (
     Comment,
     ShareChatLog,
 )
-from app.services import analytics_admin, graph
+from app.services import analytics_admin, graph, work_units
 from app.services.activity import log_activity
 from app.services.llm import get_provider
 from app.services.pin_utils import check_pin, hash_pin, needs_rehash
@@ -152,6 +152,7 @@ def _serialize_project(p: graph.ProjectView, db: Session, include_notes: bool):
     tasks = graph.task_views_for_ids(db, task_ids) if task_ids else []
     stats = graph.container_subtree_stats(db, p.id)
     total, done = stats.total_tasks, stats.done_tasks
+    pressing = work_units.tally(db, tasks)
 
     # How often each task has changed lately, for the terrain map: a task that keeps
     # changing breathes on the page, one nobody has touched holds still. Counted in
@@ -295,6 +296,9 @@ def _serialize_project(p: graph.ProjectView, db: Session, include_notes: bool):
         "total_tasks": total,
         "done_tasks": done,
         "progress": round(done / total * 100, 1) if total > 0 else 0.0,
+        # A late or failed subtask counts on its parent, as on the owner's pages (ADR-0183).
+        "late_tasks": pressing["late"],
+        "failed_tasks": pressing["failed"],
         "labels": project_labels,
         "active_cycle": active_cycle,
         "comment_count": comment_count,
@@ -350,19 +354,8 @@ def _build_payload(
                 }
             )
 
-    all_tasks_flat = []
-    for p_data in projects:
-        all_tasks_flat.extend(p_data["tasks"])
     total_tasks = sum(p["total_tasks"] for p in projects)
     done_tasks = sum(p["done_tasks"] for p in projects)
-    now = datetime.now(UTC)
-    # "Overdue" has one definition (ADR-0089): past due and *still open*, where open
-    # excludes failed as well as done. This counted `status != "done"`, the rule ADR-0089
-    # replaced — so a failed, past-due task was overdue here and nowhere else, on the only
-    # page the owner does not read. `test_overdue_agreement` now asks this surface too.
-    overdue_tasks = sum(
-        1 for t in all_tasks_flat if not graph.is_closed(t["status"]) and (due := _as_utc(t["due_date"])) and due < now
-    )
 
     return {
         "identity": {
@@ -375,10 +368,10 @@ def _build_payload(
             "total_projects": len(projects),
             "total_tasks": total_tasks,
             "done_tasks": done_tasks,
-            "overdue_tasks": overdue_tasks,
+            "overdue_tasks": sum(p["late_tasks"] for p in projects),
             # Failed work is not late, it is failed (ADR-0089) — and it is the other thing a
             # reader opens this page to find, so the headline says it rather than a card.
-            "failed_tasks": sum(1 for t in all_tasks_flat if t["status"] == "failed"),
+            "failed_tasks": sum(p["failed_tasks"] for p in projects),
             "overall_progress": round(done_tasks / total_tasks * 100, 1) if total_tasks > 0 else 0.0,
             # Counted here rather than in the client so the page and the share assistant
             # (ADR-0098) read the same number from the same place.

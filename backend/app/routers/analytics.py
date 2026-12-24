@@ -15,6 +15,15 @@ def get_overview(db: Session = Depends(get_db)):
     return analytics_admin.overview(db)
 
 
+@router.get("/finished-by-project")
+def get_finished_by_project(
+    tz_offset: int = Query(0, ge=-840, le=840, description="Minutes east of UTC; decides what counts as a day"),
+    db: Session = Depends(get_db),
+):
+    """Tasks finished per day over eight weeks, for every project that finished any."""
+    return analytics_admin.finished_by_project(db, tz_offset=tz_offset)
+
+
 @router.get("/heatmap")
 def get_heatmap(
     start: str | None = Query(None, description="YYYY-MM-DD"),

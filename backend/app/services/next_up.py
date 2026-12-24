@@ -1,75 +1,44 @@
 """What to do next, for whoever asks: the Overview's rule, served (ADR-0175).
 
-ADR-0173 gave the Overview one ranking — each open task gets at most one reason,
-overdue → failed → due this week → in progress → high, first match wins — and
-ADR-0174 a per-reason quota so failed work is not buried under old overdue work. Both
-lived only in ``frontend/src/utils/commandCenter.js``. An agent asking the same
-question got ``/api/v1/summary``, 62KB with no failed tasks in it, a different overdue
-count (top-level tasks of every project, archived included) and no due-this-week or
-done-today at all.
+ADR-0173 gave the Overview one ranking — each piece of open work gets at most one reason,
+overdue → failed → due this week → in progress → high, first match wins — and ADR-0174 a
+per-reason quota so failed work is not buried under old overdue work. Both lived only in
+``frontend/src/utils/commandCenter.js``. An agent asking the same question got
+``/api/v1/summary``, 62KB with no failed tasks in it, a different overdue count (top-level
+tasks of every project, archived included) and no due-this-week or done-today at all.
 
 This is the same rule on the server, over the same set the Overview counts: the tasks
-directly in each *active* project, each counted once. The client copy stays — the
-Overview's slices filter what it already has loaded, and a round trip per click would
-cost what ADR-0173 saved — so the two are pinned by mirrored case tables:
-``tests/test_next_up.py`` and ``frontend/src/utils/__tests__/commandCenter.test.js``
-carry the same cases, and changing a rule means changing both.
+of each *active* project, whatever container below it they sit in, each counted once, folded into units of work so that a
+subtask counts on its parent (ADR-0183, ``services/work_units.py``). The client copy stays
+— the Overview's slices filter what it already has loaded, and a round trip per click would
+cost what ADR-0173 saved — so the two are pinned by mirrored case tables, and changing a
+rule means changing both.
 
 "Done today" is the UTC date of ``updated_at``. The Overview uses the browser's local
 date; no task has a completion timestamp to do better with.
 """
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
-from app.services import graph
+from app.services import graph, work_units
+from app.services.work_units import REASONS, naive
 
-DUE_SOON_DAYS = 7
-REASONS = ("overdue", "failed", "due_soon", "in_progress", "high")
 QUOTA = {"overdue": 3, "failed": 2, "due_soon": 2, "in_progress": 1, "high": 1}
 DEFAULT_LIMIT = 7
 _PRIORITY_RANK = {"high": 0, "medium": 1, "low": 2}
 
 
-def _naive(value: datetime | None) -> datetime | None:
-    return value.replace(tzinfo=None) if value is not None else None
-
-
-def is_due_within(task, days: int, now: datetime) -> bool:
-    due = _naive(getattr(task, "due_date", None))
-    if due is None or graph.is_closed(task.status):
-        return False
-    now = _naive(now)
-    return now <= due <= now + timedelta(days=days)
-
-
 def is_done_today(task, now: datetime) -> bool:
-    updated = _naive(getattr(task, "updated_at", None))
-    return task.status == "done" and updated is not None and updated.date() == _naive(now).date()
-
-
-def reason(task, now: datetime) -> str | None:
-    """The one reason an open task is on the list, or None (``nextUpReason``)."""
-    if task.status == "done":
-        return None
-    if graph.is_overdue(task, now):
-        return "overdue"
-    if task.status == "failed":
-        return "failed"
-    if is_due_within(task, DUE_SOON_DAYS, now):
-        return "due_soon"
-    if task.status == "in_progress":
-        return "in_progress"
-    if task.priority == "high":
-        return "high"
-    return None
+    updated = naive(getattr(task, "updated_at", None))
+    return task.status == "done" and updated is not None and updated.date() == naive(now).date()
 
 
 def _sort_key(item: dict) -> tuple:
     rank = REASONS.index(item["reason"])
     priority = _PRIORITY_RANK.get(item["priority"], 1)
-    due = item["_due"]
+    due = naive(item["reason_date"] or item["due_date"])
     if item["reason"] == "overdue":
         # Most recently late first (ADR-0174): oldest-first put 200-day-old work on top.
         return (rank, priority, -(due.timestamp() if due else 0), "")
@@ -94,7 +63,8 @@ def pick(ranked: list[dict], size: int) -> list[dict]:
 
 
 def compute(db: Session, projects: list, *, now: datetime | None = None, limit: int | None = DEFAULT_LIMIT) -> dict:
-    """Counts and the ranked list over ``projects``' directly contained tasks.
+    """Counts and the ranked list over the work of ``projects``, the same work their sizes
+    count (ADR-0065). A task two of them reach is filed under the one that holds it.
 
     ``limit=None`` returns every task that has a reason, in rank order, without quotas —
     the Overview's "see all" list.
@@ -102,49 +72,45 @@ def compute(db: Session, projects: list, *, now: datetime | None = None, limit: 
     now = now or datetime.now(UTC)
     seen: set[str] = set()
     rows: list[tuple] = []
-    for project in projects:
-        for task in graph.task_views_for_ids(db, graph.contained_task_ids(db, project.id)):
-            if task.id in seen:
-                continue
-            seen.add(task.id)
-            rows.append((task, project))
+    for reach in (graph.contained_task_ids, graph.subtree_task_ids):
+        for project in projects:
+            ids = [tid for tid in reach(db, project.id) if tid not in seen]
+            seen.update(ids)
+            rows.extend((task, project) for task in graph.task_views_for_ids(db, ids))
 
-    tasks = [t for t, _ in rows]
+    held_by = {task.id: project for task, project in rows}
+    units = work_units.read(db, [task for task, _ in rows], now)
     metrics = {
-        "open": sum(1 for t in tasks if not graph.is_closed(t.status)),
-        "overdue": sum(1 for t in tasks if graph.is_overdue(t, now)),
-        "failed": sum(1 for t in tasks if t.status == "failed"),
-        "due_soon": sum(1 for t in tasks if is_due_within(t, DUE_SOON_DAYS, now)),
-        "in_progress": sum(1 for t in tasks if t.status == "in_progress"),
-        "done_today": sum(1 for t in tasks if is_done_today(t, now)),
+        "open": sum(1 for u in units if not graph.is_closed(u.task.status)),
+        "overdue": sum(u.late for u in units),
+        "failed": sum(u.failed for u in units),
+        "due_soon": sum(u.due_soon for u in units),
+        "in_progress": sum(u.in_progress for u in units),
+        "done_today": sum(1 for u in units if is_done_today(u.task, now)),
     }
 
-    ranked = []
-    for task, project in rows:
-        why = reason(task, now)
-        if why is None:
-            continue
-        ranked.append(
-            {
-                "reason": why,
-                "id": task.id,
-                "title": task.title,
-                "status": task.status,
-                "priority": task.priority,
-                "due_date": task.due_date,
-                "project_id": project.id,
-                "project_name": project.name,
-                "_due": _naive(task.due_date),
-            }
-        )
+    ranked = [
+        {
+            "reason": u.reason,
+            "id": u.task.id,
+            "title": u.task.title,
+            "status": u.task.status,
+            "priority": u.task.priority,
+            "due_date": u.task.due_date,
+            "reason_date": u.reason_date,
+            "subtasks": u.subtasks,
+            "project_id": held_by[u.task.id].id,
+            "project_name": held_by[u.task.id].name,
+        }
+        for u in units
+        if u.reason
+    ]
     ranked.sort(key=_sort_key)
     by_reason = dict.fromkeys(REASONS, 0)
     for item in ranked:
         by_reason[item["reason"]] += 1
 
     items = ranked if limit is None else pick(ranked, limit)
-    for item in items:
-        item.pop("_due", None)
     return {
         "metrics": metrics,
         "by_reason": by_reason,

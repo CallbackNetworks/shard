@@ -38,6 +38,7 @@ from app.services import (
     task_filing,
     task_import,
     task_transfer,
+    work_units,
 )
 from app.services.activity import log_activity
 from app.services.enrichment import enrich_container_subtree
@@ -742,7 +743,7 @@ async def _tool_get_summary(db: Session) -> str:
         total = len([t for t in p_tasks if t.id not in sub])
         done = sum(1 for t in p_tasks if t.status == "done" and t.id not in sub)
         in_prog = sum(1 for t in p_tasks if t.status == "in_progress" and t.id not in sub)
-        overdue = sum(1 for t in p_tasks if graph.is_overdue(t, datetime.now(UTC)))
+        overdue = work_units.tally(db, p_tasks)["late"]
         result.append(
             {
                 "id": p.id,

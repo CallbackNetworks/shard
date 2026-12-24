@@ -184,3 +184,4 @@
 | [0180](0180-the-land-is-drawn-as-slices.md) | 山改用切片畫：固定間距的剖面，一條細線加一層往下淡出的面，由遠到近互相遮擋；山形、鏡頭、標示不動，2D canvas 取代 WebGL2，拉近不再糊 | Accepted | 2026-12-22 |
 | [0181](0181-a-goal-is-asked-whether-it-will-land.md) | 目標頁改成新聞：伺服器依最近四週的速度推估每個目標何時完成並附上可驗算的數字，三個角度（頭條、趕得上嗎、全部目標），落後的目標直接給「改期限／放掉」並可復原，寫入只在側欄；同一份給 v1、MCP `get_goals` 和助理 | Accepted | 2026-12-23 |
 | [0182](0182-an-error-is-written-down-plainly.md) | 錯誤用純文字記錄：MCP SDK 裝的 `RichHandler` 會在事件迴圈上替每個錯誤堆疊做語法上色，一波錯誤就讓整個後端停止回應；關掉上色、堆疊照記 | Accepted | 2026-12-23 |
+| [0183](0183-the-overview-is-three-angles-on-one-set-of-work.md) | 總覽只剩三個角度（現在、專案、任務），拿掉五個重複的分頁和四個 widget；一件工作＝任務連同底下所有子任務，逾期和失敗算在主任務上、兩者不重疊，所有回報件數的地方用同一條規則；新增「各專案每日完成數」報表 | Accepted | 2026-12-24 |

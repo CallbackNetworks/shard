@@ -17,6 +17,13 @@ from app.services.errors import NotFound
 sub_router = APIRouter()
 
 
+class SubtaskTally(BaseModel):
+    total: int
+    open: int
+    late: int
+    failed: int
+
+
 class NextUpItem(BaseModel):
     reason: Literal["overdue", "failed", "due_soon", "in_progress", "high"]
     id: str
@@ -24,6 +31,8 @@ class NextUpItem(BaseModel):
     status: str
     priority: str
     due_date: str | None = None
+    reason_date: str | None = None
+    subtasks: SubtaskTally
     project_id: str
     project_name: str
 
@@ -39,10 +48,11 @@ class NextUpOut(BaseModel):
 @sub_router.get(
     "/next-up",
     summary="What to do next",
-    description="The Overview's ranking, for an agent: every open task in an active project gets at most "
-    "one reason — `overdue` → `failed` → `due_soon` (within 7 days) → `in_progress` → `high` priority, "
-    "first match wins. `items` is the top `limit` with a per-reason quota (overdue 3, failed 2, due_soon 2, "
-    "in_progress 1, high 1; unused slots return in rank order) so failed work is not buried under old "
+    description="The Overview's ranking, for an agent: every open top-level task in an active project "
+    "gets at most one reason — `overdue` → `failed` → `due_soon` (within 7 days) → `in_progress` → `high` priority, "
+    "first match wins. A task stands for its subtasks: a late subtask makes its parent late, `subtasks` says "
+    "how many of them are, and `reason_date` is the date the lateness is read off. `items` is the top "
+    "`limit` with a per-reason quota (overdue 3, failed 2, due_soon 2, in_progress 1, high 1; unused slots return in rank order) so failed work is not buried under old "
     "overdue work; `limit=0` returns every ranked task without quotas. `metrics` are the Overview's four "
     "numbers plus `open` and `in_progress`, over the same task set. Requires `read` scope.",
     response_model=NextUpOut,
@@ -62,6 +72,7 @@ def api_next_up(
             raise NotFound("No active project with that id in this key's scope")
     result = next_up.compute(db, projects, limit=limit or None)
     for item in result["items"]:
-        item["due_date"] = item["due_date"].isoformat() if item["due_date"] else None
+        for key in ("due_date", "reason_date"):
+            item[key] = item[key].isoformat() if item[key] else None
     result["generated_at"] = result["generated_at"].isoformat()
     return result

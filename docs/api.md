@@ -604,6 +604,12 @@ Platform-wide statistics.
 }
 ```
 
+Counts are of top-level tasks, and a late or failed subtask counts on its parent (ADR-0183).
+
+#### `GET /analytics/finished-by-project?tz_offset=`
+Tasks finished per day over the last 56 days, oldest first, for every project that finished
+any: `{"from": "2026-10-29", "days": 56, "projects": {"<id>": [0, 2, …]}}`.
+
 #### `GET /analytics/heatmap`
 Activity frequency per day (GitHub-style contribution heatmap data).
 
@@ -1273,7 +1279,6 @@ triggers a best-effort check against the provider's own list — a failure degra
 
 #### `GET /settings/ical-token` · `POST /settings/ical-token/rotate`
 #### `POST /settings/change-password`
-#### `GET /settings/dashboard-widgets`
 #### `GET`/`PUT /settings/preferences/{key}`
 
 ---
@@ -1769,19 +1774,27 @@ writes are logged under (including `X-Agent-Id`). `id` is what `assigned_agent_k
 takes; `"me"` is accepted in its place.
 
 #### `GET /api/v1/next-up?project_id=&limit=` — requires `read`
-The owner's Overview ranking (ADR-0173/0174/0175). Every open task directly in an active
-project gets at most one `reason` — `overdue` → `failed` → `due_soon` (within 7 days) →
+The owner's Overview ranking (ADR-0173/0174/0175). Every open top-level task of an
+active project, in it or in a container below it, gets at most one `reason` — `overdue` → `failed` → `due_soon` (within 7 days) →
 `in_progress` → `high`, first match wins. `items` is the top `limit` (default 7) with a
 per-reason quota — overdue 3, failed 2, due_soon 2, in_progress 1, high 1, unused slots
 returned in rank order — and `limit=0` returns every ranked task without quotas.
 
+A task stands for its subtasks (ADR-0183): while it is open it is as pressing as the most
+pressing thing in it, so a late subtask makes its parent `overdue` and a failed one makes it
+`failed`. `subtasks` says how many of them are, and `reason_date` is the date the lateness is
+read off, which is a subtask's when the task itself is not late. `overdue` and `failed` never
+overlap.
+
 ```json
 {
-  "metrics": { "open": 116, "overdue": 84, "failed": 9, "due_soon": 0, "in_progress": 6, "done_today": 0 },
-  "by_reason": { "overdue": 84, "failed": 9, "due_soon": 0, "in_progress": 2, "high": 9 },
-  "ranked_total": 104,
+  "metrics": { "open": 105, "overdue": 81, "failed": 8, "due_soon": 0, "in_progress": 15, "done_today": 0 },
+  "by_reason": { "overdue": 81, "failed": 8, "due_soon": 0, "in_progress": 1, "high": 7 },
+  "ranked_total": 97,
   "items": [ { "reason": "overdue", "id": "…", "title": "…", "status": "todo", "priority": "high",
-               "due_date": "2026-12-20T00:00:00+00:00", "project_id": "…", "project_name": "…" } ],
+               "due_date": "2026-12-20T00:00:00+00:00", "reason_date": "2026-12-20T00:00:00+00:00",
+               "subtasks": { "total": 4, "open": 3, "late": 3, "failed": 0 },
+               "project_id": "…", "project_name": "…" } ],
   "generated_at": "2026-12-21T12:00:00+00:00"
 }
 ```
@@ -1909,6 +1922,7 @@ Every analytics report takes `read`.
 #### `GET /api/v1/analytics/velocity`
 #### `GET /api/v1/analytics/heatmap`
 #### `GET /api/v1/analytics/status-trend`
+#### `GET /api/v1/analytics/finished-by-project?project_id=&tz_offset=`
 
 The planning half — what will happen rather than what did (ADR-0086):
 

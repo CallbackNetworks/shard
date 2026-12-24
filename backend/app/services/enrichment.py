@@ -1,10 +1,12 @@
-from app.models import RecurrenceRule
+from app.models import Node, RecurrenceRule
 from app.schemas import (
     ContainerSubtree,
     ContainerSummary,
     CycleOut,
     IdentityOut,
     LabelOut,
+    NestedTaskOut,
+    NodeRef,
     ProjectOut,
     RecurrenceRuleOut,
     TaskOut,
@@ -135,6 +137,31 @@ def enrich_task_as_dict(
     return out.model_dump()
 
 
+def _nested_tasks(project_id: str, direct_ids: list[str], db) -> list[NestedTaskOut]:
+    """The work under a project that is not in it directly (ADR-0183).
+
+    Its size has counted this work since ADR-0065, and nothing listed it: a row could say
+    "5 of 9" over a list of seven.
+    """
+    direct = set(direct_ids)
+    ids = [tid for tid in graph.subtree_task_ids(db, project_id) if tid not in direct]
+    if not ids:
+        return []
+    parents = graph.parent_task_map(db, ids)
+    holders = graph.container_ids_map(db, ids)
+    wanted = {cid for cids in holders.values() for cid in cids}
+    refs = {n.id: NodeRef.model_validate(n) for n in db.query(Node).filter(Node.id.in_(wanted))} if wanted else {}
+    out = []
+    for task in graph.task_views_for_ids(db, ids):
+        row = NestedTaskOut.model_validate(task)
+        row.parent_id = parents.get(task.id)
+        row.held_in = next((refs[cid] for cid in holders.get(task.id, []) if cid in refs), None)
+        if task.assigned_agent is not None:
+            row.assigned_agent_name = task.assigned_agent.name
+        out.append(row)
+    return out
+
+
 def enrich_project(project, db) -> ProjectOut:
     # Tasks belonging to this project come from graph ``contains`` edges (ADR-0032,
     # no primary): this naturally includes cross-project members.
@@ -178,6 +205,8 @@ def enrich_project(project, db) -> ProjectOut:
         )
         for t in tasks
     ]
+
+    out.nested_tasks = _nested_tasks(project.id, task_ids, db)
 
     out.labels = [LabelOut.model_validate(lb) for lb in graph.labels_in_project(db, project.id)]
 
@@ -242,7 +271,5 @@ def enrich_container_subtree(node, db, *, visible=None) -> ContainerSubtree:
 
 
 def _child_container_nodes(node, db) -> list:
-    from app.models import Node
-
     nodes = (db.get(Node, cid) for cid in graph.child_container_ids(db, node.id))
     return [n for n in nodes if n is not None]

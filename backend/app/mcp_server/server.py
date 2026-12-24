@@ -58,6 +58,7 @@ AnalyticsReport = Literal[
     "critical_path",
     "estimation_calibration",
     "estimate_suggestion",
+    "finished_by_project",
 ]
 
 API_BASE_URL = os.environ.get("API_BASE_URL", "http://backend:8000")
@@ -734,8 +735,8 @@ async def _manage_cycles(
     return json.dumps(result) if not isinstance(result, str) else result
 
 
-# One tool over eight reports, because they answer one question — "how is this going?" —
-# and eight tool names would crowd the menu the model actually reads.
+# One tool over nine reports, because they answer one question — "how is this going?" —
+# and nine tool names would crowd the menu the model actually reads.
 _ANALYTICS_PATHS = {
     "burndown": "/analytics/burndown",
     "cycle_burndown": "/analytics/cycle-burndown",
@@ -744,6 +745,7 @@ _ANALYTICS_PATHS = {
     "status_trend": "/analytics/status-trend",
     "estimation_calibration": "/analytics/estimation-calibration",
     "estimate_suggestion": "/analytics/estimate-suggestion",
+    "finished_by_project": "/analytics/finished-by-project",
 }
 
 
@@ -943,9 +945,10 @@ async def list_tasks(
 
 @mcp.tool(
     description=(
-        "What to work on next: the same ranking the owner's Overview shows. Each open task in "
-        "an active project gets one reason — overdue, failed, due_soon (7 days), in_progress, "
-        "high — first match wins; items are the top `limit` with a per-reason quota so every "
+        "What to work on next: the same ranking the owner's Overview shows. Each open top-level "
+        "task in an active project gets one reason — overdue, failed, due_soon (7 days), in_progress, "
+        "high — first match wins, and a task stands for its subtasks: one of those being late "
+        "makes it late, with `subtasks` saying how many. Items are the top `limit` with a per-reason quota so every "
         "kind of urgent work is seen. Also returns the counts (overdue, failed, due_soon, "
         "done_today, open, in_progress). limit=0 returns every ranked task."
     )
@@ -1552,7 +1555,8 @@ async def manage_cycles(
         "'status_trend' takes days; 'critical_path' needs project_id and returns the "
         "dependency chain that decides the finish date; 'estimation_calibration' compares "
         "past estimates against actuals; 'estimate_suggestion' takes raw_estimate and "
-        "corrects it by that history. analyze_workload answers 'what is the state of "
+        "corrects it by that history; 'finished_by_project' is how many tasks each project "
+        "finished per day over eight weeks. analyze_workload answers 'what is the state of "
         "things' — this answers 'how is it trending, and what will it take'."
     )
 )

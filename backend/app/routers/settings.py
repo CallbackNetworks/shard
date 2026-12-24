@@ -10,16 +10,6 @@ from app.services.settings_admin import LLMSettingsUpdate, SystemSettingsUpdate
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 
-DASHBOARD_WIDGETS = [
-    {"id": "stat-cards", "label": "Stats Overview", "default": True},
-    {"id": "command-hero", "label": "Command Center", "default": True},
-    {"id": "priority-wall", "label": "Priority Lanes", "default": True},
-    {"id": "agent-tasks", "label": "Agent Tasks", "default": True},
-    {"id": "due-soon", "label": "Due Soon", "default": True},
-    {"id": "ops-sidebar", "label": "Live Signals & Briefing", "default": True},
-    {"id": "projects-grid", "label": "Projects Grid", "default": True},
-]
-
 
 @router.get("")
 def get_settings(request: Request, db: Session = Depends(get_db)):
@@ -77,12 +67,6 @@ def change_password(body: PasswordChangeRequest, request: Request):
     auth_mod.AUTH_PASSWORD = body.new_password
     # Old HMAC-signed tokens are automatically invalid since they were signed with the old password.
     return {"ok": True, "message": "Password changed. All sessions invalidated."}
-
-
-@router.get("/dashboard-widgets")
-def get_dashboard_widgets():
-    """Return the list of available dashboard widgets."""
-    return DASHBOARD_WIDGETS
 
 
 @router.get("/preferences/{key}")

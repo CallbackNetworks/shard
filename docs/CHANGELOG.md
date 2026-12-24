@@ -14,6 +14,17 @@ which `docker compose up -d --build` on its own does not — see
 
 ## [Unreleased]
 
+### Changed
+
+- The Overview is three angles on the same work: the one thing to do next, every project
+  with what is late in it, and the list behind every number. The Progress, Health, Compare,
+  Charts and My Work tabs and the four widgets are gone; old links to them redirect.
+- **Late and failed counts change.** A task and its subtasks count once: a late or failed
+  subtask counts on its parent, and one is late or failed, never both. Work held by
+  containers inside a project now counts and ranks with the project's own. This reaches
+  `/api/v1/next-up`, project stats, the summary, the analytics overview and share pages
+  (ADR-0183).
+
 ### Added
 
 - Published images. `docker compose -f docker-compose.selfhost.yml pull` with

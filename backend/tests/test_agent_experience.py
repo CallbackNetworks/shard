@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.models import ApiKey
-from app.services import graph, next_up
+from app.services import graph, next_up, work_units
 from tests.factories import make_task
 
 NOW = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
@@ -171,7 +171,7 @@ class TestAFilterForAStateNothingCanHoldIsRefused:
 
 # The same cases as `describe('nextUpReason agrees with the server')` in
 # frontend/src/utils/__tests__/commandCenter.test.js. The rule has two copies (see
-# services/next_up.py); a change to one that is not made to the other fails one table.
+# services/work_units.py); a change to one that is not made to the other fails one table.
 REASON_CASES = [
     ("done is never next", {"status": "done", "due": -3, "priority": "high"}, None),
     ("late and open is overdue", {"status": "todo", "due": -1}, "overdue"),
@@ -190,7 +190,7 @@ REASON_CASES = [
 def test_reason_matches_the_overview(name, spec, expected):
     due = NOW + timedelta(days=spec["due"]) if "due" in spec else None
     task = SimpleNamespace(status=spec["status"], priority=spec.get("priority", "medium"), due_date=due)
-    assert next_up.reason(task, NOW) == expected
+    assert work_units.reason(task, NOW) == expected
 
 
 def test_pick_gives_every_reason_a_turn():

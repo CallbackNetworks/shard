@@ -2,8 +2,6 @@
 External API v1 — Project stats and email status endpoints.
 """
 
-from datetime import UTC, datetime
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -16,7 +14,7 @@ from app.routers.external_api.auth import (
     _require_scope,
 )
 from app.schemas import EmailStatusOut, ProjectStatsOut
-from app.services import graph
+from app.services import graph, work_units
 
 sub_router = APIRouter()
 
@@ -41,18 +39,16 @@ def api_project_stats(
 
     # Same project, same numbers as the app's project page (ADR-0065): the whole
     # subtree, top-level tasks only, so the breakdown below adds up to the total.
-    tasks = graph.subtree_task_views(db, project.id, top_level_only=True)
+    every = graph.subtree_task_views(db, project.id)
+    subtasks = graph.subtask_ids_among(db, [t.id for t in every])
+    tasks = [t for t in every if t.id not in subtasks]
     total = len(tasks)
     by_status = {}
     by_priority = {}
-    overdue = 0
-    now = datetime.now(UTC)
 
     for t in tasks:
         by_status[t.status] = by_status.get(t.status, 0) + 1
         by_priority[t.priority] = by_priority.get(t.priority, 0) + 1
-        if graph.is_overdue(t, now):
-            overdue += 1
 
     done = by_status.get("done", 0)
     return {
@@ -63,7 +59,8 @@ def api_project_stats(
         "progress": round(done / total * 100, 1) if total > 0 else 0.0,
         "by_status": by_status,
         "by_priority": by_priority,
-        "overdue_tasks": overdue,
+        # A late subtask counts on its parent (ADR-0183).
+        "overdue_tasks": work_units.tally(db, every)["late"],
     }
 
 

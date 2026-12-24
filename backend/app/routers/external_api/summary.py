@@ -17,7 +17,7 @@ from app.routers.external_api.auth import (
     _require_scope,
 )
 from app.schemas import SummaryOut
-from app.services import graph
+from app.services import graph, work_units
 
 sub_router = APIRouter()
 
@@ -66,7 +66,8 @@ def api_summary(
         in_progress = 0
         failed = 0
         todo = 0
-        overdue = 0
+        # A late subtask counts on its parent (ADR-0183).
+        overdue = work_units.tally(db, tasks, now)["late"]
         active_tasks = []
         todo_tasks = []
         assignees_set = set()
@@ -96,9 +97,6 @@ def api_summary(
                 )
 
             is_overdue = graph.is_overdue(t, now)
-            if is_overdue:
-                overdue += counts
-
             if t.status == "in_progress" or is_overdue:
                 active_tasks.append(
                     {

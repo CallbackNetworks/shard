@@ -15,9 +15,10 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models import ActivityLog, Node
-from app.services import graph
+from app.services import graph, work_units
 from app.services.critical_path import compute_critical_path
 from app.services.datetimes import ensure_aware
+from app.services.goal_outlook import finished_at
 
 # Estimate size buckets, in minutes: (label, low, high-inclusive or None for open-ended).
 ESTIMATE_BUCKETS = [
@@ -353,6 +354,39 @@ def estimate_suggestion(db: Session, raw_estimate: int, project_id: str | None =
     }
 
 
+FINISHED_DAYS = 56
+
+
+def finished_by_project(
+    db: Session, *, now: datetime | None = None, tz_offset: int = 0, project_ids: list[str] | None = None
+) -> dict:
+    """How many tasks each project finished on each of the last eight weeks' days (ADR-0183).
+
+    Over the same tasks a project's "8 of 12" counts, dated by the log the way a goal's
+    climb is (ADR-0181): a task the log never saw being done has no day and is left out.
+    A project that finished nothing is absent rather than fifty-six zeros.
+    """
+    now = now or datetime.now(UTC)
+    shift = timedelta(minutes=tz_offset)
+    first = (now + shift).date() - timedelta(days=FINISHED_DAYS - 1)
+    if project_ids is None:
+        project_ids = [row[0] for row in db.query(Node.id).filter(Node.type == graph.NODE_PROJECT)]
+    done = {
+        pid: [t.id for t in graph.subtree_task_views(db, pid, top_level_only=True) if t.status == "done"]
+        for pid in project_ids
+    }
+    when = finished_at(db, [tid for ids in done.values() for tid in ids])
+    out = {}
+    for pid, ids in done.items():
+        days = [0] * FINISHED_DAYS
+        for tid in ids:
+            if tid in when and 0 <= (i := ((when[tid] + shift).date() - first).days) < FINISHED_DAYS:
+                days[i] += 1
+        if any(days):
+            out[pid] = days
+    return {"from": first.isoformat(), "days": FINISHED_DAYS, "projects": out}
+
+
 def overview(db: Session, *, project_ids: list[str] | None = None) -> dict:
     """Platform task/project counts, for both doors (ADR-0086).
 
@@ -377,13 +411,20 @@ def overview(db: Session, *, project_ids: list[str] | None = None) -> dict:
     if project_ids is not None:
         task_ids = set()
         for pid in project_ids:
-            task_ids |= set(graph.contained_task_ids(db, pid))
+            task_ids |= set(graph.subtree_task_ids(db, pid))
 
+    # Top-level tasks, the way a project's size is counted (ADR-0068); this page used to
+    # count subtasks beside their parents, so its totals were nobody else's (ADR-0183).
     def _task_count(*filters):
-        q = db.query(func.count(Node.id)).filter(graph.task_type_filter(db))
+        q = db.query(func.count(Node.id)).filter(graph.task_type_filter(db), graph.top_level_task_filter(db))
         if task_ids is not None:
             q = q.filter(Node.id.in_(task_ids))
         return (q.filter(*filters).scalar() if filters else q.scalar()) or 0
+
+    every = db.query(Node.id).filter(graph.task_type_filter(db))
+    if task_ids is not None:
+        every = every.filter(Node.id.in_(task_ids))
+    pressing = work_units.tally(db, graph.task_views_for_ids(db, [row[0] for row in every]), now)
 
     proj_q = db.query(func.count(Node.id)).filter(Node.type == graph.NODE_PROJECT)
     if project_ids is not None:
@@ -407,8 +448,8 @@ def overview(db: Session, *, project_ids: list[str] | None = None) -> dict:
         "total_tasks": _task_count(),
         "done_tasks": _task_count(Node.status == "done"),
         "in_progress_tasks": _task_count(Node.status == "in_progress"),
-        "overdue_tasks": _task_count(*graph.overdue_clause(now)),
-        "failed_tasks": _task_count(Node.status == "failed"),
+        "overdue_tasks": pressing["late"],
+        "failed_tasks": pressing["failed"],
         "high_priority_active_tasks": _task_count(Node.priority == "high", graph.open_status_clause()),
         "most_active_project": most_active_project,
     }

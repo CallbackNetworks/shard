@@ -8,7 +8,7 @@ from app.database import get_db
 from app.models import ActivityLog
 from app.routers.deps import get_identity_or_404
 from app.schemas import IdentityHubOut, IdentityOut
-from app.services import graph
+from app.services import graph, work_units
 
 # Reads only. An identity is a ``shareable``/``subscribable`` node whose create/update/
 # delete go through the single graph write surface ``/api/nodes`` (ADR-0041 B — the write
@@ -50,12 +50,12 @@ def get_hub_stats(db: Session = Depends(get_db)):
             projects = graph.projects_by_ids(db, ident_project_ids).values()
             for p in projects:
                 p_stats = {"total_tasks": 0, "done": 0, "in_progress": 0, "todo": 0, "failed": 0, "overdue": 0}
-                for t in graph.subtree_task_views(db, p.id, top_level_only=True):
+                units = work_units.read(db, graph.subtree_task_views(db, p.id), now)
+                for unit in units:
                     p_stats["total_tasks"] += 1
-                    if t.status in p_stats:
-                        p_stats[t.status] += 1
-                    if graph.is_overdue(t, now):
-                        p_stats["overdue"] += 1
+                    if unit.task.status in p_stats:
+                        p_stats[unit.task.status] += 1
+                    p_stats["overdue"] += unit.late
                 projects_data.append({"id": p.id, "name": p.name, "status": p.status, **p_stats})
                 for k in ident_stats:
                     ident_stats[k] += p_stats[k]

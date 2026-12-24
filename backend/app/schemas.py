@@ -123,6 +123,9 @@ class ProjectOut(BaseModel):
     direct_task_count: int = 0
     child_container_count: int = 0
     tasks: list["TaskOut"] = []
+    # The rest of ``total_tasks``: work held by the containers below this one, in the
+    # few fields a count or a list needs (ADR-0183). ``tasks`` stays the board's own.
+    nested_tasks: list["NestedTaskOut"] = []
     labels: list[LabelOut] = []
     cycles: list["CycleOut"] = []
     identities: list[IdentityOut] = []
@@ -217,6 +220,24 @@ class TaskOut(BaseModel):
         """Derived on every construction, so no caller can forget it (ADR-0059)."""
         self.webhook_secret_set = bool(self.webhook_secret)
         return self
+
+
+class NestedTaskOut(BaseModel):
+    """A task one or more levels below a project, and the container that holds it."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    type: str = "task"
+    parent_id: str | None = None
+    title: str
+    status: str | None = None
+    priority: str
+    assignee: str | None = None
+    assigned_agent_name: str | None = None
+    due_date: datetime | None = None
+    created_at: datetime
+    held_in: "NodeRef | None" = Field(None, description="The container that holds it directly")
 
 
 class TaskWithSubtasksOut(TaskOut):
@@ -1484,6 +1505,8 @@ class NodeRef(BaseModel):
 # name finally exists, rather than leaving a forward reference to be discovered at request
 # time by whichever endpoint happens to be called first.
 DecisionOut.model_rebuild()
+NestedTaskOut.model_rebuild()
+ProjectOut.model_rebuild()
 
 
 class EdgeOut(BaseModel):
