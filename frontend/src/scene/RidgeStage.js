@@ -141,6 +141,8 @@ export class RidgeStage {
 
   setLabels(labels) {
     this.labels = labels
+    // The page can change language under a picture that is already up.
+    this.axis?.forEach(([e, , t]) => { e.textContent = this.monthName(t) })
     if (this.ready) { this.dress(); this.settle() }
   }
 
@@ -312,7 +314,7 @@ export class RidgeStage {
       if (i % step) return
       const e = el('div', 'ridge-ax', this.monthName(m.t))
       this.tags.append(e)
-      this.axis.push([e, m.x])
+      this.axis.push([e, m.x, m.t])
     })
     this.today = el('div', 'ridge-ax is-now', this.labels.today || '')
     this.tags.append(this.today)

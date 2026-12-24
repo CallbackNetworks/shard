@@ -7,12 +7,14 @@ import { qk } from '../api/queryKeys'
 import useRidge, { landFor, useWarmLands } from '../scene/useRidge'
 import { dueToday, shorten } from '../utils/bulletin'
 import { taskHref } from '../utils/nodeHref'
+import useClock from '../hooks/useClock'
 import { refreshInterval, useUiPrefs } from '../utils/uiPrefs'
 import { sinceWords } from '../components/bulletin/words'
 import Headlines from '../components/bulletin/Headlines'
 import Night from '../components/bulletin/Night'
 import Weeks from '../components/bulletin/Weeks'
 import Log from '../components/bulletin/Log'
+import Foot from '../components/bulletin/Foot'
 import Third from '../components/bulletin/Third'
 import s from '../components/bulletin/Bulletin.module.css'
 
@@ -36,15 +38,6 @@ function segmentName(key, t, narrow) {
     case 'log': return t('bulletin.seg.log')
     default: return t('bulletin.seg.headlines')
   }
-}
-
-function useNow() {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 20000)
-    return () => clearInterval(id)
-  }, [])
-  return now
 }
 
 /**
@@ -71,7 +64,7 @@ export default function Activity() {
   })
   const { data: all = NONE } = useQuery({ queryKey: qk.projects(), queryFn: getProjects })
   const projects = useMemo(() => all.filter(p => p.status === 'active'), [all])
-  const now = useNow()
+  const now = useClock()
   const [selected, setSelected] = useState(null)
 
   // How much room there is decides how much of a busy night the running order holds.
@@ -137,17 +130,11 @@ export default function Activity() {
       )}
       {data && !quiet && segment === 'night' && <Night data={data} room={room} height={height - 84 - 350} />}
 
-      <footer className={s.foot}>
-        <p className={s.clock}>
-          <time>{now.toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit', hour12: false })}</time>
-          <small>{now.toLocaleDateString(i18n.language, { weekday: 'short' })}</small>
-        </p>
-        <div className={s.due}>
-          <b>{due.length ? t('bulletin.dueToday') : t('bulletin.nothingDue')}</b>
-          {due.slice(0, 3).map(task => <Link key={task.id} to={taskHref(task)}>{shorten(task.title, 34)}</Link>)}
-          {due.length > 3 && <span>{t('bulletin.andMore', { count: due.length - 3 }).trim()}</span>}
-        </div>
-      </footer>
+      <Foot now={now}>
+        <b>{due.length ? t('bulletin.dueToday') : t('bulletin.nothingDue')}</b>
+        {due.slice(0, 3).map(task => <Link key={task.id} to={taskHref(task)}>{shorten(task.title, 34)}</Link>)}
+        {due.length > 3 && <span>{t('bulletin.andMore', { count: due.length - 3 }).trim()}</span>}
+      </Foot>
     </div>
   )
 }

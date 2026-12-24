@@ -1,176 +1,127 @@
-/* The onboarding checklist (ADR-0148). Sits above the tabs on the Overview and
-   removes itself once complete or dismissed. */
+/* The first steps (ADR-0148), as rows on the Overview's desk (ADR-0183): in place of the
+   waiting list while there is nothing to do, and over the projects until they are done.
+   The ink is the desk's, which is dark in both themes. */
 .root {
-  border: 1px solid var(--kt-line);
-  background: var(--kt-surface);
-  padding: 16px 18px;
-  margin-bottom: 16px;
-}
-
-.header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.headings {
   min-width: 0;
 }
-
-.title {
-  margin: 0;
-  color: var(--kt-ink);
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.subtitle {
-  margin: 4px 0 0;
-  color: var(--kt-muted);
-  font-size: 13.5px;
-}
-
+.header,
 .headerRight {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 20px;
 }
-
-.guideLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-  color: var(--accent);
-  font-size: 13px;
+.root .title {
+  display: block;
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
   font-weight: 500;
-  text-decoration: none;
-  transition: background 0.14s;
+  letter-spacing: 0;
 }
-
-.guideLink:hover,
-.guideLink:focus-visible {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+.title span {
+  margin-left: 8px;
+  font-weight: 400;
+  color: var(--mut);
 }
-
-.dismiss {
-  display: flex;
-  padding: 5px;
-  border: 1px solid transparent;
-  background: none;
-  color: var(--kt-muted);
-  cursor: pointer;
+.headerRight {
+  flex: none;
 }
-
-.dismiss:hover,
-.dismiss:focus-visible {
-  color: var(--kt-ink);
-  border-color: var(--kt-line);
+.root .guideLink {
+  padding: 8px 0;
+  color: var(--soft);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
 }
-
-.meter {
-  height: 3px;
-  margin-top: 14px;
-  background: rgba(var(--kt-ink-rgb), 0.07);
+.root .guideLink:hover {
+  color: var(--ink);
 }
-
-.meterFill {
-  height: 100%;
-  background: var(--accent);
-  transition: width 0.3s ease;
-}
-
-.count {
-  margin-top: 6px;
-  color: var(--kt-muted);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.steps {
+.root .dismiss {
   display: grid;
-  /* `auto-fit` with a min, not an explicit track list: six steps have to fold to
-     one column on a phone without anyone declaring where (ADR-0134). */
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 2px 18px;
-  margin: 12px 0 0;
+  place-items: center;
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  margin-right: -8px;
+  color: var(--mut);
+}
+.root .dismiss:hover {
+  color: var(--ink);
+}
+.steps {
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
-
-.step {
+.step,
+.root .stepBtn {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
-  padding: 7px 0;
-  min-width: 0;
-}
-
-.stepBtn {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
+  justify-content: space-between;
+  gap: 20px;
   width: 100%;
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
 }
-
+.step {
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  line-height: 1.35;
+}
+.stepNext {
+  padding: 0;
+}
+.stepNext .stepBtn,
+.stepNext > .stepText {
+  padding: 11px 0;
+}
 .stepNext .stepLabel {
-  color: var(--kt-ink);
+  color: var(--ink);
   font-weight: 500;
 }
-
-.mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 15px;
-  height: 15px;
-  margin-top: 1px;
-  border: 1px solid rgba(var(--kt-ink-rgb), 0.2);
-  color: var(--kt-bg);
+.stepBtn:hover .stepLabel {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
-
-.markDone {
-  border-color: var(--kt-status-done, #22c55e);
-  background: var(--kt-status-done, #22c55e);
-}
-
 .stepText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   min-width: 0;
 }
-
-.stepLabel {
-  color: var(--kt-muted);
-  font-size: 13.5px;
-}
-
-.stepLabelDone {
-  color: var(--kt-muted);
-  text-decoration: line-through;
-}
-
+.stepLabel,
 .stepHint {
-  color: var(--kt-muted);
-  font-size: 13px;
-  line-height: 1.45;
-  opacity: 0.8;
+  display: block;
 }
-
+.stepLabelDone {
+  color: var(--mut);
+}
+.stepHint {
+  margin-top: 3px;
+  font-size: 14px;
+  color: var(--mut);
+}
 .stepArrow {
-  flex-shrink: 0;
-  margin-top: 1px;
-  color: var(--accent);
+  flex: none;
+  margin-top: 3px;
+  color: var(--mut);
+}
+.root .title,
+.title span {
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .header {
+    position: relative;
+    display: block;
+    padding-right: 44px;
+  }
+  .root .guideLink {
+    display: inline-block;
+    margin-top: 8px;
+  }
+  .root .dismiss {
+    position: absolute;
+    top: -12px;
+    right: 0;
+    width: 44px;
+    height: 44px;
+  }
 }

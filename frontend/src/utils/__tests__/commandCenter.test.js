@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { deriveCommandCenter, flattenProjectTasks, isOverdue, nextUpReason, pickNextUp } from '../commandCenter'
+import { SLICES, deriveCommandCenter, flattenProjectTasks, nextUpReason, pickNextUp } from '../commandCenter'
+import { isOverdue } from '../overdue'
 
 const NOW = new Date('2026-06-27T12:00:00Z')
 
@@ -14,10 +15,9 @@ function project(tasks = []) {
 
 describe('commandCenter derivation', () => {
   it('handles empty inputs', () => {
-    const result = deriveCommandCenter([], [], [], [], NOW)
-    expect(result.metrics).toEqual({ open: 0, overdue: 0, failed: 0, dueSoon: 0, inProgress: 0, doneToday: 0 })
+    const result = deriveCommandCenter([], NOW)
+    expect(result.metrics).toEqual({ open: 0, overdue: 0, failed: 0, dueSoon: 0, inProgress: 0 })
     expect(result.nextUp).toEqual([])
-    expect(result.doneToday).toEqual([])
   })
 
   it('flattens project tasks with project metadata', () => {
@@ -58,7 +58,7 @@ describe('next up (ADR-0173)', () => {
         { id: 'late-high', title: 'Late high', status: 'todo', priority: 'high', due_date: '2026-06-20T00:00:00Z' },
         { id: 'quiet', title: 'Quiet', status: 'todo' },
       ]),
-    ], [], [], [], NOW)
+    ], NOW)
     expect(result.nextUp.map(t => t.id)).toEqual(['late-high', 'late-low', 'failed', 'soon', 'moving', 'high'])
     expect(result.nextUp.map(t => t.reason)).toEqual(['overdue', 'overdue', 'failed', 'dueSoon', 'inProgress', 'high'])
   })
@@ -66,37 +66,25 @@ describe('next up (ADR-0173)', () => {
 
 describe('the numbers agree with each other (ADR-0173)', () => {
   const tasks = [
-    { id: 'done-today', status: 'done', completed_at: '2026-06-27T09:00:00Z' },
-    { id: 'done-old', status: 'done', completed_at: '2026-06-01T09:00:00Z' },
-    { id: 'late', status: 'in_progress', due_date: '2026-06-20T00:00:00Z' },
-    { id: 'soon', status: 'todo', due_date: '2026-06-30T00:00:00Z' },
-    { id: 'failed', status: 'failed', due_date: '2026-06-20T00:00:00Z' },
-    { id: 'open', status: 'todo' },
+    { id: 'done', title: 'done', status: 'done' },
+    { id: 'late', title: 'late', status: 'in_progress', due_date: '2026-06-20T00:00:00Z' },
+    { id: 'soon', title: 'soon', status: 'todo', due_date: '2026-06-30T00:00:00Z' },
+    { id: 'failed', title: 'failed', status: 'failed', due_date: '2026-06-20T00:00:00Z' },
+    { id: 'open', title: 'open', status: 'todo', assignee: 'Ann' },
+    { id: 'step', title: 'step', status: 'todo', parent_id: 'late', due_date: '2026-06-19T00:00:00Z' },
   ]
+  const result = deriveCommandCenter([project(tasks)], NOW)
 
-  it('counts done today from the tasks, and never falls back to older work', () => {
-    const result = deriveCommandCenter([project(tasks)], [], [], [], NOW)
-    expect(result.metrics.doneToday).toBe(1)
-    expect(result.doneToday.map(t => t.id)).toEqual(['done-today'])
-
-    const none = deriveCommandCenter([project([tasks[1]])], [], [], [], NOW)
-    expect(none.metrics.doneToday).toBe(0)
-    expect(none.doneToday).toEqual([])
+  it('keeps late, failed and due soon apart, and counts a subtask on its parent', () => {
+    expect(result.metrics).toEqual({ open: 3, overdue: 1, failed: 1, dueSoon: 1, inProgress: 1 })
   })
 
-  it('keeps overdue and due-soon disjoint', () => {
-    const result = deriveCommandCenter([project(tasks)], [], [], [], NOW)
-    expect(result.metrics.overdue).toBe(1)
-    expect(result.metrics.dueSoon).toBe(1)
-    expect(result.metrics.failed).toBe(1)
-    expect(result.metrics.inProgress).toBe(1)
-    expect(result.metrics.open).toBe(3)
-  })
-
-  it('does not read activity text to decide what was completed', () => {
-    const activity = [{ action: 'task.status_changed', detail: 'bulk: done', created_at: NOW.toISOString() }]
-    const result = deriveCommandCenter([project([])], activity, [], [], NOW)
-    expect(result.metrics.doneToday).toBe(0)
+  it('makes each list with the predicate its number was made with', () => {
+    const count = key => result.units.filter(SLICES[key]).length
+    expect([count('overdue'), count('failed'), count('due_week'), count('in_progress')])
+      .toEqual([result.metrics.overdue, result.metrics.failed, result.metrics.dueSoon, result.metrics.inProgress])
+    expect(count('next_up')).toBe(result.nextUp.length)
+    expect([count('nobody'), count('all')]).toEqual([2, 5])
   })
 })
 
@@ -123,7 +111,7 @@ describe('pickNextUp (ADR-0174)', () => {
     const result = deriveCommandCenter([project([
       { id: 'ancient', title: 'A', status: 'todo', due_date: '2026-01-01T00:00:00Z' },
       { id: 'recent', title: 'B', status: 'todo', due_date: '2026-06-25T00:00:00Z' },
-    ])], [], [], [], NOW)
+    ])], NOW)
     expect(result.nextUp.map(t => t.id)).toEqual(['recent', 'ancient'])
   })
 })
@@ -160,6 +148,15 @@ describe('nextUpReason agrees with the server (ADR-0175)', () => {
 })
 
 describe('a task in two active projects is counted once (ADR-0175)', () => {
+  it('files work under the project that holds it, before one that only reaches it', () => {
+    const inner = { id: 't1', status: 'failed' }, below = { id: 't2', status: 'todo' }
+    const flat = flattenProjectTasks([
+      { id: 'outer', name: 'Outer', tasks: [], nested_tasks: [inner, below] },
+      { id: 'inner', name: 'Inner', tasks: [inner] },
+    ])
+    expect(flat.map(t => [t.id, t.projectId, t.nested])).toEqual([['t1', 'inner', false], ['t2', 'outer', true]])
+  })
+
   it('flattenProjectTasks keeps the first occurrence', () => {
     const shared = { id: 't1', status: 'failed' }
     const flat = flattenProjectTasks([

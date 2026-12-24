@@ -50,22 +50,13 @@ test.describe('Project Detail', () => {
   const content = (page) => page.locator('.kt-route-shell')
 
   test('the seeded project is reachable from the dashboard', async ({ page }) => {
-    // The project grid is the Overview's Projects tab since ADR-0173 — the default
-    // tab is the Next up list — and owner groups start closed above 24 projects, so
-    // any closed group is opened before looking for the card.
+    // A row on the Overview's Projects angle (ADR-0183). It is a link, so it is found by
+    // role; the bell and the palette are outside `content` and also name projects.
     await page.goto('/?tab=projects')
     await page.waitForLoadState('networkidle')
-    const closed = content(page).locator('button[aria-expanded="false"][class*="groupHeading"]')
-    for (const heading of await closed.all()) await heading.click()
-
-    // The card element, not a text node that happens to contain the title: the
-    // dashboard also prints project names in its activity and "my work" panels, and
-    // clicking one of those does nothing. ProjectCard is a div with an onClick
-    // (frontend/src/components/dashboard/ProjectCard.jsx), so there is no link to
-    // target by role.
-    const card = content(page).locator('[class*="projectCard"]').filter({ hasText: projectTitle }).first()
-    await expect(card).toBeVisible()
-    await card.click()
+    const row = content(page).getByRole('link').filter({ hasText: projectTitle }).first()
+    await expect(row).toBeVisible()
+    await row.click()
 
     await expect(page).toHaveURL(new RegExp(`projects/${projectId}`))
     await page.waitForLoadState('networkidle')

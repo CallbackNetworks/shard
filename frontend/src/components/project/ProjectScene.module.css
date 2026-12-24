@@ -88,6 +88,14 @@
 .back a:hover {
   color: var(--ink);
 }
+/* Folded, the header has room for the way back and the name. Where the project lives can
+   take two lines, and stood on the name. */
+.trail {
+  opacity: calc(1 - 2.6 * var(--fold, 0));
+}
+.trail:focus-within {
+  opacity: 1;
+}
 .trail :global(nav) {
   font-size: 14px;
 }

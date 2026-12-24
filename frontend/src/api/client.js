@@ -194,7 +194,6 @@ export const createApiKey = (data) => api.post('/api-keys', data).then(r => r.da
 export const updateApiKey = (id, data) => api.patch(`/api-keys/${id}`, data).then(r => r.data)
 export const rotateApiKey = (id) => api.post(`/api-keys/${id}/rotate`).then(r => r.data)
 export const deleteApiKey = (id) => api.delete(`/api-keys/${id}`)
-export const getAgentSummary = () => api.get('/api-keys/agents/summary').then(r => r.data)
 
 // Identities — reads stay on /identities (enriched: project_count, share state,
 // hub stats); writes go through the generic node/edge surface (ADR-0041 B). An
@@ -211,7 +210,6 @@ export const updateIdentity = (id, { name, ...rest }) => {
 export const deleteIdentity = (id) => deleteNode(id)
 export const linkProjectIdentity = (identityId, projectId) => attachNodeEdge(identityId, { target_id: projectId, rel_type: 'owns' })
 export const unlinkProjectIdentity = (identityId, projectId) => detachNodeEdge(identityId, projectId, 'owns')
-export const getIdentityHubStats = () => api.get('/identities/hub-stats').then(r => r.data)
 
 // Focus (ADR-0081): every identity plus every non-project container-role node
 // (e.g. a custom "organization" type), each with the project ids it reaches via
@@ -474,6 +472,8 @@ export const restoreServerBackup = (filename) => {
 
 // Analytics
 export const getAnalyticsOverview = () => api.get('/analytics/overview').then(r => r.data)
+export const getFinishedByProject = () =>
+  api.get('/analytics/finished-by-project', { params: { tz_offset: -new Date().getTimezoneOffset() } }).then(r => r.data)
 export const getAnalyticsHeatmap = (params = {}) => api.get('/analytics/heatmap', { params }).then(r => r.data)
 export const getAnalyticsBurndown = (cycleId) => api.get('/analytics/burndown', { params: { cycle_id: cycleId } }).then(r => r.data)
 export const getCycleBurndown = (cycleId) => api.get('/analytics/cycle-burndown', { params: { cycle_id: cycleId } }).then(r => r.data)

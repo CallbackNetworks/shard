@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import useRidge from '../../scene/useRidge'
-import { countOverdue } from '../../utils/overdue'
 import { pickNextUp } from '../../utils/commandCenter'
 import { nodeHref, taskHref } from '../../utils/nodeHref'
+import { shortTitle } from '../../utils/overviewRows'
+import { foldTasks, tally, workOf } from '../../utils/workUnits'
 import { useNodeTypeMap } from '../../hooks/useNodeTypeMap'
 import { reasonLabel, reasonTone } from './reasonLabel'
 import s from './OverviewScene.module.css'
@@ -16,29 +17,19 @@ function isTyping(target) {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable
 }
 
-// Seeded and imported titles often repeat the project they are in ("Payments: fix
-// the queue"); beside the project's own name that reads twice.
-function shortTitle(task) {
-  const bare = (task.projectName || '').replace(/^\[[^\]]*\]\s*/, '')
-  const title = task.title.replace(/^\[[^\]]*\]\s*/, '')
-  if (!bare || !title.toLowerCase().startsWith(`${bare.toLowerCase()}: `)) return title
-  const rest = title.slice(bare.length + 2)
-  return rest[0].toUpperCase() + rest.slice(1)
-}
-
 /**
  * The first screen of the Overview: one thing to do, said once and large, over the
  * land that everything late has piled up into (ADR-0176).
  *
  * The four after it wait on the right. Choosing one makes it the statement and turns
- * the picture to its project; the statement itself is the link into the task. Every
- * count is the same `deriveCommandCenter` figure the lists below are built from.
+ * the picture to its project; the statement itself is the link into the task. With
+ * nothing waiting, `start` takes their place: the first steps, on a new instance.
  */
-export default function OverviewScene({ projects, command }) {
+export default function OverviewScene({ projects, command, start = null }) {
   const { t, i18n } = useTranslation()
   const typeByKey = useNodeTypeMap()
   const projectHref = id => nodeHref({ id, type: 'project' }, typeByKey)
-  const { metrics, nextUp } = command
+  const { nextUp } = command
   const [scope, setScope] = useState(null)
   const [chosen, setChosen] = useState(null)
   const listRef = useRef(null)
@@ -54,9 +45,10 @@ export default function OverviewScene({ projects, command }) {
     today: t('scene.today'),
     locale: i18n?.language,
     rows: Object.fromEntries(projects.map(p => {
-      const late = countOverdue(p.tasks)
-      const failed = (p.tasks || []).filter(task => task.status === 'failed').length
-      const open = (p.tasks || []).filter(task => task.status !== 'done' && task.status !== 'failed').length
+      // Counted as the project's own page counts it: a task stands for its subtasks.
+      const units = foldTasks(workOf(p))
+      const { late, failed } = tally(units)
+      const open = units.filter(u => u.open).length
       const said = late ? t('scene.late', { count: late }) : t('scene.open', { count: open })
       // Under the name only what is late: that line is orange, and failed is not late.
       const all = failed ? `${said}${t('scene.comma')}${t('scene.failed', { count: failed })}` : said
@@ -102,24 +94,10 @@ export default function OverviewScene({ projects, command }) {
 
   const title = current ? shortTitle(current) : t('scene.clear')
   return (
-    <section className={s.scene} data-scene-root aria-label={t('dashboard.title')}>
+    <section className={`${s.scene} ${s.inDesk}`} data-scene-root aria-label={t('dashboard.title')}>
       <div className={s.canvas} ref={host} aria-hidden="true" />
       <svg className={s.lines} ref={svg} aria-hidden="true" />
       <div className={s.tags} ref={tags} />
-
-      <p className={s.sum} data-tour="stat-cards">
-        <span>
-          {metrics.overdue > 0
-            ? <Link to="?tab=tasks&only=overdue">{t('scene.late', { count: metrics.overdue })}</Link>
-            : t('scene.nothingLate')}
-          {metrics.failed > 0 && <>{t('scene.comma')}<Link to="?tab=tasks&only=failed">{t('scene.failed', { count: metrics.failed })}</Link></>}
-        </span>
-        <span className={s.sumQuiet}>
-          {metrics.dueSoon > 0
-            ? <Link to="?tab=tasks&only=due_week">{t('scene.dueWeek', { count: metrics.dueSoon })}</Link>
-            : t('scene.nothingDue')}
-        </span>
-      </p>
 
       <div className={s.band} data-band data-tour="next-up">
         <div className={s.statement}>
@@ -127,6 +105,8 @@ export default function OverviewScene({ projects, command }) {
             {current ? (
               <>
                 <span className={s[reasonTone(current.reason)]}>{reasonLabel(current, t)}</span>
+                {/* Why this one and not something later still: priority comes before age. */}
+                {current.priority === 'high' && current.reason !== 'high' && <span className={s.plain}>{t('dashboard.reasonHigh')}</span>}
                 <Link to={projectHref(current.projectId)} className={s.where}>{current.projectName}</Link>
               </>
             ) : scoped && <Link to={projectHref(scoped.id)} className={s.where}>{scoped.name}</Link>}
@@ -137,7 +117,7 @@ export default function OverviewScene({ projects, command }) {
             </span>
           </h1>
         </div>
-        <ul className={s.next} ref={listRef}>
+        {!nextUp.length && start ? start : <ul className={s.next} ref={listRef}>
           {rest.map(task => (
             <li key={task.id}>
               <Link data-row to={taskHref(task)} onClick={e => bringUp(e, task)}>
@@ -152,10 +132,10 @@ export default function OverviewScene({ projects, command }) {
             </li>
           ) : nextUp.length > queue.length && (
             <li className={s.more}>
-              <Link to="?tab=tasks&only=next_up">{t('dashboard.nextUpMore', { count: nextUp.length })}</Link>
+              <Link to="?tab=tasks">{t('dashboard.nextUpMore', { count: nextUp.length })}</Link>
             </li>
           )}
-        </ul>
+        </ul>}
       </div>
     </section>
   )

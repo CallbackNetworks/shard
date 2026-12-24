@@ -28,10 +28,8 @@ const INK = /(?<![A-Za-z-])color\s*[:=]\s*['"]?(#(?:fff|ffffff|000|000000)\b)/i
 // icon, an accent swatch. White is a fixed choice there because the fill is not
 // ours to reason about; making it correct needs a luminance rule, not a token.
 const ON_A_USER_COLOUR = new Set([
-  'pages/Dashboard.module.css',        // .cardAvatar, .identityGroupAvatar
   'pages/Identities.jsx',              // identity avatar tile
   'pages/Settings.jsx',                // the tick on the chosen accent swatch
-  'components/IdentityChartsView.jsx', // value drawn inside a coloured bar
   'components/GanttChart.jsx',         // task label inside its own bar
   'components/CommentsPanel.jsx',      // identity initial on its colour chip
 ])

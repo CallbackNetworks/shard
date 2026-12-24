@@ -39,7 +39,7 @@ const startOfDay = t => { const d = new Date(t); return Date.UTC(d.getFullYear()
  */
 export function planLand(projects, now = new Date()) {
   const today = startOfDay(now)
-  const pick = (project, anchor) => (project.tasks || [])
+  const pick = (project, anchor) => [...(project.tasks || []), ...(project.nested_tasks || [])]
     .filter(isOpen)
     .map(anchor)
     .filter(t => t != null && t <= today)

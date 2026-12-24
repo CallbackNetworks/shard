@@ -27,6 +27,13 @@ export function nodeHref(ref, typeByKey) {
  */
 export function taskHref(task) {
   if (!task?.id) return null
+  // Held by a container under the project, so it is not a row on the project's page: it
+  // is one on the list of whatever holds it (ADR-0183).
+  if (task.nested) {
+    const home = task.held_in
+    if (!home) return `/n/${task.id}`
+    return `${home.type === 'project' ? '/projects' : '/c'}/${home.id}?focus=${task.id}`
+  }
   const projectId = task.projectId ?? task.project_id
   return projectId ? `/projects/${projectId}?focus=${task.id}` : `/n/${task.id}`
 }

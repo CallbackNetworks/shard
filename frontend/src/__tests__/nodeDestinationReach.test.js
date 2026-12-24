@@ -44,6 +44,7 @@ function walk(dir, out = []) {
 //     deliberate raw-node escape hatch, and compares the two so it never draws both.
 //   - `ProjectDetail.jsx` falls back to the node page for a `?focus=` id it could not
 //     find on the board; sending it through the rule would route it back here.
+//     `ContainerView.jsx` does the same for its own list.
 //   - `NodeRelationsPanel.jsx` has the same fallback for an edge that arrived with an
 //     id and no `NodeRef` — the rule needs a type, and there is none to give it.
 const ALLOWED = new Set([
@@ -52,6 +53,7 @@ const ALLOWED = new Set([
   'pages/NodePage.jsx',
   'components/structure/MapInspector.jsx',
   'pages/ProjectDetail.jsx',
+  'pages/ContainerView.jsx',
   'components/NodeRelationsPanel.jsx',
 ])
 
@@ -83,10 +85,9 @@ describe('one rule decides where a node opens', () => {
       'components/decisions/GovernPicker.jsx',
       'pages/TypeNodesPage.jsx',
       'pages/Goals.jsx',
-      'pages/Dashboard.jsx',
       'components/CommandPalette.jsx',
       'components/GoverningDecisions.jsx',
-      'components/dashboard/ProjectCard.jsx',
+      'components/overview/ProjectRows.jsx',
       'components/overview/OverviewScene.jsx',
     ]
     for (const rel of callers) {

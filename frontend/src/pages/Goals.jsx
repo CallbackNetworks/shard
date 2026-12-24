@@ -5,11 +5,13 @@ import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getGoals, getProjects, saveGoal } from '../api/client'
 import { qk } from '../api/queryKeys'
+import useClock from '../hooks/useClock'
 import { useNodeTypeMap } from '../hooks/useNodeTypeMap'
 import useRidge, { landFor, useWarmLands } from '../scene/useRidge'
 import { nextDate, openGoals, readGoal } from '../utils/goalOutlook'
 import { nodeHref } from '../utils/nodeHref'
 import { refreshInterval, useUiPrefs } from '../utils/uiPrefs'
+import Foot from '../components/bulletin/Foot'
 import Third from '../components/bulletin/Third'
 import AllGoals from '../components/goals/AllGoals'
 import { ClimbDefs } from '../components/goals/GoalClimb'
@@ -25,15 +27,6 @@ const NEAR = { at: 0.5, zoom: 2, most: 3.2, foot: 0.56, top: 104, phone: { at: 0
 const FAR = { wide: true, zoom: 1.15, foot: 0.72 }
 const NONE = []
 const UNDO_FOR = 8000
-
-function useNow() {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 20000)
-    return () => clearInterval(id)
-  }, [])
-  return now
-}
 
 /**
  * Goals, told the way the Activity page tells the night (ADR-0181).
@@ -62,7 +55,7 @@ export default function Goals() {
   })
   const { data: all = NONE } = useQuery({ queryKey: qk.projects(), queryFn: getProjects })
   const projects = useMemo(() => all.filter(p => p.status === 'active'), [all])
-  const clock = useNow(), now = clock.getTime()
+  const clock = useClock(), now = clock.getTime()
   const goals = useMemo(() => (data || NONE).map(readGoal), [data])
   const open = useMemo(() => openGoals(goals), [goals])
   const [selected, setSelected] = useState(null)
@@ -264,18 +257,14 @@ export default function Goals() {
       {data && !empty && segment === 'landing' && <Landing open={open} now={now} narrow={narrow} room={room} onOpen={pick} />}
       {data && segment === 'all' && <AllGoals open={open} goals={goals} now={now} onEdit={id => setSheet({ id })} onNew={() => setSheet({ id: null })} />}
 
-      <footer className={b.foot}>
-        <p className={b.clock}>
-          <time>{clock.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', hour12: false })}</time>
-          <small>{clock.toLocaleDateString(lang, { weekday: 'short' })}</small>
-        </p>
+      <Foot now={clock}>
         {next && (
-          <div className={b.due}>
+          <>
             <b>{t('goals.next')}</b>
             <button type="button" className={s.nextOne} onClick={() => pick(next.id)}>{t('goals.nextOne', { name: next.name, date: dateOf(next.end, lang) })}</button>
-          </div>
+          </>
         )}
-      </footer>
+      </Foot>
 
       {sheet && (sheet.id ? editing : true) && (
         <GoalSheet key={sheet.id || 'new'} goal={editing || null} want={sheet.want} onClose={() => setSheet(null)} onSaved={saved} />

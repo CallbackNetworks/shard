@@ -1,3 +1,4 @@
+import { flattenProjectTasks } from './commandCenter'
 import { isDueOn } from './overdue'
 
 // The Activity page's own reading of `GET /api/activity/bulletin` (ADR-0179): the server
@@ -49,7 +50,7 @@ export function agentShare(days) {
 
 /** Open tasks whose due date is today where the reader is. */
 export function dueToday(projects, now = new Date()) {
-  return (projects || []).flatMap(p => (p.tasks || []).map(t => ({ ...t, project_id: p.id })))
+  return flattenProjectTasks(projects)
     .filter(t => isDueOn(t, now))
     .sort((a, b) => a.due_date.localeCompare(b.due_date))
 }

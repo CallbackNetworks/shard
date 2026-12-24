@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import GuestNotes from './GuestNotes'
 import { relativeTime, formatMinutes, formatDate } from './utils'
-import { countOverdue, isOverdue } from '../../utils/overdue'
+import { isOverdue } from '../../utils/overdue'
 import { useShareT } from './shareLang'
 import s from './ShareWork.module.css'
 
@@ -86,8 +86,8 @@ function Row({ task, share }) {
 export default function ShareWork({ project, token, guestNotesEnabled }) {
   const { t, lang } = useShareT()
   const tasks = [...(project.tasks || [])].sort((a, b) => (RANK[a.status] ?? 1) - (RANK[b.status] ?? 1))
-  const late = countOverdue(tasks)
-  const failed = tasks.filter(x => x.status === 'failed').length
+  const late = project.late_tasks || 0
+  const failed = project.failed_tasks || 0
   const gap = lang === 'en' ? ' ' : ''
   const cycle = project.active_cycle
   return (

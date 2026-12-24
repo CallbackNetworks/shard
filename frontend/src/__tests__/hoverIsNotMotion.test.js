@@ -62,7 +62,7 @@ describe('a card does not move under the pointer', () => {
   const CARDS = ['.kt-card', '.card-hover', '.kt-map-node', '.kt-assistant-conversation', '.kt-assistant-bubble']
 
   const globalCss = readFileSync(resolve(SRC, 'styles/global.css'), 'utf8')
-  const moduleCss = ['pages/Dashboard.module.css', 'pages/Integrations.module.css']
+  const moduleCss = ['components/overview/Overview.module.css', 'pages/Integrations.module.css']
     .map(f => readFileSync(resolve(SRC, f), 'utf8')).join('\n')
 
   it.each(CARDS)('%s has no hover transform and no positional hover variants', (card) => {
@@ -76,7 +76,7 @@ describe('a card does not move under the pointer', () => {
 
   it('module-level cards answer hover with colour only', () => {
     const offenders = blocks(moduleCss)
-      .filter(b => /\.(projectCard|card)\b[^,{]*:hover/.test(b.selector))
+      .filter(b => /\.(project|card)\b[^,{]*:hover/.test(b.selector))
       .filter(b => /(^|[^-])transform:/.test(b.body))
       .map(b => b.selector)
     expect(offenders).toEqual([])

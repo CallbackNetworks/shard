@@ -1,525 +1,187 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { Link, useNavigationType, useSearchParams } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { DndContext, PointerSensor, useSensor, useSensors, closestCenter } from '@dnd-kit/core'
-import { FolderOpen, User, Activity, Eye, EyeOff, ChevronDown, ChevronRight } from 'lucide-react'
-import { getProjects, createProject, deleteProject, getActivity, getIdentityHubStats, getGoals, getDecisions, getPreference, setPreference, getAncestry } from '../api/client'
+import { getAncestry, getBulletin, getDecisions, getGoals, getProjects } from '../api/client'
 import { qk } from '../api/queryKeys'
-import AgentTasksPanel from '../components/AgentTasksPanel'
-import IdentityChartsView from '../components/IdentityChartsView'
-import { ViewProgress, ViewHealth, ViewTasks, ViewCompare, getPinnedIds, togglePin } from '../components/OverviewViews'
-import ProjectCard from '../components/dashboard/ProjectCard'
-import ActivityFeed from '../components/dashboard/ActivityFeed'
-import { Briefing, LiveSignals } from '../components/dashboard/CommandPanels'
-import OverviewScene from '../components/overview/OverviewScene'
-import DueSoonPanel from '../components/dashboard/DueSoonPanel'
-import MyWorkSection from '../components/dashboard/MyWorkSection'
-import OnboardingChecklist from '../components/onboarding/OnboardingChecklist'
-import WidgetColumn from '../components/dashboard/WidgetColumn'
-import { BRAND } from '../constants/theme'
 import { useIdentityFocus } from '../context/IdentityFocusContext'
-import { deriveCommandCenter } from '../utils/commandCenter'
-import { groupProjectsByOwner } from '../utils/projectGroups'
-import { nodeHref } from '../utils/nodeHref'
-import { useNodeTypeMap } from '../hooks/useNodeTypeMap'
-import { DEFAULT_WIDGET_ORDER, normalizeWidgetOrder, reorderWidgets } from '../utils/widgetLayout'
-import { useUiPrefs } from '../utils/uiPrefs'
-import useBreakpoint from '../hooks/useBreakpoint'
-import s from './Dashboard.module.css'
+import useClock from '../hooks/useClock'
+import { clockOf } from '../utils/bulletin'
+import { SLICES, deriveCommandCenter } from '../utils/commandCenter'
+import { landing, openGoals, readGoal } from '../utils/goalOutlook'
+import { ownerOf } from '../utils/projectGroups'
+import { refreshInterval, useUiPrefs } from '../utils/uiPrefs'
+import Foot from '../components/bulletin/Foot'
+import Third from '../components/bulletin/Third'
+import OnboardingChecklist from '../components/onboarding/OnboardingChecklist'
+import NewProject from '../components/overview/NewProject'
+import OverviewScene from '../components/overview/OverviewScene'
+import ProjectRows from '../components/overview/ProjectRows'
+import TaskRows from '../components/overview/TaskRows'
+import b from '../components/bulletin/Bulletin.module.css'
+import s from '../components/overview/Overview.module.css'
 
-// Which `?only=` value shows which heading. Kept beside the tab that reads it
-// rather than inside ViewTasks: the view filters, the page explains.
-const SLICE_LABEL_KEY = {
-  overdue: 'dashboard.sliceOverdue',
-  active: 'dashboard.sliceActive',
-  failed: 'dashboard.sliceFailed',
-  in_progress: 'dashboard.sliceInProgress',
-  done: 'dashboard.sliceDone',
-  due_week: 'dashboard.sliceDueWeek',
-  done_today: 'dashboard.sliceDoneToday',
-  next_up: 'dashboard.sliceNextUp',
+const TABS = ['now', 'projects', 'tasks']
+const SORTS = ['late', 'failed', 'done']
+const ORDERS = ['project', 'owner', 'date']
+// Tabs this page had before ADR-0183. A bookmark lands on the angle that answers it now.
+const RETIRED = {
+  progress: { tab: 'projects', sort: 'done' }, health: { tab: 'projects' }, compare: { tab: 'projects' },
+  charts: { tab: 'projects' }, mywork: { tab: 'tasks', by: 'owner' },
 }
+const NONE = []
+const TICK = 5 * 60000
+const oneOf = (value, list) => (list.includes(value) ? value : list[0])
 
-// Above this many projects, owner groups on the Projects tab start closed — the
-// same threshold, for the same reason, as the decisions page (ADR-0126): the
-// largest group is exactly the one whose cards would otherwise fill the screen.
-const GROUP_AUTO_EXPAND_LIMIT = 24
-
-// The project grid is not a widget any more (ADR-0173): it is the Projects tab,
-// so hiding it is choosing another tab rather than a toggle here.
-// Nor are the counts and the Next up list (ADR-0176): the opening scene says both.
-const DEFAULT_WIDGETS = { 'agent-tasks': true, 'due-soon': true, briefing: true, 'live-signals': true }
-const WIDGET_CONFIG_IDS = ['due-soon', 'agent-tasks', 'briefing', 'live-signals']
-
-const TABS = ['now', 'projects', 'tasks', 'mywork', 'progress', 'health', 'compare', 'charts']
-
-// A saved visibility map from before ADR-0174 names 'ops-sidebar'; its two halves
-// inherit its setting rather than both reappearing for someone who had hidden it.
-function migrateWidgetVis(saved) {
-  const next = { ...saved }
-  if ('ops-sidebar' in next) {
-    if (!('briefing' in next)) next.briefing = next['ops-sidebar']
-    if (!('live-signals' in next)) next['live-signals'] = next['ops-sidebar']
-    delete next['ops-sidebar']
-  }
-  return next
-}
-
-export default function Dashboard() {
-  const { t } = useTranslation()
-  const navigate = useNavigate()
-  const bp = useBreakpoint()
-  const isMobile = bp === 'mobile'
-  const qc = useQueryClient()
-  const typeByKey = useNodeTypeMap()
-  useUiPrefs() // re-render on list-density / timestamp preference changes
+/**
+ * The Overview (ADR-0183): three angles on the same units of work. Now is the scene
+ * alone, Projects is a row for each, Tasks is the list behind every number. The bar along
+ * the bottom points at what waits on the other pages.
+ *
+ * Which angle, which slice and what order are all in the address, so a number can link to
+ * its list and Back goes back.
+ */
+export default function Dashboard({ onNewTask }) {
+  const { t, i18n } = useTranslation()
+  const prefs = useUiPrefs()
+  const clock = useClock()
   const { focusTarget, filterProjects, clearFocus } = useIdentityFocus()
-  const { data: allProjects = [], isLoading } = useQuery({ queryKey: qk.projects(), queryFn: getProjects })
-  const projects = filterProjects(allProjects)
-  const { data: allActivities = [] } = useQuery({
-    queryKey: qk.activity(),
-    queryFn: () => getActivity({ limit: 50 }),
-    staleTime: 10000,
-  })
-  const { data: allGoals = [] } = useQuery({
-    queryKey: qk.goals('command-center'),
-    queryFn: () => getGoals(),
-    staleTime: 30000,
-  })
-  const { data: allDecisions = [] } = useQuery({
-    queryKey: qk.decisions('command-center'),
-    queryFn: () => getDecisions(),
-    staleTime: 30000,
-  })
-  // Focus narrows the whole page, not only its project half (ADR-0174). Before, a
-  // focused Overview listed the focused projects beside everyone's feed, goals and
-  // decisions — and a page that is half-filtered says nothing about which half.
-  const focusIds = focusTarget ? new Set(projects.map(p => p.id)) : null
-  const activities = focusIds ? allActivities.filter(a => a.project_id && focusIds.has(a.project_id)) : allActivities
-  const decisions = focusIds ? allDecisions.filter(d => d.project_id && focusIds.has(d.project_id)) : allDecisions
-  const goals = focusIds
-    ? allGoals.filter(g => (g.projects || []).some(p => focusIds.has(p?.id ?? p)))
-    : allGoals
-  const { data: hubStats } = useQuery({
-    queryKey: qk.identityHubStats(),
-    queryFn: getIdentityHubStats,
-    staleTime: 60000,
-  })
-  const { data: savedWidgets } = useQuery({
-    queryKey: qk.preference('dashboard-widgets'),
-    queryFn: () => getPreference('dashboard-widgets'),
-    staleTime: 60000,
-  })
-  const [widgetVis, setWidgetVis] = useState(DEFAULT_WIDGETS)
-  const [showWidgetConfig, setShowWidgetConfig] = useState(false)
-  useEffect(() => {
-    if (savedWidgets?.value) setWidgetVis({ ...DEFAULT_WIDGETS, ...migrateWidgetVis(savedWidgets.value) })
-  }, [savedWidgets])
-  const toggleWidget = useCallback((id) => {
-    setWidgetVis(prev => {
-      const next = { ...prev, [id]: !prev[id] }
-      setPreference('dashboard-widgets', next).catch(() => {})
-      return next
-    })
-  }, [])
-  const w = (id) => widgetVis[id] !== false
+  const [params, setParams] = useSearchParams()
 
-  const { data: savedWidgetOrder } = useQuery({
-    queryKey: qk.preference('dashboard-widget-order'),
-    queryFn: () => getPreference('dashboard-widget-order'),
-    staleTime: 60000,
-  })
-  const [widgetOrder, setWidgetOrder] = useState(DEFAULT_WIDGET_ORDER)
-  // Guarded like the visibility effect above, and for a sharper reason than symmetry:
-  // unguarded, this runs on every identity change of the query result and always sets
-  // a freshly-built object, so any consumer that hands back a new reference per render
-  // turns it into a render loop. React Query's structural sharing usually hides that;
-  // the page's own test mock does not, and the loop spun at 100% CPU until it was
-  // killed. Absent value means "no saved order" — the default is already in state.
-  useEffect(() => {
-    if (savedWidgetOrder?.value) setWidgetOrder(normalizeWidgetOrder(savedWidgetOrder.value))
-  }, [savedWidgetOrder])
-  const widgetSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
-  const handleWidgetDragEnd = useCallback((event) => {
-    const { active, over } = event
-    setWidgetOrder(prev => {
-      const next = reorderWidgets(prev, active.id, over?.id)
-      if (next !== prev) setPreference('dashboard-widget-order', next).catch(() => {})
-      return next
-    })
-  }, [])
-  const [chartIdentityId, setChartIdentityId] = useState(null)
-  const [name, setName] = useState('')
-  const [desc, setDesc] = useState('')
-  const [showForm, setShowForm] = useState(false)
-  // `?new=project` is how the global `n` shortcut asks for the create form.
-  // Consumed once, then stripped so a reload or Back does not reopen it.
-  const [searchParams, setSearchParams] = useSearchParams()
-  useEffect(() => {
-    if (searchParams.get('new') !== 'project') return
-    setShowForm(true)
-    const next = new URLSearchParams(searchParams)
-    next.delete('new')
-    setSearchParams(next, { replace: true })
-  }, [searchParams, setSearchParams])
-  /* Which tab you are on and which slice of work you asked for is where you are,
-     not private component state — the same rule ProjectDetail already follows
-     (ADR-0083), applied here because ADR-0147 needs it: a stat card saying "12
-     overdue" can only be a link to the overdue work if "the tasks tab, narrowed
-     to overdue" is a URL. It also means a bookmark, a tour step and the Back
-     button all land on the tab they were pointed at. */
-  const filter = searchParams.get('scope') || 'active'
-  // `now` is the default tab: what to do next. The grid of every project used to be
-  // the bottom two-thirds of it, under a tab named "Projects" that was really the
-  // whole command center (ADR-0173).
-  const tab = searchParams.get('tab') || 'now'
-  const only = searchParams.get('only') || 'all'
-  // `all`/`''` are the absence of a setting, so they are dropped rather than
-  // written — same convention as the project page, so the URL carries only what
-  // is actually set.
-  const patchDashParams = useCallback((patch, { replace = true } = {}) => {
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev)
-      for (const [key, value] of Object.entries(patch)) {
-        if (value == null || value === '' || value === 'all') next.delete(key)
-        else next.set(key, value)
-      }
-      return next
-    }, { replace })
-  }, [setSearchParams])
-  // Switching tab is a navigation, so it pushes; narrowing replaces. Changing tab
-  // drops `only`: it names a slice of the tasks tab and would otherwise survive
-  // onto a tab that does not read it, where nothing shows it is still set.
-  const setTab = useCallback((next) => patchDashParams({ tab: next, only: null }, { replace: false }), [patchDashParams])
-  const setFilter = useCallback((next) => patchDashParams({ scope: next }), [patchDashParams])
-  const [groupOpen, setGroupOpen] = useState({})
-  const [pinned, setPinned] = useState(() => getPinnedIds())
-  const handleTogglePin = useCallback((projectId) => {
-    setPinned(togglePin(projectId))
-  }, [])
-
-  const createMut = useMutation({
-    mutationFn: () => createProject({ name: name.trim(), description: desc.trim() || undefined }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: qk.projects() }); setName(''); setDesc(''); setShowForm(false) },
-  })
-
-  const deleteMut = useMutation({
-    mutationFn: deleteProject,
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.projects() }),
-  })
-
-  const active = projects.filter(p => p.status === 'active')
-  const archived = projects.filter(p => p.status === 'archived')
-  const displayed = filter === 'all' ? projects : filter === 'archived' ? archived : active
-  // One request for every card on screen (ADR-0094) — asked per project this would be a
-  // request per card, which is how a page ends up not asking at all.
-  const { data: ancestry = {} } = useQuery({
-    queryKey: qk.ancestry('projects', allProjects.map(p => p.id).join(',')),
-    queryFn: () => getAncestry(allProjects.map(p => p.id)),
-    enabled: allProjects.length > 0,
-    staleTime: 60000,
-  })
-  const projectGroups = groupProjectsByOwner(displayed, ancestry)
-  // A heading that would say the same thing for every card is noise: with one group
-  // (or none identified) the grid stays flat, which is also every small instance.
-  const showGroups = projectGroups.length > 1
-  // Every number on the page comes from this one call, over the projects whose
-  // work is live — the same set the tasks tab lists, so each count can be checked
-  // by clicking it (ADR-0173).
-  const command = deriveCommandCenter(active, activities, goals, decisions)
-  const groupsStartClosed = showGroups && displayed.length > GROUP_AUTO_EXPAND_LIMIT
-
-  const widgetLabels = {
-    'agent-tasks': t('dashboard.widgetAgentTasks'),
-    'due-soon': t('dashboard.dueThisWeek'),
-    briefing: t('dashboard.briefing'),
-    'live-signals': t('dashboard.liveSignals'),
-  }
-  const widgetsById = {
-    'agent-tasks': { label: widgetLabels['agent-tasks'], node: <AgentTasksPanel /> },
-    'due-soon': { label: widgetLabels['due-soon'], node: <DueSoonPanel projects={projects} /> },
-    briefing: { label: widgetLabels.briefing, node: <div data-tour="briefing"><Briefing command={command} /></div> },
-    'live-signals': { label: widgetLabels['live-signals'], node: <div data-tour="live-signals"><LiveSignals command={command} /></div> },
+  const asked = params.get('tab'), making = params.get('new') === 'project'
+  const tab = making ? 'projects' : oneOf(asked, TABS)
+  const only = oneOf(params.get('only'), Object.keys(SLICES))
+  const by = oneOf(params.get('by'), ORDERS), sort = oneOf(params.get('sort'), SORTS)
+  const go = useCallback((next, options) => setParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v)), options), [setParams])
+  useEffect(() => { if (RETIRED[asked]) go(RETIRED[asked], { replace: true }) }, [asked, go])
+  const plain = (value, list) => (value === list[0] ? null : value)
+  const toTasks = next => {
+    const to = { only, by, ...next }
+    go({ tab: 'tasks', only: plain(to.only, Object.keys(SLICES)), by: plain(to.by, ORDERS) })
   }
 
-  const projectsSection = (
-    <>
-      {/* Filter buttons */}
-      <div className={s.filterRow}>
-        {[
-          { key: 'active', label: t('active'), count: active.length },
-          { key: 'archived', label: t('archived'), count: archived.length },
-          { key: 'all', label: t('all'), count: projects.length },
-        ].map(f => (
-          <button key={f.key} onClick={() => setFilter(f.key)}
-            className={`${s.filterBtn} ${filter === f.key ? s.filterBtnActive : s.filterBtnInactive}`}>
-            {f.label}
-            <span className={s.filterCount}>{f.count}</span>
-          </button>
-        ))}
-      </div>
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: qk.projects(), queryFn: getProjects })
+  const everything = data || NONE
+  const { data: decisions = NONE } = useQuery({ queryKey: qk.decisions('command-center'), queryFn: () => getDecisions(), staleTime: 30000 })
+  const { data: goals = NONE } = useQuery({ queryKey: qk.goals(), queryFn: () => getGoals(), staleTime: 30000 })
+  const { data: news } = useQuery({
+    queryKey: qk.bulletin(), queryFn: getBulletin, refetchInterval: refreshInterval(60000, prefs), staleTime: 30000,
+  })
+  // One request for every row on screen (ADR-0094).
+  const { data: ancestry } = useQuery({
+    queryKey: qk.ancestry('projects', everything.map(p => p.id).join(',')),
+    queryFn: () => getAncestry(everything.map(p => p.id)), enabled: everything.length > 0, staleTime: 60000,
+  })
+  const owners = useMemo(() => Object.fromEntries(Object.entries(ancestry || {}).map(([id, entry]) => [id, ownerOf(entry)?.title])), [ancestry])
 
-      {displayed.length === 0 ? (
-        <div className={s.emptyState}>
-          <FolderOpen size={36} className={s.emptyIcon} />
-          <p className={s.emptyTitle}>{focusTarget ? t('focus.empty') : t('dashboard.noProjectsEmpty')}</p>
-          <p className={s.emptySubtitle}>{focusTarget ? t('focus.focusedOn', { name: focusTarget.name }) : t('dashboard.createFirstProject')}</p>
-        </div>
-      ) : (
-        projectGroups.map(group => {
-          const isOpen = !showGroups || (groupOpen[group.key] ?? !groupsStartClosed)
-          return (
-          <div key={group.key} className={s.projectGroup}>
-            {showGroups && (
-              <button
-                type="button"
-                className={s.groupHeading}
-                aria-expanded={isOpen}
-                onClick={() => setGroupOpen(prev => ({ ...prev, [group.key]: !isOpen }))}
-              >
-                {isOpen ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
-                {group.owner?.color && (
-                  <span className={s.groupDot} style={{ background: group.owner.color }} />
-                )}
-                {group.above.length > 0 && (
-                  <span className={s.groupAbove}>{group.above.map(a => a.title).join(' › ')} ›</span>
-                )}
-                <span className={s.groupName}>{group.owner?.title || t('dashboard.unowned')}</span>
-                <span className={s.groupCount}>{group.projects.length}</span>
-              </button>
-            )}
-            {isOpen && (
-            <div className={s.projectGrid}>
-              {group.projects.map(p => (
-                <ProjectCard
-                  key={p.id}
-                  project={p}
-                  owners={ancestry[p.id]?.owners || []}
-                  // Under a heading that already names the owner, the chip on every
-                  // card says it again (ADR-0173); flat, the card is the only place.
-                  showOwners={!showGroups}
-                  onDelete={id => deleteMut.mutate(id)}
-                />
-              ))}
-            </div>
-            )}
-          </div>
-          )
-        })
-      )}
-    </>
-  )
+  // Focus narrows the whole page, not only its project half (ADR-0174).
+  const projects = useMemo(() => filterProjects(everything), [filterProjects, everything])
+  const active = useMemo(() => projects.filter(p => p.status === 'active'), [projects])
+  const archived = useMemo(() => projects.filter(p => p.status === 'archived'), [projects])
+  // Counted again every few minutes, not at every tick of the clock.
+  const tick = Math.floor(clock.getTime() / TICK)
+  const asOf = useMemo(() => new Date(tick * TICK), [tick])
+  const command = useMemo(() => deriveCommandCenter(active, asOf), [active, asOf])
+  const { metrics } = command
+  // With nothing open and nothing failed there is no question for a picture to answer, so
+  // there is no picture (ADR-0176): the words stand where the other angles' heading does.
+  const bare = !metrics.open && !command.nextUp.length
 
+  const bar = useMemo(() => {
+    const ids = focusTarget ? new Set(projects.map(p => p.id)) : null
+    const mine = id => !ids || ids.has(id)
+    return {
+      waiting: decisions.filter(d => d.decision_status === 'proposed' && mine(d.project_id)).length,
+      miss: landing(openGoals(goals.filter(g => !ids || (g.projects || []).some(p => ids.has(p.project_id))).map(readGoal))).miss,
+      finished: (news?.stories || NONE).filter(x => x.group === 'finished' && mine(x.project_id)).length,
+    }
+  }, [focusTarget, projects, decisions, goals, news])
+
+  // The rail is lettering over this page on every angle, as it is over a picture.
+  useEffect(() => {
+    document.documentElement.setAttribute('data-scene', 'on')
+    return () => document.documentElement.removeAttribute('data-scene')
+  }, [tab])
+  // A new angle starts at its top; Back puts the keyboard at its heading.
+  const root = useRef(null), was = useRef(tab), how = useNavigationType()
+  useEffect(() => {
+    if (was.current === tab) return
+    was.current = tab
+    const main = document.getElementById('main-content')
+    // Back to a list puts it where it was left (`useKeptScroll`).
+    if (main && (how !== 'POP' || tab === 'now')) main.scrollTop = 0
+    if (how === 'POP') root.current?.querySelector('h1[tabindex], h1 a')?.focus({ preventScroll: true })
+  }, [tab, how])
+
+  // Back between two filters leaves the keyboard on the one that is no longer chosen.
+  useEffect(() => {
+    const at = document.activeElement
+    if (how === 'POP' && root.current?.contains(at) && at.matches('[aria-pressed="false"]')) at.parentElement.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true })
+  }, [only, by, sort, how])
+  // A form that closes and a button that goes away must not take the keyboard with them.
+  const wasMaking = useRef(making)
+  useEffect(() => {
+    if (wasMaking.current && !making) root.current?.querySelector('[data-tour="new-project"]')?.focus({ preventScroll: true })
+    wasMaking.current = making
+  }, [making])
+  const unfocus = () => { clearFocus(); root.current?.querySelector('nav [aria-current]')?.focus({ preventScroll: true }) }
+
+  // No project at all: the form is the page, and there is nothing to cancel back to.
+  const first = !!data && !everything.length
+  const checklist = data && <div className={s.start}><OnboardingChecklist projects={everything} decisions={decisions} /></div>
+  const link = (to, words) => <Link to={to}>{words}</Link>
   return (
-    <div className={s.dashboardRoot}>
-      {tab === 'now'
-        ? isLoading ? <div className={s.scenePending} /> : <OverviewScene projects={active} command={command} />
-        : <h1 className={s.pageTitle}>{t('dashboard.title')}</h1>}
-
-      <div className={s.deck}>
-        {/* Tab bar — a real tablist (ADR-0174): the selected tab was a style only, so a
-            screen reader heard eight identical buttons. Arrow keys move between tabs,
-            as they do in every other tablist. */}
-        <div
-          className={s.tabBar}
-          role="tablist"
-          aria-label={t('dashboard.title')}
-          onKeyDown={e => {
-            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
-            const i = TABS.indexOf(tab)
-            const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]
-            setTab(next)
-            requestAnimationFrame(() => document.getElementById(`dash-tab-${next}`)?.focus())
-          }}
-        >
-          {[
-            { key: 'now',      label: t('dashboard.tabNow') },
-            { key: 'projects', label: t('nav.projects') },
-            { key: 'tasks',    label: t('dashboard.allTasks') },
-            { key: 'mywork',   label: t('dashboard.myWork') },
-            { key: 'progress', label: t('dashboard.progress') },
-            { key: 'health',   label: t('dashboard.health') },
-            { key: 'compare',  label: t('dashboard.compare') },
-            { key: 'charts',   label: t('dashboard.charts') },
-          ].map(tabItem => (
-            <button
-              key={tabItem.key}
-              id={`dash-tab-${tabItem.key}`}
-              type="button"
-              role="tab"
-              aria-selected={tab === tabItem.key}
-              aria-controls="dash-tabpanel"
-              tabIndex={tab === tabItem.key ? 0 : -1}
-              onClick={() => setTab(tabItem.key)}
-              className={`${s.tabBtn} ${tab === tabItem.key ? s.tabBtnActive : s.tabBtnInactive}`}
-            >
-              {tabItem.label}
-            </button>
-          ))}
-        </div>
-        <div className={s.deckActions}>
-          {focusTarget && (
-            <button type="button" onClick={clearFocus} title={t('focus.clear')} className={s.focusChip}>
-              {t('focus.focusedOn', { name: focusTarget.name })}
-              <span aria-hidden="true"> ✕</span>
-            </button>
-          )}
-          {tab === 'now' && (
-            <button type="button" onClick={() => setShowWidgetConfig(v => !v)} aria-pressed={showWidgetConfig}>
-              {t('dashboard.configureWidgets')}
-            </button>
-          )}
-          <button type="button" onClick={() => setShowForm(v => !v)} data-tour="new-project">
-            {t('dashboard.newProject')}
-          </button>
-        </div>
-      </div>
-
-      {!isLoading && (
-        // The checklist is derived from live data and removes itself when complete
-        // (ADR-0148). Unfocused on purpose: it is about the instance, and a focus
-        // narrowed to one identity used to report "create a project" as undone.
-        <OnboardingChecklist projects={allProjects} decisions={allDecisions} />
+    <div className={b.scene} ref={root} data-segment={tab}>
+      <nav className={b.tabs} aria-label={t('overview.angles')} data-tour="overview-tabs">
+        {TABS.map(key => (
+          <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} onClick={() => go({ tab: key === 'now' ? null : key })}>{t(`overview.${key}`)}</button>
+        ))}
+      </nav>
+      {data && tab !== 'tasks' && !(tab === 'now' ? bare : !active.length) && (
+        <p className={`${s.sum} ${tab === 'now' ? s.onNow : ''}`} data-tour="stat-cards">
+          <span>
+            {metrics.overdue > 0 ? link('?tab=tasks&only=overdue', t('scene.late', { count: metrics.overdue })) : t('scene.nothingLate')}
+            {metrics.failed > 0 && <>{t('scene.comma')}{link('?tab=tasks&only=failed', t('scene.failed', { count: metrics.failed }))}</>}
+          </span>
+          {tab === 'now' && <span>{metrics.dueSoon > 0 ? link('?tab=tasks&only=due_week', t('scene.dueWeek', { count: metrics.dueSoon })) : t('scene.nothingDue')}</span>}
+        </p>
+      )}
+      {focusTarget && (
+        <p className={s.focus}>{t('overview.focused', { name: focusTarget.name })}<button type="button" onClick={unfocus}>{t('overview.unfocus')}</button></p>
       )}
 
-      {/* Widget configuration panel */}
-      {showWidgetConfig && (
-        <div className={s.widgetConfig}>
-          <div className={s.widgetConfigRow}>
-            <span className={s.widgetConfigLabel}>{t('dashboard.widgetsLabel')}</span>
-            {WIDGET_CONFIG_IDS.map(id => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={w(id)}
-                onClick={() => toggleWidget(id)}
-                className={`${s.widgetToggle} ${w(id) ? s.widgetToggleOn : ''}`}
-              >
-                {w(id) ? <Eye size={11} aria-hidden="true" /> : <EyeOff size={11} aria-hidden="true" />}
-                {widgetLabels[id]}
-              </button>
-            ))}
-          </div>
-          <div className={s.widgetConfigHint}>{t('dashboard.widgetDragHint')}</div>
+      {isLoading && <p className={b.sr} role="status">{t('loading')}</p>}
+      {isError && !data && (
+        <div className={b.desk}>
+          <Third id="error" short tag={t('overview.noAnswer')} title={t('overview.error')} line={<button type="button" onClick={() => refetch()}>{t('overview.retry')}</button>} />
         </div>
       )}
-
-      {/* Create form */}
-      {showForm && (
-        <div className={s.createForm}>
-          <div className={s.createFormRow}>
-            <input autoFocus placeholder={t('dashboard.projectNamePlaceholder')} value={name}
-              onChange={e => setName(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && name.trim() && createMut.mutate()}
-              className={`${s.inputField} ${s.inputName}`} />
-            <input placeholder={t('dashboard.descriptionPlaceholder')} value={desc}
-              onChange={e => setDesc(e.target.value)}
-              className={`${s.inputField} ${s.inputDesc}`} />
-            <button onClick={() => setShowForm(false)} className={s.cancelBtn}>{t('cancel')}</button>
-            <button disabled={!name.trim() || createMut.isPending} onClick={() => createMut.mutate()}
-              className={s.createBtn}
-              style={{ opacity: !name.trim() ? 0.45 : 1 }}>
-              {createMut.isPending ? t('creating') : t('create')}
-            </button>
-          </div>
-        </div>
+      {data && tab === 'now' && bare && (
+        <section className={`${s.board} ${s.bare}`}>
+          <div className={s.top}><h1 tabIndex={-1}>{t('scene.clear')}</h1></div>
+          {checklist}
+        </section>
+      )}
+      {data && tab === 'now' && !bare && <OverviewScene projects={active} command={command} start={checklist} />}
+      {data && tab === 'projects' && (
+        <ProjectRows
+          projects={active} archived={archived} owners={owners} now={asOf} sort={sort}
+          onSort={key => go({ tab: 'projects', sort: plain(key, SORTS) })}
+          onNew={() => go({ tab: 'projects', new: 'project' }, { replace: true })}
+          form={(making || first) && <NewProject asked={making} onClose={first ? null : () => go({ tab: 'projects' }, { replace: true })} />}
+          // Now shows the first steps while nothing is waiting; once something is, they are here.
+          note={active.length ? command.nextUp.length > 0 && checklist : <p className={s.none}>{focusTarget ? t('focus.empty') : t('overview.noProjects')}</p>}
+        />
+      )}
+      {data && tab === 'tasks' && (
+        <TaskRows units={command.units} owners={owners} only={only} by={by} now={clock.getTime()} onOnly={key => toTasks({ only: key })} onBy={key => toTasks({ by: key })} onNew={onNewTask} />
       )}
 
-      {/* Content */}
-      <div
-        id="dash-tabpanel"
-        role="tabpanel"
-        aria-labelledby={`dash-tab-${tab}`}
-        className={`${s.contentArea} ${isMobile ? s.contentPadMobile : s.contentPadDesktop}`}
-      >
-        {isLoading ? (
-          <div className={s.loadingWrap}>
-            <div className={s.loadingSpinner} />
-            {t('loading')}
-          </div>
-        ) : tab === 'projects' ? (
-          projectsSection
-        ) : tab === 'progress' ? (
-          <ViewProgress projects={active} pinned={pinned} onTogglePin={handleTogglePin} />
-        ) : tab === 'health' ? (
-          <ViewHealth projects={active} pinned={pinned} onTogglePin={handleTogglePin} />
-        ) : tab === 'tasks' ? (
-          <>
-            {/* A narrowed list has to say so. `?only=` arrives from a stat card the
-                reader may have clicked several screens ago, and a silently filtered
-                list that looks like the whole list is the bug ADR-0083 describes —
-                so the slice is named where the rows are, with the way out beside it. */}
-            {only !== 'all' && (
-              <div className={s.sliceChip}>
-                <span>{t(SLICE_LABEL_KEY[only] || 'dashboard.sliceAll')}</span>
-                <button type="button" onClick={() => patchDashParams({ only: null })}>
-                  {t('dashboard.sliceClear')}
-                </button>
-              </div>
-            )}
-          <ViewTasks projects={active} only={only} />
-          </>
-        ) : tab === 'compare' ? (
-          <ViewCompare projects={active} />
-        ) : tab === 'charts' ? (
-          <IdentityChartsView
-            data={hubStats}
-            selectedIdentityId={chartIdentityId}
-            onSelectIdentity={setChartIdentityId}
-            onNavigate={(projectId) => navigate(nodeHref({ id: projectId, type: 'project' }, typeByKey))}
-          />
-        ) : tab === 'mywork' ? (
-          <div className={`${s.myWorkGrid} ${isMobile ? s.myWorkGridMobile : s.myWorkGridDesktop}`}>
-            <div>
-              <div className={s.sectionHeader}>
-                <User size={14} color={BRAND} />
-                <h2 className={s.sectionTitle}>{t('dashboard.activeWork')}</h2>
-              </div>
-              <div className={s.sectionPanel}>
-                <MyWorkSection projects={projects} />
-              </div>
-            </div>
-            <div>
-              <div className={s.sectionHeader}>
-                <Activity size={14} color={BRAND} />
-                <h2 className={s.sectionTitle}>{t('dashboard.recentActivity')}</h2>
-              </div>
-              <div className={s.sectionPanel}>
-                <ActivityFeed activities={activities} />
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className={`${s.commandLayout} ${isMobile ? s.commandLayoutMobile : s.commandLayoutDesktop}`}>
-            {showWidgetConfig ? (
-              <DndContext sensors={widgetSensors} collisionDetection={closestCenter} onDragEnd={handleWidgetDragEnd}>
-                <div className={s.commandMainColumn}>
-                  <WidgetColumn
-                    colKey="main" ids={widgetOrder.main.filter(w)} widgets={widgetsById}
-                    editing emptyLabel={t('dashboard.widgetColumnEmpty')}
-                  />
-                </div>
-                <aside className={s.commandSidebarColumn} aria-label={t('dashboard.sideColumn')}>
-                  <WidgetColumn
-                    colKey="sidebar" ids={widgetOrder.sidebar.filter(w)} widgets={widgetsById}
-                    editing emptyLabel={t('dashboard.widgetColumnEmpty')}
-                  />
-                </aside>
-              </DndContext>
-            ) : (
-              <>
-                <div className={s.commandMainColumn}>
-                  <WidgetColumn colKey="main" ids={widgetOrder.main.filter(w)} widgets={widgetsById} editing={false} />
-                </div>
-                <aside className={s.commandSidebarColumn} aria-label={t('dashboard.sideColumn')}>
-                  <WidgetColumn colKey="sidebar" ids={widgetOrder.sidebar.filter(w)} widgets={widgetsById} editing={false} />
-                </aside>
-              </>
-            )}
-          </div>
-        )}
-      </div>
+      <Foot now={clock}>
+        {bar.waiting > 0 && link('/decisions', t('overview.decisions', { count: bar.waiting }))}
+        {bar.miss > 0 && link('/goals?view=landing', t('overview.goalsMiss', { count: bar.miss }))}
+        {bar.finished > 0 && link('/activity', news.left ? t('overview.finishedSince', { count: bar.finished, time: clockOf(news.since, i18n.language, clock) }) : t('overview.finishedDay', { count: bar.finished }))}
+      </Foot>
     </div>
   )
 }

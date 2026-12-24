@@ -206,6 +206,8 @@ test.describe('guide screenshots', () => {
     // narrowed list arrived at by clicking one of them.
     await open(page, '/?tab=tasks&only=overdue')
     await shoot(page, '02-overview-overdue')
+    await open(page, '/?tab=projects')
+    await shoot(page, '28-overview-projects')
   })
 
   test('project views', async ({ page }) => {

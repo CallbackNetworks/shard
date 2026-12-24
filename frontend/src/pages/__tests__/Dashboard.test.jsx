@@ -1,154 +1,106 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { MemoryRouter } from 'react-router'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { MemoryRouter, useLocation } from 'react-router'
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (k) => k, i18n: { language: 'en' } }),
+  useTranslation: () => ({ t: (k, o) => (o?.count != null ? `${k}:${o.count}` : k), i18n: { language: 'en' } }),
 }))
-
-vi.mock('../../hooks/useBreakpoint', () => ({
-  default: () => 'desktop',
-}))
-
-const navigate = vi.fn()
-vi.mock('react-router', async () => {
-  const actual = await vi.importActual('react-router')
-  return { ...actual, useNavigate: () => navigate }
-})
-
 const mockUseQuery = vi.fn()
-const mockUseMutation = vi.fn()
-const invalidateQueries = vi.fn()
-
 vi.mock('@tanstack/react-query', () => ({
   useQuery: (...args) => mockUseQuery(...args),
-  useMutation: (...args) => mockUseMutation(...args),
-  useQueryClient: () => ({ invalidateQueries }),
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }))
-
 vi.mock('../../api/client', () => ({
-  getProjects: vi.fn(),
-  createProject: vi.fn(),
-  deleteProject: vi.fn(),
-  getActivity: vi.fn(),
-  getIdentityHubStats: vi.fn(),
-  getGoals: vi.fn(),
-  getDecisions: vi.fn(),
-  getPreference: vi.fn(),
-  setPreference: vi.fn(),
-  getAncestry: vi.fn(),
-  // The hero and the briefing route by node type now (ADR-0147), so the page
-  // reaches the type registry. `useQuery` is mocked below and never calls a
-  // queryFn — this export exists so the module-level reference resolves.
-  getNodeTypes: vi.fn(),
+  createProject: vi.fn(), getAncestry: vi.fn(), getBulletin: vi.fn(), getDecisions: vi.fn(),
+  getFinishedByProject: vi.fn(), getGoals: vi.fn(), getNodeTypes: vi.fn(), getProjects: vi.fn(),
 }))
-
-vi.mock('../../components/AgentTasksPanel', () => ({
-  default: () => <div>AgentTasksPanel</div>,
-}))
-
-vi.mock('../../components/onboarding/OnboardingChecklist', () => ({
-  default: () => <div>OnboardingChecklist</div>,
-}))
-
-vi.mock('../../components/IdentityChartsView', () => ({
-  default: () => <div>IdentityChartsView</div>,
-}))
-
-vi.mock('../../components/OverviewViews', () => ({
-  ViewProgress: () => <div>ViewProgress</div>,
-  ViewHealth: () => <div>ViewHealth</div>,
-  ViewTasks: () => <div>ViewTasks</div>,
-  ViewCompare: () => <div>ViewCompare</div>,
-  getPinnedIds: () => [],
-  togglePin: () => [],
-}))
+vi.mock('../../components/onboarding/OnboardingChecklist', () => ({ default: () => <div>first steps</div> }))
 
 import Dashboard from '../Dashboard'
 
-const projects = [
-  {
-    id: 'p1',
-    name: 'Alpha',
-    status: 'active',
-    total_tasks: 4,
-    done_tasks: 1,
-    progress: 25,
-    tasks: [
-      { id: 'late', title: 'Late issue', status: 'todo', priority: 'medium', due_date: '2026-01-01T00:00:00Z' },
-      { id: 'motion', title: 'Build flow', status: 'in_progress', priority: 'medium' },
-      { id: 'wait', title: 'Queued review', status: 'queued', priority: 'low' },
-      { id: 'done', title: 'Shipped change', status: 'done', updated_at: new Date().toISOString() },
-    ],
-  },
-]
+const projects = [{
+  id: 'p1', name: 'Alpha', status: 'active', total_tasks: 4, done_tasks: 1,
+  tasks: [
+    { id: 'late', title: 'Late issue', status: 'todo', priority: 'medium', due_date: '2026-01-01T00:00:00Z' },
+    { id: 'motion', title: 'Build flow', status: 'in_progress', priority: 'medium' },
+    { id: 'wait', title: 'Queued review', status: 'queued', priority: 'low' },
+    { id: 'done', title: 'Shipped change', status: 'done' },
+  ],
+}]
 
-const activities = [
-  { id: 'a1', action: 'task.created', detail: 'Latest signal', created_at: new Date().toISOString() },
-]
+const Where = () => { const at = useLocation(); return <output>{at.pathname + at.search}</output> }
 
-function setup({ projectData = projects, activityData = activities } = {}) {
-  mockUseMutation.mockReturnValue({ mutate: vi.fn(), isPending: false })
-
-  // One stable result object per query key, built once per setup(). React Query gives
-  // a caller the same reference back while the data is unchanged (structural sharing),
-  // and any effect keyed on a query result depends on that. A mock returning a fresh
-  // object literal per call does not merely differ from the real thing — it turns
-  // `useEffect(..., [result])` into an infinite render loop, which is exactly what it
-  // did here: this file spun at 100% CPU for 40 minutes in CI and never finished.
+function setup({ at = '/', data = projects, failed = false } = {}) {
+  // One stable object per key, as React Query gives: a fresh one per call would turn any
+  // effect keyed on it into an endless loop.
   const results = {
-    projects: { data: projectData, isLoading: false },
-    activity: { data: activityData, isLoading: false },
-    goals: { data: [{ id: 'g1', title: 'Grow system', status: 'active' }], isLoading: false },
-    decisions: { data: [{ id: 'd1', name: 'Pick layout', decision_status: 'proposed' }], isLoading: false },
-    'identity-hub-stats': { data: null, isLoading: false },
+    projects: { data: failed ? undefined : data, isLoading: false, isError: failed, refetch: vi.fn() },
+    decisions: { data: [{ id: 'd1', decision_status: 'proposed' }, { id: 'd2', decision_status: 'accepted' }] },
+    goals: { data: [{ id: 'g1', title: 'Grow', status: 'active', total_tasks: 3, done_tasks: 1, outlook: { state: 'slip', left: 2 } }] },
+    bulletin: { data: { left: false, since: '2026-06-01T00:00:00Z', stories: [{ group: 'finished' }, { group: 'open' }] } },
   }
-  const fallback = { data: [], isLoading: false }
+  const fallback = { data: undefined, isLoading: false }
   mockUseQuery.mockImplementation(({ queryKey }) => results[queryKey[0]] ?? fallback)
-
-  return render(
-    <MemoryRouter>
-      <Dashboard />
-    </MemoryRouter>
-  )
+  return render(<MemoryRouter initialEntries={[at]}><Dashboard onNewTask={vi.fn()} /><Where /></MemoryRouter>)
 }
+const h1 = () => screen.getByRole('heading', { level: 1 }).textContent
 
-describe('Dashboard Command Center', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  // ADR-0173: the default tab is "now" — the ranked list, not the project grid.
-  it('opens on the one thing to do, not the project list', () => {
+describe('the Overview', () => {
+  it('opens on the one thing to do', () => {
     setup()
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Late issue')
-    expect(screen.queryByText('Alpha', { selector: '[class*=cardTitle]' })).toBeNull()
-  })
-
-  it('lists pressing work once each, and leaves out what is not pressing', () => {
-    setup()
-    expect(screen.getAllByText('Late issue')).toHaveLength(1)
-    expect(screen.getAllByText('Build flow')).toHaveLength(1)
-    // Queued, medium priority, no date: nothing pressing about it.
+    expect(h1()).toBe('Late issue')
+    // Queued, low priority, no date: nothing pressing about it. Finished work is not next.
     expect(screen.queryByText('Queued review')).toBeNull()
-    // Finished work is not something to do next.
     expect(screen.queryByText('Shipped change')).toBeNull()
   })
 
-  // Was `/projects/p1`. Landing on the project was the whole of the old behaviour
-  // and the whole of the defect: a board of forty cards with nothing saying which
-  // one you clicked (ADR-0147).
-  it('opens the clicked task, not just its project', () => {
+  it('links each number to the list it counted', () => {
     setup()
-    expect(screen.getByText('Build flow').closest('a').getAttribute('href')).toBe('/projects/p1?focus=motion')
+    expect(screen.getByText('scene.late:1').getAttribute('href')).toBe('/?tab=tasks&only=overdue')
+    fireEvent.click(screen.getByText('scene.late:1'))
+    expect(h1()).toBe('overview.tasks')
+    expect(screen.getAllByText('Late issue')).toHaveLength(1)
+    expect(screen.queryByText('Build flow')).toBeNull()
   })
 
-  // Was asserting `dashboard.gettingStarted`, the panel that appeared only while
-  // there were zero projects. The onboarding checklist replaced it and is always
-  // present until finished (ADR-0148), so the empty case is now just "the page
-  // renders" — which is what this test was actually for.
-  it('handles empty projects without crashing', () => {
-    setup({ projectData: [], activityData: [] })
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('scene.clear')
+  it('points at what waits on the other pages', () => {
+    setup()
+    const href = text => screen.getByText(text).getAttribute('href')
+    expect([href('overview.decisions:1'), href('overview.goalsMiss:1'), href('overview.finishedDay:1')])
+      .toEqual(['/decisions', '/goals?view=landing', '/activity'])
+  })
+
+  // A bookmark to a tab that is gone lands on the angle that answers it (ADR-0183).
+  it.each([
+    ['/?tab=compare', '/?tab=projects'], ['/?tab=progress', '/?tab=projects&sort=done'], ['/?tab=mywork', '/?tab=tasks&by=owner'],
+  ])('%s lands on %s', (at, to) => {
+    setup({ at })
+    expect(screen.getByText(to)).toBeTruthy()
+  })
+
+  it('takes the shortcut for a new project to the form', () => {
+    setup({ at: '/?new=project' })
+    expect(screen.getByText('overview.form.name')).toBeTruthy()
+    fireEvent.click(screen.getByText('cancel'))
+    expect(screen.queryByText('overview.form.name')).toBeNull()
+  })
+
+  it('offers an empty instance the first steps and no picture, and the form as the way in', () => {
+    const { container } = setup({ data: [] })
+    expect(h1()).toBe('scene.clear')
+    expect(screen.getByText('first steps')).toBeTruthy()
+    expect(container.querySelector('[data-scene-root]')).toBeNull()
+    expect(screen.queryByText('scene.nothingLate')).toBeNull()
+
+    fireEvent.click(screen.getByText('overview.projects'))
+    expect(screen.getByText('overview.noProjects')).toBeTruthy()
+    expect(screen.getByText('overview.form.name')).toBeTruthy()
+    // One door to one act: no list of steps, no second link, nothing to cancel back to.
+    expect(['first steps', 'overview.newProject', 'cancel'].map(x => screen.queryByText(x))).toEqual([null, null, null])
+  })
+
+  it('says the work did not load instead of saying there is none', () => {
+    setup({ failed: true })
+    expect(h1()).toBe('overview.error')
   })
 })

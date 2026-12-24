@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router'
-import { Check, ChevronRight, X, BookOpen } from 'lucide-react'
+import { Check, ChevronRight, X } from 'lucide-react'
 import { getWorkflowRules, getIntegrations, getPreference, setPreference } from '../../api/client'
 import { qk } from '../../api/queryKeys'
 import { CHECKLIST_STEPS, deriveChecklist, stepTarget } from './checklistState'
@@ -45,30 +45,17 @@ export default function OnboardingChecklist({ projects = [], decisions = [] }) {
   // closed, and asking somebody to close a congratulation is a small rudeness.
   if (state.allDone || dismissed?.value?.dismissed) return null
 
-  const pct = Math.round((state.completed / state.total) * 100)
-
   return (
     <section className={s.root} aria-label={t('onboarding.title')}>
       <header className={s.header}>
-        <div className={s.headings}>
-          <h2 className={s.title}>{t('onboarding.title')}</h2>
-          <p className={s.subtitle}>{t('onboarding.subtitle')}</p>
-        </div>
+        <h2 className={s.title}>{t('onboarding.title')} <span>{t('onboarding.progress', { done: state.completed, total: state.total })}</span></h2>
         <div className={s.headerRight}>
-          <Link to="/guide" className={s.guideLink}>
-            <BookOpen size={13} />
-            {t('onboarding.readGuide')}
-          </Link>
+          <Link to="/guide" className={s.guideLink}>{t('onboarding.readGuide')}</Link>
           <button type="button" className={s.dismiss} onClick={dismiss} aria-label={t('onboarding.dismiss')} title={t('onboarding.dismiss')}>
-            <X size={14} />
+            <X size={16} />
           </button>
         </div>
       </header>
-
-      <div className={s.meter}>
-        <div className={s.meterFill} style={{ width: `${pct}%` }} />
-      </div>
-      <div className={s.count}>{t('onboarding.progress', { done: state.completed, total: state.total })}</div>
 
       <ol className={s.steps}>
         {CHECKLIST_STEPS.map(step => {
@@ -76,16 +63,14 @@ export default function OnboardingChecklist({ projects = [], decisions = [] }) {
           const isNext = state.next?.id === step.id
           const body = (
             <>
-              <span className={isDone ? `${s.mark} ${s.markDone}` : s.mark} aria-hidden="true">
-                {isDone ? <Check size={11} /> : null}
-              </span>
               <span className={s.stepText}>
                 <span className={isDone ? `${s.stepLabel} ${s.stepLabelDone}` : s.stepLabel}>{t(step.labelKey)}</span>
                 {/* The hint is shown only on the step you are actually on. Six hints
                     at once is a paragraph, and a paragraph is not a checklist. */}
                 {isNext && <span className={s.stepHint}>{t(step.hintKey)}</span>}
               </span>
-              {isNext && stepTarget(step, projects) && <ChevronRight size={14} className={s.stepArrow} />}
+              {isDone && <Check size={16} className={s.stepArrow} aria-hidden="true" />}
+              {isNext && stepTarget(step, projects) && <ChevronRight size={16} className={s.stepArrow} aria-hidden="true" />}
             </>
           )
           // Only the outstanding step with a destination is a control. A done step

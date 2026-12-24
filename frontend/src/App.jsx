@@ -174,7 +174,7 @@ function Layout() {
         <div key={location.pathname} className="kt-route-shell">
           <Suspense fallback={<LoadingSpinner />}>
             <Routes>
-              <Route index element={<Dashboard />} />
+              <Route index element={<Dashboard onNewTask={createTaskHere} />} />
               <Route path="projects/:id" element={<ProjectDetail />} />
               <Route path="integrations" element={<Integrations />} />
               <Route path="api-keys" element={<ApiKeys />} />

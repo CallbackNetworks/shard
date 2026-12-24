@@ -108,6 +108,8 @@
   top: 24px;
   display: flex;
   gap: 28px;
+  /* One height in both languages, so the words on the right stand on the same line. */
+  line-height: 20px;
   color: var(--mut);
 }
 .tabs button {
@@ -947,5 +949,10 @@
     gap: 0;
     padding: 10px 16px;
     white-space: normal;
+  }
+  .due a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
   }
 }

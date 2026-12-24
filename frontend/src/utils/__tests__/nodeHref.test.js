@@ -25,6 +25,13 @@ describe('taskHref', () => {
     expect(taskHref({ id: 't1' })).toBe('/n/t1')
   })
 
+  it('opens work one level below a project on the list that holds it', () => {
+    const task = { id: 't1', projectId: 'p1', nested: true, held_in: { id: 'a1', type: 'area' } }
+    expect(taskHref(task)).toBe('/c/a1?focus=t1')
+    expect(taskHref({ ...task, held_in: { id: 'p2', type: 'project' } })).toBe('/projects/p2?focus=t1')
+    expect(taskHref({ ...task, held_in: null })).toBe('/n/t1')
+  })
+
   it('has no target at all for a task with no id', () => {
     expect(taskHref({ projectId: 'p1' })).toBeNull()
     expect(taskHref(null)).toBeNull()

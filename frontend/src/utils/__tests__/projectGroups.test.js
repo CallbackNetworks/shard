@@ -1,51 +1,27 @@
 /**
- * A project card belongs under exactly one heading (ADR-0094).
- *
- * The dashboard used to be a flat wall of cards. Grouping them means deciding what "whose
- * is this" means when a project is both contained by something and owned by someone — two
- * different relations (ADR-0078). One rule, in one place: containment names the group, and
- * ownership only steps in when nothing contains the project. Anything looser and the same
- * card would appear under two headings, so the dashboard's count would stop matching the
- * project list's.
+ * Whose a project is has one answer (ADR-0094). It can be both contained by something and
+ * owned by someone, two different relations (ADR-0078): containment names it, and ownership
+ * steps in only when nothing contains it.
  */
-import { describe, it, expect } from 'vitest'
-import { groupProjectsByOwner, ownerOf } from '../projectGroups'
+import { describe, expect, it } from 'vitest'
+import { ownerOf } from '../projectGroups'
 
-const ref = (id, title, type = 'identity') => ({ id, title, type, type_label: type })
-const P = (id) => ({ id, name: id })
+const ref = (id, title, type = 'identity') => ({ id, title, type })
 
-describe('groupProjectsByOwner', () => {
-  it('groups by the nearest container above the project, and remembers what is above that', () => {
-    const groups = groupProjectsByOwner([P('p1'), P('p2')], {
-      p1: { trails: [[ref('o1', 'CGCG', 'organization'), ref('i1', 'Pipeline dev')]], owners: [] },
-      p2: { trails: [[ref('o1', 'CGCG', 'organization'), ref('i1', 'Pipeline dev')]], owners: [] },
-    })
-    expect(groups).toHaveLength(1)
-    expect(groups[0].owner.title).toBe('Pipeline dev')
-    expect(groups[0].above.map(a => a.title)).toEqual(['CGCG'])
-    expect(groups[0].projects.map(p => p.id)).toEqual(['p1', 'p2'])
+describe('ownerOf', () => {
+  it('is the nearest container', () => {
+    expect(ownerOf({ trails: [[ref('o1', 'CGCG', 'organization'), ref('i1', 'Pipeline dev')]], owners: [] }).title).toBe('Pipeline dev')
   })
-
-  it('falls back to the owning identity when nothing contains the project', () => {
-    const groups = groupProjectsByOwner([P('p1')], {
-      p1: { trails: [], owners: [ref('i9', 'Solo creator')] },
-    })
-    expect(groups[0].owner.title).toBe('Solo creator')
-    expect(groups[0].above).toEqual([])
+  it('falls back to the owning identity', () => {
+    expect(ownerOf({ trails: [], owners: [ref('i9', 'Solo creator')] }).title).toBe('Solo creator')
   })
-
-  it('puts every project in exactly one group, unclaimed ones last', () => {
-    const groups = groupProjectsByOwner([P('loose'), P('p1')], {
-      p1: { trails: [[ref('i1', 'Pipeline dev')]], owners: [] },
-    })
-    expect(groups.map(g => g.projects.map(p => p.id))).toEqual([['p1'], ['loose']])
-    expect(groups[1].owner).toBeNull()
+  it('takes the first trail when there are two', () => {
+    expect(ownerOf({ trails: [[ref('i1', 'First')], [ref('i2', 'Second')]], owners: [] }).title).toBe('First')
   })
-
-  it('takes the first trail when a project has two parents, so no card is drawn twice', () => {
-    const entry = { trails: [[ref('i1', 'First')], [ref('i2', 'Second')]], owners: [] }
-    expect(ownerOf(entry).title).toBe('First')
-    const groups = groupProjectsByOwner([P('p1')], { p1: entry })
-    expect(groups).toHaveLength(1)
+  // A goal contains the projects it keeps score from; that does not make them its own.
+  it('is never a goal', () => {
+    expect(ownerOf({ trails: [[ref('g1', 'Ship by June', 'goal')], [ref('i1', 'Ann')]], owners: [] }).title).toBe('Ann')
+    expect(ownerOf({ trails: [[ref('g1', 'Ship by June', 'goal')]], owners: [ref('i2', 'Bo')] }).title).toBe('Bo')
   })
+  it('is nobody when nothing says', () => { expect(ownerOf(undefined)).toBeNull() })
 })

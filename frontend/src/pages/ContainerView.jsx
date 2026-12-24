@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
@@ -8,6 +8,7 @@ import { qk } from '../api/queryKeys'
 import NodeShareFacet from '../components/NodeShareFacet'
 import NodeRelationsPanel from '../components/NodeRelationsPanel'
 import ChildContainersPanel from '../components/ChildContainersPanel'
+import useFocusRow from '../hooks/useFocusRow'
 import { DARK } from '../constants/theme'
 import { hasNodeRole } from '../constants/nodeRoles'
 import BoardView from '../components/BoardView'
@@ -28,7 +29,7 @@ export default function ContainerView() {
   const qc = useQueryClient()
 
   const { data: node, isLoading, isError } = useQuery({ queryKey: qk.node(id), queryFn: () => getNode(id) })
-  const { data: tasks = [] } = useQuery({
+  const { data: tasks = [], isSuccess: listed } = useQuery({
     queryKey: qk.containedTasks(id),
     queryFn: () => getContainedTasks(id),
     enabled: !!node,
@@ -79,6 +80,17 @@ export default function ContainerView() {
     if (!q) return tasks
     return tasks.filter(x => (x.title || '').toLowerCase().includes(q))
   }, [tasks, search])
+
+  // `?focus=` means here what it means on a project: that row, in view and lit. A task
+  // that is not on this list still has its own page.
+  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const focusId = params.get('focus')
+  useFocusRow(focusId, {
+    enabled: listed,
+    onLanded: () => setParams({}, { replace: true }),
+    onMissing: () => navigate(`/n/${focusId}`, { replace: true }),
+  })
 
   if (isLoading) return <div className="kt-page"><div style={{ fontSize: 13.5, color: DARK.textDim }}>{t('loading')}</div></div>
   if (isError || !node) {

@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import useRidge from '../../scene/useRidge'
-import { countOverdue } from '../../utils/overdue'
 import { ShareLangSwitch, useShareT } from './shareLang'
 import s from '../overview/OverviewScene.module.css'
 import own from './ShareScene.module.css'
@@ -29,13 +28,13 @@ export default function ShareScene({ identity, projects, summary, now, doors, on
     nameless: projects.length === 1,
     locale: lang,
     rows: Object.fromEntries(projects.map(p => {
-      const late = countOverdue(p.tasks), left = (p.tasks || []).filter(open).length
+      const late = p.late_tasks || 0, left = (p.tasks || []).filter(open).length
       const note = late ? t('scene.late', { count: late }) : t('scene.open', { count: left })
       return [p.id, { name: p.name, count: late || left, calm: !late, note, full: `${p.name}, ${note}` }]
     })),
   }), [projects, t, lang])
   const alone = projects.length === 1
-  const worst = [...projects].sort((a, b) => countOverdue(b.tasks) - countOverdue(a.tasks))[0]
+  const worst = [...projects].sort((a, b) => (b.late_tasks || 0) - (a.late_tasks || 0))[0]
   const { host, svg, tags } = useRidge({
     projects: sky, mode: 'range', look: alone ? ALONE : null, labels,
     selected: worst?.id ?? null, wide: true, onPick: onProject,

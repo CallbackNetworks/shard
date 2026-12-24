@@ -6,6 +6,7 @@ import { getProjects } from '../../api/client'
 import { qk } from '../../api/queryKeys'
 import useRidge from '../../scene/useRidge'
 import { isOverdue } from '../../utils/overdue'
+import { foldTasks, workOf } from '../../utils/workUnits'
 import AncestryTrail from '../shared/AncestryTrail'
 import s from './ProjectScene.module.css'
 
@@ -28,8 +29,8 @@ export default function ProjectScene({ project, hot, children }) {
   // The page has fresher tasks than the shared list does after an edit, and the range
   // is only needed to know where this project stands in it.
   const range = useMemo(
-    () => projects.filter(p => p.status === 'active' || p.id === project.id).map(p => (p.id === project.id ? { ...p, tasks: project.tasks } : p)),
-    [projects, project.id, project.tasks],
+    () => projects.filter(p => p.status === 'active' || p.id === project.id).map(p => (p.id === project.id ? { ...p, tasks: project.tasks, nested_tasks: project.nested_tasks } : p)),
+    [projects, project.id, project.tasks, project.nested_tasks],
   )
   const locale = i18n?.language
   const labels = useMemo(() => ({ locale }), [locale])
@@ -38,15 +39,18 @@ export default function ProjectScene({ project, hot, children }) {
   })
   const hasPeak = land.rows.length > 0
 
-  const tasks = useMemo(() => project.tasks || [], [project.tasks])
+  const tasks = useMemo(() => workOf({ tasks: project.tasks, nested_tasks: project.nested_tasks }), [project.tasks, project.nested_tasks])
   const day = useMemo(() => {
     const f = new Intl.DateTimeFormat(locale || undefined, { day: 'numeric', month: 'short' })
     return iso => f.format(new Date(iso))
   }, [locale])
-  const late = tasks.filter(task => isOverdue(task))
-  const failed = tasks.filter(task => task.status === 'failed')
-  const moving = tasks.filter(task => task.status === 'in_progress').length
-  const oldest = late.map(task => task.due_date).sort()[0]
+  // Counted the way the Overview's row for this project counts (ADR-0183): a task stands
+  // for its subtasks. The dots on the axis are still one per row, as the list below is.
+  const units = foldTasks(tasks)
+  const late = units.filter(u => u.reason === 'overdue')
+  const failed = units.filter(u => u.reason === 'failed')
+  const moving = units.filter(u => u.inProgress).length
+  const oldest = late.map(u => u.reasonDate).sort((a, b) => Date.parse(a) - Date.parse(b))[0]
 
   useEffect(() => {
     stage.current?.setDots(tasks

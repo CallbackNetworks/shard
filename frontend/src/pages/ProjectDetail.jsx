@@ -4,7 +4,7 @@ import { useParams, useNavigate, useSearchParams } from 'react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation, Trans } from 'react-i18next'
 import {
-  getProject, createTask, updateTask, deleteTask, updateProject,
+  getProject, createTask, updateTask, deleteTask, updateProject, deleteProject,
   reorderTasks,
   exportTasks,
 } from '../api/client'
@@ -124,6 +124,13 @@ export default function ProjectDetail() {
   const archiveMut = useMutation({
     mutationFn: () => updateProject(id, { status: project.status === 'archived' ? 'active' : 'archived' }),
     onSuccess: invalidate,
+  })
+
+  // The project list used to carry this on every row (ADR-0183). It sits beside archiving,
+  // which is the way to put a project away without losing it.
+  const deleteProjectMut = useMutation({
+    mutationFn: () => deleteProject(id),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: qk.projects() }); navigate('/?tab=projects') },
   })
 
   const reorderMut = useMutation({
@@ -278,6 +285,7 @@ export default function ProjectDetail() {
               { key: 'import', label: t('project.importExport'), onClick: showOnly('import') },
               { key: 'export', label: t('project.exportFile'), onClick: exportTasksToFile },
               { key: 'archive', label: project.status === 'archived' ? t('project.unarchive') : t('project.archive'), onClick: () => archiveMut.mutate() },
+              { key: 'delete', label: t('project.delete'), onClick: () => { if (confirm(t('scene.confirmDelete', { name: project.name }))) deleteProjectMut.mutate() } },
             ]}
           />
         </span>
