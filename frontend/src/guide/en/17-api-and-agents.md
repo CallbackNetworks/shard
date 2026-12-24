@@ -36,7 +36,7 @@ from the code, so it cannot describe a version that no longer exists.
 ## What is available
 
 Projects, tasks and every other node type; labels, cycles, dependencies,
-attachments, recurrence, templates; search; the eight analytics reports; workflow
+attachments, recurrence, templates; search; the analytics reports; workflow
 rules; integrations and their delivery logs; CI/CD configuration; share settings;
 import and export; backups; and the item-type registry itself.
 

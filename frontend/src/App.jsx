@@ -179,7 +179,7 @@ function Layout() {
               <Route path="integrations" element={<Integrations />} />
               <Route path="api-keys" element={<ApiKeys />} />
               <Route path="identities" element={<Identities />} />
-              <Route path="analytics" element={<Analytics />} />
+              <Route path="analytics" element={<Analytics onNewTask={createTaskHere} />} />
               <Route path="workflow-rules" element={<WorkflowRules />} />
               <Route path="decisions" element={<Decisions />} />
               <Route path="goals" element={<Goals />} />

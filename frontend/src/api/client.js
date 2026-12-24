@@ -155,7 +155,6 @@ export const removeLabelFromTask = (projectId, taskId, labelId) =>
 
 // Cycles — reads/linking/duplicate stay on /projects; cycle entity writes go through
 // the node surface (ADR-0043): a cycle is a container-scoped node; end_date -> due_date.
-export const getCycles = (projectId) => api.get(`/projects/${projectId}/cycles`).then(r => r.data)
 export const createCycle = (projectId, { name, status = 'draft', start_date, end_date, ...rest }) =>
   createNode({
     type: 'cycle', container_id: projectId, title: name, status,
@@ -471,15 +470,14 @@ export const restoreServerBackup = (filename) => {
 }
 
 // Analytics
-export const getAnalyticsOverview = () => api.get('/analytics/overview').then(r => r.data)
+// `within` is what the reader's focus reaches. An empty one still has to be said, or a focus
+// that reaches nothing would read as no focus at all.
+export const getWorkHistory = ({ project, within } = {}) => api.get('/analytics/work-history', {
+  params: { project_id: project || undefined, within: within && (within.length ? within : ['']) }, paramsSerializer: { indexes: null },
+}).then(r => r.data)
 export const getFinishedByProject = () =>
   api.get('/analytics/finished-by-project', { params: { tz_offset: -new Date().getTimezoneOffset() } }).then(r => r.data)
-export const getAnalyticsHeatmap = (params = {}) => api.get('/analytics/heatmap', { params }).then(r => r.data)
-export const getAnalyticsBurndown = (cycleId) => api.get('/analytics/burndown', { params: { cycle_id: cycleId } }).then(r => r.data)
 export const getCycleBurndown = (cycleId) => api.get('/analytics/cycle-burndown', { params: { cycle_id: cycleId } }).then(r => r.data)
-export const getAnalyticsVelocity = (projectId) => api.get('/analytics/velocity', { params: { project_id: projectId } }).then(r => r.data)
-export const getAnalyticsStatusTrend = (projectId, days) => api.get('/analytics/status-trend', { params: { project_id: projectId, days } }).then(r => r.data)
-export const getEstimationCalibration = (params = {}) => api.get('/analytics/estimation-calibration', { params }).then(r => r.data)
 export const getEstimateSuggestion = (rawEstimate, projectId) => api.get('/analytics/estimate-suggestion', { params: { raw_estimate: rawEstimate, project_id: projectId } }).then(r => r.data)
 
 // Share (public, no auth — uses plain axios to avoid the auth interceptor).

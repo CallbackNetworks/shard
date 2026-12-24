@@ -178,6 +178,10 @@
 .scene a.where:hover {
   color: var(--ink);
 }
+/* The strap is cut to its own shape, so a ring around the link has to stand inside it. */
+.scene a.where:focus-visible {
+  outline-offset: -4px;
+}
 .head {
   overflow: hidden;
   padding: 16px 20px 18px;
@@ -787,7 +791,9 @@
   gap: 32px;
   min-width: 0;
   padding: 0 20px;
-  overflow: hidden;
+  overflow: clip;
+  /* Room for a focus ring, which stands outside what it is around. */
+  overflow-clip-margin: 6px;
   white-space: nowrap;
   color: var(--soft);
 }
@@ -851,10 +857,11 @@
   }
   /* The app's own menu button and bell hold the two top corners. */
   .tabs {
-    left: 16px;
-    right: 16px;
-    top: 52px;
+    left: 11px;
+    right: 11px;
+    top: 47px;
     gap: 22px;
+    padding: 5px;
     overflow-x: auto;
     scrollbar-width: none;
     white-space: nowrap;

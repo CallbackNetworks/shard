@@ -84,7 +84,9 @@ describe('the numbers agree with each other (ADR-0173)', () => {
     expect([count('overdue'), count('failed'), count('due_week'), count('in_progress')])
       .toEqual([result.metrics.overdue, result.metrics.failed, result.metrics.dueSoon, result.metrics.inProgress])
     expect(count('next_up')).toBe(result.nextUp.length)
+    expect(count('open')).toBe(result.metrics.open)
     expect([count('nobody'), count('all')]).toEqual([2, 5])
+    expect(count('month_old')).toBe(0)
   })
 })
 

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import useKeptScroll from '../../hooks/useKeptScroll'
 import { STATUS_MAP } from '../../constants/theme'
 import { taskHref } from '../../utils/nodeHref'
-import { SLICES } from '../../utils/commandCenter'
+import { ARRIVED, SLICES } from '../../utils/commandCenter'
 import { shortTitle, taskGroups } from '../../utils/overviewRows'
 import FilterRow from './FilterRow'
 import { reasonLabel, reasonTone } from './reasonLabel'
@@ -44,10 +44,10 @@ export default function TaskRows({ units, owners, only, by, now, onOnly, onBy, o
       </div>
       <div className={s.bars}>
         <FilterRow label={t('overview.which')} chosen={only}>
-          {Object.entries(SLICES).map(([key, test]) => {
+          {Object.entries(SLICES).filter(([key]) => only === key || !ARRIVED.includes(key)).map(([key, test]) => {
             const count = units.filter(test).length
             return (
-              <button key={key} type="button" data-only={key} aria-pressed={only === key} disabled={!count && only !== key} onClick={() => onOnly(key)}>
+              <button key={key} type="button" data-only={key} aria-pressed={only === key} disabled={!count && only !== key} onClick={() => onOnly(only === key && ARRIVED.includes(key) ? 'all' : key)}>
                 {t(`overview.slice.${key}`)}<span>{count}</span>
               </button>
             )

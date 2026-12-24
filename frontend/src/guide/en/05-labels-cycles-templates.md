@@ -19,12 +19,12 @@ A cycle is a named window of time — "Sprint 14", "October" — that tasks can 
 to. Open the **Cycles** tab in a project to create one with a start and end date,
 then add tasks to it.
 
-Two things become available once a project has cycles:
+Open a cycle there for two more things:
 
-- **Burndown** on the Analytics page: how much work remains, day by day, against a
-  straight line to zero. It tells you whether you are ahead or behind.
-- **Velocity**: how much you actually finished in each past cycle. After three or
-  four cycles this is a far better basis for planning than an estimate.
+- **Burndown**: how much work remains, day by day, against a straight line to zero.
+  It tells you whether you are ahead or behind.
+- **Compare**: this cycle beside another one, for how much each actually finished. After
+  three or four cycles that is a far better basis for planning than an estimate.
 
 You can also **duplicate** a cycle, which copies its shape for the next round.
 

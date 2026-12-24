@@ -66,9 +66,11 @@ export const TOURS = [
     route: '/analytics',
     nameKey: 'tour.analytics.name',
     steps: [
-      { id: 'filters', anchor: '[data-tour="analytics-filters"]', placement: 'bottom' },
-      { id: 'cards', anchor: '[data-tour="analytics-cards"]', placement: 'bottom' },
-      { id: 'charts', anchor: '[data-tour="analytics-charts"]', placement: 'top' },
+      { id: 'questions', anchor: '[data-tour="analytics-questions"]', placement: 'bottom' },
+      { id: 'chart', anchor: '[data-tour="analytics-chart"]', placement: 'bottom' },
+      { id: 'answer', anchor: '[data-tour="analytics-answer"]', placement: 'top' },
+      { id: 'projects', anchor: '[data-tour="analytics-projects"]', placement: 'left' },
+      { id: 'csv', anchor: '[data-tour="analytics-csv"]', placement: 'top' },
     ],
   },
   {

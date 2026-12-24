@@ -52,12 +52,14 @@ export default function Dashboard({ onNewTask }) {
   const tab = making ? 'projects' : oneOf(asked, TABS)
   const only = oneOf(params.get('only'), Object.keys(SLICES))
   const by = oneOf(params.get('by'), ORDERS), sort = oneOf(params.get('sort'), SORTS)
+  // One project's tasks alone: where a number about that project links to (ADR-0184).
+  const within = tab === 'tasks' ? params.get('project') : null
   const go = useCallback((next, options) => setParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v)), options), [setParams])
   useEffect(() => { if (RETIRED[asked]) go(RETIRED[asked], { replace: true }) }, [asked, go])
   const plain = (value, list) => (value === list[0] ? null : value)
   const toTasks = next => {
-    const to = { only, by, ...next }
-    go({ tab: 'tasks', only: plain(to.only, Object.keys(SLICES)), by: plain(to.by, ORDERS) })
+    const to = { only, by, project: within, ...next }
+    go({ tab: 'tasks', only: plain(to.only, Object.keys(SLICES)), by: plain(to.by, ORDERS), project: to.project })
   }
 
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: qk.projects(), queryFn: getProjects })
@@ -82,6 +84,8 @@ export default function Dashboard({ onNewTask }) {
   const tick = Math.floor(clock.getTime() / TICK)
   const asOf = useMemo(() => new Date(tick * TICK), [tick])
   const command = useMemo(() => deriveCommandCenter(active, asOf), [active, asOf])
+  const alone = within ? active.find(p => p.id === within) : null
+  const units = useMemo(() => (alone ? deriveCommandCenter([alone], asOf).units : command.units), [alone, command, asOf])
   const { metrics } = command
   // With nothing open and nothing failed there is no question for a picture to answer, so
   // there is no picture (ADR-0176): the words stand where the other angles' heading does.
@@ -126,6 +130,8 @@ export default function Dashboard({ onNewTask }) {
   }, [making])
   const unfocus = () => { clearFocus(); root.current?.querySelector('nav [aria-current]')?.focus({ preventScroll: true }) }
 
+  const everyProject = () => { toTasks({ project: null }); root.current?.querySelector('nav [aria-current]')?.focus({ preventScroll: true }) }
+
   // No project at all: the form is the page, and there is nothing to cancel back to.
   const first = !!data && !everything.length
   const checklist = data && <div className={s.start}><OnboardingChecklist projects={everything} decisions={decisions} /></div>
@@ -146,8 +152,8 @@ export default function Dashboard({ onNewTask }) {
           {tab === 'now' && <span>{metrics.dueSoon > 0 ? link('?tab=tasks&only=due_week', t('scene.dueWeek', { count: metrics.dueSoon })) : t('scene.nothingDue')}</span>}
         </p>
       )}
-      {focusTarget && (
-        <p className={s.focus}>{t('overview.focused', { name: focusTarget.name })}<button type="button" onClick={unfocus}>{t('overview.unfocus')}</button></p>
+      {(alone || focusTarget) && (
+        <p className={s.focus}>{t('overview.focused', { name: (alone || focusTarget).name })}<button type="button" onClick={alone ? everyProject : unfocus}>{t('overview.unfocus')}</button></p>
       )}
 
       {isLoading && <p className={b.sr} role="status">{t('loading')}</p>}
@@ -174,7 +180,7 @@ export default function Dashboard({ onNewTask }) {
         />
       )}
       {data && tab === 'tasks' && (
-        <TaskRows units={command.units} owners={owners} only={only} by={by} now={clock.getTime()} onOnly={key => toTasks({ only: key })} onBy={key => toTasks({ by: key })} onNew={onNewTask} />
+        <TaskRows units={units} owners={owners} only={only} by={by} now={clock.getTime()} onOnly={key => toTasks({ only: key })} onBy={key => toTasks({ by: key })} onNew={onNewTask} />
       )}
 
       <Foot now={clock}>

@@ -1,0 +1,563 @@
+/* The Analytics page (ADR-0184). It stands on the bulletin's desk (Bulletin.module.css):
+   the tabs, the lower third, the glass and the bar along the bottom are that file's. Here
+   are the three pictures, and the one thing this page does its own way: the words are set
+   first, and the picture takes the room they leave. */
+.stand {
+  position: absolute;
+  z-index: 1;
+  inset: 84px 48px 78px var(--left);
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+.board {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+}
+/* A few tasks do not need the whole height: the words stand right under them. */
+.board.list {
+  flex: 0 1 var(--tall);
+  margin-bottom: 22px;
+}
+.desk {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 640px) 430px;
+  justify-content: space-between;
+  align-items: end;
+  gap: 40px;
+}
+.stand:not(.bare) .desk {
+  margin-top: auto;
+}
+.list + .desk {
+  margin-top: 0;
+}
+.bare {
+  gap: 48px;
+  padding-top: 12px;
+}
+.desk > * {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.page .stand .desk h1 {
+  font-size: clamp(28px, 2.9vw, 42px);
+}
+/* Chinese has no spaces to break at: a line ends where a clause does, not inside a word. */
+.clause {
+  display: inline-block;
+}
+.desk h1:focus {
+  outline: none;
+}
+/* Room for the longest thing the line can say, so reading a curve moves nothing. */
+.hold {
+  display: grid;
+  align-items: center;
+}
+.hold::before,
+.hold::after {
+  content: attr(data-rest);
+  visibility: hidden;
+}
+.hold::after {
+  content: attr(data-read);
+}
+.hold::before,
+.hold::after,
+.hold > span {
+  grid-area: 1 / 1;
+}
+/* The answer on screen is still the one before: a server that takes its time says so. */
+.stand[aria-busy='true'] > * {
+  opacity: 0.5;
+  transition: opacity 0.2s 0.25s;
+}
+.only {
+  display: flex;
+}
+.only b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+}
+.only span {
+  flex: none;
+}
+.only i {
+  font-style: normal;
+}
+
+/* ---- the curves ---- */
+.curve {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  cursor: ew-resize;
+  user-select: none;
+}
+.curve:focus-visible {
+  outline-offset: 8px;
+}
+.curve svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.curve text {
+  font-size: 14px;
+  fill: var(--mut);
+}
+.curve .small {
+  font-size: 13px;
+}
+.curve .ink {
+  fill: var(--ink);
+}
+.curve .soft {
+  fill: var(--soft);
+}
+.curve .out {
+  fill: #8d969c;
+}
+.curve .failed {
+  fill: var(--fail-ink);
+}
+.curve .here,
+.curve .now {
+  fill: var(--ink);
+  font-size: 18px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.curve .now {
+  font-size: 22px;
+}
+.line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.25;
+}
+.ground,
+.reading,
+.notch {
+  stroke: #fff;
+  stroke-opacity: 0.16;
+  shape-rendering: crispEdges;
+}
+.reading {
+  stroke: var(--ink);
+  stroke-opacity: 1;
+}
+.notch {
+  stroke: var(--mut);
+  stroke-opacity: 1;
+}
+
+/* ---- said beside took ---- */
+.guesses {
+  --name: minmax(0, 300px);
+  --pair: 210px;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.scale,
+.guides,
+.guesses li {
+  display: grid;
+  grid-template-columns: var(--name) minmax(0, 1fr) var(--pair);
+  gap: 24px;
+}
+.scale {
+  flex: none;
+  height: 30px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.scale p {
+  margin: 0;
+  white-space: nowrap;
+}
+.scale div,
+.guides div {
+  position: relative;
+}
+.scale div span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.guides {
+  position: absolute;
+  inset: 26px 0 0;
+}
+.guides div {
+  grid-column: 2;
+}
+.guides s,
+.gauge s {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.gauge s {
+  display: none;
+}
+.guesses ol {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guesses li {
+  flex: 1 1 0;
+  align-items: center;
+  min-height: 0;
+  color: var(--soft);
+}
+.guesses li a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.guesses li a:hover,
+.told a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.guesses small {
+  justify-self: end;
+  font-size: 14px;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--mut);
+}
+.gauge {
+  position: relative;
+  height: 10px;
+}
+.gauge u {
+  position: absolute;
+  top: 5px;
+  height: 1px;
+  background: var(--ink);
+}
+.said,
+.took,
+.both {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--ink);
+  background: #101214;
+}
+.took {
+  background: var(--ink);
+}
+.scale i {
+  margin-right: 8px;
+}
+.scale .took {
+  margin-left: 20px;
+}
+.gauge i {
+  position: absolute;
+  top: 1px;
+  margin-left: -4px;
+}
+.gauge .both {
+  top: 0;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  background: linear-gradient(var(--ink), var(--ink)) center / 4px 4px no-repeat, #101214;
+}
+
+/* ---- too few for a picture ---- */
+.told {
+  width: 100%;
+  max-width: 720px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.told li {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+}
+.told a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.told span {
+  flex: none;
+}
+
+/* ---- the table beside the words ---- */
+.table {
+  --cols: minmax(0, 1fr) 62px 62px 74px;
+}
+.table.two {
+  --cols: minmax(0, 1fr) 76px 98px;
+}
+.table.plan {
+  --cols: minmax(0, 1fr) 108px 98px;
+}
+.table.one {
+  --cols: minmax(0, 1fr) 110px;
+}
+.table header,
+.row {
+  display: grid;
+  grid-template-columns: var(--cols);
+  gap: 10px;
+}
+.all {
+  max-height: var(--tall);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #43494e transparent;
+}
+.table header span + span,
+.row em {
+  text-align: right;
+  white-space: nowrap;
+}
+.table .row {
+  width: 100%;
+  align-items: baseline;
+  padding: 6px 16px 7px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+}
+.row b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 400;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.row em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.row .zero,
+.table .others {
+  color: var(--mut);
+}
+.table button.row:not([aria-pressed='true']):hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink);
+}
+.table button.row:focus-visible {
+  outline-offset: -4px;
+}
+.table .row[aria-pressed='true'] {
+  background: var(--plate);
+  color: var(--on);
+}
+.row[aria-pressed='true'] b {
+  font-weight: 500;
+}
+.table .row[aria-pressed='true']:focus-visible {
+  outline-color: var(--on);
+}
+.row[aria-pressed='true'] .zero {
+  color: #43494e;
+}
+.page .file {
+  flex: none;
+  padding: 8px 0;
+  color: var(--soft);
+}
+.page .file:hover {
+  color: var(--ink);
+}
+
+@media (min-width: 1420px) {
+  .desk {
+    grid-template-columns: minmax(0, 640px) 470px;
+  }
+}
+@media (max-width: 1240px) and (min-width: 901px) {
+  .desk [data-tour='analytics-answer'] > :last-child {
+    display: block;
+    padding-bottom: 12px;
+  }
+  .guesses {
+    --name: minmax(0, 220px);
+    --pair: 200px;
+  }
+  /* What a count leaves out stays; how it was made is in the guide. */
+  .note {
+    display: none;
+  }
+}
+@media (max-width: 1180px) and (min-width: 901px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr) 390px;
+    gap: 24px;
+  }
+}
+/* Too narrow for the words beside the table, and not yet a phone: one under the other, and
+   the desk scrolls. */
+@media (max-width: 1000px) and (min-width: 901px) {
+  .stand {
+    overflow: hidden auto;
+    scrollbar-width: none;
+  }
+  .stand .board {
+    flex: none;
+    height: 340px;
+  }
+  .stand .board.list {
+    height: min(var(--tall), 420px);
+  }
+  .stand .guesses {
+    --name: minmax(0, 170px);
+    --pair: 204px;
+  }
+  .stand .scale span:nth-child(even) {
+    display: none;
+  }
+  .stand .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stand:not(.bare) .desk {
+    margin-top: 0;
+  }
+  .curve:focus-visible {
+    outline-offset: -2px;
+  }
+  .page > nav span {
+    display: none;
+  }
+  .page footer div > span {
+    align-self: center;
+    padding: 0;
+    line-height: 1.25;
+    white-space: normal;
+  }
+}
+@media (max-width: 900px) {
+  .stand {
+    position: relative;
+    inset: auto;
+    gap: 22px;
+    margin: 112px 16px 24px;
+  }
+  .board {
+    flex: none;
+    height: 330px;
+  }
+  .board.list {
+    flex: none;
+    height: auto;
+    margin: 0;
+  }
+  .stand:not(.bare) .desk {
+    margin-top: 0;
+  }
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .page .stand .desk h1 {
+    font-size: 29px;
+  }
+  .table {
+    --cols: minmax(0, 1fr) 56px 50px 64px;
+  }
+  .all {
+    max-height: none;
+  }
+  .table .row {
+    min-height: 44px;
+    padding: 13px 16px;
+  }
+  .guesses {
+    position: relative;
+    inset: auto;
+  }
+  .scale,
+  .guides,
+  .guesses li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .scale {
+    height: auto;
+    font-size: 13px;
+  }
+  .scale div {
+    height: 26px;
+    margin-top: 12px;
+  }
+  /* Here a name and its numbers stand over the gauge, so the marks stay inside it. */
+  .guides {
+    display: none;
+  }
+  .gauge s {
+    display: block;
+  }
+  .guesses ol,
+  .guesses li {
+    flex: none;
+  }
+  .guesses li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 16px;
+    padding: 0 0 10px;
+  }
+  .guesses li a {
+    padding: 15px 0 12px;
+  }
+  .gauge {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .told li {
+    align-items: baseline;
+    padding: 0;
+  }
+  .told a {
+    flex: 1;
+    padding: 14px 0;
+  }
+  /* Two lines here: a project's whole name, and the way out of it under it. */
+  .page .stand [data-tour='analytics-answer'] > :first-child {
+    align-items: flex-end;
+  }
+  .only {
+    flex-direction: column;
+  }
+  .only i {
+    display: none;
+  }
+  .page .file {
+    min-height: 44px;
+  }
+}

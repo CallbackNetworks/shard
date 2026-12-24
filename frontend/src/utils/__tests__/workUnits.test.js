@@ -51,3 +51,16 @@ describe('a task stands for its subtasks (ADR-0183)', () => {
     expect([alone.nobody, helped.nobody]).toEqual([true, false])
   })
 })
+
+describe('an open task that has sat for over a month (ADR-0184)', () => {
+  const old = (made, extra = {}) => foldTasks([{ ...row({}, 0), created_at: made, ...extra }], NOW)[0].monthOld
+  it('goes by its own age, and reads a time without a zone as UTC like the server wrote it', () => {
+    // NOW less thirty days, a minute either side.
+    expect([old('2026-11-21T11:59:00'), old('2026-11-21T12:01:00')]).toEqual([true, false])
+    expect([old('2026-11-21T11:59:00Z'), old('2026-11-21T13:01:00+01:00')]).toEqual([true, false])
+  })
+  it('is never a closed one', () => {
+    expect(old('2026-01-01T00:00:00Z', { status: 'done' })).toBe(false)
+    expect(old('2026-01-01T00:00:00Z', { status: 'failed' })).toBe(false)
+  })
+})

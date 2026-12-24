@@ -63,6 +63,23 @@ describe('the Overview', () => {
     expect(screen.queryByText('Build flow')).toBeNull()
   })
 
+  // Where a number about one project links to (ADR-0184): that project's tasks alone, one
+  // press away from all of them.
+  it('narrows the tasks to one project, and lets go of it', () => {
+    const other = { ...projects[0], id: 'p2', name: 'Beta', tasks: [{ id: 'b1', title: 'Beta work', status: 'todo', created_at: '2020-01-01T00:00:00Z' }] }
+    setup({ at: '/?tab=tasks&only=month_old&project=p2', data: [...projects, other] })
+    expect(screen.getByText('Beta work')).toBeInTheDocument()
+    expect(screen.getByText('overview.slice.month_old').querySelector('span').textContent).toBe('1')
+    // It came with the link and it goes when it is let go of.
+    fireEvent.click(screen.getByText('overview.slice.month_old'))
+    expect(screen.queryByText('overview.slice.month_old')).toBeNull()
+    expect(screen.getByText('overview.slice.all')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByText('Late issue')).toBeNull()
+    fireEvent.click(screen.getByText('overview.unfocus'))
+    expect(screen.getByText('Late issue')).toBeInTheDocument()
+    expect(screen.getByRole('status', { hidden: true }).textContent).toBe('/?tab=tasks&only=all')
+  })
+
   it('points at what waits on the other pages', () => {
     setup()
     const href = text => screen.getByText(text).getAttribute('href')

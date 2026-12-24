@@ -114,6 +114,11 @@ Choose which tasks along the top. Each choice shows how many there are before yo
 it. *Needs attention* is everything with a reason to need you; *Nobody on it* is open
 work with no person or agent on it or on any of its subtasks.
 
+A number on the Analytics page opens this list too, holding exactly what it counted:
+*Unfinished*, or *Open over a month*. That choice is on the row only while it is chosen;
+press it again to let go of it. If the number was about one project, the list is too, until
+you press *Show everything* at the top.
+
 Work held by something inside a project, a team or an area for example, counts as the
 project's too. Its row says where it is, *in Frontend Squad*, and opens that list.
 

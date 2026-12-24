@@ -29,8 +29,9 @@ export function useCue(key, value) {
 /**
  * The lower third: what state a thing is in, its name, and what happened to it.
  * `short` is for a headline that is one line by nature: it does not hold room for two.
+ * `live` is for a headline that changes in place: it is read out when it does.
  */
-export default function Third({ id, tag, tone, where, title, line, action, two = false, short = false, leaving = false, ...rest }) {
+export default function Third({ id, tag, tone, where, title, line, action, two = false, short = false, live = false, leaving = false, ...rest }) {
   return (
     <section key={id} className={`${s.third} ${leaving ? s.leave : ''}`} {...rest}>
       <div className={`${s.strap} ${s.wipe}`}>
@@ -38,11 +39,11 @@ export default function Third({ id, tag, tone, where, title, line, action, two =
         {where && (where.to ? <Link className={s.where} to={where.to}>{where.name}</Link> : <span className={s.where}>{where.name}</span>)}
       </div>
       <div className={`${s.head} ${s.wipe}`} style={{ '--d': '.06s' }}>
-        <h1 className={`${s.rise} ${typeof title === 'string' && title.length > 46 ? s.long : ''} ${short ? s.short : ''}`} style={{ '--d': '.18s' }}>{title}</h1>
+        <h1 className={`${s.rise} ${typeof title === 'string' && title.length > 46 ? s.long : ''} ${short ? s.short : ''}`} style={{ '--d': '.18s' }} {...(live ? { tabIndex: -1, 'aria-live': 'polite' } : {})}>{title}</h1>
       </div>
       <div className={`${s.more} ${two ? s.two : ''} ${s.wipe}`} style={{ '--d': '.12s' }}>
         <p>{line}</p>
-        {action && <Link to={action.to}>{action.label}</Link>}
+        {action && (action.to ? <Link to={action.to}>{action.label}</Link> : <button type="button" onClick={action.onPress}>{action.label}</button>)}
       </div>
     </section>
   )

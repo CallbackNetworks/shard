@@ -24,16 +24,24 @@ which `docker compose up -d --build` on its own does not — see
   containers inside a project now counts and ranks with the project's own. This reaches
   `/api/v1/next-up`, project stats, the summary, the analytics overview and share pages
   (ADR-0183).
+- The Analytics page asks three questions and answers each in a sentence: is work piling up,
+  how long does it take, are your estimates right. Pick a project and all three are about it.
+  The four numbers, heatmap, burndown, velocity and status trend are gone from this page. A
+  cycle's burndown is on the project's Cycles tab, and every report stays in the API (ADR-0184).
 
 ### Fixed
 
 - The status trend counted every past day with today's statuses, so work showed as finished
-  before it was. It is now read back from the activity log, on the Analytics page, on share
-  pages, in `/api/v1/analytics/status-trend` and in MCP `get_analytics`. Without a project it
+  before it was. It is now read back from the activity log, on share pages, in
+  `/api/v1/analytics/status-trend` and in MCP `get_analytics`. Without a project it
   also counts a task and its subtasks once, like every other total.
 
 ### Added
 
+- `work-history`, the report behind the Analytics page, on `/api/v1/analytics/work-history`
+  and in MCP `get_analytics`.
+- A number on the Analytics page opens the Overview's task list with exactly what it counted:
+  what is unfinished or open for over a month, for everything or for one project.
 - Published images. `docker compose -f docker-compose.selfhost.yml pull` with
   `SHARD_IMAGE_PREFIX=callbacknetwork/shard` installs a build CI already tested, instead
   of compiling one locally. A version tag names one build forever; `latest` follows

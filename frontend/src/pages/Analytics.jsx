@@ -1,291 +1,227 @@
-import { useState, useCallback } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigationType, useSearchParams } from 'react-router'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { useQuery } from '@tanstack/react-query'
-import { BarChart2, TrendingUp, Activity, Flame, Download, Crosshair } from 'lucide-react'
-import { getProjects, getCycles, getAnalyticsOverview, getAnalyticsHeatmap, getAnalyticsBurndown, getAnalyticsVelocity, getAnalyticsStatusTrend, getEstimationCalibration } from '../api/client'
+import { getWorkHistory } from '../api/client'
 import { qk } from '../api/queryKeys'
-import { STATUS_COLOR } from '../constants/theme'
-import ActivityHeatmap from '../components/charts/ActivityHeatmap'
-import StatCard from '../components/charts/StatCard'
-import BurndownChart from '../components/charts/BurndownChart'
-import VelocityChart from '../components/charts/VelocityChart'
-import StatusTrendChart from '../components/charts/StatusTrendChart'
+import { useIdentityFocus } from '../context/IdentityFocusContext'
+import useClock from '../hooks/useClock'
+import { nodeHref, taskHref } from '../utils/nodeHref'
+import { refreshInterval, useUiPrefs } from '../utils/uiPrefs'
+import { ROWS, ROWS_LOW, ageStops, csvOf, hasPile, tableOf } from '../utils/workHistory'
+import Foot from '../components/bulletin/Foot'
+import Third from '../components/bulletin/Third'
+import { Plan, Projects } from '../components/analytics/Beside'
+import Guess from '../components/analytics/Guess'
+import Pile from '../components/analytics/Pile'
+import Time from '../components/analytics/Time'
+import { ageSaid, guessWords, pileWords, soFar, span, timeWords, weekSaid } from '../components/analytics/words'
+import b from '../components/bulletin/Bulletin.module.css'
+import s from '../components/analytics/Analytics.module.css'
 
-function Section({ title, icon, children, delay, summary, actions }) {
-  return (
-    <div className="kt-panel" style={{
-      padding: '20px 24px',
-      animation: 'fadeUpIn 0.35s ease forwards',
-      animationDelay: delay != null ? `${delay}s` : '0s',
-      opacity: 0,
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--kt-muted)', fontSize: 13, fontWeight: 600 }}>
-          {icon}{title}
-        </div>
-        {actions && <div style={{ display: 'flex', gap: 6 }}>{actions}</div>}
-      </div>
-      {children}
-      {summary && (
-        <div style={{ marginTop: 10, fontSize: 12, color: 'var(--kt-muted)', fontStyle: 'italic' }}>
-          {summary}
-        </div>
-      )}
-    </div>
-  )
+const VIEWS = ['pile', 'time', 'guess']
+const RECENT = 28 * 864e5
+// A row of the estimates needs this much height, and no more than that.
+const ROW = 26, TALL = 56, HEAD = 40
+const MOST = 14, MOST_NARROW = 8
+
+/** The size of the box a picture stands in, whatever the words under it leave. */
+function useSize(ref, on) {
+  const [size, setSize] = useState([900, 320])
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    const read = () => { if (el.clientWidth && el.clientHeight) setSize(was => (was[0] === el.clientWidth && was[1] === el.clientHeight ? was : [el.clientWidth, el.clientHeight])) }
+    read()
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const watch = new ResizeObserver(read)
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [ref, on])
+  return size
 }
 
-// ——— Estimation calibration ———
-function ratioColor(ratio) {
-  if (ratio == null) return 'rgba(var(--kt-ink-rgb), 0.15)'
-  if (ratio > 1.2) return STATUS_COLOR.failed
-  if (ratio < 0.8) return STATUS_COLOR.in_progress
-  return STATUS_COLOR.done
+const roomNow = () => (window.innerWidth <= 900 ? 'narrow' : window.innerHeight < 800 ? 'low' : 'full')
+function useRoom() {
+  const [room, setRoom] = useState(roomNow)
+  useEffect(() => {
+    const read = () => setRoom(roomNow())
+    window.addEventListener('resize', read)
+    return () => window.removeEventListener('resize', read)
+  }, [])
+  return room
 }
 
-function CalibrationChart({ data }) {
-  const { t } = useTranslation()
+/** A headline whose clauses stay whole: a line ends at a Chinese comma, not inside a word. */
+const clauses = title => (title.includes('\uff0c') ? <span>{title.split(/(?<=\uff0c)/).map(part => <span key={part} className={s.clause}>{part}</span>)}</span> : title)
 
-  if (!data || data.sample_size === 0) {
-    return <div style={{ color: 'var(--kt-muted)', fontSize: 13, padding: '24px 0' }}>{t('analytics.calibrationEmpty')}</div>
-  }
+/**
+ * Analytics (ADR-0184): is work piling up, how long does it take, are the estimates right.
+ *
+ * One question an angle, one picture, one answer from the server. The angle and the
+ * project are in the address, so all three follow the project and Back undoes a choice.
+ * The words are set first and the picture takes the room they leave.
+ */
+export default function Analytics({ onNewTask }) {
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language
+  const prefs = useUiPrefs(), clock = useClock(), room = useRoom(), narrow = room === 'narrow'
+  const { focusTarget } = useIdentityFocus()
+  const [params, setParams] = useSearchParams()
+  const view = VIEWS.includes(params.get('view')) ? params.get('view') : 'pile'
+  const chosen = params.get('project') || null
+  const address = useCallback(next => {
+    const to = { view, project: chosen, ...next }
+    return Object.fromEntries(Object.entries({ view: to.view === 'pile' ? null : to.view, project: to.project }).filter(([, v]) => v))
+  }, [view, chosen])
+  const search = next => `?${new URLSearchParams(address(next))}`
 
-  const buckets = data.buckets.filter(b => b.count > 0)
-  const maxRatio = Math.max(2, ...buckets.map(b => b.avg_ratio || 0))
-  const W = 560
-  const labelW = 64
-  const countW = 40
-  const barMax = W - labelW - countW - 60
-  const rowH = 26
-
-  const scale = (ratio) => (ratio / maxRatio) * barMax
-  const refX = labelW + scale(1)
-
-  return (
-    <div>
-      <svg width="100%" height={buckets.length * rowH + 26} viewBox={`0 0 ${W} ${buckets.length * rowH + 26}`} style={{ maxWidth: W }}>
-        {/* reference line at ratio 1.0 (perfect estimate) */}
-        <line x1={refX} y1={0} x2={refX} y2={buckets.length * rowH} stroke="rgba(var(--kt-ink-rgb), 0.25)" strokeDasharray="3 3" />
-        <text x={refX} y={buckets.length * rowH + 14} fontSize={10} fill="rgba(var(--kt-ink-rgb), 0.3)" textAnchor="middle">1.0×</text>
-        <text x={W} y={buckets.length * rowH + 14} fontSize={10} fill="rgba(var(--kt-ink-rgb), 0.2)" textAnchor="end">{t('analytics.calibrationAxis')}</text>
-
-        {buckets.map((b, i) => {
-          const y = i * rowH
-          const color = ratioColor(b.avg_ratio)
-          return (
-            <g key={b.label}>
-              <text x={labelW - 8} y={y + rowH / 2 + 4} fontSize={11} fill="rgba(var(--kt-ink-rgb), 0.5)" textAnchor="end">{b.label}</text>
-              <rect x={labelW} y={y + 6} width={scale(b.avg_ratio)} height={rowH - 12} rx={3} fill={color} opacity={0.75} />
-              <text x={labelW + scale(b.avg_ratio) + 6} y={y + rowH / 2 + 4} fontSize={11} fill={color} fontWeight={700}>
-                {b.avg_ratio}×
-              </text>
-              <text x={W} y={y + rowH / 2 + 4} fontSize={10} fill="rgba(var(--kt-ink-rgb), 0.25)" textAnchor="end">n={b.count}</text>
-            </g>
-          )
-        })}
-      </svg>
-      <div style={{ display: 'flex', gap: 14, marginTop: 8, fontSize: 11, color: 'var(--kt-muted)' }}>
-        <span><i style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: STATUS_COLOR.failed, marginRight: 5 }} />{data.underestimated} {t('analytics.calibrationUnder')}</span>
-        <span><i style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: STATUS_COLOR.done, marginRight: 5 }} />{data.sample_size - data.underestimated - data.overestimated} {t('analytics.calibrationOnTarget')}</span>
-        <span><i style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: STATUS_COLOR.in_progress, marginRight: 5 }} />{data.overestimated} {t('analytics.calibrationOver')}</span>
-      </div>
-    </div>
-  )
-}
-
-function ExportButton({ onClick, label }) {
-  return (
-    <button
-      onClick={onClick}
-      className="kt-btn"
-      style={{ padding: '4px 10px', fontSize: 11 }}
-    >
-      <Download size={11} />
-      {label}
-    </button>
-  )
-}
-
-function downloadCsv(filename, headers, rows) {
-  const escape = (val) => {
-    const s = String(val == null ? '' : val)
-    return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s
-  }
-  const csv = [headers.join(','), ...rows.map(r => r.map(escape).join(','))].join('\n')
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
-}
-
-export default function Analytics() {
-  const { t } = useTranslation()
-  const [selectedProjectId, setSelectedProjectId] = useState('')
-  const [selectedCycleId, setSelectedCycleId] = useState('')
-  const [trendDays, setTrendDays] = useState(30)
-
-  const { data: overview } = useQuery({ queryKey: qk.analyticsOverview(), queryFn: getAnalyticsOverview, staleTime: 60000 })
-  const { data: projects = [] } = useQuery({ queryKey: qk.projects(), queryFn: getProjects, staleTime: 30000 })
-  const { data: cycles = [] } = useQuery({
-    queryKey: qk.cyclesAll(selectedProjectId),
-    queryFn: () => getCycles(selectedProjectId),
-    enabled: !!selectedProjectId,
+  const within = focusTarget?.project_ids
+  const { data, error, isError, isPlaceholderData, refetch } = useQuery({
+    queryKey: qk.workHistory(chosen || 'all', focusTarget?.id),
+    queryFn: () => getWorkHistory({ project: chosen, within }),
+    placeholderData: keepPreviousData, refetchInterval: refreshInterval(120000, prefs), staleTime: 30000,
+    retry: (tries, e) => e?.response?.status !== 404 && tries < 1,
   })
-  const { data: heatmap = [] } = useQuery({ queryKey: qk.analyticsHeatmap(selectedProjectId), queryFn: () => getAnalyticsHeatmap(selectedProjectId ? { project_id: selectedProjectId } : {}), staleTime: 60000 })
-  const { data: burndown = [] } = useQuery({ queryKey: qk.analyticsBurndown(selectedCycleId), queryFn: () => getAnalyticsBurndown(selectedCycleId), enabled: !!selectedCycleId, staleTime: 30000 })
-  const { data: velocity = [] } = useQuery({ queryKey: qk.analyticsVelocity(selectedProjectId), queryFn: () => getAnalyticsVelocity(selectedProjectId), enabled: !!selectedProjectId, staleTime: 30000 })
-  const { data: trend = [] } = useQuery({ queryKey: qk.analyticsTrend(selectedProjectId, trendDays), queryFn: () => getAnalyticsStatusTrend(selectedProjectId || undefined, trendDays), staleTime: 30000 })
-  const { data: calibration } = useQuery({ queryKey: qk.analyticsCalibration(selectedProjectId), queryFn: () => getEstimationCalibration(selectedProjectId ? { project_id: selectedProjectId } : {}), staleTime: 60000 })
+  // A link to a project that is gone shows everything instead of nothing.
+  const gone = chosen && error?.response?.status === 404
+  useEffect(() => { if (gone) setParams(address({ project: null }), { replace: true }) }, [gone, address, setParams])
 
-  const exportHeatmap = useCallback(() => {
-    if (heatmap.length === 0) return
-    downloadCsv('heatmap.csv', ['Date', 'Count'], heatmap.map(d => [d.date, d.count]))
-  }, [heatmap])
+  // Which step of the curve is being read; a new question or project lets go of it.
+  const place = `${view} ${chosen}`
+  const [reading, setReading] = useState({ place, at: null })
+  const at = reading.place === place ? reading.at : null
+  const onAt = useCallback(next => setReading({ place, at: next }), [place])
 
-  const exportBurndown = useCallback(() => {
-    if (burndown.length === 0) return
-    downloadCsv('burndown.csv', ['Date', 'Remaining', 'Done'], burndown.map(d => [d.date, d.remaining, d.done]))
-  }, [burndown])
+  // The rail is lettering over this page, as it is over a picture.
+  useEffect(() => {
+    document.documentElement.setAttribute('data-scene', 'on')
+    return () => document.documentElement.removeAttribute('data-scene')
+  }, [])
+  // Back, and a control that went away with the choice it belonged to, put the keyboard at
+  // the headline; anything still on the page keeps it. The way out of a project goes only
+  // when the answer without it is here, so that is looked at again then.
+  const root = useRef(null), was = useRef(place), chose = useRef(false), how = useNavigationType()
+  const told = data?.project?.id
+  useEffect(() => {
+    const moved = was.current !== place
+    was.current = place
+    if (moved) chose.current = true
+    if (chose.current && ((moved && how === 'POP') || document.activeElement === document.body)) root.current?.querySelector('h1')?.focus({ preventScroll: true })
+  }, [place, how, told])
 
-  const exportVelocity = useCallback(() => {
-    if (velocity.length === 0) return
-    downloadCsv('velocity.csv', ['Cycle', 'Total', 'Completed'], velocity.map(d => [d.name, d.total_tasks, d.completed_tasks]))
-  }, [velocity])
+  const board = useRef(null)
+  const pile = data?.pile, time = data?.time, guess = data?.guess
+  const drawn = !!data && { pile: () => hasPile(pile), time: () => !!time.curve, guess: () => guess.rows.length > 0 }[view]()
+  const [width, height] = useSize(board, `${view} ${drawn}`)
+  const most = narrow ? MOST_NARROW : Math.max(3, Math.min(MOST, Math.floor((height - HEAD) / ROW)))
+  const guesses = guess?.rows.slice(0, most) || []
 
-  const exportTrend = useCallback(() => {
-    if (trend.length === 0) return
-    downloadCsv('status-trend.csv', ['Date', 'Todo', 'In Progress', 'Done', 'Failed'], trend.map(d => [d.date, d.todo, d.in_progress, d.done, d.failed]))
-  }, [trend])
+  const everything = focusTarget ? focusTarget.name : t('analytics.everything')
+  const name = data?.project?.name
+  const words = data && {
+    pile: () => pileWords(pile, { t, lang, since: Date.parse(data.now) - RECENT }),
+    time: () => timeWords(time, { t }),
+    guess: () => guessWords(guess, { t, name }),
+  }[view]()
+  // Reading the curve changes the line under the headline, never the headline, and the line
+  // keeps room for the longest of them: a picture that moves under the pointer cannot be read.
+  const readings = useMemo(() => {
+    if (view === 'pile') return pile?.weeks.map(week => weekSaid(week, t, lang)) || []
+    return view === 'time' && time?.curve ? ageStops(time.curve).map(point => ageSaid(point, t)) : []
+  }, [view, pile, time, t, lang])
+  const line = !drawn || !readings.length ? words?.line : (
+    <span className={s.hold} data-rest={words.line} data-read={readings.reduce((a, c) => (c.length > a.length ? c : a), '')}><span>{at == null ? words.line : readings[at]}</span></span>
+  )
+  const live = data?.projects.some(p => p.id === data.project?.id)
+  const tasks = only => (!data.project ? `/?tab=tasks&only=${only}` : live ? `/?tab=tasks&only=${only}&project=${data.project.id}` : nodeHref({ id: data.project.id, type: 'project' }))
+  const action = () => {
+    if (view !== 'guess' && !data.pile.tasks) return onNewTask ? { onPress: onNewTask, label: t('analytics.empty.new') } : null
+    if (view === 'pile') return pile.open > 0 ? { to: tasks('open'), label: t('analytics.pile.see') } : null
+    if (view === 'time' && time.past_month > 0) return { to: tasks('month_old'), label: t('analytics.time.see', { count: time.past_month }) }
+    return null
+  }
+  const everythingHere = view === 'guess' && guess?.fallback
+  const where = data?.project && !everythingHere
+    ? { to: search({ project: null }), name: <span className={s.only}><b>{name}</b><span><i>{t('scene.comma')}</i>{t('analytics.showAll')}</span></span> }
+    : { name: everything }
+
+  const note = () => {
+    if (view === 'guess') return t('analytics.note.guess')
+    // What is missing from a count matters more than how it was made: the guide says the rest.
+    if (data.left_out > 0) return t('analytics.note.leftOut', { count: data.left_out })
+    return view === 'pile' ? t('analytics.note.pile') : t('analytics.note.time', { count: time.tasks })
+  }
+  const download = () => {
+    const file = new Blob([csvOf(tableOf(view, data, key => t(`analytics.csv.${key}`)))], { type: 'text/csv;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(file)
+    a.download = [`shard-${view}`, !everythingHere && name?.replace(/[\\/:*?"<>|\s]+/g, '-'), data.now.slice(0, 10)].filter(Boolean).join('-') + '.csv'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+  const beside = () => {
+    if (view === 'guess') return <Plan plan={guess.plan} />
+    // Nothing is judged yet: a table of noughts beside that would say less than nothing.
+    return data.projects.length > 0 && <Projects projects={data.projects} view={view} chosen={chosen} most={room === 'low' ? ROWS_LOW : ROWS} onChoose={project => setParams(address({ project }))} />
+  }
+  const side = data && beside()
+  const corner = () => {
+    if (view === 'pile') return !pile.first && drawn ? t('analytics.weeks') : null
+    if (view !== 'guess' || !guess.tasks) return null
+    return guess.tasks > guesses.length ? t('analytics.guess.furthest', { shown: guesses.length, count: guess.tasks }) : t('analytics.guess.tasks', { count: guess.tasks })
+  }
 
   return (
-    <div className="kt-page">
-      <div className="kt-page-header">
-        <div className="kt-page-heading">
-          <h1 className="kt-page-title">{t('analytics.title')}</h1>
-          <p className="kt-page-subtitle">{t('analytics.subtitle')}</p>
+    <div className={`${b.scene} ${s.page}`} ref={root} data-segment={view}>
+      <div className={`${b.shade} ${b.studio}`} />
+      <nav className={b.tabs} aria-label={t('analytics.questions')} data-tour="analytics-questions">
+        {VIEWS.map(key => (
+          <button key={key} type="button" aria-current={view === key ? 'page' : undefined} onClick={() => view !== key && setParams(address({ view: key }))}>{t(narrow ? `analytics.short.${key}` : `analytics.ask.${key}`)}</button>
+        ))}
+        {data && corner() && <span>{corner()}</span>}
+      </nav>
+
+      {!data && !isError && <p className={b.sr} role="status">{t('loading')}</p>}
+      {isError && !data && !gone && (
+        <div className={s.stand}>
+          <div className={s.desk}><Third id="error" short tag={t('analytics.noAnswer')} title={t('analytics.error')} line={<button type="button" onClick={() => refetch()}>{t('analytics.retry')}</button>} /></div>
         </div>
-      </div>
-
-      {/* Filters */}
-      <div data-tour="analytics-filters" style={{ display: 'flex', gap: 10, marginBottom: 24, flexWrap: 'wrap' }}>
-        <select value={selectedProjectId} onChange={e => { setSelectedProjectId(e.target.value); setSelectedCycleId('') }} className="kt-input" style={{ width: 'auto', cursor: 'pointer' }}>
-          <option value="">{t('analytics.allProjects')}</option>
-          {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-        {selectedProjectId && cycles.length > 0 && (
-          <select value={selectedCycleId} onChange={e => setSelectedCycleId(e.target.value)} className="kt-input" style={{ width: 'auto', cursor: 'pointer' }}>
-            <option value="">{t('analytics.selectCycle')}</option>
-            {cycles.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        )}
-        <select value={trendDays} onChange={e => setTrendDays(Number(e.target.value))} className="kt-input" style={{ width: 'auto', cursor: 'pointer' }}>
-          <option value={7}>{t('analytics.last7Days')}</option>
-          <option value={30}>{t('analytics.last30Days')}</option>
-          <option value={90}>{t('analytics.last90Days')}</option>
-        </select>
-      </div>
-
-      {/* Overview cards */}
-      {overview && (
-        <div data-tour="analytics-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 12, marginBottom: 24 }}>
-          <StatCard icon={<BarChart2 size={13}/>} label={t('analytics.totalTasks')} value={overview.total_tasks} delay={0} />
-          <StatCard icon={<Activity size={13}/>} label={t('analytics.done')} value={overview.done_tasks} color={STATUS_COLOR.done} delay={0.08} />
-          <StatCard icon={<TrendingUp size={13}/>} label={t('analytics.inProgress')} value={overview.in_progress_tasks} color={STATUS_COLOR.in_progress} delay={0.16} />
-          <StatCard icon={<Flame size={13}/>} label={t('analytics.overdueCount')} value={overview.overdue_tasks} color={overview.overdue_tasks > 0 ? STATUS_COLOR.failed : STATUS_COLOR.todo} delay={0.24} />
-          {overview.most_active_project && (
-            <StatCard
-              icon={<Activity size={13}/>}
-              label={t('analytics.mostActive')}
-              value={overview.most_active_project.name}
-              sub={t('analytics.eventsThisWeek', { count: overview.most_active_project.activity_count })}
-              color="var(--kt-hit)"
-              delay={0.32}
-            />
+      )}
+      {data && (
+        <div className={`${s.stand} ${drawn ? '' : s.bare}`} aria-busy={isPlaceholderData || undefined}>
+          {drawn && (
+            <div
+              ref={board} className={`${s.board} ${view === 'guess' ? s.list : ''}`} data-tour="analytics-chart"
+              style={view === 'guess' ? { '--tall': `${HEAD + Math.min(MOST, guess.rows.length) * TALL}px` } : undefined}
+            >
+              {view === 'pile' && <Pile pile={pile} now={data.now} width={width} height={height} narrow={narrow} at={at} onAt={onAt} />}
+              {view === 'time' && <Time time={time} width={width} height={height} narrow={narrow} at={at} onAt={onAt} />}
+              {view === 'guess' && <Guess rows={guesses} />}
+            </div>
           )}
+          {view === 'time' && time.each?.length > 0 && (
+            <ol className={s.told}>
+              {time.each.map(task => (
+                <li key={task.id}><Link to={taskHref(task)}>{task.title || t('analytics.untitled')}</Link><span>{t(`analytics.time.each.${task.status}`, { span: (task.status === 'open' ? soFar : span)(task.age, t) })}</span></li>
+              ))}
+            </ol>
+          )}
+          <div className={`${s.desk} ${side ? '' : s.alone}`}>
+            <Third id="answer" short live tag={words.tag} where={where} title={clauses(words.title)} line={line} action={action()} data-tour="analytics-answer" />
+            {side}
+          </div>
         </div>
       )}
 
-      <div data-tour="analytics-charts" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        {/* Activity Heatmap */}
-        {(() => {
-          const mostActive = heatmap.length > 0
-            ? heatmap.reduce((best, d) => d.count > best.count ? d : best, heatmap[0])
-            : null
-          const heatmapSummary = mostActive && mostActive.count > 0
-            ? t('analytics.mostActiveDay', { date: mostActive.date, count: mostActive.count })
-            : null
-          return (
-            <Section title={t('analytics.heatmap')} icon={<Activity size={13}/>} delay={0.05} summary={heatmapSummary}
-              actions={heatmap.length > 0 && <ExportButton onClick={exportHeatmap} label="CSV" />}
-            >
-              <ActivityHeatmap data={heatmap} />
-            </Section>
-          )
-        })()}
-
-        {/* Burndown */}
-        {selectedProjectId && (() => {
-          let burndownSummary = null
-          if (selectedCycleId && burndown.length > 1) {
-            const last = burndown[burndown.length - 1]
-            const total = (burndown[0]?.remaining || 0) + (burndown[0]?.done || 0)
-            const idealRemaining = total - (total / (burndown.length - 1)) * (burndown.length - 1)
-            const diff = Math.round(last.remaining - idealRemaining)
-            if (diff < -1) burndownSummary = t('analytics.burndownAhead', { count: Math.abs(diff) })
-            else if (diff > 1) burndownSummary = t('analytics.burndownBehind', { count: diff })
-            else burndownSummary = t('analytics.burndownOnTrack')
-          }
-          return (
-            <Section title={t('analytics.cycleBurndown')} icon={<TrendingUp size={13}/>} delay={0.13} summary={burndownSummary}
-              actions={selectedCycleId && burndown.length > 0 && <ExportButton onClick={exportBurndown} label="CSV" />}
-            >
-              {!selectedCycleId ? (
-                <div style={{ color: 'var(--kt-muted)', fontSize: 13 }}>{t('analytics.selectCycleForBurndown')}</div>
-              ) : (
-                <BurndownChart data={burndown} />
-              )}
-            </Section>
-          )
-        })()}
-
-        {/* Velocity */}
-        {selectedProjectId && (() => {
-          let velocitySummary = null
-          if (velocity.length > 0) {
-            const avg = Math.round(velocity.reduce((sum, d) => sum + d.completed_tasks, 0) / velocity.length)
-            velocitySummary = t('analytics.velocityAvg', { count: avg })
-          }
-          return (
-            <Section title={t('analytics.velocity')} icon={<BarChart2 size={13}/>} delay={0.21} summary={velocitySummary}
-              actions={velocity.length > 0 && <ExportButton onClick={exportVelocity} label="CSV" />}
-            >
-              <VelocityChart data={velocity} />
-            </Section>
-          )
-        })()}
-
-        {/* Status Trend */}
-        <Section title={t('analytics.statusTrend', { days: trendDays })} icon={<TrendingUp size={13}/>} delay={0.29}
-          actions={trend.length > 0 && <ExportButton onClick={exportTrend} label="CSV" />}
-        >
-          <StatusTrendChart data={trend} />
-        </Section>
-
-        {/* Estimation calibration */}
-        {(() => {
-          const calibrationSummary = calibration && calibration.sample_size > 0
-            ? `${t('analytics.calibrationSummary', { ratio: calibration.overall_ratio, within: calibration.within_20_pct })} · ${t('analytics.calibrationSample', { count: calibration.sample_size })}`
-            : null
-          return (
-            <Section title={t('analytics.calibration')} icon={<Crosshair size={13}/>} delay={0.37} summary={calibrationSummary}>
-              <CalibrationChart data={calibration} />
-            </Section>
-          )
-        })()}
-      </div>
+      <Foot now={clock}>
+        {drawn && (
+          <>
+            <button type="button" className={s.file} onClick={download} data-tour="analytics-csv">{t('analytics.download')}</button>
+            <span className={view !== 'guess' && data.left_out > 0 ? undefined : s.note}>{note()}</span>
+          </>
+        )}
+      </Foot>
     </div>
   )
 }

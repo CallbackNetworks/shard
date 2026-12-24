@@ -84,8 +84,12 @@ export const SLICES = {
   due_week: u => u.dueSoon,
   in_progress: u => u.inProgress,
   nobody: u => u.nobody,
+  open: u => u.open,
+  month_old: u => u.monthOld,
   all: () => true,
 }
+/** Only on the row while chosen: a number on another page opened them (ADR-0184). */
+export const ARRIVED = ['open', 'month_old']
 
 /**
  * Every number the Overview shows, computed once from the same units of work

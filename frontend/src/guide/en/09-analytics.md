@@ -1,60 +1,66 @@
 # Analytics
 
-Six reports, all from work you have already recorded. Nothing here needs extra
-data entry.
+Three questions about your work, each with one picture and one answer. All of it is read
+off dates you already have: when a task was written down, finished or failed. There is
+nothing extra to fill in, except for the last question.
 
 ![Analytics](/guide/08-analytics.png)
 
-## Choosing what to measure
+## Is it piling up
 
-The boxes at the top: leave the first on *All projects* for the whole picture, or
-choose one project to unlock the reports that need cycles. The last box sets how far
-back the trend lines look — a week, a month, or three months.
+The line is how many tasks were unfinished, week by week, for the last half year. Under it,
+one dash is one task: what came in goes up, what left goes down.
 
-## The headline numbers
+The headline is the sum for the last four weeks. "Four more came in than you finished" means
+exactly that, and the table beside it adds up to the same number. A failed task is gone from
+the pile without being finished, so when there are any the word is *closed* instead.
 
-Total, done, in progress, and overdue. Plus the most active project this week, which
-is often not the one you think.
+## How long it takes
 
-## The reports
+The line climbs with the share of tasks finished by a given age: a day, a week, a month. Where
+it goes flat, work that got that old mostly stays undone. Under it, every tick is a task that
+is still open, standing at its own age.
 
-**Activity heatmap** — a square per day, darker when more happened. It shows the
-shape of your weeks: which days you actually work, and the gaps.
+A task you wrote down yesterday counts only for the one day it has had, so new work does not
+make you look slow. When there is something older than a month, the link opens exactly those
+tasks. They need a decision more than they need time: do it, move it or drop it.
 
-**Cycle burndown** — needs a project with a cycle selected. Remaining work day by
-day, against a straight line down to zero. The gap between the two lines is the
-answer to "are we going to make it?", and the page states it in words rather than
-leaving you to eyeball two lines.
+## Are your estimates right
 
-**Velocity** — how much you finished in each past cycle. After three or four cycles
-this is a better basis for planning the next one than any estimate, because it is
-made of what actually happened.
+What you said beside what it took, the furthest off first. For this you need to give a task an
+estimate and note the time it took. From three finished tasks on, the headline says how far off
+you usually are, and the table says what to plan for the next time you say "two hours".
 
-**Status trend** — how the counts moved over the window you chose. A rising to-do
-line with a flat done line is the shape worth catching early.
+Often it is only the long tasks that run over. When that is so, the headline is about them.
 
-**Estimation calibration** — compares the time you estimated against the time things
-took. It reports an overall ratio and how many landed within 20%. Most people are
-consistently wrong by a stable factor, and knowing yours is more useful than trying
-to estimate better.
+## One project at a time
 
-## One report that is not on this page
+Press a project in the table and all three questions are about that one. The last row holds
+the projects there was no room for, and opens them. Press a project again, press
+*show everything*, or go back to see everything. The address holds what you chose, so you can
+keep a link to it.
 
-**Critical path** — the chain of dependent tasks that decides the earliest a project
-could possibly finish — is available through the API and to AI agents rather than as
-a chart here. Shortening anything *not* on that chain does not move the date, which
-is what makes it worth asking for.
+## Reading one point
 
-## Getting the numbers out
+Point at a line, or tap it on a phone, and the sentence under the headline says what it stood
+at there. With the keyboard, move to the line and use the arrow keys. Escape lets go.
 
-Every section has a **CSV** button. The download opens in any spreadsheet, so a
-report you want in a different shape is a download away rather than a feature
-request.
+## When there is too little
 
-## A note on what the numbers mean
+With only a few tasks the page says so and tells you about them one by one instead of drawing a
+line that means nothing.
 
-"Overdue" means the same thing here as everywhere else in the app: past its due
-date, and not done and not failed.
+Tasks finished before this instance began keeping its log have no finish date. They are not
+counted, and the bar along the bottom says how many there are.
 
-The counts also include **task-like custom types**. If you have made your own item
-type and given it the task role, it is counted here exactly like a built-in task.
+## Taking the numbers with you
+
+*Download this chart as a table (CSV)*, along the bottom, gives you the numbers behind the
+picture on screen. Any spreadsheet opens it.
+
+## Where the other charts are
+
+Burndown is about a cycle, so it is on a project's **Cycles** tab, where two cycles can also
+be compared. A shared project page draws the velocity over all its cycles. What happened day by day is on **Activity**. What is late is on the **Overview**. The critical path,
+the chain of dependent tasks that decides the earliest a project can finish, is there for the
+API and for AI agents.

@@ -13,6 +13,8 @@ import { isDueWithin, isOverdue } from './overdue'
 
 /** "This week": the window the due-this-week count and its list both use. */
 export const DUE_SOON_DAYS = 7
+/** How long an open task may sit before it is one that needs a decision (ADR-0184). */
+export const OLD_DAYS = 30
 export const NEXT_UP_REASONS = ['overdue', 'failed', 'dueSoon', 'inProgress', 'high']
 const RANK = Object.fromEntries(NEXT_UP_REASONS.map((reason, i) => [reason, i]))
 
@@ -36,6 +38,10 @@ export function nextUpReason(task, now = new Date()) {
   return null
 }
 
+// SQLite answers without a zone, and a browser takes that for local time: hours off, which
+// at the edge of a month is one task more or less than the server counted.
+const momentOf = iso => Date.parse(iso && !/(Z|[+-]\d\d:?\d\d)$/i.test(iso) ? `${iso}Z` : iso)
+
 function unit(task, subs, now) {
   const open = isOpen(task)
   // A closed task answers for itself alone: nothing under finished work is pressing.
@@ -57,6 +63,8 @@ function unit(task, subs, now) {
     dueSoon: reason !== 'overdue' && family.some(row => isDueWithin(row, DUE_SOON_DAYS, now)),
     inProgress: open && family.some(row => row.status === 'in_progress'),
     nobody: open && !family.some(attended),
+    // Its own age, not its subtasks': the count that links here goes by the same.
+    monthOld: open && now - momentOf(task.created_at) > OLD_DAYS * 864e5,
     subtasks: {
       total: subs.length,
       open: subs.filter(isOpen).length,
