@@ -34,7 +34,9 @@ def _delivery(db, integration, *, hours=1.0, status="success", **kwargs):
         event=kwargs.pop("event", "task.done"),
         status=status,
         request_url=integration.url,
-        created_at=NOW - timedelta(hours=hours),
+        # Read the clock here: a time taken when the module loads is minutes old by the time
+        # a full run gets to this file, and "a moment ago" is what several cases are about.
+        created_at=datetime.now(UTC) - timedelta(hours=hours),
         **kwargs,
     )
     db.add(row)
