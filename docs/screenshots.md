@@ -22,15 +22,21 @@ scripts/screenshots.sh
 
 One thing to do, in large type, over land made of the work that is late: each task
 raises the ground at the day it was due, so a mountain is a pile-up (ADR-0176). The
-four after it wait beside it; decisions, goals, agents and recent activity are below.
+four after it wait beside it, and a bar along the bottom points at what waits on the
+other pages (ADR-0183).
 
 Every number and every line on it is a way to reach the thing it names (ADR-0147).
 
 ![Overview](screenshots/01-overview.png)
 
-Clicking a number narrows the task list to what that number counted. The
-narrowing is named on the page and lives in the URL, so it survives a reload and can
-be handed to someone else.
+**Projects** is a row for each, the ones in trouble first, with a line for what it
+finished over the last eight weeks.
+
+![Every project as a row](screenshots/28-overview-projects.png)
+
+Clicking a number opens **Tasks**, narrowed to what that number counted. Every choice
+shows its size before it is pressed, and lives in the URL, so it survives a reload and
+can be handed to someone else.
 
 ![Overview narrowed to overdue work](screenshots/02-overview-overdue.png)
 

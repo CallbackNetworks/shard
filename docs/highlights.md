@@ -6,7 +6,7 @@ Shard is a personal multi-identity task management platform built for developers
 
 - **Multiple views**: Board (kanban with WIP limits), table, Gantt chart, and calendar per project
 - **Time tracking**: Inline start/stop timer on tasks with elapsed time display
-- **Customizable dashboard**: Toggle widget visibility with server-persisted preferences
+- **Overview in three angles**: the one thing to do next, every project with what is late in it, and the list behind every number
 - **LLM assistant**: Built-in AI chat with tool use (Claude, OpenAI, or stub), including batch task creation
 - **Real-time sync**: WebSocket live updates + offline queue with IndexedDB
 - **Cycles/sprints**: Time-box work into named cycles with progress tracking

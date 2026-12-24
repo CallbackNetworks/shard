@@ -6,7 +6,9 @@ line on it is a way to reach the thing it names.**
 
 ![The Overview](/guide/01-overview.png)
 
-## The first screen
+It has three angles, along the top: **Now**, **Projects** and **Tasks**.
+
+## Now
 
 The page opens on **one thing to do**, in large type: the task that most needs you,
 why it needs you, and which project it is in. Click it to go there.
@@ -36,16 +38,18 @@ cannot draw it, everything else on the page works the same.
 ## The numbers
 
 At the top right: how many tasks are **late**, how many **failed**, and how many are
-**due this week**. Each one is a link to exactly the tasks it counted.
-
-![The Overview narrowed to overdue work](/guide/02-overview-overdue.png)
-
-The page says which slice you are looking at, with *Clear* beside it. The number and
+**due this week**. Each one is a link to exactly the tasks it counted. The number and
 the list are worked out by the same rule, so they always agree.
 
-That narrowing lives in the web address. So it survives a page reload, the browser's
-Back button undoes it, and you can send the link to someone else and they will see
-the same filtered view.
+### What counts as one
+
+**A task and its subtasks are one piece of work.** If a task is planned in four steps
+and three of them are late, that is one late task, not four. The list says so beside
+its name: *3 of 4 subtasks late*.
+
+So a subtask that is late makes the task it belongs to late, even when that task's own
+date is still ahead. The same goes for one that failed. A task is counted as late or as
+failed, never as both.
 
 ### What "overdue" means
 
@@ -72,42 +76,63 @@ slipped last week is more likely to still matter than something 200 days gone.
 
 Each reason gets a few rows before the next one takes over, so a failed task is
 never buried under a pile of overdue ones. "See all" under the list opens every
-task that has a reason.
+task that has a reason. A task goes by the most pressing thing true of it or of
+anything still open under it.
 
 A task opens **inside its project**, with that row scrolled to and
 briefly highlighted. If a filter on the project page would have hidden it, the
 filter relaxes — you asked to see that specific task, and seeing it matters more
 than a narrowing you set an hour ago.
 
-## Further down
+## Projects
 
-Scroll, and the rest of the page is a row of tabs with the **Now** tab open: the tasks
-due this week (only when there are any), and the **Briefing**: decisions still marked "proposed" and your open goals —
-the two things that quietly stall if nobody looks at them.
+The second angle, **Projects**, is a row for each project, the ones in trouble first.
 
-One line sums up your agents — anything that works through an API key: how many there
-are, how many were heard from this week, and how many have gone silent. Click it to see
-each one. With no agents, it is not shown at all.
+![Every project as a row](/guide/28-overview-projects.png)
 
-Beside them, **Live signals**: everything that has happened recently. A task finished,
-a build reported back from your CI, a rule that fired. Every line links to the thing
-it names; a line about something since deleted is plain text.
+Each row says whose the project is, how much of it is done, and how many tasks in it are
+late or failed. The thin line is what it finished over the last eight weeks, adding up
+from the left. All the lines are on the same scale, so a taller one is more work, and a
+project that finished nothing has no line.
 
-If you have a focus set, the whole page follows it — the feed, goals and decisions
-too, not only the projects.
+Click **Done**, **Late** or **Failed** above the columns to put the list in that order.
+*Done* puts the least finished first.
 
-## Your projects
+Projects with no tasks yet, and archived ones, wait behind a line at the bottom. Click
+*Show them* to see them.
 
-Every project is on its own tab, **Projects**, one row each with what is late and how
-much is done, grouped by who owns them.
-With many projects the groups start closed; click a heading to open it.
+*New project* is here too, or press **N** anywhere. To archive or delete a project, open
+it and look under *More*.
 
-## Rearranging it
+## Tasks
 
-Each block on the Now tab is a widget you can hide or drag to the other column —
-*Configure widgets* beside *New project* turns on editing. If you never use
-goals, turn that block off and the page gets shorter. Nothing is lost — the Goals
-page is still in the menu.
+The third angle, **Tasks**, is the list behind every number.
+
+![The Overview narrowed to late work](/guide/02-overview-overdue.png)
+
+Choose which tasks along the top. Each choice shows how many there are before you press
+it. *Needs attention* is everything with a reason to need you; *Nobody on it* is open
+work with no person or agent on it or on any of its subtasks.
+
+Work held by something inside a project, a team or an area for example, counts as the
+project's too. Its row says where it is, *in Frontend Squad*, and opens that list.
+
+On the right, choose the order: by project, by owner, or by date. By date is one long list
+with the oldest first, which answers "what has waited longest?".
+
+What you chose lives in the web address. So it survives a page reload, the browser's
+Back button undoes it, and you can send the link to someone else and they will see
+the same list.
+
+## The bar along the bottom
+
+Beside the time, on all three angles, are the things waiting on other pages: decisions
+still marked "proposed", goals that will miss their date at the pace of the last weeks,
+and how many tasks were finished since you were last here. Each is a link, and one that
+has nothing to say is not shown.
+
+If you have a focus set, the whole page follows it, the bar included. A line under the
+tabs says which focus it is, with *Show everything* beside it.
 
 ## The rail down the left
 
