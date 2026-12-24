@@ -17,7 +17,7 @@ from app.routers.external_api.auth import (
     _require_scope,
     _resolve_project_scope,
 )
-from app.services import analytics_admin
+from app.services import analytics_admin, work_history
 
 sub_router = APIRouter()
 
@@ -59,6 +59,31 @@ def api_finished_by_project(
         _check_project_access(db, api_key, project_id)
     ids = [project_id] if project_id else _project_ids_in_scope(db, api_key)
     return analytics_admin.finished_by_project(db, tz_offset=tz_offset, project_ids=ids)
+
+
+@sub_router.get(
+    "/analytics/work-history",
+    summary="Is work piling up, how long it takes, are the estimates right",
+    description=(
+        "Three questions about the active projects' top-level tasks, each with a `state` and the numbers "
+        "behind it. `pile`: what came in, was finished and failed in each of the last 26 weeks, and how many "
+        "were left open. `time`: the share finished by a given age, in days, where an open task counts for "
+        "as long as it has waited (Kaplan-Meier), and how many are open past a month. `guess`: time taken "
+        "against time estimated, and what to plan for the next time. `projects` has a row for every active "
+        "project. `project_id` narrows the three answers to one project. Tasks closed before the activity "
+        "log began have no date and are only counted in `left_out`. Requires `read` scope."
+    ),
+    responses={**_auth_errors, 404: {"description": "Project not found"}},
+)
+def api_work_history(
+    project_id: str | None = Query(None, description="Answer for this project alone"),
+    db: Session = Depends(get_db),
+    api_key: ApiKey = Depends(_get_api_key),
+):
+    _require_scope(api_key, "read")
+    if project_id is not None:
+        _check_project_access(db, api_key, project_id)
+    return work_history.read(db, project_id=project_id, within=_project_ids_in_scope(db, api_key))
 
 
 @sub_router.get(

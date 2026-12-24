@@ -606,6 +606,19 @@ Platform-wide statistics.
 
 Counts are of top-level tasks, and a late or failed subtask counts on its parent (ADR-0183).
 
+#### `GET /analytics/work-history?project_id=&within=`
+Three questions about recorded work, worked out over the last 26 weeks (ADR-0184). Top-level
+tasks only, over everything under a project; without `project_id`, every active project.
+`within` (repeatable) keeps only those projects. An unknown `project_id` is a 404.
+
+| Key | What it holds |
+|---|---|
+| `pile` | Is it piling up. `state` (`empty`, `few`, `still`, `even`, `up`, `down`), `open`, `finished`, `failed`, `recent` over four weeks, `net` = came in − finished − failed, and `weeks`, each with `came_in`, `finished`, `failed` and what was left `open` |
+| `time` | How long it takes. `state` (`empty`, `unfinished`, `few`, `stale`, `slow`, `moving`), `half` (days within which half is finished, or null), `share_month`, `later` (share of what was still open after a month that got finished later, or null with fewer than five), `past_month`, and the `curve`: `share` finished by `age` in days, a Kaplan–Meier estimate. Under five tasks there is `each` instead of a curve |
+| `guess` | Are the estimates right. `state` (`empty`, `few`, `right`, `over`, `under`), the `worst` and `other` group with their `percent`, a `plan` (say this, plan that, in minutes) and `rows`, the furthest off first. `fallback` is true when the project had too few and this is everything |
+| `projects` | One row per active project. `inside` names the listed projects that contain it; their numbers include its own |
+| `left_out` | Tasks closed before the activity log began: no date, so not counted |
+
 #### `GET /analytics/finished-by-project?tz_offset=`
 Tasks finished per day over the last 56 days, oldest first, for every project that finished
 any: `{"from": "2026-10-29", "days": 56, "projects": {"<id>": [0, 2, …]}}`.
@@ -1926,6 +1939,10 @@ Every analytics report takes `read`.
 #### `GET /api/v1/analytics/heatmap`
 #### `GET /api/v1/analytics/status-trend`
 Each day as it stood then, not by today's status; see `GET /analytics/status-trend` above.
+
+#### `GET /api/v1/analytics/work-history?project_id=`
+Is work piling up, how long does it take, are the estimates right; see
+`GET /analytics/work-history` above. A scoped key sees its own projects.
 
 #### `GET /api/v1/analytics/finished-by-project?project_id=&tz_offset=`
 

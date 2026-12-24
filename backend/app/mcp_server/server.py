@@ -59,6 +59,7 @@ AnalyticsReport = Literal[
     "estimation_calibration",
     "estimate_suggestion",
     "finished_by_project",
+    "work_history",
 ]
 
 API_BASE_URL = os.environ.get("API_BASE_URL", "http://backend:8000")
@@ -735,7 +736,7 @@ async def _manage_cycles(
     return json.dumps(result) if not isinstance(result, str) else result
 
 
-# One tool over nine reports, because they answer one question — "how is this going?" —
+# One tool over ten reports, because they answer one question — "how is this going?" —
 # and nine tool names would crowd the menu the model actually reads.
 _ANALYTICS_PATHS = {
     "burndown": "/analytics/burndown",
@@ -746,6 +747,7 @@ _ANALYTICS_PATHS = {
     "estimation_calibration": "/analytics/estimation-calibration",
     "estimate_suggestion": "/analytics/estimate-suggestion",
     "finished_by_project": "/analytics/finished-by-project",
+    "work_history": "/analytics/work-history",
 }
 
 
@@ -1556,7 +1558,9 @@ async def manage_cycles(
         "dependency chain that decides the finish date; 'estimation_calibration' compares "
         "past estimates against actuals; 'estimate_suggestion' takes raw_estimate and "
         "corrects it by that history; 'finished_by_project' is how many tasks each project "
-        "finished per day over eight weeks. analyze_workload answers 'what is the state of "
+        "finished per day over eight weeks; 'work_history' says whether work is piling up, how "
+        "long tasks take and how far off the estimates are, for one project_id or all. "
+        "analyze_workload answers 'what is the state of "
         "things' — this answers 'how is it trending, and what will it take'."
     )
 )

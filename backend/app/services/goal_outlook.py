@@ -59,8 +59,9 @@ class Outlook:
     closed_at: datetime | None = None
 
 
-def finished_at(db: Session, task_ids: list[str]) -> dict[str, datetime]:
-    """When each task was last marked done, for the ones the log saw being done."""
+def closed_at(db: Session, task_ids: list[str], status: str) -> dict[str, datetime]:
+    """When each task last became ``status`` (``done`` or ``failed``), for the ones the
+    log saw doing so."""
     if not task_ids:
         return {}
     out: dict[str, datetime] = {}
@@ -69,14 +70,20 @@ def finished_at(db: Session, task_ids: list[str]) -> dict[str, datetime]:
         rows = (
             db.query(ActivityLog.task_id, ActivityLog.action, ActivityLog.meta, ActivityLog.created_at)
             .filter(
-                ActivityLog.action.in_(("task.status_changed", "task.done")), ActivityLog.task_id.in_(ids[i : i + 500])
+                ActivityLog.action.in_(("task.status_changed", f"task.{status}")),
+                ActivityLog.task_id.in_(ids[i : i + 500]),
             )
             .order_by(ActivityLog.created_at)
         )
         for task_id, action, meta, at in rows:
-            if action == "task.done" or (meta or {}).get("new_status") == "done":
+            if action == f"task.{status}" or (meta or {}).get("new_status") == status:
                 out[task_id] = _utc(at)
     return out
+
+
+def finished_at(db: Session, task_ids: list[str]) -> dict[str, datetime]:
+    """When each task was last marked done, for the ones the log saw being done."""
+    return closed_at(db, task_ids, "done")
 
 
 def _climb(start: datetime, now: datetime, before: int, dated: list[datetime]) -> list[dict]:

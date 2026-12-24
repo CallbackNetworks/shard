@@ -105,7 +105,7 @@ change; only a new *root-level* route does.
 | `api_keys` | `/api-keys` | API key management + agent usage summary |
 | `activity` | `/activity` | Activity log (read-only) |
 | `search` | `/search` | Cross-resource search |
-| `analytics` | `/analytics` | Overview, heatmap, burndown, velocity, trend, critical path, usage |
+| `analytics` | `/analytics` | Work history (the Analytics page), overview, heatmap, burndown, velocity, trend, critical path, usage |
 | `templates` | `/templates` | Task template CRUD |
 | `saved_filters` | `/saved-filters` | Saved filter views |
 | `workflow_rules` | `/workflow-rules` | Automation rules CRUD + dry-run testing |

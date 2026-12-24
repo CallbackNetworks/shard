@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.services import analytics_admin
+from app.services import analytics_admin, work_history
 from app.services.usage_tracker import tracker
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
@@ -22,6 +22,16 @@ def get_finished_by_project(
 ):
     """Tasks finished per day over eight weeks, for every project that finished any."""
     return analytics_admin.finished_by_project(db, tz_offset=tz_offset)
+
+
+@router.get("/work-history")
+def get_work_history(
+    project_id: str | None = Query(None, description="Answer for this project alone"),
+    within: list[str] | None = Query(None, description="Only these projects: what the reader's focus reaches"),
+    db: Session = Depends(get_db),
+):
+    """The Analytics page: is it piling up, how long does it take, are the estimates right."""
+    return work_history.read(db, project_id=project_id, within=within)
 
 
 @router.get("/heatmap")

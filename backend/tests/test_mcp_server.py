@@ -902,6 +902,11 @@ async def test_get_analytics_routes_each_report_to_its_own_endpoint():
         await _call("get_analytics", {"report": "velocity", "project_id": "p1"})
     assert patched.return_value.get.await_args.args[0] == "/analytics/velocity"
 
+    with _patch_client("get", _mock_response(json_data={"pile": {}})) as patched:
+        await _call("get_analytics", {"report": "work_history", "project_id": "p1"})
+    assert patched.return_value.get.await_args.args[0] == "/analytics/work-history"
+    assert patched.return_value.get.await_args.kwargs["params"] == {"project_id": "p1"}
+
     with _patch_client("get", _mock_response(json_data={"chain": []})) as patched:
         await _call("get_analytics", {"report": "critical_path", "project_id": "p1"})
     # The only report whose subject is a path segment rather than a query parameter.
