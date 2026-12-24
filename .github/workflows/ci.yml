@@ -24,17 +24,17 @@ concurrency:
 # Where these jobs run is a repository variable, not a literal.
 #
 # This workflow file is read by two different servers: the Gitea instance this repo is
-# pushed to, whose runners advertise labels of their own (`nt909`), and — since the repo is
+# pushed to, whose runners advertise labels of their own (`ci-builder`), and — since the repo is
 # public — GitHub Actions on anybody's fork, where those labels do not exist and never
-# will. A literal `runs-on: nt909` is correct on exactly one of them; on the other
+# will. A literal `runs-on: ci-builder` is correct on exactly one of them; on the other
 # every job sits queued forever, which is the worst of the two failure modes because a
 # contributor sees a pending check rather than an error naming what is wrong.
 #
 # So the label is `vars.CI_RUNNER` with `ubuntu-latest` as the fallback: a fork needs no
-# configuration at all, and this instance sets CI_RUNNER=nt909 / CD_RUNNER=cd-deployer
+# configuration at all, and this instance sets CI_RUNNER=ci-builder / CD_RUNNER=cd-deployer
 # once in its repository variables. The label has to belong to one machine: `publish`
 # tags the images `integration` left in that machine's Docker, so a label two runners
-# share (`ci-builder` is one) can send the two jobs to different hosts. Gitea 1.25 evaluates expressions in `runs-on` — this
+# share can send the two jobs to different hosts. Gitea 1.25 evaluates expressions in `runs-on` — this
 # was probed against the live runner before being relied on, because if it did not, the
 # symptom would again be a queue and not a message.
 #
