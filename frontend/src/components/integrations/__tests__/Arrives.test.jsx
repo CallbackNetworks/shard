@@ -66,6 +66,13 @@ describe('the line under an integration', () => {
     expect(container.querySelectorAll('p')).toHaveLength(1)
   })
 
+  it('leaves a test out of how the place stands, and still leads to it', async () => {
+    getDeliverySummary.mockResolvedValue(summary([place('a', [], { tests: 1 })]))
+    const { container } = under('a')
+    expect(await link()).toHaveAttribute('href', '/webhook-logs?view=log&to=a')
+    expect(container).toHaveTextContent(/^No matching events in the last two weeks ?View delivery log/)
+  })
+
   it('says nothing of a place switched off but still leads to what it sent', async () => {
     getDeliverySummary.mockResolvedValue(summary([place('a', oks(200, 150), { kind: 'off' }), place('b', [], { kind: 'off' })]))
     // Both under one answer: once the first has its link, the second has had its say too.

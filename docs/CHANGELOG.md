@@ -15,6 +15,11 @@ which `docker compose up -d --build` on its own does not — see
 ## [Unreleased]
 
 ### Changed
+- **A test is not a notification** (ADR-0190). Pressing Test still logs the attempt, but it
+  no longer counts in how an integration stands: `GET /deliveries/summary` leaves tests out
+  of `sent` and reports their number as `tests`, a failed test is not tried again, and
+  `retry-all` skips it. A failed test used to turn a healthy integration to "latest
+  notification not delivered". A rule can no longer fire an event named `test` (422).
 - **An integration's card says in one line whether it arrives** (ADR-0189): how it stands,
   why, and a link to its rows on the delivery page. It is the delivery page's own reading,
   so the two cannot disagree. The success-rate line and the folding table of recent

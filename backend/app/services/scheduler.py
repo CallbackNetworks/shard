@@ -17,6 +17,7 @@ from app.services import backup as backup_service
 from app.services import email_sender, graph
 from app.services.activity import log_activity
 from app.services.datetimes import ensure_aware
+from app.services.delivery_admin import TEST_EVENT
 from app.services.notifier import fire_notifications, retry_delivery
 from app.services.runtime_settings import get_system_settings
 from app.services.task_mutations import AgentKeyError, finalize_task_create, validate_agent_key
@@ -201,6 +202,8 @@ async def _retry_failed_webhooks(db: Session) -> None:
         db.query(WebhookDelivery)
         .filter(
             WebhookDelivery.status == "failed",
+            # A test is asked once (ADR-0190); rows from before that rule may still be waiting.
+            WebhookDelivery.event != TEST_EVENT,
             WebhookDelivery.next_retry_at <= now,
         )
         .all()

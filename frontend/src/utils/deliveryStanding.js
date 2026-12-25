@@ -16,6 +16,8 @@ export function fromSummary(data) {
     places: data.places.map(p => ({
       id: p.id, name: p.name, kind: p.kind, host: p.host, events: p.events || [], said: p.said, code: p.code,
       first: p.since ? Date.parse(p.since) : null,
+      // Tests are in the log and in no reading of how the place stands (ADR-0190).
+      tests: p.tests || 0,
       // One on its way has not come to anything yet.
       sent: p.sent.filter(x => x.state !== 'sending').map(x => ({
         id: x.id, ev: x.event, at: Date.parse(x.at), state: x.state, why: x.why, tries: x.tries,

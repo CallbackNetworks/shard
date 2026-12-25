@@ -135,6 +135,46 @@ describe('what was sent', () => {
     expect(await screen.findByText('Write release notes')).toBeInTheDocument()
   })
 
+  it('keeps a test in the whole log and out of what did not arrive', async () => {
+    getDeliverySummary.mockResolvedValue(summary([{ ...broken(), tests: 2 }]))
+    getAllDeliveries.mockResolvedValue([row('r1'), row('t1', { event: 'test', payload: {} })])
+    open('/webhook-logs?view=log&only=missed&to=build')
+    await headline('Build bot: 3 not delivered')
+    expect(await screen.findByText('Write release notes')).toBeInTheDocument()
+    expect(screen.queryByText('Test notification')).toBeNull()
+    press('All')
+    // What the list shows is what its title counts: the notifications and the two tests.
+    await headline(`Build bot: ${broken().sent.length + 2} notifications`)
+    expect(await screen.findByText('Test notification')).toBeInTheDocument()
+  })
+
+  it('leads to the log when only tests were sent', async () => {
+    getDeliverySummary.mockResolvedValue(summary([place('wall', 'Wall display', [], { tests: 1 })]))
+    getAllDeliveries.mockResolvedValue([row('t1', { integration_id: 'wall', event: 'test', payload: {} })])
+    open()
+    await headline('No notifications in the last two weeks')
+    press('View delivery log')
+    await headline('1 notification in two weeks')
+    expect(await screen.findByText('Test notification')).toBeInTheDocument()
+  })
+
+  it('does not take a test sent again for the place failing', async () => {
+    // Three were refused, then one sent again got through: the place is back.
+    const back = place('slack', 'Slack', [...oks(200, 30), { ...sent(9), delivered_at: iso(0.1) }, sent(6, 'gave', 'down'), sent(3, 'gave', 'down'), sent(2, 'gave', 'down')], { tests: 1 })
+    getDeliverySummary.mockResolvedValue(summary([back]))
+    getAllDeliveries.mockResolvedValue([row('t1', { integration_id: 'slack', event: 'test', payload: {} })])
+    retryDelivery.mockResolvedValue({ status: 'dead' })
+    open()
+    const before = (await screen.findByRole('heading', { level: 1, name: /Slack/ })).textContent
+    press('Delivery log')
+    fireEvent.click(await screen.findByRole('button', { name: /Test notification/ }))
+    press('Resend')
+    await waitFor(() => expect(retryDelivery).toHaveBeenCalledWith('t1'))
+    await screen.findAllByText('Still not delivered.')
+    press('Delivery status')
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(before)
+  })
+
   it('opens a row to what came back and what went out, and sends it again', async () => {
     getAllDeliveries.mockResolvedValue([row('r1')])
     retryDelivery.mockResolvedValue({ status: 'success' })

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Integration, Notification, WebhookDelivery
 from app.services import graph
+from app.services.delivery_admin import TEST_EVENT
 from app.services.email_sender import build_notification_email, send_email
 from app.services.email_sender import is_configured as smtp_configured
 from app.services.ws_manager import ws_manager
@@ -294,7 +295,7 @@ async def _dispatch_email(
         delivery.delivered_at = now
         delivery.error = None
         delivery.next_retry_at = None
-    elif hopeless or delivery.attempt >= MAX_ATTEMPTS:
+    elif hopeless or delivery.event == TEST_EVENT or delivery.attempt >= MAX_ATTEMPTS:
         delivery.status = "dead"
         delivery.error = hopeless or MAIL_REFUSED
         delivery.next_retry_at = None
@@ -434,7 +435,8 @@ async def _send_webhook_inline(
             raise httpx.HTTPStatusError(f"HTTP {resp.status_code}", request=resp.request, response=resp)
     except httpx.HTTPError as exc:
         delivery.error = (str(exc) or type(exc).__name__)[:500]
-        if delivery.attempt >= MAX_ATTEMPTS:
+        # A test is asked once: nothing sends it again by itself (ADR-0190).
+        if delivery.event == TEST_EVENT or delivery.attempt >= MAX_ATTEMPTS:
             delivery.status = "dead"
             delivery.next_retry_at = None
         else:
@@ -674,21 +676,21 @@ async def fire_test_notification(integration: Integration, db: Session | None = 
             return {"success": False, "error": "SMTP not configured (set SMTP_HOST and SMTP_FROM env vars)"}
         if db:
             # Logged like any other, so the delivery page shows the test arriving.
-            ok = await _dispatch_email(db, integration, "test", payload)
+            ok = await _dispatch_email(db, integration, TEST_EVENT, payload)
             return {"success": ok, "recipients": recipients} if ok else {"success": False, "error": "SMTP send failed"}
         prefix = integration.email_subject_prefix or "[Shard]"
-        subject, html = build_notification_email("test", payload, prefix)
+        subject, html = build_notification_email(TEST_EVENT, payload, prefix)
         # Reachable from a request handler, so keep the blocking SMTP call off the
         # event loop — same as fire_notifications does above.
         ok = await asyncio.to_thread(send_email, recipients, subject, html)
         return {"success": ok, "recipients": recipients} if ok else {"success": False, "error": "SMTP send failed"}
 
     if db:
-        success = await _dispatch_webhook(db, integration, "test", payload)
+        success = await _dispatch_webhook(db, integration, TEST_EVENT, payload)
         # The answer is on the row the attempt just wrote: say it, so the page can.
         row = (
             db.query(WebhookDelivery)
-            .filter(WebhookDelivery.integration_id == integration.id, WebhookDelivery.event == "test")
+            .filter(WebhookDelivery.integration_id == integration.id, WebhookDelivery.event == TEST_EVENT)
             .order_by(WebhookDelivery.created_at.desc())
             .first()
         )

@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from app.models import WorkflowRule
 from app.schemas import WorkflowRuleCreate, WorkflowRuleUpdate
 from app.services import graph
+from app.services.delivery_admin import TEST_EVENT
 from app.services.errors import NotFound, Unprocessable
 from app.services.rule_vocabulary import action_value_specs, condition_value_specs
 from app.services.rules_engine import (
@@ -80,6 +81,19 @@ def _check_trigger_known(db: Session, trigger: str) -> None:
         raise Unprocessable(str(exc)) from exc
 
 
+def _check_actions(actions) -> None:
+    """``test`` is the event of an integration's own test (ADR-0190): a delivery by that
+    name is left out of how the place stands and never tried again. A rule firing an event
+    of its own under that name would send notifications that count for nothing."""
+    for action in actions or []:
+        atype = action.get("type") if isinstance(action, dict) else action.type
+        value = action.get("value") if isinstance(action, dict) else action.value
+        if atype == "fire_event" and (value or "").strip() == TEST_EVENT:
+            raise Unprocessable(
+                f"'{TEST_EVENT}' names an integration's test notification; fire an event by another name"
+            )
+
+
 def load(db: Session, rule_id: str) -> WorkflowRule:
     rule = db.query(WorkflowRule).filter(WorkflowRule.id == rule_id).first()
     if not rule:
@@ -103,6 +117,7 @@ def get(db: Session, rule_id: str) -> WorkflowRule:
 def create(db: Session, body: WorkflowRuleCreate) -> WorkflowRule:
     _check_trigger_known(db, body.trigger)
     _check_trigger_conditions(body.trigger, body.conditions)
+    _check_actions(body.actions)
     rule = WorkflowRule(
         name=body.name,
         project_id=body.project_id,
@@ -133,6 +148,7 @@ def update(db: Session, rule_id: str, body: WorkflowRuleUpdate) -> WorkflowRule:
         merged_trigger,
         data["conditions"] if data.get("conditions") is not None else rule.conditions,
     )
+    _check_actions(data.get("actions"))
     for k, v in data.items():
         setattr(rule, k, v)
     db.commit()

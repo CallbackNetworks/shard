@@ -307,7 +307,8 @@ the checkbox list cannot drift from what the notifier delivers (ADR-0047). See
 Fires a test notification and logs it as a delivery. Returns `{ "success": true, "status_code": 204 }`
 for a webhook the target took, `{ "success": false, "status_code": 404, "error": "HTTP 404" }`
 for one it did not (`status_code` is `null` when nothing answered), and
-`{ "success": true, "recipients": [...] }` for an email.
+`{ "success": true, "recipients": [...] }` for an email. A test is never tried again and
+`retry-all` leaves it alone (ADR-0190).
 
 #### `GET /integrations/templates` · `GET /integrations/templates/{id}`
 Pre-built integration configurations (Slack, Discord, …) to start from.
@@ -1011,7 +1012,7 @@ page. No payloads or headers.
   "places": [
     {
       "id": "uuid", "name": "Build bot", "kind": "web", "host": "ci.example.com",
-      "events": ["task.done"], "since": null, "code": 401, "said": "token expired",
+      "events": ["task.done"], "since": null, "code": 401, "said": "token expired", "tests": 0,
       "sent": [
         { "id": "uuid", "event": "task.done", "at": "ISO 8601", "state": "gave", "why": "key", "tries": 5, "delivered_at": null }
       ]
@@ -1024,6 +1025,8 @@ page. No payloads or headers.
 `off` (disabled).
 `since` is set only when nothing has arrived since before the window began. `code` and
 `said` are the newest failure's status code and the message in its response.
+`tests` is how many test notifications were sent in the window. They are in the delivery log
+but not in `sent`: a test has no part in how a place stands (ADR-0190).
 
 #### `GET /deliveries/{id}`
 Get a single delivery record with full details.

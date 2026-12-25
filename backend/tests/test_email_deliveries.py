@@ -127,6 +127,18 @@ def test_a_test_mail_is_logged(db):
     assert (_only(db).event, _only(db).status) == ("test", "success")
 
 
+def test_a_test_mail_the_server_refuses_is_given_up_at_once(db):
+    """A test is asked once (ADR-0190): nothing sends it again by itself."""
+    integration = _mail(db)
+    with (
+        patch.object(notifier, "smtp_configured", return_value=True),
+        patch.object(notifier, "send_email", return_value=False),
+    ):
+        got = asyncio.run(notifier.fire_test_notification(integration, db=db))
+    assert got == {"success": False, "error": "SMTP send failed"}
+    assert (_only(db).status, _only(db).next_retry_at) == ("dead", None)
+
+
 def test_a_test_mail_with_nobody_to_send_to_says_so_and_logs_nothing(db):
     integration = _mail(db, email_to=" , ")
     with patch.object(notifier, "smtp_configured", return_value=True):

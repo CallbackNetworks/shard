@@ -235,3 +235,105 @@ class TestSendingAgain:
         _delivery(db, place, hours=0.01, status="pending")
         got = await delivery_admin.retry_all(db, place.id)
         assert got["retried"] == 0
+
+
+class TestATestIsNotANotification:
+    """ADR-0190: a test is logged so its answer can be looked up, and counts for nothing."""
+
+    def test_it_has_no_part_in_how_a_place_stands(self, db):
+        place = _integration(db)
+        arrived = _delivery(db, place, hours=5)
+        _delivery(db, place, hours=1, status="dead", event="test", error="HTTP 404", status_code=404)
+        _delivery(db, place, hours=2, status="success", event="test")
+        got = delivery_admin.summary(db)["places"][0]
+        assert [x["id"] for x in got["sent"]] == [arrived.id]
+        assert got["tests"] == 2
+        # Nothing but the test went wrong, so there is nothing to say about a refusal.
+        assert (got["code"], got["said"]) == (None, None)
+
+    def test_a_place_only_ever_tested_has_sent_nothing(self, db):
+        place = _integration(db)
+        _delivery(db, place, hours=1, status="dead", event="test")
+        got = delivery_admin.summary(db)["places"][0]
+        assert (got["sent"], got["tests"], got["since"]) == ([], 1, None)
+
+    def test_it_is_not_in_the_numbers_either(self, db):
+        place = _integration(db)
+        _delivery(db, place, hours=5)
+        _delivery(db, place, hours=1, status="dead", event="test")
+        got = delivery_admin.health(db, place.id)
+        assert (got["total_deliveries"], got["dead"], got["success_rate"]) == (1, 0, 100.0)
+
+    @pytest.mark.asyncio
+    async def test_one_that_fails_is_given_up_at_once(self, db):
+        from app.services.notifier import fire_test_notification
+
+        place = _integration(db)
+        made = _target(503)
+        try:
+            got = await fire_test_notification(place, db=db)
+        finally:
+            made.stop()
+        row = db.query(WebhookDelivery).one()
+        assert got["success"] is False
+        assert (row.event, row.status, row.next_retry_at) == ("test", "dead", None)
+
+    @pytest.mark.asyncio
+    async def test_sending_the_misses_again_leaves_it_alone(self, db):
+        place = _integration(db)
+        missed = _delivery(db, place, hours=3, status="dead")
+        test = _delivery(db, place, hours=1, status="dead", event="test")
+        made = _target(200)
+        try:
+            got = await delivery_admin.retry_all(db, place.id)
+        finally:
+            made.stop()
+        db.refresh(missed), db.refresh(test)
+        assert (got["retried"], got["remaining"]) == (1, 0)
+        assert (missed.status, test.status) == ("success", "dead")
+
+    @pytest.mark.asyncio
+    async def test_the_scheduler_does_not_send_an_old_one_again(self, db):
+        from app.services.scheduler import _retry_failed_webhooks
+
+        row = _delivery(db, _integration(db), status="failed", event="test", next_retry_at=NOW - timedelta(hours=1))
+        with patch("app.services.scheduler.retry_delivery", new=AsyncMock()) as again:
+            await _retry_failed_webhooks(db)
+        again.assert_not_called()
+        db.refresh(row)
+        assert row.status == "failed"
+
+    @pytest.mark.asyncio
+    async def test_it_can_still_be_sent_again_by_hand(self, db):
+        row = _delivery(db, _integration(db), status="dead", event="test")
+        made = _target(200)
+        try:
+            got = await delivery_admin.retry(db, row.id)
+        finally:
+            made.stop()
+        assert got.status == "success"
+
+    def test_an_old_one_left_waiting_reads_as_given_up(self, db):
+        row = _delivery(db, _integration(db), status="failed", event="test", next_retry_at=NOW + timedelta(hours=1))
+        assert state_of(row) == "gave"
+
+    def test_a_rule_cannot_fire_an_event_by_that_name(self, client, db):
+        rule = {"name": "r", "trigger": "node.created", "actions": [{"type": "fire_event", "value": "test"}]}
+        refused = client.post("/api/workflow-rules", json=rule)
+        assert refused.status_code == 422 and "test notification" in refused.json()["detail"]
+        rule["actions"][0]["value"] = "deploy.wanted"
+        made = client.post("/api/workflow-rules", json=rule)
+        assert made.status_code == 201
+        again = client.patch(
+            f"/api/workflow-rules/{made.json()['id']}", json={"actions": [{"type": "fire_event", "value": " test "}]}
+        )
+        assert again.status_code == 422
+
+    def test_one_saved_before_the_rule_offers_nothing_to_subscribe_to(self, db):
+        from app.models import WorkflowRule
+        from app.services.event_catalog import custom_events
+
+        for value in ("test", "deploy.wanted"):
+            db.add(WorkflowRule(name=value, trigger="node.created", actions=[{"type": "fire_event", "value": value}]))
+        db.commit()
+        assert custom_events(db) == ["deploy.wanted"]

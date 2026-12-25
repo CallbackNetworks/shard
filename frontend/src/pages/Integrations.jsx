@@ -401,7 +401,7 @@ export default function Integrations() {
   })
   const testMut = useInvalidatingMutation({
     mutationFn: testIntegration,
-    // A test is a delivery too (ADR-0188), so the line under the card may have changed.
+    // A test adds a row to the log (ADR-0190), so the card may now have a link to it.
     invalidateKeys: [qk.deliverySummary()],
     onSuccess: (data, id) => setTestResults(r => ({ ...r, [id]: data })),
   })

@@ -97,14 +97,15 @@ export default function WebhookLogs() {
     enabled: view === 'log' && !!since, placeholderData: was => was, refetchInterval: refreshInterval(60000, prefs),
   })
   // A row that moved from one page to the next between two fetches is shown once.
-  const rows = useMemo(() => [...new Map((list.data?.pages || []).flat().map(row => [row.id, row])).values()], [list.data])
+  // A test is in the whole log and in neither slice: it is not a notification that was missed.
+  const rows = useMemo(() => [...new Map((list.data?.pages || []).flat().filter(row => only === 'all' || row.event !== 'test').map(row => [row.id, row])).values()], [list.data, only])
   const title = useMemo(() => {
     if (!read) return ''
     const place = read.places.find(p => p.id === to), name = place?.name
-    const all = (place ? [place] : read.places).flatMap(p => p.sent)
-    if (!all.length) return place ? t('deliveries.logNone', { name }) : t('deliveries.none')
+    const of = place ? [place] : read.places, all = of.flatMap(p => p.sent), tests = of.reduce((n, p) => n + p.tests, 0)
+    if (!all.length && !tests) return place ? t('deliveries.logNone', { name }) : t('deliveries.none')
     const missed = all.filter(x => x.state !== 'ok'), cut = missed.filter(x => x.state === 'cut').length
-    const count = only === 'all' ? all.length : only === 'again' ? all.filter(x => x.state === 'again').length : missed.length
+    const count = only === 'all' ? all.length + tests : only === 'again' ? all.filter(x => x.state === 'again').length : missed.length
     if (only === 'again') return count ? t('deliveries.logTry', { count }) : t('deliveries.logTry0')
     if (only === 'missed' && cut) return cut === count ? t('deliveries.logUnsure', { count }) : t('deliveries.logMixed', { count })
     if (only === 'missed') return count ? t(place ? 'deliveries.logToMissed' : 'deliveries.logMissed', { count, name }) : t(place ? 'deliveries.logToMissed0' : 'deliveries.logMissed0', { name })
@@ -193,7 +194,8 @@ export default function WebhookLogs() {
   const resend = async row => {
     setBusy(row.id)
     const ok = await retryDelivery(row.id).then(got => got.status === 'success', () => false)
-    halt(row.integration_id, !ok)
+    // A test sent again says nothing about the place's notifications (ADR-0190).
+    if (row.event !== 'test') halt(row.integration_id, !ok)
     await refresh()
     setBusy(null)
     setDid({ id: row.id, s: ok ? 'worked' : 'no' })

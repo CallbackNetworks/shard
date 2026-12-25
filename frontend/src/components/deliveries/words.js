@@ -47,7 +47,9 @@ export function plateWords(board, c) {
 
   if (!board.length) return { tag: tag('none'), title: t('deliveries.empty'), lines: [t('deliveries.emptyMore')], actions: [link(t('deliveries.add'))], bare: true }
   if (!live.length && !pick) {
-    return { tag: tag('quiet'), title: t('deliveries.none'), lines: [t('deliveries.noneMore')], actions: [link(t('deliveries.openAll'))], bare: true }
+    // Only tests were sent: nothing to say about arriving, and the log that holds them stays in reach.
+    const tested = board.some(b => b.p.tests)
+    return { tag: tag('quiet'), title: t('deliveries.none'), lines: [t('deliveries.noneMore')], actions: [link(t('deliveries.openAll')), ...(tested ? [logs(null)] : [])], bare: true }
   }
   const one = pick || (bad.length === 1 ? bad[0] : live.length === 1 ? live[0] : null)
   if (!one) {
@@ -143,7 +145,7 @@ export function plateWords(board, c) {
  */
 export function standingOf(b, c) {
   const { r, p } = b, { t } = c
-  if (r.s === 'off') return { head: '', more: '', bad: false, missed: 0, any: p.sent.length > 0 }
+  if (r.s === 'off') return { head: '', more: '', bad: false, missed: 0, any: p.sent.length + (p.tests || 0) > 0 }
   const events = (r.ev || []).map(ev => eventName(ev, t)).join(t('deliveries.or'))
   const missed = r.m?.length || 0
   const key = r.s === 'holes' ? (r.once ? 'hole' : 'holeMany') : r.s === 'last1' && r.ev ? 'lastEv' : r.s
@@ -152,7 +154,7 @@ export function standingOf(b, c) {
   // A fragment beside a link, so it ends without the full stop a sentence on a plate has.
   const more = (r.s === 'fine' ? t('deliveries.total', { count: p.sent.length })
     : r.why ? t(`deliveries.${past ? 'was' : 'why'}.${r.why}`) : '').replace(/[。.]$/, '')
-  return { head, more, bad: BAD.includes(r.s), missed, any: p.sent.length > 0 }
+  return { head, more, bad: BAD.includes(r.s), missed, any: p.sent.length + (p.tests || 0) > 0 }
 }
 
 /** What stands under a place's name: only what is wrong with it. */

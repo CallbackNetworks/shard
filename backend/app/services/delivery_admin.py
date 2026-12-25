@@ -27,6 +27,10 @@ REDACTED = "***"
 
 # What the delivery page draws and what a bulk re-send reaches back over (ADR-0186).
 WINDOW_DAYS = 14
+# A test asks "can this place be reached right now". It is logged, so its answer can be
+# looked up, but it is not a notification: it has no part in how a place stands, it is not
+# tried again, and sending a place's misses again leaves it alone (ADR-0190).
+TEST_EVENT = "test"
 # A request is given ten seconds. A row still pending well after that was cut off by a
 # restart: nobody knows whether it arrived, and nothing will try it again by itself.
 STALE_AFTER = timedelta(minutes=2)
@@ -44,7 +48,9 @@ def state_of(delivery, now: datetime | None = None) -> str:
         return "ok"
     if delivery.status == "pending":
         return "cut" if _aware(delivery.created_at) < (now or datetime.now(UTC)) - STALE_AFTER else "sending"
-    return "again" if delivery.status == "failed" and delivery.next_retry_at else "gave"
+    # A test is never tried again, whatever a row from before that rule still says.
+    waiting = delivery.status == "failed" and delivery.next_retry_at and delivery.event != TEST_EVENT
+    return "again" if waiting else "gave"
 
 
 def reason_of(delivery, state: str | None = None) -> str | None:
@@ -195,7 +201,11 @@ def health(db: Session, integration_id: str) -> dict:
     cutoff = datetime.now(UTC) - timedelta(days=7)
     deliveries = (
         db.query(WebhookDelivery)
-        .filter(WebhookDelivery.integration_id == integration_id, WebhookDelivery.created_at >= cutoff)
+        .filter(
+            WebhookDelivery.integration_id == integration_id,
+            WebhookDelivery.created_at >= cutoff,
+            WebhookDelivery.event != TEST_EVENT,
+        )
         .all()
     )
     total = len(deliveries)
@@ -203,7 +213,11 @@ def health(db: Session, integration_id: str) -> dict:
     failures = sum(1 for d in deliveries if d.status in ("failed", "dead"))
     last_success = (
         db.query(WebhookDelivery)
-        .filter(WebhookDelivery.integration_id == integration_id, WebhookDelivery.status == "success")
+        .filter(
+            WebhookDelivery.integration_id == integration_id,
+            WebhookDelivery.status == "success",
+            WebhookDelivery.event != TEST_EVENT,
+        )
         .order_by(WebhookDelivery.delivered_at.desc())
         .first()
     )
@@ -258,9 +272,13 @@ def summary(db: Session, *, days: int = WINDOW_DAYS, allowed=None) -> dict:
         .all()
     )
     sent: dict[str, list[dict]] = {}
+    tests: dict[str, int] = {}
     for row in rows:
         state = state_of(row, now)
         if state == "sending":
+            continue
+        if row.event == TEST_EVENT:
+            tests[row.integration_id] = tests.get(row.integration_id, 0) + 1
             continue
         sent.setdefault(row.integration_id, []).append(
             {
@@ -283,6 +301,8 @@ def summary(db: Session, *, days: int = WINDOW_DAYS, allowed=None) -> dict:
             "host": urlsplit(integration.url or "").hostname,
             "events": list(integration.events or []),
             "sent": mine,
+            # Tests in the window: in the log, in no reading of how the place stands.
+            "tests": tests.get(integration.id, 0),
             "since": None,
             "code": None,
             "said": None,
@@ -293,7 +313,9 @@ def summary(db: Session, *, days: int = WINDOW_DAYS, allowed=None) -> dict:
             place["code"], place["said"] = last.status_code, said_of(last.response_body)
         # Not arriving since before the window began: say since when, not "for two weeks".
         if mine and mine[0]["state"] != "ok":
-            of_place = db.query(WebhookDelivery.created_at).filter(WebhookDelivery.integration_id == integration.id)
+            of_place = db.query(WebhookDelivery.created_at).filter(
+                WebhookDelivery.integration_id == integration.id, WebhookDelivery.event != TEST_EVENT
+            )
             arrived = (
                 of_place.filter(WebhookDelivery.status == "success", WebhookDelivery.created_at < since)
                 .order_by(WebhookDelivery.created_at.desc())
@@ -338,6 +360,7 @@ async def retry_all(db: Session, integration_id: str, *, days: int = WINDOW_DAYS
         .filter(
             WebhookDelivery.integration_id == integration_id,
             WebhookDelivery.status.in_(["failed", "dead", "pending"]),
+            WebhookDelivery.event != TEST_EVENT,
             WebhookDelivery.created_at >= now - timedelta(days=days),
         )
         .order_by(WebhookDelivery.created_at, WebhookDelivery.id)

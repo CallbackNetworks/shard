@@ -27,8 +27,8 @@ The table was a smaller copy of the delivery log.
 - A place switched off says nothing; if it has rows, the link to them stays.
 - While the summary is on its way an active card holds the row, so it does not grow. With
   no answer the card says so and keeps the plain link.
-- Creating, editing, deleting and testing an integration refresh the summary; a test is a
-  delivery too (ADR-0188).
+- Creating, editing, deleting and testing an integration refresh the summary; a test adds
+  a row to the log (ADR-0190).
 - `HealthStats`, `DeliveryLog` and `DeliveryDetailModal` are removed with their strings and
   their two client calls.
 

@@ -16,6 +16,7 @@ rule can react to.
 from sqlalchemy.orm import Session
 
 from app.models import WorkflowRule
+from app.services.delivery_admin import TEST_EVENT
 from app.services.notifier import NOTIFICATION_EVENTS
 from app.services.rules_engine import SUPPORTED_TRIGGERS
 
@@ -47,7 +48,8 @@ def custom_events(db: Session) -> list[str]:
             if action.get("type") != "fire_event":
                 continue
             value = (action.get("value") or "").strip()
-            if value and value not in builtin and len(value) <= _MAX_EVENT_LEN:
+            # ``test`` is an integration's own test (ADR-0190), never an event to subscribe to.
+            if value and value not in builtin and value != TEST_EVENT and len(value) <= _MAX_EVENT_LEN:
                 names.add(value)
     return sorted(names)
 
