@@ -45,6 +45,14 @@ def _owned(db: Session, api_key: ApiKey, integration: Integration, *, writing: b
     raise HTTPException(status_code=403, detail="API key does not have access to this integration")
 
 
+def _may_read(db: Session, api_key: ApiKey, integration: Integration) -> bool:
+    try:
+        _owned(db, api_key, integration, writing=False)
+    except HTTPException:
+        return False
+    return True
+
+
 def _load_owned(db: Session, api_key: ApiKey, integration_id: str, *, writing: bool) -> Integration:
     integration = integration_admin.load(db, integration_id)
     _owned(db, api_key, integration, writing=writing)
@@ -220,10 +228,16 @@ def api_list_deliveries(
     api_key: ApiKey = Depends(_get_api_key),
 ):
     _require_scope(api_key, "read")
+    among = None
     if integration_id:
         _load_owned(db, api_key, integration_id, writing=False)
+    elif _project_ids_in_scope(db, api_key) is not None:
+        # Without an integration named, a container-scoped key was handed every row,
+        # another project's targets, payloads and (ADR-0188) recipients included.
+        among = [i.id for i in db.query(Integration) if _may_read(db, api_key, i)]
     return delivery_admin.list_deliveries(
         db,
+        among=among,
         integration_id=integration_id,
         status=delivery_status,
         event=event,
@@ -252,14 +266,7 @@ def api_delivery_summary(
 ):
     _require_scope(api_key, "read")
 
-    def allowed(integration: Integration) -> bool:
-        try:
-            _owned(db, api_key, integration, writing=False)
-        except HTTPException:
-            return False
-        return True
-
-    return delivery_admin.summary(db, days=days, allowed=allowed)
+    return delivery_admin.summary(db, days=days, allowed=lambda integration: _may_read(db, api_key, integration))
 
 
 @sub_router.get(

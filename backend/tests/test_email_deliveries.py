@@ -125,3 +125,28 @@ def test_a_test_mail_is_logged(db):
         got = asyncio.run(notifier.fire_test_notification(integration, db=db))
     assert got == {"success": True, "recipients": ["ops@example.invalid", "lead@example.invalid"]}
     assert (_only(db).event, _only(db).status) == ("test", "success")
+
+
+def test_a_test_mail_with_nobody_to_send_to_says_so_and_logs_nothing(db):
+    integration = _mail(db, email_to=" , ")
+    with patch.object(notifier, "smtp_configured", return_value=True):
+        got = asyncio.run(notifier.fire_test_notification(integration, db=db))
+    assert got == {"success": False, "error": "No recipients configured"}
+    assert db.query(WebhookDelivery).count() == 0
+
+
+def test_the_row_is_committed_before_the_mail_server_is_asked(db):
+    """A slow mail server must not hold the database's write lock while it thinks."""
+    integration = _mail(db)
+    seen = {}
+
+    def send(*_args):
+        seen["pending"] = db.in_transaction() and bool(db.new or db.dirty)
+        return True
+
+    with (
+        patch.object(notifier, "smtp_configured", return_value=True),
+        patch.object(notifier, "send_email", side_effect=send),
+    ):
+        asyncio.run(notifier._dispatch_email(db, integration, "task.done", {"event": "task.done"}))
+    assert seen == {"pending": False}

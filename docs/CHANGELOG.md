@@ -55,6 +55,10 @@ which `docker compose up -d --build` on its own does not — see
   stops at the first failure; its result adds `stopped`, `remaining` and `why`.
 
 ### Fixed
+- `GET /api/v1/deliveries` with no integration named returned every delivery to a
+  container-scoped key. It now returns only those of integrations the key may read.
+- The integrations page shows the health line and recent deliveries for an email
+  integration too.
 - **The share page is dark all the way through.** With the light theme remembered by the
   browser, its status chart took the paper blue and crimson (2.5:1 on the dark ground) and
   the page behind it was white. State and priority colours and the ground are now pinned.

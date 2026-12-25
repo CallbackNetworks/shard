@@ -987,7 +987,7 @@ Query parameters:
 ```
 
 `state` is what the delivery came to: `ok`, `again` (failed, will be retried), `gave` (given
-up after five attempts), `cut` (still pending after two minutes: the process was restarted
+up after five attempts, or at once when trying again cannot help), `cut` (still pending after two minutes: the process was restarted
 while sending, so the outcome is unknown) or `sending`. `why` is the reason when it is not
 `ok`: `key` (401/403), `gone` (404/410), `busy` (429), `moved` (3xx), `down` (5xx), `body`
 (any other 4xx), `slow` (timed out), `lost` (no connection), `cut`; for an email, `mail` (the

@@ -157,10 +157,14 @@ def list_deliveries(
     limit: int = 50,
     offset: int = 0,
     require_integration: bool = False,
+    among: list[str] | None = None,
 ) -> list[WebhookDelivery]:
     if require_integration and integration_id:
         _require_integration(db, integration_id)
     q = db.query(WebhookDelivery)
+    if among is not None:
+        # A key that may not see every integration: only the deliveries of those it may.
+        q = q.filter(WebhookDelivery.integration_id.in_(among))
     if integration_id:
         q = q.filter(WebhookDelivery.integration_id == integration_id)
     if status:

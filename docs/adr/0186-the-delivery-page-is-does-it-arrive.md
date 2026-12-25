@@ -77,7 +77,7 @@ page refreshes itself) and the detail dialog.
 - The page reads two weeks. Older deliveries are still in the API and can still be purged
   from the page.
 - Email integrations write no delivery rows, so the page can only say that it does not know
-  about them.
+  about them. (Superseded by ADR-0188: an email is logged as a delivery.)
 - `retry-all` changes its result shape: `stopped`, `remaining` and `why` are new, and it no
   longer sends everything when the place is still down.
 - The docs now say what the scheduler does: about once an hour, five attempts in all.

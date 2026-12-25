@@ -30,11 +30,18 @@ screen saying so.
 - In the summary, `kind` is `off` for any disabled integration, email included. `mail` is
   kept for an active email integration, but the page reads it like any other place: a line,
   breaks where nothing got through, the reason and what can be done.
-- A test notification to an email integration is logged too, so the test shows on the page.
+- A test mail that is actually sent is logged too, so the test shows on the page. With no
+  recipients or no mail server the test answers with that error and logs nothing.
 
 ## Consequences
 - The "not logged" tag, sentence and board are gone from the page and its strings.
-- The delivery log now holds recipient addresses for 30 days, as it holds webhook URLs.
-  They are the integration's own `email_to`, visible to the same people.
+- The delivery log now holds recipient addresses, as it holds webhook URLs, until the log
+  is cleared. They are the integration's own `email_to`. `GET /api/v1/deliveries` with no
+  integration named used to hand a container-scoped key every row; it now returns only the
+  rows of integrations that key may read, as the summary already did.
+- The row is committed before the mail server is asked, as the webhook path does, so a slow
+  server does not hold SQLite's write lock. A caller that creates many tasks in one
+  transaction is therefore committed part-way when an integration listens, which was
+  already so for webhooks.
 - Mails sent before this change have no rows; an email place starts as "nothing sent yet".
 - No migration: the table and its columns are unchanged.

@@ -277,7 +277,9 @@ async def _dispatch_email(
             status="pending",
         )
         db.add(delivery)
-        db.flush()
+    # Committed before the send, as the webhook path does: a mail server that takes its ten
+    # seconds must not hold SQLite's write lock for them.
+    db.commit()
 
     now = datetime.now(UTC)
     hopeless = MAIL_NOBODY if not recipients else None if smtp_configured() else MAIL_UNSET
@@ -664,11 +666,12 @@ async def fire_test_notification(integration: Integration, db: Session | None = 
     }
 
     if integration.type == "email":
-        if not integration.email_to:
+        recipients = [addr.strip() for addr in (integration.email_to or "").split(",") if addr.strip()]
+        # Nothing is logged for these two: no mail was attempted.
+        if not recipients:
             return {"success": False, "error": "No recipients configured"}
         if not smtp_configured():
             return {"success": False, "error": "SMTP not configured (set SMTP_HOST and SMTP_FROM env vars)"}
-        recipients = [addr.strip() for addr in integration.email_to.split(",") if addr.strip()]
         if db:
             # Logged like any other, so the delivery page shows the test arriving.
             ok = await _dispatch_email(db, integration, "test", payload)

@@ -507,7 +507,7 @@ export default function Integrations() {
                     ))}
                   </div>
                   {/* Health stats */}
-                  {intg.type !== 'email' && <HealthStats integrationId={intg.id} />}
+                  <HealthStats integrationId={intg.id} />
                 </div>
                 <div className={s.cardActions}>
                   {intg.template_id && (
@@ -541,7 +541,7 @@ export default function Integrations() {
                   }
                 </div>
               )}
-              {intg.type !== 'email' && <DeliveryLog integrationId={intg.id} />}
+              <DeliveryLog integrationId={intg.id} />
             </div>
           ))}
         </div>
