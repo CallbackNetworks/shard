@@ -36,7 +36,7 @@ export default function StatusFlow({ data = [], width = 720 }) {
   const mobile = width < 500
   const side = mobile ? 0 : 150
   const W = width, H = mobile ? 180 : 200
-  const pad = { t: 10, r: 8 + side, b: 22, l: 30 }
+  const pad = { t: 10, r: 8 + side, b: 26, l: 34 }
   const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b
   const totals = data.map(d => BANDS.reduce((n, b) => n + (d[b.key] || 0), 0))
   const max = Math.max(1, ...totals)
@@ -80,13 +80,13 @@ export default function StatusFlow({ data = [], width = 720 }) {
         {[0, 0.5, 1].map(f => (
           <g key={f}>
             <line x1={pad.l} x2={pad.l + iw} y1={yAt(max * f)} y2={yAt(max * f)} stroke="rgba(var(--kt-ink-rgb), 0.08)" strokeDasharray="2 4" />
-            <text x={pad.l - 6} y={yAt(max * f) + 3} fontSize={8} textAnchor="end" fill="rgba(var(--kt-ink-rgb), 0.35)">{Math.round(max * f)}</text>
+            <text x={pad.l - 6} y={yAt(max * f) + 4} fontSize={11} textAnchor="end" fill="var(--kt-muted)">{Math.round(max * f)}</text>
           </g>
         ))}
         {bands.map(b => <path key={b.key} d={b.shape} fill={b.fill} fillOpacity={b.area} />)}
         {bands.map(b => <path key={`l${b.key}`} d={b.line} fill="none" stroke={b.fill} strokeOpacity={b.key === 'todo' ? 0.35 : 0.85} strokeWidth={b.key === 'done' ? 1.2 : 0.8} />)}
         {ticks.map(i => (
-          <text key={i} x={xAt(i)} y={H - 6} fontSize={8} textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'} fill="rgba(var(--kt-ink-rgb), 0.35)">{fmt(data[i].date)}</text>
+          <text key={i} x={xAt(i)} y={H - 7} fontSize={11} textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'} fill="var(--kt-muted)">{fmt(data[i].date)}</text>
         ))}
         {hover != null && (
           <g pointerEvents="none">
@@ -96,15 +96,15 @@ export default function StatusFlow({ data = [], width = 720 }) {
         )}
         {!mobile && (
           <g>
-            <text x={W - side + 14} y={pad.t + 8} fontSize={8} fill="rgba(var(--kt-ink-rgb), 0.4)">
+            <text x={W - side + 14} y={pad.t + 8} fontSize={11} fill="var(--kt-muted)">
               {hover != null ? fmt(data[hover].date) : t('share.chart.now')} · {t('share.chart.window', { n: data.length - 1 })}
             </text>
             {readout.map((r, i) => (
               <g key={r.key} transform={`translate(${W - side + 14}, ${pad.t + 30 + i * 36})`}>
                 <rect x={0} y={-9} width={6} height={6} fill={r.fill} fillOpacity={r.key === 'todo' ? 0.4 : 0.9} />
-                <text x={12} y={-3} fontSize={8} fill="rgba(var(--kt-ink-rgb), 0.5)">{r.label}</text>
+                <text x={12} y={-2} fontSize={11} fill="var(--kt-muted)">{r.label}</text>
                 <text x={12} y={14} fontSize={16} fontWeight={700} fill="var(--kt-ink)">{r.now}</text>
-                <text x={70} y={14} fontSize={9} fill={r.delta > 0 ? 'rgba(var(--kt-ink-rgb), 0.7)' : 'rgba(var(--kt-ink-rgb), 0.35)'}>
+                <text x={70} y={14} fontSize={11} fill={r.delta > 0 ? 'var(--kt-soft)' : 'var(--kt-muted)'}>
                   {r.delta > 0 ? `▲ +${r.delta}` : r.delta < 0 ? `▼ ${r.delta}` : '— 0'}
                 </text>
               </g>
@@ -113,7 +113,7 @@ export default function StatusFlow({ data = [], width = 720 }) {
         )}
       </svg>
       {mobile && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 6, fontFamily: MONO, fontSize: 10, color: 'var(--kt-muted)' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 6, fontFamily: MONO, fontSize: 12, color: 'var(--kt-muted)' }}>
           {readout.map(r => (
             <span key={r.key}>
               <i style={{ display: 'inline-block', width: 6, height: 6, marginRight: 4, background: r.fill, opacity: r.key === 'todo' ? 0.4 : 0.9 }} />

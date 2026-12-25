@@ -56,6 +56,8 @@ which `docker compose up -d --build` on its own does not — see
 - A project's month labels under its mountain are readable on a phone (the shade lay over them).
 - A focused select or text field shows a ring, not only a slightly darker border.
 - On a phone, Tab no longer walks through the closed menu's links before reaching the page.
+- The share page's status chart has readable axis and legend text (it was 8–9px at under 3:1).
+- `docs/local-setup.md` lists the routes the app has now.
 - **The mountain's far slopes are lines again, not dashes.** With the faces gone, a line that
   dropped below the faintest level broke into ticks on every slope facing away.
 - **A progress bar is never orange.** A bar at half or less was orange whether or not anything

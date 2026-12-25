@@ -23,19 +23,30 @@ docker compose up --build
 
 | Path | Description | Auth |
 |------|-------------|------|
-| `/` | Public status page | Public |
-| `/s/:token` | Public identity share page | Public |
-| `/app` | Dashboard (customizable widgets) | Protected |
-| `/app/projects/:id` | Project detail (board/table/gantt/calendar) | Protected |
-| `/app/identities` | Identity management | Protected |
-| `/app/integrations` | Webhook/email/issue-sync config | Protected |
-| `/app/api-keys` | API key management | Protected |
-| `/app/analytics` | Analytics dashboard | Protected |
-| `/app/workflow-rules` | Workflow automation rules | Protected |
-| `/app/goals` | Goals & OKR tracking | Protected |
-| `/app/activity` | Activity feed | Protected |
-| `/app/settings` | System settings | Protected |
+| `/` | Overview: what needs you now, every project, every task | Protected |
+| `/projects/:id` | A project: list, board, timeline, calendar, table, cycles | Protected |
+| `/structure` | Hierarchy: where the work is, and who is waiting | Protected |
+| `/activity` | Activity: headlines, hour by hour, who does the work, full log | Protected |
+| `/analytics` | Analytics: the pile, the time, the people | Protected |
+| `/goals` | Goals and whether they will land | Protected |
+| `/decisions` | Decision records | Protected |
+| `/templates` | Templates | Protected |
+| `/assistant` | Assistant | Protected |
+| `/integrations` | Webhook, email and issue-sync configuration | Protected |
+| `/workflow-rules` | Workflow rules | Protected |
+| `/webhook-logs` | Whether notifications arrive, and the delivery log | Protected |
+| `/api-keys` | API keys | Protected |
+| `/explorer` | Data explorer (every node) | Protected |
+| `/graph-types` | Item types and relations | Protected |
+| `/identities` | Personas | Protected |
+| `/n/:id`, `/c/:id`, `/t/:typeKey` | One node, one container, every node of a type | Protected |
+| `/guide`, `/guide/:chapter` | The in-app guide | Protected |
+| `/settings` | Settings | Protected |
+| `/share/n/:token` | A shared, read-only status page | Public |
 | `/login` | Password login | Public |
+
+Anything else under `/` shows a not-found page. The list of record is the `<Routes>` in
+`frontend/src/App.jsx`.
 
 ## Environment Variables
 
