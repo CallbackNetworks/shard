@@ -238,6 +238,30 @@ class TestBurndown:
         assert series[-1]["remaining"] == 1
         assert series[-1]["done"] == 1
 
+    def test_editing_a_finished_task_does_not_move_the_day_it_was_finished(self, db, project):
+        start = datetime.now(UTC) - timedelta(days=5)
+        cycle = graph.create_cycle(db, project_id=project.id, name="Active", start_date=start)
+        task = make_task(db, project_id=project.id, title="finished early", status="done")
+        db.add(
+            ActivityLog(
+                task_id=task.id,
+                project_id=project.id,
+                action="task.status_changed",
+                meta={"old_status": "in_progress", "new_status": "done"},
+                created_at=start + timedelta(days=1),
+            )
+        )
+        task.updated_at = datetime.now(UTC)  # retitled today
+        db.add(task)
+        db.commit()
+        graph.add_to_cycle(db, cycle.id, task.id)
+        db.commit()
+
+        for series in (analytics_admin.cycle_burndown(db, cycle.id), analytics_admin.burndown(db, cycle.id)):
+            by_day = {point["date"]: point["done"] for point in series}
+            assert by_day[start.strftime("%Y-%m-%d")] == 0
+            assert by_day[(start + timedelta(days=2)).strftime("%Y-%m-%d")] == 1
+
     def test_the_ideal_line_runs_from_total_to_zero(self, db, project):
         start = datetime.now(UTC) - timedelta(days=4)
         cycle = graph.create_cycle(db, project_id=project.id, name="Ideal", start_date=start)

@@ -1273,6 +1273,8 @@ async def _tool_manage_dependencies(db: Session, action: str, task_id: str, depe
             return "A task cannot depend on itself"
         if not graph.get_task(db, depends_on_id):
             return f"Task {depends_on_id} not found"
+        if graph.waits_on(db, depends_on_id, task_id):
+            return f"Task {depends_on_id} already waits on {task_id}, so the two would wait on each other"
         graph.add_edge(db, task_id, depends_on_id, graph.REL_DEPENDS_ON)
         await dispatch_edge_added(db, task_id, depends_on_id, graph.REL_DEPENDS_ON, actor="assistant")
         return json.dumps({"status": "added", "task_id": task_id, "depends_on_id": depends_on_id})

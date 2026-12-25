@@ -1,5 +1,6 @@
 """Tests for critical path analysis service."""
 
+from app.models import Edge
 from app.services import graph
 from app.services.critical_path import compute_critical_path
 from tests.factories import make_project, make_task
@@ -108,9 +109,10 @@ class TestCriticalPath:
         a = self._make_task(db, p.id, "A", time_estimate=30)
         b = self._make_task(db, p.id, "B", time_estimate=20)
 
-        # B depends on A, A depends on B (cycle)
+        # B depends on A, A depends on B. ``add_edge`` refuses to close the ring now, but
+        # rings written before it did are still in the table, so the row is written directly.
         self._add_dep(db, b.id, a.id)
-        self._add_dep(db, a.id, b.id)
+        db.add(Edge(source_id=a.id, target_id=b.id, rel_type=graph.REL_DEPENDS_ON))
         db.commit()
 
         result = compute_critical_path(db, p.id)

@@ -55,7 +55,7 @@ def api_get_dependencies(
     description="Marks `task_id` as blocked by `depends_on_id` — the blocker task must complete before this task can proceed. Idempotent. Requires `write` scope.",
     responses={
         **_auth_errors,
-        400: {"description": "Self-dependency not allowed"},
+        400: {"description": "A task cannot wait on itself, directly or through other tasks"},
         404: {"description": "Task not found"},
     },
 )
@@ -76,6 +76,8 @@ async def api_add_dependency(
         raise HTTPException(status_code=400, detail="A task cannot depend on itself")
     graph.ensure_node(db, task_id, graph.NODE_TASK, title=task.title)
     graph.ensure_node(db, depends_on_id, graph.NODE_TASK, title=blocker.title)
+    if graph.waits_on(db, depends_on_id, task_id):
+        raise HTTPException(status_code=400, detail="That task already waits on this one")
     graph.add_edge(db, task_id, depends_on_id, graph.REL_DEPENDS_ON)
     await dispatch_edge_added(db, task_id, depends_on_id, graph.REL_DEPENDS_ON, actor=f"api:{api_key.name}")
     return {"task_id": task_id, "depends_on_id": depends_on_id}

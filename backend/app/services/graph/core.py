@@ -613,11 +613,13 @@ def add_edge(
 ) -> Edge:
     """Create an edge if it does not already exist; otherwise return the existing one.
 
-    For ``contains`` edges this guards against introducing a cycle, and every
+    For ``contains`` and ``depends_on`` edges this guards against introducing a cycle, and every
     relation's declared endpoint types are enforced (ADR-0078). For a *symmetric*
     relation the reverse edge already **is** this edge, so writing it from the other side
     returns the existing row rather than storing the same claim twice (ADR-0127).
     """
+    if rel_type == REL_DEPENDS_ON and waits_on(db, target_id, source_id):
+        raise ValueError(f"{target_id} already waits on {source_id}: the two would wait on each other")
     if rel_type == REL_CONTAINS and detect_cycle(db, source_id, target_id):
         raise ValueError(f"adding contains edge {source_id} -> {target_id} would create a cycle")
     source, target = db.get(Node, source_id), db.get(Node, target_id)
@@ -845,6 +847,25 @@ def detect_cycle(db: Session, source_id: str, target_id: str) -> bool:
     if source_id == target_id:
         return True
     return source_id in descendants_of(db, target_id)
+
+
+def waits_on(db: Session, task_id: str, other_id: str) -> bool:
+    """Does ``task_id`` wait on ``other_id``, directly or through other tasks?
+
+    True for a task and itself. ``add_edge`` asks this before writing a ``depends_on``
+    edge, so a ring of tasks each waiting on the next cannot be stored: none of them
+    could ever start, and every reader of the relation would have to cut the ring.
+    """
+    seen, frontier = {task_id}, [task_id]
+    while frontier:
+        if other_id in seen:
+            return True
+        rows = db.execute(
+            select(Edge.target_id).where(Edge.source_id.in_(frontier), Edge.rel_type == REL_DEPENDS_ON)
+        ).scalars()
+        frontier = [t for t in set(rows) if t not in seen]
+        seen.update(frontier)
+    return other_id in seen
 
 
 def prerequisite_ids(db: Session, task_id: str) -> list[str]:

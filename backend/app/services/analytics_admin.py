@@ -171,27 +171,31 @@ def burndown(db: Session, cycle_id: str) -> list[dict]:
         return []
 
     total = len(task_ids)
+    dates = _done_dates(db, db.query(Node).filter(graph.task_type_filter(db), Node.id.in_(task_ids)).all())
     result = []
     current = start
     while current <= end:
         day_end = current.replace(hour=23, minute=59, second=59)
-        done_count = (
-            db.query(func.count(Node.id))
-            .filter(
-                graph.task_type_filter(db),
-                Node.id.in_(task_ids),
-                Node.status == "done",
-                Node.updated_at <= day_end,
-            )
-            .scalar()
-            or 0
-        )
+        done_count = sum(1 for d in dates if d <= day_end)
         result.append({"date": current.strftime("%Y-%m-%d"), "remaining": total - done_count, "done": done_count})
         current += timedelta(days=1)
         if len(result) > 365:
             break
 
     return result
+
+
+def _done_dates(db: Session, tasks: list[Node]) -> list[datetime]:
+    """When each task that is done now was marked done.
+
+    Read from the activity log, not ``updated_at``: editing a finished task moves
+    ``updated_at`` and would move the day it was finished with it. A task the log never
+    saw being finished (imported, or older than the log) falls back to ``updated_at``.
+    """
+    done = [t for t in tasks if t.status == "done"]
+    logged = finished_at(db, [t.id for t in done])
+    dates = (ensure_aware(logged.get(t.id) or t.updated_at) for t in done)
+    return [d for d in dates if d]
 
 
 def cycle_burndown(db: Session, cycle_id: str) -> list[dict]:
@@ -215,6 +219,7 @@ def cycle_burndown(db: Session, cycle_id: str) -> list[dict]:
     )
     end = ensure_aware(cycle.end_date) or datetime.now(UTC)
 
+    dates = _done_dates(db, tasks)
     result = []
     current = start.replace(hour=0, minute=0, second=0, microsecond=0)
     end_day = end.replace(hour=23, minute=59, second=59)
@@ -224,9 +229,7 @@ def cycle_burndown(db: Session, cycle_id: str) -> list[dict]:
 
     while current <= end_day:
         day_end = current.replace(hour=23, minute=59, second=59)
-        done_by_day = sum(
-            1 for t in tasks if t.status == "done" and t.updated_at and ensure_aware(t.updated_at) <= day_end
-        )
+        done_by_day = sum(1 for d in dates if d <= day_end)
         result.append(
             {
                 "date": current.strftime("%Y-%m-%d"),

@@ -21,3 +21,28 @@ def test_dependency_creates_and_removes_edge(client, db, sample_project):
     resp = client.delete(f"/api/projects/{pid}/tasks/{a}/dependencies/{b}")
     assert resp.status_code == 204
     assert graph.neighbors(db, a, graph.REL_DEPENDS_ON, direction="out") == []
+
+
+def test_a_ring_of_tasks_waiting_on_each_other_is_refused(client, db, sample_project):
+    pid = sample_project.id
+    a, b, c = (_task(client, pid, t) for t in "ABC")
+    assert client.post(f"/api/projects/{pid}/tasks/{a}/dependencies/{b}").status_code == 201
+    assert client.post(f"/api/projects/{pid}/tasks/{b}/dependencies/{c}").status_code == 201
+
+    # Directly back, and around through B.
+    assert client.post(f"/api/projects/{pid}/tasks/{b}/dependencies/{a}").status_code == 400
+    resp = client.post(f"/api/projects/{pid}/tasks/{c}/dependencies/{a}")
+    assert resp.status_code == 400
+    assert graph.prerequisite_ids(db, c) == []
+
+    # The generic edge door is the same relation, so it refuses too.
+    resp = client.post(f"/api/nodes/{c}/edges", json={"target_id": a, "rel_type": "depends_on"})
+    assert resp.status_code == 400
+
+
+def test_writing_the_same_dependency_twice_is_still_idempotent(client, db, sample_project):
+    pid = sample_project.id
+    a, b = _task(client, pid, "A"), _task(client, pid, "B")
+    for _ in range(2):
+        assert client.post(f"/api/projects/{pid}/tasks/{a}/dependencies/{b}").status_code == 201
+    assert graph.prerequisite_ids(db, a) == [b]

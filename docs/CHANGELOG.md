@@ -50,6 +50,13 @@ which `docker compose up -d --build` on its own does not — see
   stops at the first failure; its result adds `stopped`, `remaining` and `why`.
 
 ### Fixed
+- **A burn-down no longer moves a finished task to the day it was last edited.** `burndown`
+  and `cycle_burndown` read the day a task was marked done from the activity log, as the
+  goal forecast does, and fall back to `updated_at` only for a task the log never saw.
+- **Tasks can no longer be made to wait on each other in a ring.** Adding a `depends_on`
+  that would close a loop (A waits on B, B on C, C on A) is refused with 400 at every door:
+  the app, `/api/v1`, the generic edge endpoint and the assistant. Rings stored before this
+  stay as they are; Hierarchy and the critical path still cut them.
 
 - The status trend counted every past day with today's statuses, so work showed as finished
   before it was. It is now read back from the activity log, on share pages, in
