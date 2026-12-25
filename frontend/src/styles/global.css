@@ -2344,11 +2344,16 @@ select[style*="border-radius"],
     top: 0;
     bottom: 0;
     z-index: 200;
-    transition: left 0.25s ease;
+    /* Hidden, not only off-canvas: a closed drawer's links were still tab stops, so the
+       keyboard went through twenty-odd things nobody could see. Hiding waits for the slide. */
+    visibility: hidden;
+    transition: left 0.25s ease, visibility 0s 0.25s;
     box-shadow: none;
   }
   .layout-sidebar.open {
     left: 0 !important;
+    visibility: visible;
+    transition: left 0.25s ease, visibility 0s;
     box-shadow: 4px 0 24px rgba(0,0,0,0.6);
   }
   .kt-mini-drawer {
