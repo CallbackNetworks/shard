@@ -21,8 +21,8 @@ export default function Where({ plan, work, lit, chosen, none, onPick, onOpen })
     <div className={s.map} data-tour="structure-map">
       <svg aria-hidden="true">
         <defs>
-          <linearGradient id={`${id}l`} gradientUnits="userSpaceOnUse" x1="0" x2={plan.names} y1="0" y2="0"><stop stopColor="#fff" stopOpacity=".3" /><stop offset="1" stopColor="#fff" stopOpacity=".62" /></linearGradient>
-          {plan.rows.some(row => row.from != null) && <linearGradient id={`${id}n`} gradientUnits="userSpaceOnUse" x1={plan.rows.find(row => row.from != null).from} x2={plan.tip} y1="0" y2="0"><stop stopColor="#fff" stopOpacity="0" /><stop offset=".6" stopColor="#fff" stopOpacity=".45" /><stop offset="1" stopColor="#fff" stopOpacity=".62" /></linearGradient>}
+          <linearGradient id={`${id}l`} gradientUnits="userSpaceOnUse" x1="0" x2={plan.names} y1="0" y2="0"><stop stopColor="var(--sc-top, #fff)" stopOpacity=".3" /><stop offset="1" stopColor="var(--sc-top, #fff)" stopOpacity=".62" /></linearGradient>
+          {plan.rows.some(row => row.from != null) && <linearGradient id={`${id}n`} gradientUnits="userSpaceOnUse" x1={plan.rows.find(row => row.from != null).from} x2={plan.tip} y1="0" y2="0"><stop stopColor="var(--sc-top, #fff)" stopOpacity="0" /><stop offset=".6" stopColor="var(--sc-top, #fff)" stopOpacity=".45" /><stop offset="1" stopColor="var(--sc-top, #fff)" stopOpacity=".62" /></linearGradient>}
         </defs>
         <g strokeWidth={Math.min(1.25, Math.max(0.14, plan.pitch * 0.4)).toFixed(2)} stroke={`url(#${id}l)`}>
           {plan.strands.map(strand => (

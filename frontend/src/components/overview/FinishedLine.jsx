@@ -28,8 +28,8 @@ export default function FinishedLine({ days, most }) {
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('overview.finishedIn', { count: total })}>
       <defs>
         <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1={y(k)} x2="0" y2={BASE}>
-          <stop stopColor="#eceeef" stopOpacity=".3" />
-          <stop offset="1" stopColor="#eceeef" stopOpacity="0" />
+          <stop stopColor="var(--sc-ink, #eceeef)" stopOpacity=".3" />
+          <stop offset="1" stopColor="var(--sc-ink, #eceeef)" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={`${line}V${BASE}H0Z`} fill={`url(#${id})`} />

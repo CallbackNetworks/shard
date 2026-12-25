@@ -21,7 +21,7 @@ function Legend() {
           <span>{t('goals.read.done')}</span>
         </li>
         <li>
-          <Sample><path d="M2 17L42 5V18H2Z" fill="#fff" fillOpacity=".1" mask="url(#goal-right)" /><path d="M2 17L42 5" stroke="var(--soft)" strokeDasharray="3 3" /></Sample>
+          <Sample><path d="M2 17L42 5V18H2Z" fill="var(--sc-top, #fff)" fillOpacity=".1" mask="url(#goal-right)" /><path d="M2 17L42 5" stroke="var(--soft)" strokeDasharray="3 3" /></Sample>
           <span>{t('goals.read.pace')}</span>
         </li>
         <li>

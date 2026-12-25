@@ -2,8 +2,8 @@
    the words in its lower left corner. Every measure here that a line depends on (how wide
    the words are, where a row's middle is) has its twin in `utils/whereLayout.js`. */
 .page {
-  --dim: #7f878d;
-  --rest: #8b9399;
+  --dim: var(--sc-dim, #7f878d);
+  --rest: var(--sc-dim, #8b9399);
 }
 /* What a picture may cover. Never seen; the page reads its size. */
 .field {
@@ -76,7 +76,7 @@
 }
 .desk .strap > :not(:first-child),
 .desk .head {
-  background: rgba(23, 25, 28, 0.92);
+  background: rgba(var(--sc-lo, 23, 25, 28), 0.92);
 }
 .desk .head h1 {
   display: block;
@@ -103,7 +103,7 @@
   display: block;
   min-height: 0;
   padding: 10px 20px 12px;
-  background: rgba(9, 10, 12, 0.94);
+  background: rgba(var(--sc-lo, 9, 10, 12), 0.94);
 }
 .more p {
   padding: 6px 0;
@@ -146,8 +146,8 @@
   font-size: 15px;
 }
 .holders option {
-  background: #17191c;
-  color: #f4f4f2;
+  background: var(--sc-raise, #17191c);
+  color: var(--sc-ink, #f4f4f2);
 }
 .bare .desk {
   top: 110px;
@@ -297,10 +297,10 @@
   color: var(--dim);
 }
 .page :is(.at, .task).dim em.late {
-  color: #a8744a;
+  color: var(--sc-late-dim, #a8744a);
 }
 .page :is(.at, .task).dim em.failed {
-  color: #b0707a;
+  color: var(--sc-failed-dim, #b0707a);
 }
 @media (hover: hover) {
   .page :is(button.at, .task).dim:hover b {
@@ -323,7 +323,7 @@
   box-shadow: 0 0 0 5px var(--plate);
 }
 .at[aria-pressed='true'] b small {
-  color: #43494e;
+  color: var(--sc-off, #43494e);
 }
 .at[aria-pressed='true'] em {
   margin-left: 5px;
@@ -468,7 +468,7 @@
   z-index: 4;
   inset: auto auto 0;
   margin: auto 0 0 var(--rail-w);
-  background: #090a0c;
+  background: var(--sc-bg, #090a0c);
 }
 /* What has failed as well as what is late is too much for one line of a phone. */
 .list:not(.beside) .at:has(.failed) {
@@ -595,17 +595,17 @@
   position: absolute;
   z-index: -1;
   inset: -52px -16px 0;
-  background: #0b0c0e;
+  background: var(--sc-bg, #0b0c0e);
 }
 .page.held nav {
   z-index: 4;
 }
 .held .desk .head,
 .held .desk .strap > :not(:first-child) {
-  background: #17191c;
+  background: var(--sc-raise, #17191c);
 }
 .held .desk .more {
-  background: #101214;
+  background: var(--sc-sunk, #101214);
 }
 .held .path {
   display: none;

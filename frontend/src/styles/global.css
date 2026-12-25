@@ -169,7 +169,7 @@
   --kt-ink: #1b1d20;
   --kt-ink-rgb: 27, 29, 32;
   --kt-muted: #4b5158;
-  --kt-faint: #71777e;
+  --kt-faint: #686e75;
   --kt-line: #d9dcdf;
   --kt-hover: rgba(0, 0, 0, 0.05);
   --kt-hit: var(--accent, #3a3e43);
@@ -194,6 +194,42 @@
   --kt-info: #1d4ed8;
   --kt-info-bg: rgba(29, 78, 216, 0.10);
   --kt-on-fill: #ffffff;
+  /* A scene on paper (ADR-0187). Every scene stylesheet names these with its dark
+     value as the fallback, so the dark theme is whatever that file says and this
+     block is the whole light one. */
+  --sc-ink: #1b1d20;
+  --sc-top: #000000;
+  --sc-soft: #33383d;
+  --sc-mut: #4b5158;
+  --sc-dim: #6b7278;
+  --sc-off: #b3b8bd;
+  --sc-bar: #b3b8bd;
+  --sc-paper: 1;
+  --sc-bg: #fafafa;
+  --sc-glass: rgba(255, 255, 255, 0.92);
+  --sc-deep: rgba(255, 255, 255, 0.96);
+  --sc-rule: rgba(27, 29, 32, 0.16);
+  --sc-axis-o: 0.5;
+  --sc-focus-o: 0.8;
+  --sc-off-o: 0.8;
+  /* A list is read on bare paper: ink lines behind rows of ink words are clutter. */
+  --sc-behind-list: 0;
+  --sc-raise: #ffffff;
+  --sc-sunk: #ffffff;
+  --sc-glow-a: #fafafa;
+  --sc-glow-b: #fafafa;
+  --sc-hi: 27, 29, 32;
+  --sc-lo: 250, 250, 250;
+  --sc-late: #b4480a;
+  --sc-late-dim: #c27a4b;
+  --sc-failed: #be123c;
+  --sc-failed-dim: #c4627a;
+  --sc-fail: #be123c;
+  --sc-agent-a: #3f6d94;
+  --sc-agent-b: #2f4f6e;
+  --sc-agent-c: #5d6680;
+  --sc-ci: #3b7a68;
+  --sc-auto: #6a5f96;
 }
 html { background: var(--kt-bg); }
 body {
@@ -443,6 +479,13 @@ html:has(.kt-share-page) {
   --kt-late: #ff9a4a;
   --kt-failed: #f0808d;
   --rail-w: 0px;
+  /* ...and so are its pictures: the paper palette stops at this door. */
+  --sc-paper: initial; --sc-ink: initial; --sc-top: initial; --sc-soft: initial; --sc-mut: initial;
+  --sc-dim: initial; --sc-off: initial; --sc-bar: initial; --sc-bg: initial; --sc-raise: initial;
+  --sc-sunk: initial; --sc-glow-a: initial; --sc-glow-b: initial; --sc-hi: initial; --sc-lo: initial;
+  --sc-glass: initial; --sc-deep: initial; --sc-rule: initial; --sc-axis-o: initial; --sc-focus-o: initial; --sc-off-o: initial; --sc-behind-list: initial;
+  --sc-late: initial; --sc-late-dim: initial; --sc-failed: initial; --sc-failed-dim: initial; --sc-fail: initial;
+  --sc-agent-a: initial; --sc-agent-b: initial; --sc-agent-c: initial; --sc-ci: initial; --sc-auto: initial;
   min-height: 100vh;
   background: var(--kt-bg);
   color: var(--kt-ink);

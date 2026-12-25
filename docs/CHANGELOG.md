@@ -15,6 +15,13 @@ which `docker compose up -d --build` on its own does not — see
 ## [Unreleased]
 
 ### Changed
+- **The light theme reaches the pages with a picture** (ADR-0187). Overview, a project's
+  header, Hierarchy, Activity, Analytics, Goals, Webhook Logs and the login page were dark in
+  both themes; in the light theme they are now on paper, with the mountain drawn in ink.
+  The dark theme keeps every colour it had. The public share page stays dark.
+- **The mountain's faces are fainter**, in both themes: the near mountain read as a solid.
+- Light theme: the faintest text colour is darker (it was 4.33:1 on the page), and the API
+  example on the API Keys page is readable (it was pale blue on white).
 
 - The Overview is three angles on the same work: the one thing to do next, every project
   with what is late in it, and the list behind every number. The Progress, Health, Compare,

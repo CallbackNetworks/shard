@@ -1,11 +1,11 @@
-/* Lit for the dark in both themes, like every scene (ADR-0176). */
+/* A scene's own ink (ADR-0176): the dark one here, the paper one from `--sc-*` (ADR-0187). */
 .gate {
-  --ink: #eceeef;
-  --mut: #979fa5;
+  --ink: var(--sc-ink, #eceeef);
+  --mut: var(--sc-mut, #979fa5);
   position: relative;
   min-height: 100vh;
   overflow: hidden;
-  background: #0a0b0d;
+  background: var(--sc-bg, #0a0b0d);
   color: var(--ink);
   font-family: var(--kt-body);
 }
@@ -22,7 +22,7 @@
   height: 100%;
 }
 .shade {
-  background: linear-gradient(90deg, rgba(6, 7, 8, 0.86) 0, rgba(6, 7, 8, 0.6) 34%, transparent 62%);
+  background: linear-gradient(90deg, rgba(var(--sc-lo, 6, 7, 8), 0.86) 0, rgba(var(--sc-lo, 6, 7, 8), 0.6) 34%, transparent 62%);
 }
 .brand {
   position: absolute;
@@ -70,13 +70,13 @@
   padding: 13px 14px;
   border: 1px solid transparent;
   outline: none;
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(var(--sc-hi, 255, 255, 255), 0.09);
   backdrop-filter: blur(18px);
   color: var(--ink);
   font: 400 16px var(--kt-body);
 }
 .way input:focus {
-  border-color: rgba(255, 255, 255, 0.45);
+  border-color: rgba(var(--sc-hi, 255, 255, 255), var(--sc-focus-o, 0.45));
 }
 .way input::placeholder {
   color: var(--mut);
@@ -85,19 +85,19 @@
   padding: 13px 24px;
   border: 0;
   background: var(--ink);
-  color: #0b0c0e;
+  color: var(--sc-bg, #0b0c0e);
   font: 500 16px var(--kt-body);
   cursor: pointer;
 }
 .way form button:disabled {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(var(--sc-hi, 255, 255, 255), 0.12);
   color: var(--mut);
   cursor: default;
 }
 .way [role='alert'] {
   margin-top: 12px;
   font-size: 15px;
-  color: #f0808d;
+  color: var(--sc-failed, #f0808d);
 }
 @media (max-width: 768px) {
   /* The land above, the way in below it. */
@@ -120,6 +120,6 @@
     width: calc(100vw - 40px);
   }
   .shade {
-    background: linear-gradient(0deg, #0a0b0d 40%, transparent 58%);
+    background: linear-gradient(0deg, var(--sc-bg, #0a0b0d) 40%, transparent 58%);
   }
 }

@@ -5,7 +5,7 @@ import { blur, peakOf, strandOf } from './strand'
 import { clockOf, dateOf, underOf } from './words'
 import s from './Deliveries.module.css'
 
-const INK = '#eceeef'
+const INK = 'var(--sc-ink, #eceeef)'
 
 /** One place's line, as the pieces `strandOf` worked out. */
 function Strand({ id, strand, y, h, x0, fade, tall, hot }) {

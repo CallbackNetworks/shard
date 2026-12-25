@@ -2,9 +2,9 @@
    sends to. It runs while things arrive and stops where they stopped; the words stand in
    the lower left corner. */
 .page {
-  --glass: rgba(23, 25, 28, 0.92);
-  --deep: rgba(9, 10, 12, 0.94);
-  --failed: #ff8e9b;
+  --glass: var(--sc-glass, rgba(var(--sc-lo, 23, 25, 28), 0.92));
+  --deep: var(--sc-deep, rgba(var(--sc-lo, 9, 10, 12), 0.94));
+  --failed: var(--sc-failed, #ff8e9b);
   min-height: 680px;
 }
 .sr {
@@ -60,6 +60,7 @@
 .page .back {
   flex: none;
   background: var(--glass);
+  outline: 1px solid var(--sc-rule, transparent);
   color: var(--soft);
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -74,6 +75,7 @@
 .head {
   padding: 16px 20px 18px;
   background: var(--glass);
+  outline: 1px solid var(--sc-rule, transparent);
 }
 .head h1 {
   margin: 0;
@@ -98,6 +100,7 @@
 .more {
   padding: 10px 20px 12px;
   background: var(--deep);
+  outline: 1px solid var(--sc-rule, transparent);
   color: var(--soft);
   line-height: 1.45;
 }
@@ -205,7 +208,7 @@
 .axisOn {
   z-index: 2;
   padding: 0 8px;
-  background: #111315;
+  background: var(--sc-sunk, #111315);
   color: var(--ink);
 }
 .page .at {
@@ -258,10 +261,10 @@
   color: var(--on);
 }
 .sel .at:not([aria-pressed='true']):not(:hover) :is(b, small) {
-  color: #7f878d;
+  color: var(--sc-dim, #7f878d);
 }
 .sel .at:not([aria-pressed='true']) u {
-  color: #b0707a;
+  color: var(--sc-failed-dim, #b0707a);
 }
 .key {
   display: flex;
@@ -318,7 +321,7 @@
   padding: 8px 12px;
   border: 0;
   border-radius: 0;
-  background: #1d2023;
+  background: var(--sc-raise, #1d2023);
   color: var(--ink);
   font: inherit;
   font-size: 15px;

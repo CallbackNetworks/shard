@@ -55,7 +55,7 @@ export default function Pile({ pile, now, width, height, narrow, at, onAt }) {
       <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
         <defs>
           <linearGradient id="pile-fade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={y(Math.max(...levels, 1))} y2={base}>
-            <stop stopColor="#fff" stopOpacity=".2" /><stop offset="1" stopColor="#fff" stopOpacity="0" />
+            <stop stopColor="var(--sc-top, #fff)" stopOpacity=".2" /><stop offset="1" stopColor="var(--sc-top, #fff)" stopOpacity="0" />
           </linearGradient>
         </defs>
         <path d={`M0 ${base}H${w}`} className={s.ground} />
@@ -65,7 +65,7 @@ export default function Pile({ pile, now, width, height, narrow, at, onAt }) {
         {weeks.map((k, i) => (
           <g key={k.to} opacity={at != null && at !== i ? 0.35 : 1}>
             {stack(k.came_in, 0, -1, x(i) + inset, 'var(--ink)', 'in')}
-            {stack(k.finished, 0, 1, x(i) + inset, '#7d868c', 'out')}
+            {stack(k.finished, 0, 1, x(i) + inset, 'var(--sc-dim, #7d868c)', 'out')}
             {stack(k.failed, k.finished, 1, x(i) + inset, 'var(--fail-ink)', 'failed')}
           </g>
         ))}

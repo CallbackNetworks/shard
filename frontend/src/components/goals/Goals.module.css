@@ -12,6 +12,7 @@
   padding: 0 20px;
   border-top: 1px solid var(--line);
   background: var(--glass);
+  outline: 1px solid var(--sc-rule, transparent);
   backdrop-filter: blur(18px);
 }
 .track svg {
@@ -40,6 +41,7 @@
 .acts {
   padding: 8px 20px 6px;
   background: var(--deep);
+  outline: 1px solid var(--sc-rule, transparent);
   color: var(--soft);
   line-height: 1.45;
 }
@@ -241,7 +243,7 @@
   line-height: 1.45;
 }
 .all .line:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(var(--sc-hi, 255, 255, 255), 0.04);
 }
 .line b {
   font-weight: 400;
@@ -271,7 +273,7 @@
   /* Above everything the app pins to the window: its own corner buttons included. */
   z-index: 10040;
   inset: 0;
-  background: rgba(5, 6, 7, 0.62);
+  background: rgba(var(--sc-lo, 5, 6, 7), 0.62);
 }
 .sheet {
   position: fixed;
@@ -282,7 +284,7 @@
   width: min(520px, 100vw);
   padding: calc(24px + env(safe-area-inset-top, 0px)) 40px 30px;
   overflow: auto;
-  background: #141619;
+  background: var(--sc-raise, #141619);
   color: var(--ink);
 }
 .sheet header {
@@ -315,7 +317,7 @@
   margin-top: 8px;
   padding: 12px 14px;
   border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(var(--sc-hi, 255, 255, 255), 0.07);
   color: var(--ink);
   font: inherit;
   outline: none;
@@ -339,7 +341,7 @@
   min-width: 200px;
   margin-top: 8px;
   padding: 12px 14px;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(var(--sc-hi, 255, 255, 255), 0.07);
   font-size: 16px;
   color: var(--ink);
 }
@@ -526,13 +528,13 @@
 /* The sheet is drawn outside the scene, over the whole app, so it carries its own ink. */
 .sheet,
 .veil {
-  --ink: #eceeef;
-  --soft: #c9ced2;
-  --mut: #a3abb1;
-  --plate: #eceeef;
-  --on: #0b0c0e;
-  --line: rgba(255, 255, 255, 0.12);
-  --fail-ink: #f0808d;
+  --ink: var(--sc-ink, #eceeef);
+  --soft: var(--sc-soft, #c9ced2);
+  --mut: var(--sc-mut, #a3abb1);
+  --plate: var(--sc-ink, #eceeef);
+  --on: var(--sc-bg, #0b0c0e);
+  --line: rgba(var(--sc-hi, 255, 255, 255), 0.12);
+  --fail-ink: var(--sc-failed, #f0808d);
   font-size: 16px;
 }
 .sheet button {

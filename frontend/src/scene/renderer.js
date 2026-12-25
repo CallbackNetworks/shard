@@ -17,7 +17,12 @@ const GAP = 6
 const MIN_TOP = 0.1
 const LEVELS = 8
 const INK = '236,238,240'
-const FACE = 0.26
+// On paper the same land is drawn in ink (ADR-0187).
+const PAPER_INK = '27,29,32'
+// The palette says so itself: a scene that keeps the dark (the share page) unsets it.
+const onPaper = canvas => getComputedStyle(canvas).getPropertyValue('--sc-paper').trim() === '1'
+// Faint: a face is there to hide what stands behind it, not to be a surface.
+const FACE = 0.12
 
 const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
 
@@ -68,7 +73,7 @@ export function cutSlices(ground, slope) {
 }
 
 // The sky the old renderer drew, kept: it is the light the pages were set against.
-function paintSky(canvas, width, height) {
+function paintSky(canvas, width, height, paper) {
   const w = Math.max(1, Math.ceil(width / 2)), h = Math.max(1, Math.ceil(height / 2))
   const small = document.createElement('canvas')
   small.width = w
@@ -85,6 +90,13 @@ function paintSky(canvas, width, height) {
       // A little grain, or a gradient this dark breaks into bands.
       seed = (seed * 16807) % 2147483647
       const n = (seed / 2147483647 - 0.5) * 0.016, k = (y * w + x) * 4, s = side[x]
+      if (paper) {
+        // White where the words stand, a little shade up and to the right.
+        // Flat, the page's own ground: paper has no light to fall off.
+        d[k] = d[k + 1] = d[k + 2] = 250
+        d[k + 3] = 255
+        continue
+      }
       d[k] = (tone(r * s) + n) * 255
       d[k + 1] = (tone(gr * s) + n) * 255
       d[k + 2] = (tone(b * s) + n) * 255
@@ -134,9 +146,10 @@ export function createRenderer(canvas) {
   const draw = ({ camera: c, distance = 0, spots = [], sel = 0, rise = 1, solo = 0, quiet = [] }) => {
     const { width, height } = canvas
     if (!width || !height) return
-    if (skyKey !== `${width}x${height}`) {
-      skyKey = `${width}x${height}`
-      paintSky(sky, width, height)
+    const paper = onPaper(canvas), ink = paper ? PAPER_INK : INK, face = paper ? PAPER_INK : '255,255,255'
+    if (skyKey !== `${width}x${height}${paper}`) {
+      skyKey = `${width}x${height}${paper}`
+      paintSky(sky, width, height, paper)
       skyFill = g.createPattern(sky, 'no-repeat')
     }
     g.setTransform(1, 0, 0, 1, 0, 0)
@@ -192,8 +205,8 @@ export function createRenderer(canvas) {
         const glow = FACE * Math.min(1.2, weigh(r.top)) * air * ss(0.1, 0.5, r.h[r.top])
         if (glow > 0.004 && bottom - top > 1) {
           const fade = g.createLinearGradient(0, top, 0, bottom)
-          fade.addColorStop(0, `rgba(255,255,255,${glow.toFixed(3)})`)
-          fade.addColorStop(1, 'rgba(255,255,255,0)')
+          fade.addColorStop(0, `rgba(${face},${(paper ? Math.max(0.03, glow) : glow).toFixed(3)})`)
+          fade.addColorStop(1, `rgba(${face},0)`)
           g.fillStyle = fade
           g.fill()
         }
@@ -214,7 +227,9 @@ export function createRenderer(canvas) {
             } else open = false
           }
           if (any) {
-            g.strokeStyle = `rgba(${INK},${(l / (LEVELS - 1)).toFixed(3)})`
+            // Ink on white reads weaker than light on black at the same strength.
+            const a = l / (LEVELS - 1)
+            g.strokeStyle = `rgba(${ink},${(paper ? 0.3 + 0.7 * Math.pow(a, 0.6) : a).toFixed(3)})`
             g.stroke()
           }
         }

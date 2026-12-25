@@ -51,7 +51,7 @@ export default function Time({ time, width, height, narrow, at, onAt }) {
       <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
         <defs>
           <linearGradient id="time-fade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={y(time.share)} y2={base}>
-            <stop stopColor="#fff" stopOpacity=".2" /><stop offset="1" stopColor="#fff" stopOpacity="0" />
+            <stop stopColor="var(--sc-top, #fff)" stopOpacity=".2" /><stop offset="1" stopColor="var(--sc-top, #fff)" stopOpacity="0" />
           </linearGradient>
         </defs>
         <path d={`M0 ${top}H${w}`} className={s.ground} />

@@ -51,7 +51,7 @@
   overflow: hidden auto;
   padding: 0 12px 40px 0;
   scrollbar-width: thin;
-  scrollbar-color: #4b5156 transparent;
+  scrollbar-color: var(--sc-bar, #4b5156) transparent;
 }
 .focus ~ .board {
   top: 96px;
@@ -146,7 +146,7 @@
 }
 .board .project:hover,
 .board .task:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(var(--sc-hi, 255, 255, 255), 0.04);
 }
 .board .project:focus-visible,
 .board .task:focus-visible {
@@ -229,7 +229,7 @@
 }
 .board .choices :disabled {
   cursor: default;
-  opacity: 0.62;
+  opacity: var(--sc-off-o, 0.62);
 }
 .board h2 {
   display: flex;
@@ -314,7 +314,7 @@
   margin-top: 8px;
   padding: 0 14px;
   border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(var(--sc-hi, 255, 255, 255), 0.07);
   color: var(--ink);
   font: inherit;
   font-size: 16px;

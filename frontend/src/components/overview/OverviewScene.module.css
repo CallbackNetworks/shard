@@ -1,15 +1,15 @@
-/* The picture is lit for the dark, in both themes: it is a scene, not a surface, so
-   it brings its own ink instead of taking the page's (ADR-0176). */
+/* A scene brings its own ink instead of taking the page's (ADR-0176). What is written
+   here is the dark one; on paper each value gives way to its `--sc-*` (ADR-0187). */
 .scene {
-  --ink: #eceeef;
-  --mut: #979fa5;
-  --late: #ff9a4a;
-  --failed: #f0808d;
+  --ink: var(--sc-ink, #eceeef);
+  --mut: var(--sc-mut, #979fa5);
+  --late: var(--sc-late, #ff9a4a);
+  --failed: var(--sc-failed, #f0808d);
   position: relative;
   height: calc(100vh - 58px);
   min-height: 560px;
   margin-left: calc(-1 * var(--rail-w));
-  background: #0a0b0d;
+  background: var(--sc-bg, #0a0b0d);
   color: var(--ink);
   overflow: hidden;
   font-variant-numeric: tabular-nums;
@@ -96,7 +96,7 @@
   padding: 3px 8px;
   opacity: 1;
   text-indent: 0;
-  background: rgba(10, 11, 13, 0.86);
+  background: rgba(var(--sc-lo, 10, 11, 13), 0.86);
   z-index: 1;
 }
 .tags :global(.ridge-ax) {
@@ -119,9 +119,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 56px;
-  background: linear-gradient(180deg, rgba(14, 16, 18, 0.62), rgba(8, 9, 11, 0.86));
+  background: linear-gradient(180deg, rgba(var(--sc-lo, 14, 16, 18), 0.62), rgba(var(--sc-lo, 8, 9, 11), 0.86));
   backdrop-filter: blur(24px);
-  border-top: 1px solid rgba(255, 255, 255, 0.13);
+  border-top: 1px solid rgba(var(--sc-hi, 255, 255, 255), 0.13);
 }
 :global([data-theme="light"]) .band {
   padding-left: 36px;
@@ -145,7 +145,7 @@
   font-weight: 400;
   color: var(--mut);
   text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.22);
+  text-decoration-color: rgba(var(--sc-hi, 255, 255, 255), 0.22);
   text-underline-offset: 4px;
 }
 .why span + .where,
@@ -180,7 +180,7 @@
 .statement h1 a:hover {
   text-decoration: underline;
   text-decoration-thickness: 2px;
-  text-decoration-color: rgba(255, 255, 255, 0.4);
+  text-decoration-color: rgba(var(--sc-hi, 255, 255, 255), 0.4);
   text-underline-offset: 0.14em;
 }
 .wipe {
@@ -198,7 +198,7 @@
   list-style: none;
 }
 .next li + li {
-  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  border-top: 1px solid rgba(var(--sc-hi, 255, 255, 255), 0.09);
 }
 .next a,
 .next button {
@@ -233,7 +233,7 @@
 }
 .next a:hover > span {
   text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.35);
+  text-decoration-color: rgba(var(--sc-hi, 255, 255, 255), 0.35);
   text-underline-offset: 4px;
 }
 .next i,

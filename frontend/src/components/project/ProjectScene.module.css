@@ -1,6 +1,6 @@
 .scene {
-  --ink: #eceeef;
-  --mut: #979fa5;
+  --ink: var(--sc-ink, #eceeef);
+  --mut: var(--sc-mut, #979fa5);
   position: sticky;
   /* Scrolls away until only its last 104px are left, then stays. */
   /* Never shorter than its words need (`--need`, measured): the description hangs from
@@ -10,7 +10,7 @@
   z-index: 30;
   height: var(--hero);
   margin-left: calc(-1 * var(--rail-w));
-  background: #0e1012;
+  background: var(--sc-bg, #0e1012);
   color: var(--ink);
   overflow: hidden;
   font-variant-numeric: tabular-nums;
@@ -42,13 +42,13 @@
   display: none;
 }
 .plain .shade {
-  background: radial-gradient(120% 130% at 78% -10%, #2b2f33 0, #1b1e21 38%, #0e1012 78%);
+  background: radial-gradient(120% 130% at 78% -10%, var(--sc-glow-a, #2b2f33) 0, var(--sc-glow-b, #1b1e21) 38%, var(--sc-bg, #0e1012) 78%);
 }
 .lines {
   overflow: visible;
 }
 .shade {
-  background: linear-gradient(90deg, rgba(4, 5, 6, 0.8) 0, rgba(4, 5, 6, 0.5) 150px, transparent 300px);
+  background: linear-gradient(90deg, rgba(var(--sc-lo, 4, 5, 6), 0.8) 0, rgba(var(--sc-lo, 4, 5, 6), 0.5) 150px, transparent 300px);
 }
 /* The picture runs out into the page rather than stopping at an edge. */
 .scene::after {
@@ -56,7 +56,7 @@
   position: absolute;
   inset: auto 0 0;
   height: 44px;
-  background: linear-gradient(180deg, transparent, #0e1012);
+  background: linear-gradient(180deg, transparent, var(--sc-bg, #0e1012));
   pointer-events: none;
 }
 .back,
@@ -148,10 +148,10 @@
   font-weight: 500;
 }
 .late {
-  color: #ff9a4a;
+  color: var(--sc-late, #ff9a4a);
 }
 .failed {
-  color: #f0808d;
+  color: var(--sc-failed, #f0808d);
 }
 .quiet {
   color: var(--mut);
@@ -181,11 +181,11 @@
 .actions button[data-primary] {
   padding: 9px 16px;
   background: var(--ink);
-  color: #0b0c0e;
+  color: var(--sc-bg, #0b0c0e);
   font-weight: 500;
 }
 .actions button[data-primary]:hover {
-  background: #fff;
+  background: var(--sc-top, #fff);
 }
 .scene :focus-visible {
   outline: 1px solid var(--ink);

@@ -1,6 +1,6 @@
 /* The first steps (ADR-0148), as rows on the Overview's desk (ADR-0183): in place of the
    waiting list while there is nothing to do, and over the projects until they are done.
-   The ink is the desk's, which is dark in both themes. */
+   The ink is the desk's, in either theme. */
 .root {
   min-width: 0;
 }

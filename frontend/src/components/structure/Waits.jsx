@@ -56,7 +56,7 @@ export default function Waits({ plan, waits, lit, chosen, onPick }) {
           const task = waits.tasks.get(x.id)
           return (
             <g key={i} className={dim(lit?.has(x.id) && lit.has(x.from) && lit.has(x.to))}>
-              <path d={x.d} stroke="#fff" strokeOpacity=".5" />
+              <path d={x.d} stroke="var(--sc-top, #fff)" strokeOpacity=".5" />
               {x.end && <path d={`M${(x.end.x - 13).toFixed(1)} ${x.end.y}H${x.end.x.toFixed(1)}`} stroke={task.late ? 'var(--late)' : task.failed ? 'var(--fail-ink)' : 'var(--ink)'} strokeWidth="2" />}
             </g>
           )
@@ -95,7 +95,7 @@ export function WaitsList({ waits, lit, chosen, onPick }) {
   const inset = depth => (depth ? depth * step + 14 : 0), index = new Map(rows.map((row, i) => [row.id, i]))
   return (
     <div className={s.map} ref={list} data-tour="structure-map">
-      <svg aria-hidden="true" stroke="#fff" strokeOpacity=".5" strokeWidth="1.25">
+      <svg aria-hidden="true" stroke="var(--sc-top, #fff)" strokeOpacity=".5" strokeWidth="1.25">
         {rows.map((row, i) => {
           const from = row.parent && at[index.get(row.parent)], to = at[i]
           if (!from || !to) return null

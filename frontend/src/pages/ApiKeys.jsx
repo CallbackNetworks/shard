@@ -360,7 +360,7 @@ export default function ApiKeys() {
           Use the <code style={{ background: 'rgba(var(--kt-ink-rgb), 0.08)', padding: '1px 5px', color: BRAND }}>X-API-Key</code> header to authenticate requests to <code style={{ background: 'rgba(var(--kt-ink-rgb), 0.08)', padding: '1px 5px', color: BRAND }}>/api/v1/</code> endpoints.
         </p>
         <div style={{ paddingTop: 12, overflow: 'auto' }}>
-          <pre style={{ margin: 0, color: '#cdd6f4', fontSize: 14, lineHeight: 1.6 }}>{`# List projects
+          <pre style={{ margin: 0, color: 'var(--kt-soft)', fontSize: 14, lineHeight: 1.6 }}>{`# List projects
 curl -H "X-API-Key: tdp_your_key_here" \\
   http://localhost:8000/api/v1/projects
 

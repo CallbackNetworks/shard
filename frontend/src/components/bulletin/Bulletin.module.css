@@ -1,22 +1,23 @@
 /* A news bulletin (ADR-0179): footage, a lower third, a running order beside it and a
-   still bar along the bottom. Lit for the dark in both themes, like every scene. */
+   still bar along the bottom. The values here are the dark desk; on paper each gives
+   way to its `--sc-*` (ADR-0187). */
 .scene {
-  --ink: #eceeef;
-  --soft: #c9ced2;
-  --mut: #a3abb1;
-  --plate: #eceeef;
-  --on: #0b0c0e;
-  --glass: rgba(17, 19, 22, 0.74);
-  --deep: rgba(9, 10, 12, 0.86);
-  --line: rgba(255, 255, 255, 0.12);
-  --fail: #cb3e50;
-  --fail-ink: #f0808d;
-  --late: #ff9a4a;
-  --agent-a: #a9bfd4;
-  --agent-b: #87a0b8;
-  --agent-c: #c5cbd8;
-  --ci: #8cc0ae;
-  --auto: #b9b4cf;
+  --ink: var(--sc-ink, #eceeef);
+  --soft: var(--sc-soft, #c9ced2);
+  --mut: var(--sc-mut, #a3abb1);
+  --plate: var(--sc-ink, #eceeef);
+  --on: var(--sc-bg, #0b0c0e);
+  --glass: var(--sc-glass, rgba(var(--sc-lo, 17, 19, 22), 0.74));
+  --deep: var(--sc-deep, rgba(var(--sc-lo, 9, 10, 12), 0.86));
+  --line: rgba(var(--sc-hi, 255, 255, 255), 0.12);
+  --fail: var(--sc-fail, #cb3e50);
+  --fail-ink: var(--sc-failed, #f0808d);
+  --late: var(--sc-late, #ff9a4a);
+  --agent-a: var(--sc-agent-a, #a9bfd4);
+  --agent-b: var(--sc-agent-b, #87a0b8);
+  --agent-c: var(--sc-agent-c, #c5cbd8);
+  --ci: var(--sc-ci, #8cc0ae);
+  --auto: var(--sc-auto, #b9b4cf);
   --left: calc(var(--rail-w) + 36px);
   --out: cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
@@ -25,7 +26,7 @@
   margin-left: calc(-1 * var(--rail-w));
   margin-bottom: calc(-1 * var(--kt-bottom-gutter));
   overflow: clip;
-  background: #0b0c0e;
+  background: var(--sc-bg, #0b0c0e);
   color: var(--ink);
   font-size: 16px;
 }
@@ -90,14 +91,17 @@
 .away {
   opacity: 0;
 }
+.scene[data-segment='log'] .canvas {
+  opacity: var(--sc-behind-list, 1);
+}
 .shade {
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(8, 9, 11, 0.74), rgba(8, 9, 11, 0.12) 34%, transparent 60%),
-    linear-gradient(0deg, rgba(8, 9, 11, 0.94) 5%, rgba(8, 9, 11, 0.35) 40%, transparent 62%);
+    linear-gradient(90deg, rgba(var(--sc-lo, 8, 9, 11), 0.74), rgba(var(--sc-lo, 8, 9, 11), 0.12) 34%, transparent 60%),
+    linear-gradient(0deg, rgba(var(--sc-lo, 8, 9, 11), 0.94) 5%, rgba(var(--sc-lo, 8, 9, 11), 0.35) 40%, transparent 62%);
 }
 .studio {
-  background: radial-gradient(60% 70% at 32% 26%, #17191c, #0b0c0e 78%);
+  background: radial-gradient(60% 70% at 32% 26%, var(--sc-raise, #17191c), var(--sc-bg, #0b0c0e) 78%);
 }
 
 .tabs {
@@ -172,6 +176,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   background: var(--glass);
+  outline: 1px solid var(--sc-rule, transparent);
   backdrop-filter: blur(18px);
   color: var(--soft);
 }
@@ -186,6 +191,7 @@
   overflow: hidden;
   padding: 16px 20px 18px;
   background: var(--glass);
+  outline: 1px solid var(--sc-rule, transparent);
   backdrop-filter: blur(18px);
 }
 .head h1 {
@@ -220,6 +226,7 @@
   min-height: 58px;
   padding: 6px 20px;
   background: var(--deep);
+  outline: 1px solid var(--sc-rule, transparent);
   color: var(--soft);
   line-height: 1.45;
 }
@@ -269,6 +276,7 @@
 
 .order {
   background: var(--glass);
+  outline: 1px solid var(--sc-rule, transparent);
   backdrop-filter: blur(18px);
 }
 .order header {
@@ -329,7 +337,7 @@
   white-space: nowrap;
 }
 .scene .it:not(.on):hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(var(--sc-hi, 255, 255, 255), 0.07);
   color: var(--ink);
 }
 .scene .it:focus-visible {
@@ -345,7 +353,7 @@
 }
 .it.on time,
 .it.on em {
-  color: #43494e;
+  color: var(--sc-off, #43494e);
 }
 .it.on::after {
   content: '';
@@ -634,7 +642,7 @@
   overflow: auto;
   padding: 0 12px 30px 0;
   scrollbar-width: thin;
-  scrollbar-color: #4b5156 transparent;
+  scrollbar-color: var(--sc-bar, #4b5156) transparent;
 }
 .log h1 {
   margin: 12px 0 14px;
@@ -686,12 +694,12 @@
   max-width: 240px;
   padding: 8px 10px;
   border: 0;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(var(--sc-hi, 255, 255, 255), 0.07);
   color: var(--ink);
   font: inherit;
 }
 .filters option {
-  background: #17191c;
+  background: var(--sc-raise, #17191c);
 }
 .scene .line {
   display: grid;
@@ -704,7 +712,7 @@
   color: var(--soft);
 }
 .scene a.line:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(var(--sc-hi, 255, 255, 255), 0.04);
   color: var(--ink);
 }
 .line time,
@@ -759,7 +767,8 @@
   align-items: center;
   height: 46px;
   padding-right: 90px;
-  background: rgba(9, 10, 12, 0.92);
+  background: rgba(var(--sc-lo, 9, 10, 12), 0.92);
+  box-shadow: 0 -1px 0 var(--sc-rule, transparent);
 }
 :global([data-theme='light']) .foot {
   left: 0;
@@ -784,7 +793,7 @@
 }
 .clock small {
   font-size: 14px;
-  color: #43494e;
+  color: var(--sc-off, #43494e);
 }
 .due {
   display: flex;
@@ -849,8 +858,8 @@
   }
   .shade {
     background:
-      linear-gradient(0deg, #0b0c0e 2%, transparent 46%),
-      linear-gradient(180deg, rgba(8, 9, 11, 0.6), transparent 40%);
+      linear-gradient(0deg, var(--sc-bg, #0b0c0e) 2%, transparent 46%),
+      linear-gradient(180deg, rgba(var(--sc-lo, 8, 9, 11), 0.6), transparent 40%);
   }
   .studio {
     background: none;

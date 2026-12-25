@@ -61,7 +61,7 @@ export default function WhereList({ rows, work, lit, chosen, copy, onPick, onOpe
       <svg aria-hidden="true">
         {strands.map(({ row, d, ends }) => (
           <g key={row.key} className={dim(lit?.way(row, row.path))}>
-            <path d={d} stroke="#fff" strokeOpacity=".45" strokeWidth={Math.min(1.1, Math.max(0.14, pitch * 0.45)).toFixed(2)} />
+            <path d={d} stroke="var(--sc-top, #fff)" strokeOpacity=".45" strokeWidth={Math.min(1.1, Math.max(0.14, pitch * 0.45)).toFixed(2)} />
             {ends.map(end => <path key={end.color} d={end.d} stroke={end.color} strokeWidth="1.5" />)}
           </g>
         ))}

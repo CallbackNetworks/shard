@@ -122,7 +122,7 @@
   fill: var(--soft);
 }
 .curve .out {
-  fill: #8d969c;
+  fill: var(--sc-dim, #8d969c);
 }
 .curve .failed {
   fill: var(--fail-ink);
@@ -145,8 +145,8 @@
 .ground,
 .reading,
 .notch {
-  stroke: #fff;
-  stroke-opacity: 0.16;
+  stroke: var(--sc-top, #fff);
+  stroke-opacity: var(--sc-axis-o, 0.16);
   shape-rendering: crispEdges;
 }
 .reading {
@@ -206,7 +206,7 @@
   top: 0;
   bottom: 0;
   width: 1px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(var(--sc-hi, 255, 255, 255), 0.1);
 }
 .gauge s {
   display: none;
@@ -263,7 +263,7 @@
   width: 8px;
   height: 8px;
   border: 1px solid var(--ink);
-  background: #101214;
+  background: var(--sc-sunk, #101214);
 }
 .took {
   background: var(--ink);
@@ -284,7 +284,7 @@
   width: 10px;
   height: 10px;
   margin-left: -5px;
-  background: linear-gradient(var(--ink), var(--ink)) center / 4px 4px no-repeat, #101214;
+  background: linear-gradient(var(--ink), var(--ink)) center / 4px 4px no-repeat, var(--sc-sunk, #101214);
 }
 
 /* ---- too few for a picture ---- */
@@ -337,7 +337,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #43494e transparent;
+  scrollbar-color: var(--sc-off, #43494e) transparent;
 }
 .table header span + span,
 .row em {
@@ -369,7 +369,7 @@
   color: var(--mut);
 }
 .table button.row:not([aria-pressed='true']):hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(var(--sc-hi, 255, 255, 255), 0.07);
   color: var(--ink);
 }
 .table button.row:focus-visible {
@@ -386,7 +386,7 @@
   outline-color: var(--on);
 }
 .row[aria-pressed='true'] .zero {
-  color: #43494e;
+  color: var(--sc-off, #43494e);
 }
 .page .file {
   flex: none;

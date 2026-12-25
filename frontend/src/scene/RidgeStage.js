@@ -64,6 +64,9 @@ export class RidgeStage {
     this.labels = {}
     this.lead = { now: [0, 0], to: [0, 0] }
     this.onResize = () => (this.ready ? this.resize() : this.drawSky())
+    // The land is drawn in the theme's ink, so a change of theme is a redraw.
+    this.theme = new MutationObserver(() => requestAnimationFrame(() => { if (!this.dead) this.onResize() }))
+    this.theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
     this.onPointer = e => {
       if (!this.ready || this.still || this.mode === 'peak') return
       this.lead.to[0] = -(e.clientX / window.innerWidth - 0.5) * 0.05
@@ -91,6 +94,7 @@ export class RidgeStage {
     clearTimeout(this.soon)
     this.worker?.stop()
     this.watch?.disconnect()
+    this.theme?.disconnect()
     this.renderer?.destroy()
     this.canvas.remove()
     this.tags?.replaceChildren()
@@ -401,17 +405,17 @@ export class RidgeStage {
     const at = (e, x, y, centred = '') => { e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${centred}` }
     const mid = ' translateX(-50%)'
     // Orange means late: a project with nothing late is marked in plain ink.
-    const mark = this.labels.rows?.[this.shown.id]?.calm ? '#eceeef' : '#ff9a4a'
+    const mark = this.labels.rows?.[this.shown.id]?.calm ? 'var(--sc-ink, #eceeef)' : 'var(--sc-late, #ff9a4a)'
     let g = ''
     const line = (a, b, s) => { g += `<path d="M${a[0].toFixed(1)},${a[1].toFixed(1)}L${b[0].toFixed(1)},${b[1].toFixed(1)}" ${s}/>` }
-    line(toScreen(c, 0, 0, AXIS_Z), toScreen(c, AXIS, 0, AXIS_Z), 'stroke="#fff" stroke-opacity=".28"')
+    line(toScreen(c, 0, 0, AXIS_Z), toScreen(c, AXIS, 0, AXIS_Z), 'stroke="var(--sc-top, #fff)" stroke-opacity="var(--sc-axis-o, .28)"')
     for (const [e, x] of this.axis) {
       const p = toScreen(c, x, 0, AXIS_Z), end = toScreen(c, AXIS, 0, AXIS_Z)
       e.style.opacity = p[0] > (box.small ? 14 : box.inset - 20) && p[0] < end[0] - 34 ? 1 : 0
       at(e, p[0], p[1] + 9, mid)
     }
     const end = toScreen(c, AXIS, 0, AXIS_Z)
-    g += `<rect x="${end[0] - 2.5}" y="${end[1] - 2.5}" width="5" height="5" fill="#eceeef"/>`
+    g += `<rect x="${end[0] - 2.5}" y="${end[1] - 2.5}" width="5" height="5" fill="var(--sc-ink, #eceeef)"/>`
     this.today.style.opacity = end[0] > 0 && end[0] < box.w + 4 ? 1 : 0
     at(this.today, end[0], end[1] + 9, mid)
 
@@ -420,7 +424,7 @@ export class RidgeStage {
       const q = toScreen(c, r.peak[0], r.peak[1] * rise, r.peak[2])
       if (!box.small || on) {
         const z = dot ? 3 : 5
-        g += `<rect x="${q[0] - z / 2}" y="${q[1] - z / 2}" width="${z}" height="${z}" fill="${on ? mark : '#d8dcdf'}" fill-opacity="${dot ? 0.3 : 1}"/>`
+        g += `<rect x="${q[0] - z / 2}" y="${q[1] - z / 2}" width="${z}" height="${z}" fill="${on ? mark : 'var(--sc-soft, #d8dcdf)'}" fill-opacity="${dot ? 0.3 : 1}"/>`
       }
       if (on) at(b, Math.max(box.small ? 6 : box.inset, Math.min(q[0] - b.offsetWidth / 2, box.w - b.offsetWidth - 8)), q[1] - b.offsetHeight - (box.small ? 20 : 24))
       else at(b, q[0] + (dot ? 0 : 2), q[1] - (dot ? 0 : 24))
@@ -433,7 +437,7 @@ export class RidgeStage {
     const y0 = Math.min(toScreen(c, (x0 + x1) / 2, top, z)[1] - 26, toScreen(c, ...this.shown.peak)[1] - 14)
     const y1 = Math.max(a[1], d[1]) + 14
     if (!alone) for (const [x, s] of [[a[0], 1], [d[0], -1]]) for (const [y, v] of [[y0, 1], [y1, -1]]) {
-      g += `<path d="M${x},${y + 15 * v}V${y}H${x + 15 * s}" fill="none" stroke="#fff" stroke-opacity=".8"/>`
+      g += `<path d="M${x},${y + 15 * v}V${y}H${x + 15 * s}" fill="none" stroke="var(--sc-top, #fff)" stroke-opacity=".8"/>`
     }
     const from = this.shown.xs[0], to = this.shown.xs[this.shown.xs.length - 1], m = (from + to) / 2, w = (to - from) / 2 * grow + 0.01
     line(toScreen(c, m - w, 0, AXIS_Z), toScreen(c, m + w, 0, AXIS_Z), `stroke="${mark}" stroke-width="2"`)
@@ -449,16 +453,16 @@ export class RidgeStage {
     const beside = clear && a[1] > clear.top - 12 && a[1] < clear.bottom + 12 ? clear.right + 18 : 0
     const left = box.small ? 16 : Math.max(box.w * 0.47, beside)
     const x0 = Math.max(left, a[0]), x1 = Math.min(box.w + 10, b[0]), y = x => a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])
-    let g = `<path d="M${x0},${y(x0)}L${x1},${y(x1)}" stroke="#fff" stroke-opacity=".26"/>`
+    let g = `<path d="M${x0},${y(x0)}L${x1},${y(x1)}" stroke="var(--sc-top, #fff)" stroke-opacity="var(--sc-axis-o, .26)"/>`
     for (const m of this.land.months) {
       const p = pt(m.x)
-      if (p[0] > left + 10 && p[0] < box.w - 20) g += `<text x="${p[0]}" y="${p[1] + 22}" fill="#979fa5" font-size="13" text-anchor="middle">${this.monthName(m.t)}</text>`
+      if (p[0] > left + 10 && p[0] < box.w - 20) g += `<text x="${p[0]}" y="${p[1] + 22}" fill="var(--sc-mut, #979fa5)" font-size="13" text-anchor="middle">${this.monthName(m.t)}</text>`
     }
     const mark = (d, hot) => {
       const p = pt(this.land.x(d.t)), z = hot ? 9 : 4
       if (p[0] <= left) return
-      g += `<rect x="${p[0] - z / 2}" y="${p[1] - z / 2}" width="${z}" height="${z}" fill="${hot ? '#fff' : d.failed ? '#f0808d' : '#ff9a4a'}"/>`
-      if (hot) g += `<text x="${p[0]}" y="${p[1] - 13}" fill="#fff" font-size="14" text-anchor="middle" stroke="#0b0c0e" stroke-width="4" paint-order="stroke">${d.label}</text>`
+      g += `<rect x="${p[0] - z / 2}" y="${p[1] - z / 2}" width="${z}" height="${z}" fill="${hot ? 'var(--sc-top, #fff)' : d.failed ? 'var(--sc-failed, #f0808d)' : 'var(--sc-late, #ff9a4a)'}"/>`
+      if (hot) g += `<text x="${p[0]}" y="${p[1] - 13}" fill="var(--sc-top, #fff)" font-size="14" text-anchor="middle" stroke="var(--sc-bg, #0b0c0e)" stroke-width="4" paint-order="stroke">${d.label}</text>`
     }
     for (const d of this.dots) if (d.id !== this.hot) mark(d, false)
     const hot = this.dots.find(d => d.id === this.hot)
