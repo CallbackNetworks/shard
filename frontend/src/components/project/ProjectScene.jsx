@@ -98,9 +98,11 @@ export default function ProjectScene({ project, hot, children }) {
     <header ref={root} className={`${s.scene}${hasPeak ? '' : ` ${s.plain}`}`} data-scene-root>
       <div className={s.pinned}>
         <div className={s.canvas} ref={host} aria-hidden="true" />
+        {/* The shade goes under the axis: on a phone it covers most of the scene, and the
+            month labels were washed out with the land. */}
+        <div className={s.shade} />
         <svg className={s.lines} ref={svg} aria-hidden="true" />
         <div ref={tags} hidden />
-        <div className={s.shade} />
         <div className={s.back} data-keep>
           <Link to="/">{t('dashboard.title')}</Link>
           <AncestryTrail nodeId={project.id} className={s.trail} />

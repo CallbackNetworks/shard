@@ -462,7 +462,28 @@ html:has(.kt-share-page) {
   scroll-padding-top: 56px;
   scroll-padding-bottom: 72px;
 }
+/* The ground behind the share page is dark too, whatever theme the root carries. */
+html:has(.kt-share-page),
+html:has(.kt-share-page) body {
+  background: #0e1012 !important;
+}
 .kt-share-page {
+  /* The state and priority colours too, or a visitor whose browser remembers the light
+     theme gets paper blue and paper crimson on this dark ground (2.5:1). */
+  --kt-status-todo: #9ca3af;
+  --kt-status-todo-bg: rgba(156, 163, 175, 0.14);
+  --kt-status-progress: #60a5fa;
+  --kt-status-progress-bg: rgba(96, 165, 250, 0.14);
+  --kt-status-done: #34d399;
+  --kt-status-done-bg: rgba(52, 211, 153, 0.14);
+  --kt-status-failed: #f0808d;
+  --kt-status-failed-bg: rgba(240, 128, 141, 0.14);
+  --kt-prio-high: #eceeef;
+  --kt-prio-high-bg: rgba(236, 238, 239, 0.12);
+  --kt-prio-medium: #9ca3af;
+  --kt-prio-medium-bg: rgba(156, 163, 175, 0.10);
+  --kt-prio-low: #6b7280;
+  --kt-prio-low-bg: rgba(107, 114, 128, 0.08);
   /* A visitor has no theme setting here, so the page is always the dark one, with the
      app's own ink and nothing of its own (ADR-0178). */
   --kt-bg: #0e1012;
@@ -1878,6 +1899,10 @@ html:has(.kt-share-page) {
 }
 .kt-input:focus {
   border-color: rgba(var(--kt-ink-rgb), 0.4);
+}
+.kt-input:focus-visible {
+  outline: 2px solid var(--kt-ink);
+  outline-offset: 1px;
 }
 .kt-input option {
   background: var(--kt-elev);

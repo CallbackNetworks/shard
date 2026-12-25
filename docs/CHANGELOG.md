@@ -50,6 +50,11 @@ which `docker compose up -d --build` on its own does not — see
   stops at the first failure; its result adds `stopped`, `remaining` and `why`.
 
 ### Fixed
+- **The share page is dark all the way through.** With the light theme remembered by the
+  browser, its status chart took the paper blue and crimson (2.5:1 on the dark ground) and
+  the page behind it was white. State and priority colours and the ground are now pinned.
+- A project's month labels under its mountain are readable on a phone (the shade lay over them).
+- A focused select or text field shows a ring, not only a slightly darker border.
 - **The mountain's far slopes are lines again, not dashes.** With the faces gone, a line that
   dropped below the faintest level broke into ticks on every slope facing away.
 - **A progress bar is never orange.** A bar at half or less was orange whether or not anything
