@@ -148,6 +148,23 @@ export default function TourOverlay() {
     setBubbleSize(prev => (prev && prev.width === next.width && prev.height === next.height ? prev : next))
   }, [active, step, rect, t])
 
+  // The keyboard goes where the eyes went. Opening the tour moves focus into the bubble,
+  // once: after that it is the reader's, since the page under the tour is still live.
+  // Closing it hands focus back to whatever had it (the compass button, as a rule), so
+  // Escape does not leave the keyboard nowhere.
+  const shown = Boolean(active && step && rect)
+  const cameFrom = useRef(null)
+  useEffect(() => {
+    if (!shown) return undefined
+    cameFrom.current = document.activeElement
+    bubbleRef.current?.focus({ preventScroll: true })
+    return () => {
+      const el = cameFrom.current
+      cameFrom.current = null
+      if (el?.isConnected && typeof el.focus === 'function') el.focus({ preventScroll: true })
+    }
+  }, [shown])
+
   if (!active || !step || !rect) return null
 
   const { titleKey, bodyKey } = stepKeys(tour, step)
@@ -184,6 +201,7 @@ export default function TourOverlay() {
       <div
         ref={bubbleRef}
         className={s.bubble}
+        tabIndex={-1}
         style={{ top: bubble.top, left: bubble.left, width, maxHeight: vh - MARGIN * 2 }}
       >
         <div className={s.head}>

@@ -50,6 +50,9 @@ which `docker compose up -d --build` on its own does not — see
   stops at the first failure; its result adds `stopped`, `remaining` and `why`.
 
 ### Fixed
+- **A page tour takes the keyboard with it.** Opening one moves focus into its bubble, so Tab
+  reaches Skip, Back and Next; closing it, by Escape or a button, returns focus to where it
+  was. Before, focus stayed on the compass button and was lost on Escape.
 - **A burn-down no longer moves a finished task to the day it was last edited.** `burndown`
   and `cycle_burndown` read the day a task was marked done from the activity log, as the
   goal forecast does, and fall back to `updated_at` only for a task the log never saw.

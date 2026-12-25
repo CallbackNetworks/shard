@@ -131,3 +131,6 @@
 .next:focus-visible {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
+
+/* Focused by script when the tour opens; the bubble itself is the cue. */
+.bubble:focus { outline: none; }
