@@ -91,7 +91,8 @@
 .away {
   opacity: 0;
 }
-.scene[data-segment='log'] .canvas {
+.scene[data-segment='log'] .canvas,
+.scene[data-segment='weeks'] .canvas {
   opacity: var(--sc-behind-list, 1);
 }
 .shade {
@@ -255,8 +256,9 @@
   animation-delay: var(--d, 0s);
 }
 @keyframes wipe {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0); }
+  /* One pixel wider than the box: a board's hairline is an outline, outside it. */
+  from { clip-path: inset(-1px calc(100% + 1px) -1px -1px); }
+  to { clip-path: inset(-1px); }
 }
 .rise {
   animation: rise 0.6s var(--out) both;

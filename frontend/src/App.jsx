@@ -20,6 +20,7 @@ import './styles/global.css'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Guide = lazy(() => import('./pages/Guide'))
+const NotFound = lazy(() => import('./pages/NotFound'))
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'))
 const Integrations = lazy(() => import('./pages/Integrations'))
 const ApiKeys = lazy(() => import('./pages/ApiKeys'))
@@ -205,6 +206,9 @@ function Layout() {
                   rather than directions (ADR-0148). */}
               <Route path="guide" element={<Guide />} />
               <Route path="guide/:chapter" element={<Guide />} />
+              {/* An address that is not a page says so. It used to be an empty frame. */}
+              <Route path="hierarchy" element={<Navigate to="/structure" replace />} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
         </div>

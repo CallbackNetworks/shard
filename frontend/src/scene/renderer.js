@@ -202,7 +202,13 @@ export function createRenderer(canvas) {
         g.fill()
         let most = 0
         for (let i = 0; i < m; i++) {
-          const v = Math.min(LEVELS - 1, Math.floor(Math.min(1, r.base[at[i]] * weigh(at[i]) * air) * LEVELS))
+          // Where the land stands its line is always drawn, at the faintest level if no
+          // brighter: with no face under it, a line that drops in and out of the lowest
+          // level is a row of dashes on the slopes that face away.
+          const v = Math.max(
+            r.h[at[i]] > 0.03 ? 1 : 0,
+            Math.min(LEVELS - 1, Math.floor(Math.min(1, r.base[at[i]] * weigh(at[i]) * air) * LEVELS)),
+          )
           level[i] = v
           if (v > most) most = v
         }
@@ -219,7 +225,7 @@ export function createRenderer(canvas) {
           if (any) {
             // Ink on white reads weaker than light on black at the same strength.
             const a = l / (LEVELS - 1)
-            g.strokeStyle = `rgba(${ink},${(paper ? 0.3 + 0.7 * Math.pow(a, 0.6) : a).toFixed(3)})`
+            g.strokeStyle = `rgba(${ink},${(paper ? 0.14 + 0.86 * Math.pow(a, 0.6) : 0.1 + 0.9 * a).toFixed(3)})`
             g.stroke()
           }
         }

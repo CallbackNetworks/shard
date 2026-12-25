@@ -25,7 +25,7 @@ same variables in its attributes.
 
 **The land is the same land, in ink.** `renderer.js` asks the canvas for `--sc-paper`; with
 it, the ground is the page's own flat `#fafafa`, lines are ink, and a line's strength is
-lifted (`0.3 + 0.7·a^0.6`) because ink on white reads weaker than light on black at the same
+lifted (`0.14 + 0.86·a^0.6`) because ink on white reads weaker than light on black at the same
 alpha. The shape, the slices and the camera do not change. A change of theme is a resize:
 the scene's box moves with the rail.
 
@@ -33,14 +33,17 @@ the scene's box moves with the rail.
 down from its line. Fainter, fading sooner and following the line were each tried and each
 still read as a stack of boards or curtains, because a face has the shape of a whole slice.
 A face now only hides what stands behind it; depth is the lines' spacing and strength.
+Without a face under it, a line that dropped in and out of the faintest level became a row
+of dashes on the slopes facing away, so where the land stands its line is always drawn, at
+the faintest level if no brighter.
 
 **Boards are paper slabs.** On white a translucent panel has no edge, so on paper a board,
 the running order and the bar along the bottom carry a hairline (`--sc-rule`); in the dark
 the same property is transparent.
 
-**A list is read on bare paper.** The Activity log keeps the land behind its rows in the
+**A list is read on bare paper.** The Activity log and its eight-week chart keep the land behind its rows in the
 dark, where it is dim under bright words. On paper that is grey ink under black words, so
-there the land is not drawn behind the log (`--sc-behind-list`).
+there the land is not drawn behind them (`--sc-behind-list`).
 
 **The share page stays dark** (ADR-0178: a visitor has no theme setting). `.kt-share-page`
 resets every `--sc-*` to `initial`, so its scene and its panels fall back to the dark values

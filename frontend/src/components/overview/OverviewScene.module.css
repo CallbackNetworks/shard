@@ -64,6 +64,9 @@
   color: var(--mut);
 }
 .tags :global(.ridge-tag.is-on) {
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 21px;
   font-weight: 500;
   line-height: 1.25;

@@ -50,6 +50,18 @@ which `docker compose up -d --build` on its own does not — see
   stops at the first failure; its result adds `stopped`, `remaining` and `why`.
 
 ### Fixed
+- **The mountain's far slopes are lines again, not dashes.** With the faces gone, a line that
+  dropped below the faintest level broke into ticks on every slope facing away.
+- **A progress bar is never orange.** A bar at half or less was orange whether or not anything
+  was late; orange means late. It is now a neutral grey.
+- **An address that is not a page says so** instead of showing an empty frame, and `/hierarchy`
+  goes to the Hierarchy page.
+- Light theme: boards on Activity, Goals and Analytics have their hairline (the entrance
+  animation was clipping it off), Hierarchy's board is a white slab like the others, and the
+  eight-week chart on Activity no longer has the mountain running behind its words.
+- Activity's eight-week chart described its bars by colour ("white is you"), which was wrong on
+  paper; it now says which side of the line is whose.
+- Overview on a phone: a long project name above the mountain is cut with an ellipsis.
 - **A page tour takes the keyboard with it.** Opening one moves focus into its bubble, so Tab
   reaches Skip, Back and Next; closing it, by Escape or a button, returns focus to where it
   was. Before, focus stayed on the compass button and was lost on Escape.

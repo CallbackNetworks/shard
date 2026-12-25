@@ -1838,7 +1838,7 @@
   "bulletin.weeks.scale": "一天 {{count}} 項",
   "bulletin.weeks.chart": "八週來每天完成的任務",
   "bulletin.weeks.before": "再往前四週是 {{pct}}%。",
-  "bulletin.weeks.key": "一天一條：白色是你，藍色是 agent。",
+  "bulletin.weeks.key": "一天一條：線上面是你，線下面藍色的是 agent。",
   "bulletin.weeks.day": "{{date}}：你完成 {{you}} 項，agent 完成 {{agents}} 項。",
   "bulletin.weeks.agents": "現在 agent 完成的比你多",
   "bulletin.weeks.you": "大部分的事還是你完成的",
@@ -2254,5 +2254,8 @@
   "deliveries.ev.project.created": "新增專案",
   "deliveries.ev.project.complete": "專案完成",
   "deliveries.ev.project.archived": "專案封存",
-  "deliveries.ev.test": "測試通知"
+  "deliveries.ev.test": "測試通知",
+  "notFound.title": "這個網址沒有頁面",
+  "notFound.body": "連結可能是舊的，或是打錯了。",
+  "notFound.back": "回到總覽"
 }

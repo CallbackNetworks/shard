@@ -1872,7 +1872,7 @@
   "bulletin.weeks.scale": "{{count}} a day",
   "bulletin.weeks.chart": "Tasks finished per day over eight weeks",
   "bulletin.weeks.before": "Four weeks earlier it was {{pct}}%.",
-  "bulletin.weeks.key": "One bar a day: white is you, blue is agents.",
+  "bulletin.weeks.key": "One bar a day: you above the line, agents in blue below it.",
   "bulletin.weeks.day": "{{date}}: you finished {{you}}, agents {{agents}}.",
   "bulletin.weeks.agents": "Agents now finish more of the work than you do",
   "bulletin.weeks.you": "You still finish most of the work",
@@ -2313,5 +2313,8 @@
   "deliveries.ev.project.created": "Project created",
   "deliveries.ev.project.complete": "Project complete",
   "deliveries.ev.project.archived": "Project archived",
-  "deliveries.ev.test": "Test notification"
+  "deliveries.ev.test": "Test notification",
+  "notFound.title": "There is no page at this address",
+  "notFound.body": "The link may be old, or mistyped.",
+  "notFound.back": "Back to Overview"
 }

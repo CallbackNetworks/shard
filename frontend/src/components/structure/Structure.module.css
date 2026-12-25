@@ -76,7 +76,7 @@
 }
 .desk .strap > :not(:first-child),
 .desk .head {
-  background: rgba(var(--sc-lo, 23, 25, 28), 0.92);
+  background: var(--sc-glass, rgba(23, 25, 28, 0.92));
 }
 .desk .head h1 {
   display: block;
@@ -103,7 +103,7 @@
   display: block;
   min-height: 0;
   padding: 10px 20px 12px;
-  background: rgba(var(--sc-lo, 9, 10, 12), 0.94);
+  background: var(--sc-deep, rgba(9, 10, 12, 0.94));
 }
 .more p {
   padding: 6px 0;
