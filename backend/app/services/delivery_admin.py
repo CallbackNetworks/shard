@@ -54,6 +54,12 @@ def reason_of(delivery, state: str | None = None) -> str | None:
         return None
     if state == "cut":
         return "cut"
+    # An email (ADR-0188): nobody to send to, no mail server set up, or the server said no.
+    error = delivery.error or ""
+    if error.startswith("No recipients"):
+        return "nobody"
+    if error.startswith("SMTP"):
+        return "nomail" if error.startswith("SMTP not configured") else "mail"
     code = delivery.status_code
     if code:
         if code in (401, 403):
@@ -269,7 +275,7 @@ def summary(db: Session, *, days: int = WINDOW_DAYS, allowed=None) -> dict:
         place = {
             "id": integration.id,
             "name": integration.name,
-            "kind": "mail" if integration.type == "email" else "web" if integration.active else "off",
+            "kind": "off" if not integration.active else "mail" if integration.type == "email" else "web",
             "host": urlsplit(integration.url or "").hostname,
             "events": list(integration.events or []),
             "sent": mine,

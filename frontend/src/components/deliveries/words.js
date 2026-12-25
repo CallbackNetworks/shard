@@ -47,9 +47,7 @@ export function plateWords(board, c) {
 
   if (!board.length) return { tag: tag('none'), title: t('deliveries.empty'), lines: [t('deliveries.emptyMore')], actions: [link(t('deliveries.add'))], bare: true }
   if (!live.length && !pick) {
-    return board.every(b => b.r.s === 'mail')
-      ? { tag: tag('mail'), title: t('deliveries.mailH', { name: board[0].p.name }), lines: [t('deliveries.mailMore')], actions: [link(t('deliveries.open'))], bare: true }
-      : { tag: tag('quiet'), title: t('deliveries.none'), lines: [t('deliveries.noneMore')], actions: [link(t('deliveries.openAll'))], bare: true }
+    return { tag: tag('quiet'), title: t('deliveries.none'), lines: [t('deliveries.noneMore')], actions: [link(t('deliveries.openAll'))], bare: true }
   }
   const one = pick || (bad.length === 1 ? bad[0] : live.length === 1 ? live[0] : null)
   if (!one) {
@@ -93,7 +91,6 @@ export function plateWords(board, c) {
     holes: () => (r.once ? t('deliveries.hole', { name, when: on(r.since, c) }) : t('deliveries.holeMany', { name })),
     fine: () => t('deliveries.fine', { name }),
     quiet: () => t('deliveries.quietH', { name }),
-    mail: () => t('deliveries.mailH', { name }),
     off: () => t('deliveries.offH', { name }),
   }[r.s]()
 

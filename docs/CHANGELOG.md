@@ -15,6 +15,11 @@ which `docker compose up -d --build` on its own does not — see
 ## [Unreleased]
 
 ### Changed
+- Email notifications are logged as deliveries (ADR-0188). The delivery page reads an email
+  integration like any other place: arrived means the mail server took it, a refused mail
+  is tried again on the webhook schedule, and one with no recipients or no mail server is
+  given up at once with that reason. The "not logged" board is gone. `why` gains `mail`,
+  `nomail` and `nobody`; a disabled email integration is `kind: off`.
 - **The light theme reaches the pages with a picture** (ADR-0187). Overview, a project's
   header, Hierarchy, Activity, Analytics, Goals, Webhook Logs and the login page were dark in
   both themes; in the light theme they are now on paper, with the mountain drawn in ink.

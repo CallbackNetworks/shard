@@ -45,7 +45,6 @@ const landedAfter = (sent, at, ev) => sent.some(x => x.state === 'ok' && x.at <=
  * whatever got through before that.
  */
 export function readPlace(p, { halted = false } = {}) {
-  if (p.kind === 'mail') return { s: 'mail' }
   if (p.kind === 'off') return { s: 'off' }
   const { sent } = p, m = sent.filter(missed), last = sent.at(-1)
   if (!last) return { s: 'quiet' }
@@ -88,7 +87,7 @@ export function readPlace(p, { halted = false } = {}) {
   return { s: 'fine', m, last: sent[lastOk].at }
 }
 
-const RANK = { broken: 0, part: 1, last1: 1.5, back: 2, backEv: 2, holes: 2, unsure: 2, fine: 3, quiet: 4, off: 5, mail: 6 }
+const RANK = { broken: 0, part: 1, last1: 1.5, back: 2, backEv: 2, holes: 2, unsure: 2, fine: 3, quiet: 4, off: 5 }
 export const BAD = ['broken', 'part', 'last1'], HOLES = ['holes', 'unsure', 'back', 'backEv']
 
 /**

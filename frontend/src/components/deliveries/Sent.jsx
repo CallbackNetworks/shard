@@ -55,7 +55,7 @@ export default function Sent({ title, rows, places, now, only, to, open, did, bu
         </div>
         <select aria-label={t('deliveries.where')} value={to} onChange={e => onTo(e.target.value)}>
           <option value="">{t('deliveries.where')}</option>
-          {places.filter(p => p.kind !== 'mail').map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          {places.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </div>
       {loading && !rows.length && <p className={s.day} role="status">{t('deliveries.loading')}</p>}

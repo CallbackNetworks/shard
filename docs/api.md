@@ -990,7 +990,9 @@ Query parameters:
 up after five attempts), `cut` (still pending after two minutes: the process was restarted
 while sending, so the outcome is unknown) or `sending`. `why` is the reason when it is not
 `ok`: `key` (401/403), `gone` (404/410), `busy` (429), `moved` (3xx), `down` (5xx), `body`
-(any other 4xx), `slow` (timed out), `lost` (no connection), `cut`.
+(any other 4xx), `slow` (timed out), `lost` (no connection), `cut`; for an email, `mail` (the
+mail server did not accept it), `nomail` (no mail server is set up) or `nobody` (no
+recipients).
 
 #### `GET /deliveries`
 All deliveries across every integration; same query parameters as above.
@@ -1015,7 +1017,8 @@ page. No payloads or headers.
 }
 ```
 
-`kind` is `web`, `mail` (email integrations write no delivery rows) or `off` (disabled).
+`kind` is `web`, `mail` (an email integration; arrived means the mail server took it) or
+`off` (disabled).
 `since` is set only when nothing has arrived since before the window began. `code` and
 `said` are the newest failure's status code and the message in its response.
 

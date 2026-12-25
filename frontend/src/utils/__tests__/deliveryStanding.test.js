@@ -14,7 +14,7 @@ const oks = (from, to, step = 6) => Array.from({ length: Math.floor((from - to) 
 describe('readPlace', () => {
   it.each([
     ['nothing sent', place([]), 'quiet'],
-    ['an email address', place([], { kind: 'mail' }), 'mail'],
+    ['an email address nothing was sent to', place([], { kind: 'mail' }), 'quiet'],
     ['switched off', place([sent(3, 'gave')], { kind: 'off' }), 'off'],
     ['everything arrived', place(oks(200, 2)), 'fine'],
     ['the newest three did not arrive', place([...oks(200, 30), sent(9, 'gave'), sent(6, 'gave'), sent(3, 'again')]), 'broken'],

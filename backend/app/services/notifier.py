@@ -246,6 +246,66 @@ def _safe_headers_for_log(headers: dict, integration: Integration | None = None)
     return public_headers(headers, integration)
 
 
+# What an email delivery's ``error`` starts with. ``delivery_admin.reason_of`` reads the
+# reason off it, so these are fixed strings.
+MAIL_NOBODY = "No recipients configured"
+MAIL_UNSET = "SMTP not configured"
+MAIL_REFUSED = "SMTP send failed"
+
+
+async def _dispatch_email(
+    db: Session,
+    integration: Integration,
+    event: str,
+    payload: dict,
+    delivery: WebhookDelivery | None = None,
+) -> bool:
+    """Send one notification by email and log it like a webhook delivery (ADR-0188).
+
+    "Arrived" means the mail server took it. With nobody to send to, or no mail server
+    set up, trying again changes nothing, so the row is given up at once.
+    """
+    recipients = [addr.strip() for addr in (integration.email_to or "").split(",") if addr.strip()]
+    if delivery is None:
+        delivery = WebhookDelivery(
+            integration_id=integration.id,
+            event=event,
+            payload=payload,
+            request_url="mailto:" + ",".join(recipients),
+            request_headers={},
+            attempt=1,
+            status="pending",
+        )
+        db.add(delivery)
+        db.flush()
+
+    now = datetime.now(UTC)
+    hopeless = MAIL_NOBODY if not recipients else None if smtp_configured() else MAIL_UNSET
+    sent = False
+    if not hopeless:
+        prefix = integration.email_subject_prefix or "[Shard]"
+        subject, html = build_notification_email(event, payload, prefix)
+        # send_email blocks on the socket, so it runs off the event loop.
+        sent = await asyncio.to_thread(send_email, recipients, subject, html)
+    if sent:
+        delivery.status = "success"
+        delivery.delivered_at = now
+        delivery.error = None
+        delivery.next_retry_at = None
+    elif hopeless or delivery.attempt >= MAX_ATTEMPTS:
+        delivery.status = "dead"
+        delivery.error = hopeless or MAIL_REFUSED
+        delivery.next_retry_at = None
+    else:
+        delivery.status = "failed"
+        delivery.error = MAIL_REFUSED
+        delivery.next_retry_at = now + timedelta(minutes=RETRY_BACKOFF_MINUTES[delivery.attempt - 1])
+    db.commit()
+    if not sent:
+        logger.warning("Email for %s not sent (attempt %d): %s", integration.name, delivery.attempt, delivery.error)
+    return sent
+
+
 async def _dispatch_webhook(
     db: Session,
     integration: Integration,
@@ -504,13 +564,7 @@ async def _deliver(
 
         # Send email notifications
         for integration in email_integrations:
-            if not integration.email_to:
-                logger.warning("Email integration %s has no recipients", integration.name)
-                continue
-            recipients = [addr.strip() for addr in integration.email_to.split(",") if addr.strip()]
-            prefix = integration.email_subject_prefix or "[Shard]"
-            subject, html = build_notification_email(event, payload, prefix)
-            await asyncio.to_thread(send_email, recipients, subject, html)
+            await _dispatch_email(db, integration, event, payload)
 
         # Send webhook notifications with delivery logging (background — non-blocking)
         for integration in webhook_integrations:
@@ -592,6 +646,8 @@ async def retry_delivery(db: Session, delivery: WebhookDelivery) -> bool:
     delivery.response_body = None
     db.flush()
 
+    if integration.type == "email":
+        return await _dispatch_email(db, integration, delivery.event, delivery.payload, delivery)
     return await _dispatch_webhook(db, integration, delivery.event, delivery.payload, delivery)
 
 
@@ -613,6 +669,10 @@ async def fire_test_notification(integration: Integration, db: Session | None = 
         if not smtp_configured():
             return {"success": False, "error": "SMTP not configured (set SMTP_HOST and SMTP_FROM env vars)"}
         recipients = [addr.strip() for addr in integration.email_to.split(",") if addr.strip()]
+        if db:
+            # Logged like any other, so the delivery page shows the test arriving.
+            ok = await _dispatch_email(db, integration, "test", payload)
+            return {"success": ok, "recipients": recipients} if ok else {"success": False, "error": "SMTP send failed"}
         prefix = integration.email_subject_prefix or "[Shard]"
         subject, html = build_notification_email("test", payload, prefix)
         # Reachable from a request handler, so keep the blocking SMTP call off the
