@@ -81,9 +81,7 @@ class TestWorkflowRules:
     def test_an_agent_can_compose_a_rule_from_the_vocabulary_and_dry_run_it(
         self, client, db, write_key, sample_project
     ):
-        vocab = client.get(
-            "/api/v1/workflow-rules/vocabulary", headers=_hdr(write_key)
-        ).json()
+        vocab = client.get("/api/v1/workflow-rules/vocabulary", headers=_hdr(write_key)).json()
         assert "node.created" in vocab["triggers"]
         assert "set_priority" in vocab["action_types"]
 
@@ -101,9 +99,7 @@ class TestWorkflowRules:
         assert created.status_code == 201
         rule_id = created.json()["id"]
 
-        task = make_task(
-            db, project_id=sample_project.id, title="Subject", priority="low"
-        )
+        task = make_task(db, project_id=sample_project.id, title="Subject", priority="low")
         db.commit()
         dry = client.post(
             f"/api/v1/workflow-rules/{rule_id}/test",
@@ -116,9 +112,7 @@ class TestWorkflowRules:
         assert dry.json()["would_fire"] is True
         assert dry.json()["actions"][0]["outcome"] == "applied"
 
-    def test_a_rule_created_through_v1_actually_runs(
-        self, client, db, write_key, sample_project
-    ):
+    def test_a_rule_created_through_v1_actually_runs(self, client, db, write_key, sample_project):
         client.post(
             "/api/v1/workflow-rules",
             headers=_hdr(write_key),
@@ -143,9 +137,7 @@ class TestWorkflowRules:
         assert created.status_code == 201
         assert created.json()["priority"] == "high"
 
-    def test_a_self_contradicting_rule_is_refused_identically_at_both_doors(
-        self, client, write_key
-    ):
+    def test_a_self_contradicting_rule_is_refused_identically_at_both_doors(self, client, write_key):
         body = {
             "name": "impossible",
             "trigger": "node.created",
@@ -155,9 +147,7 @@ class TestWorkflowRules:
             "actions": [{"type": "set_priority", "value": "high"}],
         }
         internal = client.post("/api/workflow-rules", json=body)
-        external = client.post(
-            "/api/v1/workflow-rules", headers=_hdr(write_key), json=body
-        )
+        external = client.post("/api/v1/workflow-rules", headers=_hdr(write_key), json=body)
 
         assert internal.status_code == external.status_code == 422
         assert internal.json()["detail"] == external.json()["detail"]
@@ -181,12 +171,8 @@ class TestWorkflowRules:
         )
         assert resp.status_code == 403
 
-    def test_a_project_scoped_key_cannot_write_a_global_rule(
-        self, client, db, sample_project
-    ):
-        scoped = _key(
-            db, "sur_scoped_rule", ["read", "write"], container_id=sample_project.id
-        )
+    def test_a_project_scoped_key_cannot_write_a_global_rule(self, client, db, sample_project):
+        scoped = _key(db, "sur_scoped_rule", ["read", "write"], container_id=sample_project.id)
         resp = client.post(
             "/api/v1/workflow-rules",
             headers=_hdr(scoped),
@@ -215,9 +201,7 @@ class TestIntegrations:
         listed = client.get("/api/v1/integrations", headers=_hdr(write_key)).json()
         assert any(i["name"] == "deploy hook" for i in listed)
 
-    def test_an_event_nothing_delivers_is_refused_identically_at_both_doors(
-        self, client, write_key
-    ):
+    def test_an_event_nothing_delivers_is_refused_identically_at_both_doors(self, client, write_key):
         body = {
             "name": "bad",
             "type": "webhook",
@@ -225,9 +209,7 @@ class TestIntegrations:
             "events": ["task.teleported"],
         }
         internal = client.post("/api/integrations", json=body)
-        external = client.post(
-            "/api/v1/integrations", headers=_hdr(write_key), json=body
-        )
+        external = client.post("/api/v1/integrations", headers=_hdr(write_key), json=body)
 
         assert internal.status_code == external.status_code == 422
         assert internal.json()["detail"] == external.json()["detail"]
@@ -241,9 +223,7 @@ class TestIntegrations:
         assert row["auth_config"]["header_value"] is None
         assert row["custom_headers"]["X-Tenant-Token"] is None
 
-    def test_a_null_credential_on_update_means_unchanged(
-        self, client, db, write_key, integration
-    ):
+    def test_a_null_credential_on_update_means_unchanged(self, client, db, write_key, integration):
         """The write rule ADR-0063 forced: a client edits what it was shown, and what it was
         shown has its credentials withheld."""
         client.patch(
@@ -292,22 +272,16 @@ class TestDeliveryLog:
         return row
 
     def test_an_agent_can_see_a_failing_delivery(self, client, read_key, delivery):
-        rows = client.get(
-            "/api/v1/deliveries", headers=_hdr(read_key), params={"status": "failed"}
-        ).json()
+        rows = client.get("/api/v1/deliveries", headers=_hdr(read_key), params={"status": "failed"}).json()
         assert [r["id"] for r in rows] == [delivery.id]
 
     def test_health_reports_the_failure(self, client, read_key, integration, delivery):
-        health = client.get(
-            f"/api/v1/integrations/{integration.id}/health", headers=_hdr(read_key)
-        ).json()
+        health = client.get(f"/api/v1/integrations/{integration.id}/health", headers=_hdr(read_key)).json()
         assert health["failures"] == 1
         assert health["success_rate"] == 0.0
 
     @pytest.mark.parametrize("door", ["/api/deliveries", "/api/v1/deliveries"])
-    def test_credential_headers_are_redacted_at_every_door(
-        self, client, read_key, delivery, door
-    ):
+    def test_credential_headers_are_redacted_at_every_door(self, client, read_key, delivery, door):
         """ADR-0063 withholds `auth_config` and `custom_headers` when an integration is read.
         The delivery log stored the *resulting headers* and served them — the same
         credential leaving by a second path, and `authorization` was the whole redaction
@@ -322,14 +296,8 @@ class TestDeliveryLog:
         assert row["request_headers"]["Content-Type"] == "application/json"
 
     def test_purging_the_log_takes_admin(self, client, write_key, admin_key):
-        assert (
-            client.delete("/api/v1/deliveries", headers=_hdr(write_key)).status_code
-            == 403
-        )
-        assert (
-            client.delete("/api/v1/deliveries", headers=_hdr(admin_key)).status_code
-            == 204
-        )
+        assert client.delete("/api/v1/deliveries", headers=_hdr(write_key)).status_code == 403
+        assert client.delete("/api/v1/deliveries", headers=_hdr(admin_key)).status_code == 204
 
 
 class TestPipelineTriggers:
@@ -380,41 +348,27 @@ class TestCallbackAddressRotation:
     """`rotate-secret` answers "the key leaked"; only this answers "the URL leaked", and a
     callback URL is what ends up in pipeline config and screenshots."""
 
-    def test_rotating_the_token_changes_the_address_and_keeps_the_key(
-        self, client, db, admin_key, sample_project
-    ):
+    def test_rotating_the_token_changes_the_address_and_keeps_the_key(self, client, db, admin_key, sample_project):
         task = make_task(db, project_id=sample_project.id, title="Build")
         db.commit()
-        before = client.get(
-            f"/api/v1/nodes/{task.id}/webhook", headers=_hdr(admin_key)
-        ).json()
+        before = client.get(f"/api/v1/nodes/{task.id}/webhook", headers=_hdr(admin_key)).json()
 
-        after = client.post(
-            f"/api/v1/nodes/{task.id}/webhook/rotate-token", headers=_hdr(admin_key)
-        ).json()
+        after = client.post(f"/api/v1/nodes/{task.id}/webhook/rotate-token", headers=_hdr(admin_key)).json()
 
         assert after["callback_token"] != before["callback_token"]
         assert after["secret"] == before["secret"]
         assert after["path"] == f"/webhook/callback/{after['callback_token']}"
 
-    def test_the_old_address_stops_resolving(
-        self, client, db, admin_key, sample_project
-    ):
+    def test_the_old_address_stops_resolving(self, client, db, admin_key, sample_project):
         task = make_task(db, project_id=sample_project.id, title="Build")
         db.commit()
-        old = client.get(
-            f"/api/v1/nodes/{task.id}/webhook", headers=_hdr(admin_key)
-        ).json()
+        old = client.get(f"/api/v1/nodes/{task.id}/webhook", headers=_hdr(admin_key)).json()
 
-        client.post(
-            f"/api/v1/nodes/{task.id}/webhook/rotate-token", headers=_hdr(admin_key)
-        )
+        client.post(f"/api/v1/nodes/{task.id}/webhook/rotate-token", headers=_hdr(admin_key))
 
         assert client.post(old["path"], json={"status": "done"}).status_code == 404
 
-    def test_the_task_route_and_the_node_route_are_one_act(
-        self, client, db, sample_project
-    ):
+    def test_the_task_route_and_the_node_route_are_one_act(self, client, db, sample_project):
         """`POST /projects/{p}/tasks/{t}/regenerate-token` predates the node surface and had
         its own copy of the write and its own activity row."""
         from app.models import ActivityLog, Node
@@ -425,19 +379,12 @@ class TestCallbackAddressRotation:
         # decorates the returned Node with read-only copies that a refresh never updates.
         before = db.get(Node, task.id).data["callback_token"]
 
-        client.post(
-            f"/api/projects/{sample_project.id}/tasks/{task.id}/regenerate-token"
-        )
+        client.post(f"/api/projects/{sample_project.id}/tasks/{task.id}/regenerate-token")
 
         db.expire_all()
         assert db.get(Node, task.id).data["callback_token"] != before
         # One act, so one kind of row — this route used to write its own.
-        assert (
-            db.query(ActivityLog)
-            .filter(ActivityLog.action == "task.callback_token_rotated")
-            .count()
-            == 1
-        )
+        assert db.query(ActivityLog).filter(ActivityLog.action == "task.callback_token_rotated").count() == 1
 
 
 class TestNodeCreation:
@@ -469,9 +416,7 @@ class TestNodeCreation:
             ),
         ],
     )
-    def test_both_doors_refuse_the_same_way(
-        self, client, write_key, case, body, expected_status
-    ):
+    def test_both_doors_refuse_the_same_way(self, client, write_key, case, body, expected_status):
         internal = client.post("/api/nodes", json=body)
         external = client.post("/api/v1/nodes", json=body, headers=_hdr(write_key))
 
@@ -481,9 +426,7 @@ class TestNodeCreation:
 
     def test_both_doors_accept_the_same_way(self, client, db, write_key):
         """A successful create returns the same shape through either door."""
-        internal = client.post(
-            "/api/nodes", json={"type": "project", "title": "Via internal"}
-        )
+        internal = client.post("/api/nodes", json={"type": "project", "title": "Via internal"})
         external = client.post(
             "/api/v1/nodes",
             json={"type": "project", "title": "Via v1"},
@@ -493,14 +436,10 @@ class TestNodeCreation:
         assert external.status_code == 201
         assert set(internal.json()) == set(external.json())
 
-    def test_a_task_comes_back_enriched_through_either_door(
-        self, client, db, write_key, sample_project
-    ):
+    def test_a_task_comes_back_enriched_through_either_door(self, client, db, write_key, sample_project):
         """`write_out` is shared, so neither door returns a bare node for a task."""
         pid = sample_project.id
-        internal = client.post(
-            "/api/nodes", json={"type": "task", "title": "A", "container_id": pid}
-        ).json()
+        internal = client.post("/api/nodes", json={"type": "task", "title": "A", "container_id": pid}).json()
         external = client.post(
             "/api/v1/nodes",
             json={"type": "task", "title": "B", "container_id": pid},
@@ -527,9 +466,7 @@ class TestADecisionLandsWhereItIsRead:
     the older instruction, and a 201 gave it nothing to notice.
     """
 
-    def test_the_old_label_shape_is_refused_identically_at_both_doors(
-        self, client, write_key, sample_project
-    ):
+    def test_the_old_label_shape_is_refused_identically_at_both_doors(self, client, write_key, sample_project):
         body = {
             "type": "label",
             "title": "Adopt the graph model",
@@ -545,9 +482,7 @@ class TestADecisionLandsWhereItIsRead:
         # does not always read the docs (ADR-0078).
         assert "type='decision'" in internal.json()["detail"]
 
-    def test_the_status_as_a_data_key_is_refused_identically_at_both_doors(
-        self, client, write_key, sample_project
-    ):
+    def test_the_status_as_a_data_key_is_refused_identically_at_both_doors(self, client, write_key, sample_project):
         body = {
             "type": "decision",
             "title": "Adopt the graph model",
@@ -561,9 +496,7 @@ class TestADecisionLandsWhereItIsRead:
         assert internal.json()["detail"] == external.json()["detail"]
         assert "status=" in internal.json()["detail"]
 
-    def test_the_refusal_covers_an_update_too_not_only_a_create(
-        self, client, write_key, sample_project
-    ):
+    def test_the_refusal_covers_an_update_too_not_only_a_create(self, client, write_key, sample_project):
         created = client.post(
             "/api/v1/nodes",
             headers=_hdr(write_key),
@@ -579,16 +512,12 @@ class TestADecisionLandsWhereItIsRead:
 
         body = {"data": {"decision_status": "accepted"}}
         internal = client.patch(f"/api/nodes/{node_id}", json=body)
-        external = client.patch(
-            f"/api/v1/nodes/{node_id}", headers=_hdr(write_key), json=body
-        )
+        external = client.patch(f"/api/v1/nodes/{node_id}", headers=_hdr(write_key), json=body)
 
         assert internal.status_code == external.status_code == 422
         assert internal.json()["detail"] == external.json()["detail"]
 
-    def test_the_state_the_write_sets_is_the_state_the_read_reports(
-        self, client, write_key, sample_project
-    ):
+    def test_the_state_the_write_sets_is_the_state_the_read_reports(self, client, write_key, sample_project):
         created = client.post(
             "/api/v1/nodes",
             headers=_hdr(write_key),
@@ -602,9 +531,7 @@ class TestADecisionLandsWhereItIsRead:
         node_id = created.json()["id"]
 
         listed = client.get("/api/v1/decisions", headers=_hdr(write_key)).json()
-        assert [(d["id"], d["decision_status"]) for d in listed] == [
-            (node_id, "accepted")
-        ]
+        assert [(d["id"], d["decision_status"]) for d in listed] == [(node_id, "accepted")]
         # And it is the column, so a generic node read narrows by it like any other type.
         raw = client.get(f"/api/v1/nodes/{node_id}", headers=_hdr(write_key)).json()
         assert raw["status"] == "accepted"
@@ -649,13 +576,9 @@ class TestDeliveryListKeepsToTheKeysOwnProjects:
         db.commit()
         return rows
 
-    def test_a_scoped_key_sees_its_own_and_the_shared_ones(
-        self, client, db, sample_project
-    ):
+    def test_a_scoped_key_sees_its_own_and_the_shared_ones(self, client, db, sample_project):
         ids = self._two(db, sample_project)
-        scoped = _key(
-            db, "sur_scoped_deliveries", ["read"], container_id=sample_project.id
-        )
+        scoped = _key(db, "sur_scoped_deliveries", ["read"], container_id=sample_project.id)
         got = client.get("/api/v1/deliveries", headers=_hdr(scoped))
         assert got.status_code == 200
         assert {row["integration_id"] for row in got.json()} == {
@@ -663,9 +586,7 @@ class TestDeliveryListKeepsToTheKeysOwnProjects:
             ids["everyone's"],
         }
 
-    def test_an_unscoped_key_still_sees_all_of_them(
-        self, client, db, sample_project, admin_key
-    ):
+    def test_an_unscoped_key_still_sees_all_of_them(self, client, db, sample_project, admin_key):
         ids = self._two(db, sample_project)
         got = client.get("/api/v1/deliveries", headers=_hdr(admin_key))
         assert {row["integration_id"] for row in got.json()} == set(ids.values())
