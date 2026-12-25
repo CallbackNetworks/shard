@@ -108,7 +108,7 @@ async def add_dependency(project_id: str, task_id: str, depends_on_id: str, db: 
     # Dependencies are stored purely as depends_on edges (ADR-0032).
     graph.ensure_node(db, task_id, graph.NODE_TASK, title=task.title)
     graph.ensure_node(db, depends_on_id, graph.NODE_TASK, title=blocker.title)
-    if graph.waits_on(db, depends_on_id, task_id):
+    if task_id not in graph.dependent_ids(db, depends_on_id) and graph.waits_on(db, depends_on_id, task_id):
         raise HTTPException(status_code=400, detail="That task already waits on this one")
     graph.add_edge(db, task_id, depends_on_id, graph.REL_DEPENDS_ON)
     await dispatch_edge_added(db, task_id, depends_on_id, graph.REL_DEPENDS_ON)

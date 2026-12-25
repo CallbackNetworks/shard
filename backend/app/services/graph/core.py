@@ -618,8 +618,6 @@ def add_edge(
     relation the reverse edge already **is** this edge, so writing it from the other side
     returns the existing row rather than storing the same claim twice (ADR-0127).
     """
-    if rel_type == REL_DEPENDS_ON and waits_on(db, target_id, source_id):
-        raise ValueError(f"{target_id} already waits on {source_id}: the two would wait on each other")
     if rel_type == REL_CONTAINS and detect_cycle(db, source_id, target_id):
         raise ValueError(f"adding contains edge {source_id} -> {target_id} would create a cycle")
     source, target = db.get(Node, source_id), db.get(Node, target_id)
@@ -640,6 +638,10 @@ def add_edge(
     )
     if existing is not None:
         return existing
+    # After the lookup: an edge inside a ring stored before this guard can still be re-added
+    # as the no-op it always was.
+    if rel_type == REL_DEPENDS_ON and waits_on(db, target_id, source_id):
+        raise ValueError(f"{target_id} already waits on {source_id}: the two would wait on each other")
     edge = Edge(source_id=source_id, target_id=target_id, rel_type=rel_type, position=position, data=data)
     db.add(edge)
     db.flush()

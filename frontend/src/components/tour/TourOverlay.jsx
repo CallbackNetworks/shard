@@ -7,6 +7,8 @@ import { stepKeys } from './tours'
 import { placeBubble, MARGIN } from './placeBubble'
 import s from './TourOverlay.module.css'
 
+const isTyping = (el) => Boolean(el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))
+
 // How long to keep looking for a step's anchor before deciding it is not there.
 // A route change plus a data fetch is the slow case; beyond this the step is
 // genuinely absent (a widget the user hid, a page that failed to load) and the
@@ -153,15 +155,18 @@ export default function TourOverlay() {
   // Closing it hands focus back to whatever had it (the compass button, as a rule), so
   // Escape does not leave the keyboard nowhere.
   const shown = Boolean(active && step && rect)
-  const cameFrom = useRef(null)
   useEffect(() => {
     if (!shown) return undefined
-    cameFrom.current = document.activeElement
-    bubbleRef.current?.focus({ preventScroll: true })
+    const bubble = bubbleRef.current
+    const cameFrom = document.activeElement
+    // A tour can start by itself on a first visit. Somebody already typing keeps the keys.
+    if (!isTyping(cameFrom)) bubble?.focus({ preventScroll: true })
     return () => {
-      const el = cameFrom.current
-      cameFrom.current = null
-      if (el?.isConnected && typeof el.focus === 'function') el.focus({ preventScroll: true })
+      // Only hand focus back if it is still ours to give: the page is live, and a reader
+      // who clicked into a field or onto a link mid-tour has put it where they want it.
+      const now = document.activeElement
+      const ours = !now || now === document.body || bubble?.contains(now)
+      if (ours && cameFrom?.isConnected && typeof cameFrom.focus === 'function') cameFrom.focus({ preventScroll: true })
     }
   }, [shown])
 

@@ -21,7 +21,7 @@ const show = () => render(<MemoryRouter><TourOverlay /></MemoryRouter>)
 
 describe('TourOverlay keyboard focus', () => {
   beforeEach(() => {
-    document.body.innerHTML = '<button id="compass">tour</button><div id="anchor">here</div>'
+    document.body.innerHTML = '<button id="compass">tour</button><div id="anchor">here</div><input id="field" />'
     Element.prototype.scrollIntoView = vi.fn()
   })
 
@@ -41,5 +41,24 @@ describe('TourOverlay keyboard focus', () => {
     act(() => view.rerender(<MemoryRouter><TourOverlay /></MemoryRouter>))
     expect(document.querySelector('[role="dialog"]')).toBeNull()
     expect(document.activeElement).toBe(compass)
+  })
+
+  it('leaves focus alone when the reader moved it during the tour', () => {
+    document.getElementById('compass').focus()
+    tourState.current = running
+    const view = show()
+    const field = document.getElementById('field')
+    field.focus()
+    tourState.current = idle
+    act(() => view.rerender(<MemoryRouter><TourOverlay /></MemoryRouter>))
+    expect(document.activeElement).toBe(field)
+  })
+
+  it('does not take the keys from somebody typing when a tour starts by itself', () => {
+    const field = document.getElementById('field')
+    field.focus()
+    tourState.current = running
+    show()
+    expect(document.activeElement).toBe(field)
   })
 })
