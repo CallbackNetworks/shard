@@ -62,6 +62,7 @@ export default function Sidebar({ onOpenPalette }) {
                 key={to}
                 to={to}
                 className={isActive(to) ? 'kt-mini-nav-button is-active' : 'kt-mini-nav-button'}
+                aria-current={isActive(to) ? 'page' : undefined}
                 aria-label={t(labelKey)}
                 title={t(labelKey)}
                 data-tour={tour}

@@ -872,6 +872,11 @@ html:has(.kt-share-page) body {
 .kt-mini-nav-button.is-active .kt-rail-label {
   font-weight: 500;
 }
+/* Ink on paper: the step from muted to ink is smaller than it is in the dark, so the
+   page you are on is set a weight heavier. */
+[data-theme="light"] .kt-mini-nav-button.is-active .kt-rail-label {
+  font-weight: 650;
+}
 .kt-mini-nav {
   display: grid;
   align-content: start;

@@ -62,6 +62,8 @@ which `docker compose up -d --build` on its own does not — see
 - A focused select or text field shows a ring, not only a slightly darker border.
 - On a phone, Tab no longer walks through the closed menu's links before reaching the page.
 - The share page's status chart has readable axis and legend text (it was 8–9px at under 3:1).
+- The rail marks the page you are on with `aria-current`, and sets it a weight heavier in
+  the light theme, where ink against muted ink is a smaller step than it is in the dark.
 - On a phone, text scrolled up to the menu, tour and bell buttons goes under a band of the
   page's ground instead of showing through them; the menu button is square and solid like
   the other two.
