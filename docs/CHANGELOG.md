@@ -15,6 +15,8 @@ which `docker compose up -d --build` on its own does not — see
 ## [Unreleased]
 
 ### Changed
+- The Activity and Goals pages stand back far enough that the whole range is inside the
+  frame; the nearest mountain used to be cut in half by the right edge.
 - Email notifications are logged as deliveries (ADR-0188). The delivery page reads an email
   integration like any other place: arrived means the mail server took it, a refused mail
   is tried again on the webhook schedule, and one with no recipients or no mail server is

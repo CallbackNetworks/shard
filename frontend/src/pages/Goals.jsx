@@ -24,7 +24,7 @@ import s from '../components/goals/Goals.module.css'
 
 const SEGMENTS = ['headlines', 'landing', 'all']
 const NEAR = { at: 0.5, zoom: 2, most: 3.2, foot: 0.56, top: 104, phone: { at: 0.5, zoom: 1, most: 2.6, foot: 0.54, top: 104 } }
-const FAR = { wide: true, zoom: 1.15, foot: 0.72 }
+const FAR = { wide: true, zoom: 0.93, foot: 0.72 }
 const NONE = []
 const UNDO_FOR = 8000
 
