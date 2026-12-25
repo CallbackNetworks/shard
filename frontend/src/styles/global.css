@@ -197,6 +197,7 @@
   /* A scene on paper (ADR-0187). Every scene stylesheet names these with its dark
      value as the fallback, so the dark theme is whatever that file says and this
      block is the whole light one. */
+  --kt-top-ground: #fafafa;
   --sc-ink: #1b1d20;
   --sc-top: #000000;
   --sc-soft: #33383d;
@@ -2369,6 +2370,19 @@ select[style*="border-radius"],
   .mobile-menu-btn {
     display: flex !important;
   }
+  .mobile-top-band {
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 58px;
+    z-index: 180;
+    pointer-events: none;
+    background: linear-gradient(to bottom, var(--kt-top-ground, var(--kt-bg)) 0 78%, transparent);
+    opacity: 0;
+    transition: opacity 0.18s;
+  }
+  .mobile-top-band.is-on {
+    opacity: 1;
+  }
   .page-content {
     padding: 16px 12px !important;
   }  .kt-map-graph {
@@ -2385,6 +2399,7 @@ select[style*="border-radius"],
 }
 @media (min-width: 769px) {
   .mobile-overlay { display: none !important; }
+  .mobile-top-band { display: none; }
   .mobile-menu-btn { display: none !important; }
 }
 

@@ -110,6 +110,14 @@ function Layout() {
   // Close sidebar on route change (mobile)
   const location = useLocation()
   useEffect(() => { setSidebarOpen(false) }, [location.pathname])
+  // Whether the page has been scrolled, for the band under the phone's floating buttons:
+  // at the top of a page there is nothing to hide, and on a scene the band would show.
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => { setScrolled(false) }, [location.pathname])
+  const onScrollAny = useCallback((e) => {
+    const el = e.target === document ? document.scrollingElement : e.target
+    if (el && typeof el.scrollTop === 'number') setScrolled(el.scrollTop > 8)
+  }, [])
   // There was an effect here forcing `data-motion="full"` on mount. It overrode
   // both the in-app "reduce motion" switch and the system setting on every load,
   // so no motion preference ever took effect (ADR-0174). `applyUiPrefs` owns it.
@@ -148,14 +156,18 @@ function Layout() {
         aria-label={sidebarOpen ? 'Close menu' : 'Open menu'}
         aria-expanded={sidebarOpen}
         style={{
-          display: 'none', position: 'fixed', top: 10, left: 10, zIndex: 210,
-          width: 36, height: 36, borderRadius: 8, border: 'none',
-          background: theme.hover, color: theme.text, cursor: 'pointer',
+          display: 'none', position: 'fixed', top: 12, left: 12, zIndex: 210,
+          width: 34, height: 34, borderRadius: 0, border: '1px solid var(--kt-line)',
+          background: 'var(--kt-elev)', color: theme.text, cursor: 'pointer',
           alignItems: 'center', justifyContent: 'center', fontSize: 18,
         }}
       >
         {sidebarOpen ? '\u2715' : '\u2630'}
       </button>
+      {/* On a phone the menu, tour and bell buttons float over the page. This is the
+          ground they stand on, so a line scrolled up to them goes under it and not
+          through them. */}
+      <div className={`mobile-top-band${scrolled ? ' is-on' : ''}`} aria-hidden="true" />
       {/* Mobile overlay */}
       <div
         className="mobile-overlay"
@@ -171,7 +183,7 @@ function Layout() {
       <div className={`layout-sidebar${sidebarOpen ? ' open' : ''}`}>
         <Sidebar onOpenPalette={openPalette} />
       </div>
-      <main id="main-content" className="layout-main" role="main" style={{ flex: 1, overflow: 'auto', background: theme.bgAlt }}>
+      <main id="main-content" className="layout-main" role="main" onScrollCapture={onScrollAny} style={{ flex: 1, overflow: 'auto', background: theme.bgAlt }}>
         <div key={location.pathname} className="kt-route-shell">
           <Suspense fallback={<LoadingSpinner />}>
             <Routes>
