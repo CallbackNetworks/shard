@@ -136,6 +136,25 @@ export function plateWords(board, c) {
   return { ...out, tag: tag(r.s), title, lines: [t(`deliveries.${r.s}More`)], actions: [link(t('deliveries.open'))] }
 }
 
+/**
+ * One place in a line, for a card that already carries its name (the integrations page):
+ * how it stands, why, and whether that is trouble. A place switched off says nothing;
+ * what it sent before can still be looked up.
+ */
+export function standingOf(b, c) {
+  const { r, p } = b, { t } = c
+  if (r.s === 'off') return { head: '', more: '', bad: false, missed: 0, any: p.sent.length > 0 }
+  const events = (r.ev || []).map(ev => eventName(ev, t)).join(t('deliveries.or'))
+  const missed = r.m?.length || 0
+  const key = r.s === 'holes' ? (r.once ? 'hole' : 'holeMany') : r.s === 'last1' && r.ev ? 'lastEv' : r.s
+  const head = t(`deliveries.is.${key}`, { events, count: missed, when: r.s === 'holes' ? on(r.since, c) : r.since ? when(r.since, c) : '' })
+  const past = ['holes', 'back', 'backEv'].includes(r.s)
+  // A fragment beside a link, so it ends without the full stop a sentence on a plate has.
+  const more = (r.s === 'fine' ? t('deliveries.total', { count: p.sent.length })
+    : r.why ? t(`deliveries.${past ? 'was' : 'why'}.${r.why}`) : '').replace(/[。.]$/, '')
+  return { head, more, bad: BAD.includes(r.s), missed, any: p.sent.length > 0 }
+}
+
 /** What stands under a place's name: only what is wrong with it. */
 export function underOf(b, { t }) {
   const { r, p } = b

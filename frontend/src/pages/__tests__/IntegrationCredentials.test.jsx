@@ -62,8 +62,7 @@ vi.mock('../../api/client', () => ({
   getIntegrationSources: vi.fn(),
 }))
 
-vi.mock('../../components/integrations/DeliveryLog', () => ({ default: () => null }))
-vi.mock('../../components/integrations/HealthStats', () => ({ default: () => null }))
+vi.mock('../../components/integrations/Arrives', () => ({ default: () => null }))
 
 const { default: Integrations } = await import('../Integrations')
 

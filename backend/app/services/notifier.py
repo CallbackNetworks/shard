@@ -685,7 +685,15 @@ async def fire_test_notification(integration: Integration, db: Session | None = 
 
     if db:
         success = await _dispatch_webhook(db, integration, "test", payload)
-        return {"success": success}
+        # The answer is on the row the attempt just wrote: say it, so the page can.
+        row = (
+            db.query(WebhookDelivery)
+            .filter(WebhookDelivery.integration_id == integration.id, WebhookDelivery.event == "test")
+            .order_by(WebhookDelivery.created_at.desc())
+            .first()
+        )
+        got = {"success": success, "status_code": row.status_code if row else None}
+        return got if success else {**got, "error": (row.error if row else None) or "No response"}
 
     try:
         body_bytes = json.dumps(payload, separators=(",", ":")).encode()

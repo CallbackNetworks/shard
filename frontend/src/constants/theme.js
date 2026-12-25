@@ -183,19 +183,3 @@ export const DECISION_STATUS_COLORS = {
   deprecated: { bg: STATUS_BG.todo,        color: STATUS_COLOR.todo,        border: `1px solid ${STATUS_COLOR.todo}` },
   superseded: { bg: STATUS_BG.todo,        color: STATUS_COLOR.todo,        border: `1px dashed ${STATUS_COLOR.todo}` },
 }
-
-// Webhook delivery status chips/dots (Integrations page).
-export const DELIVERY_STATUS_COLORS = {
-  success: { bg: STATUS_BG.done, color: STATUS_COLOR.done, dot: STATUS_COLOR.done },
-  failed:  { bg: STATUS_BG.failed, color: STATUS_COLOR.failed, dot: STATUS_COLOR.failed },
-  dead:    { bg: STATUS_BG.failed, color: STATUS_COLOR.failed, dot: STATUS_COLOR.failed },
-  pending: { bg: STATUS_BG.in_progress, color: STATUS_COLOR.in_progress, dot: STATUS_COLOR.in_progress },
-}
-
-// Webhook delivery text colors (WebhookLogs page renders `dead` muted, not red).
-export const DELIVERY_STATUS_TEXT = {
-  success: STATUS_COLOR.done,
-  failed: STATUS_COLOR.failed,
-  dead: '#6b7280',
-  pending: STATUS_COLOR.in_progress,
-}

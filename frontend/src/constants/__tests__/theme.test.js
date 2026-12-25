@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   DARK, BRAND, STATUS_COLS, STATUS_MAP, PRIORITY, LABEL_PALETTE, STATUS_COLOR,
-  GOAL_STATUS_COLORS, DECISION_STATUS_COLORS, DELIVERY_STATUS_COLORS, DELIVERY_STATUS_TEXT,
+  GOAL_STATUS_COLORS, DECISION_STATUS_COLORS,
 } from '../theme'
 
 describe('theme constants', () => {
@@ -55,14 +55,5 @@ describe('theme constants', () => {
     for (const key of ['proposed', 'accepted', 'deprecated', 'superseded']) {
       expect(DECISION_STATUS_COLORS[key].border).toBeTruthy()
     }
-  })
-
-  it('DELIVERY_STATUS maps cover every delivery status', () => {
-    for (const key of ['success', 'failed', 'dead', 'pending']) {
-      expect(DELIVERY_STATUS_COLORS[key].dot).toBeTruthy()
-      expect(DELIVERY_STATUS_TEXT[key]).toBeTruthy()
-    }
-    // WebhookLogs renders dead deliveries muted, not failure-red.
-    expect(DELIVERY_STATUS_TEXT.dead).toBe('#6b7280')
   })
 })

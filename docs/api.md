@@ -304,7 +304,10 @@ the checkbox list cannot drift from what the notifier delivers (ADR-0047). See
 #### `DELETE /integrations/{id}`
 
 #### `POST /integrations/{id}/test`
-Fires a test notification. Returns `{ "ok": true }` or error detail.
+Fires a test notification and logs it as a delivery. Returns `{ "success": true, "status_code": 204 }`
+for a webhook the target took, `{ "success": false, "status_code": 404, "error": "HTTP 404" }`
+for one it did not (`status_code` is `null` when nothing answered), and
+`{ "success": true, "recipients": [...] }` for an email.
 
 #### `GET /integrations/templates` · `GET /integrations/templates/{id}`
 Pre-built integration configurations (Slack, Discord, …) to start from.

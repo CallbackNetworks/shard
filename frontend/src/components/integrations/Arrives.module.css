@@ -1,0 +1,48 @@
+/* One line under an integration: how its deliveries stand, and the way to them. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  margin: 16px 0 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.head {
+  color: var(--kt-ink);
+}
+
+/* Rose says failed, and only that. */
+.bad {
+  color: var(--kt-status-failed);
+}
+
+.rest {
+  color: var(--kt-muted);
+}
+
+.rest a {
+  margin-left: 14px;
+  color: inherit;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rest a:first-child {
+  margin-left: 0;
+}
+
+.rest a:hover,
+.rest a:focus-visible {
+  color: var(--kt-ink);
+}
+
+/* On a phone the standing takes its own row; the reason and the link read on as one. */
+@media (max-width: 480px) {
+  .head,
+  .bad {
+    flex-basis: 100%;
+  }
+}

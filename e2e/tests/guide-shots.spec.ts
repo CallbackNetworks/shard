@@ -233,7 +233,6 @@ test.describe('guide screenshots', () => {
       ['/activity', '11-activity'],
       ['/assistant', '12-assistant'],
       ['/workflow-rules', '13-workflow-rules'],
-      ['/integrations', '14-integrations'],
       ['/identities', '15-identities'],
       ['/graph-types', '16-item-types'],
       ['/explorer', '17-node-explorer'],
@@ -283,6 +282,19 @@ test.describe('guide screenshots', () => {
     await open(page, '/webhook-logs')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Build')
     await shoot(page, '23-webhook-logs')
+
+    // The integrations page says the same reading in one line per card (ADR-0189), so its
+    // picture is taken from the same places: a card and its line must agree with the page
+    // above.
+    const kinds: Record<string, string> = { chat: 'slack' }
+    const cards = summary.places.map(p => ({
+      id: p.id, name: p.name, type: kinds[p.id] || 'webhook', url: `https://${p.host}/hooks/shard`, events: p.events,
+      active: true, project_id: null, email_to: null, auth_type: 'bearer', auth_config: {}, custom_headers: {}, secret_set: true, template_id: null,
+    }))
+    await page.route(url => url.pathname === '/api/integrations', route => (route.request().method() === 'GET' ? route.fulfill({ json: cards }) : route.fallback()))
+    await open(page, '/integrations')
+    await expect(page.getByRole('link', { name: /not delivered/ }).first()).toBeVisible()
+    await shoot(page, '14-integrations')
   })
 
   /**

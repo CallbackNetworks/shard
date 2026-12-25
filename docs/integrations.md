@@ -367,8 +367,9 @@ Add arbitrary HTTP headers to outbound requests. Useful for:
 ### Viewing Logs
 
 In the UI, **Webhook Logs** shows one line per integration and says which one is not being
-reached, since when and why; its **Delivery log** tab lists every delivery. Per integration:
-**Integrations** → click an integration → **Recent Deliveries**. Use the dropdown filters to narrow by event type or status.
+reached, since when and why; its **Delivery log** tab lists every delivery. Each card on
+**Integrations** says in one line how that integration's deliveries stand and links to them
+in the delivery log, where the list can be narrowed to what was not delivered.
 
 Via API:
 ```bash

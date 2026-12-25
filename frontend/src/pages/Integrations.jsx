@@ -11,8 +11,7 @@ import {
 import { globalAddToast } from '../context/ToastContext'
 import { BRAND, DARK } from '../constants/theme'
 import FormModal from '../components/shared/FormModal'
-import DeliveryLog from '../components/integrations/DeliveryLog'
-import HealthStats from '../components/integrations/HealthStats'
+import Arrives from '../components/integrations/Arrives'
 import useBreakpoint from '../hooks/useBreakpoint'
 import { useInvalidatingMutation } from '../hooks/useCrudMutations'
 import EmptyState from '../components/shared/EmptyState'
@@ -385,23 +384,25 @@ export default function Integrations() {
 
   const createMut = useInvalidatingMutation({
     mutationFn: createIntegration,
-    invalidateKeys: [['integrations']],
+    invalidateKeys: [['integrations'], qk.deliverySummary()],
     successMessage: t('integrations.createdSuccess'),
     onSuccess: (data) => { setModal(null); _checkSmtpWarning(data) },
   })
   const updateMut = useInvalidatingMutation({
     mutationFn: ({ id, data }) => updateIntegration(id, data),
-    invalidateKeys: [['integrations']],
+    invalidateKeys: [['integrations'], qk.deliverySummary()],
     successMessage: t('integrations.updatedSuccess'),
     onSuccess: (data) => { setModal(null); _checkSmtpWarning(data) },
   })
   const deleteMut = useInvalidatingMutation({
     mutationFn: deleteIntegration,
-    invalidateKeys: [['integrations']],
+    invalidateKeys: [['integrations'], qk.deliverySummary()],
     successMessage: t('integrations.deletedSuccess'),
   })
   const testMut = useInvalidatingMutation({
     mutationFn: testIntegration,
+    // A test is a delivery too (ADR-0188), so the line under the card may have changed.
+    invalidateKeys: [qk.deliverySummary()],
     onSuccess: (data, id) => setTestResults(r => ({ ...r, [id]: data })),
   })
 
@@ -506,8 +507,7 @@ export default function Integrations() {
                       <span key={ev} className={s.eventTag}>{ev}</span>
                     ))}
                   </div>
-                  {/* Health stats */}
-                  <HealthStats integrationId={intg.id} />
+                  <Arrives integrationId={intg.id} name={intg.name} active={intg.active} />
                 </div>
                 <div className={s.cardActions}>
                   {intg.template_id && (
@@ -541,7 +541,6 @@ export default function Integrations() {
                   }
                 </div>
               )}
-              <DeliveryLog integrationId={intg.id} />
             </div>
           ))}
         </div>

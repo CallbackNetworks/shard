@@ -267,16 +267,12 @@ export const dismissNotification = (id) => api.delete(`/notifications/${id}`)
 export const getAllDeliveries = (params = {}) =>
   api.get('/deliveries', { params }).then(r => r.data)
 export const getDeliverySummary = () => api.get('/deliveries/summary').then(r => r.data)
-export const getDeliveries = (integrationId, params = {}) =>
-  api.get(`/integrations/${integrationId}/deliveries`, { params }).then(r => r.data)
 export const retryDelivery = (deliveryId) =>
   api.post(`/deliveries/${deliveryId}/retry`).then(r => r.data)
 export const purgeDeliveries = (olderThanDays = 30) =>
   api.delete('/deliveries', { params: { older_than_days: olderThanDays } })
 export const bulkRetryDeliveries = (integrationId) =>
   api.post(`/integrations/${integrationId}/retry-all`).then(r => r.data)
-export const getIntegrationHealth = (integrationId) =>
-  api.get(`/integrations/${integrationId}/health`).then(r => r.data)
 
 // Subscribable event types, served by the notifier so the UI keeps no copy (ADR-0047)
 export const getIntegrationEvents = () =>

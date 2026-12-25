@@ -252,6 +252,29 @@ class TestDispatchWebhook:
         assert "Connection refused" in delivery.error
 
     @pytest.mark.asyncio
+    async def test_a_logged_test_says_what_came_back(self, db, integration):
+        """The page prints the code or the reason; a bare success flag left both blank."""
+        from app.services.notifier import fire_test_notification
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 204
+        mock_resp.text = ""
+        mock_resp.is_success = True
+        with patch("app.services.notifier.httpx.AsyncClient") as mock_client:
+            mock_instance = AsyncMock()
+            mock_instance.post.return_value = mock_resp
+            mock_instance.__aenter__ = AsyncMock(return_value=mock_instance)
+            mock_instance.__aexit__ = AsyncMock(return_value=False)
+            mock_client.return_value = mock_instance
+            assert await fire_test_notification(integration, db=db) == {"success": True, "status_code": 204}
+
+            mock_instance.post.side_effect = httpx.ConnectError("Connection refused")
+            got = await fire_test_notification(integration, db=db)
+        assert got["success"] is False
+        assert got["status_code"] is None
+        assert "Connection refused" in got["error"]
+
+    @pytest.mark.asyncio
     async def test_max_attempts_marks_dead(self, db, integration):
         delivery = WebhookDelivery(
             integration_id=integration.id,

@@ -39,6 +39,9 @@ explicitly.
 
 ![Webhook deliveries](/guide/23-webhook-logs.png)
 
+Each integration's card on this page says in one line how its deliveries stand, and links
+to them. The rest is on **Webhook Logs**.
+
 **Webhook Logs** opens on the delivery status. Each integration has one line covering the
 last two weeks; it rises with the number of notifications delivered and breaks where
 delivery stopped. Each mark under a line is one notification that was not delivered. The
