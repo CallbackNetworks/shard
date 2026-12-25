@@ -13,8 +13,8 @@ the rest of the app went to paper and these pages stayed black, so choosing ligh
 white rail beside a dark Overview, a dark Hierarchy, a dark Analytics.
 
 A prototype put them on paper and went to three reviewers (somebody using it in daylight, an
-art director, an interface reviewer measuring contrast). The owner approved it, and asked in
-the same breath for the faces of the mountain to be fainter in both themes.
+art director, an interface reviewer measuring contrast). The owner approved it, and said in
+the same breath that the faces of the mountain were too solid in both themes.
 
 ## Decision
 **A scene has two palettes and one stylesheet.** Every colour a scene uses is written as
@@ -29,8 +29,10 @@ lifted (`0.3 + 0.7·a^0.6`) because ink on white reads weaker than light on blac
 alpha. The shape, the slices and the camera do not change. A change of theme is a resize:
 the scene's box moves with the rail.
 
-**Faces are faint in both themes.** `FACE` went from 0.26 to 0.12. A face is there to hide
-what stands behind it; at 0.26 the near mountain read as a solid.
+**The mountain is lines, in both themes.** A face used to take a light of its own, fading
+down from its line. Fainter, fading sooner and following the line were each tried and each
+still read as a stack of boards or curtains, because a face has the shape of a whole slice.
+A face now only hides what stands behind it; depth is the lines' spacing and strength.
 
 **Boards are paper slabs.** On white a translucent panel has no edge, so on paper a board,
 the running order and the bar along the bottom carry a hairline (`--sc-rule`); in the dark

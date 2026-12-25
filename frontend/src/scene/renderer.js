@@ -1,7 +1,7 @@
 import { GRID, SUN } from './terrain'
 
 // The land is drawn as slices (ADR-0180): cross-sections a fixed distance apart, each a
-// thin line with a face fading down from it, the nearer ones covering the further. A
+// thin line over a face that hides what is behind it, the nearer ones covering the further. A
 // lit mesh was drawn here before, and a mountain filmed close showed the grid it was
 // made of. A line stays a line at any distance. Plain 2D canvas, no WebGL.
 
@@ -21,8 +21,6 @@ const INK = '236,238,240'
 const PAPER_INK = '27,29,32'
 // The palette says so itself: a scene that keeps the dark (the share page) unsets it.
 const onPaper = canvas => getComputedStyle(canvas).getPropertyValue('--sc-paper').trim() === '1'
-// Faint: a face is there to hide what stands behind it, not to be a surface.
-const FACE = 0.12
 
 const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
 
@@ -146,7 +144,7 @@ export function createRenderer(canvas) {
   const draw = ({ camera: c, distance = 0, spots = [], sel = 0, rise = 1, solo = 0, quiet = [] }) => {
     const { width, height } = canvas
     if (!width || !height) return
-    const paper = onPaper(canvas), ink = paper ? PAPER_INK : INK, face = paper ? PAPER_INK : '255,255,255'
+    const paper = onPaper(canvas), ink = paper ? PAPER_INK : INK
     if (skyKey !== `${width}x${height}${paper}`) {
       skyKey = `${width}x${height}${paper}`
       paintSky(sky, width, height, paper)
@@ -198,18 +196,10 @@ export function createRenderer(canvas) {
         for (let i = 0; i < m; i++) g.lineTo(X[i], Y[i])
         g.lineTo(f1[0], f1[1])
         g.closePath()
-        // The face first hides what stands behind it, then takes its own light.
+        // The face only hides what stands behind it. It takes no light of its own: filled,
+        // flat or fading, a stack of faces read as boards (ADR-0187).
         g.fillStyle = skyFill
         g.fill()
-        // A low slice has a faint face, so the foot dissolves into the floor.
-        const glow = FACE * Math.min(1.2, weigh(r.top)) * air * ss(0.1, 0.5, r.h[r.top])
-        if (glow > 0.004 && bottom - top > 1) {
-          const fade = g.createLinearGradient(0, top, 0, bottom)
-          fade.addColorStop(0, `rgba(${face},${(paper ? Math.max(0.03, glow) : glow).toFixed(3)})`)
-          fade.addColorStop(1, `rgba(${face},0)`)
-          g.fillStyle = fade
-          g.fill()
-        }
         let most = 0
         for (let i = 0; i < m; i++) {
           const v = Math.min(LEVELS - 1, Math.floor(Math.min(1, r.base[at[i]] * weigh(at[i]) * air) * LEVELS))
