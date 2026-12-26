@@ -512,3 +512,29 @@
     grid-column: 1 / -1;
   }
 }
+/* Narrower than this the sentence does not fit beside the three tabs, so it stands under
+   them, and what is focused on under that. */
+@media (max-width: 380px) {
+  .sum.onNow {
+    top: 92px;
+  }
+  .sum.onNow ~ .focus {
+    top: 160px;
+  }
+}
+/* On a short screen the land is small and its name stands higher, so the two lines close
+   up. With a focus to name there is room for one of the two: the way out of the focus
+   stays and the sentence goes, as it does on the other tabs of a phone. */
+@media (max-width: 380px) and (max-height: 680px) {
+  .sum.onNow {
+    top: 90px;
+    padding: 0;
+    line-height: 22px;
+  }
+  .sum.onNow:has(~ .focus) {
+    display: none;
+  }
+  .sum.onNow ~ .focus {
+    top: 88px;
+  }
+}

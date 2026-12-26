@@ -579,8 +579,10 @@
     min-height: 44px;
   }
 }
+/* A phone has neither a rail nor a button in the bottom corner (ADR-0192). */
 @media (max-width: 768px) {
   .list .undo {
+    right: 16px;
     left: 16px;
   }
 }

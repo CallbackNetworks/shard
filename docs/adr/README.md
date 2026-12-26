@@ -193,3 +193,4 @@
 | [0189](0189-an-integration-says-once-whether-it-arrives.md) | 整合頁每張卡片只用一句話說送達狀況（沿用 Webhook 紀錄頁的判讀與用字），附連結到該整合的紀錄；成功率那一行和卡片裡的舊表格拿掉 | Accepted | 2026-12-25 |
 | [0190](0190-a-test-is-not-a-notification.md) | 測試通知留在紀錄裡，但不算進送達狀況：摘要不含測試、失敗不重試、補送時跳過 | Accepted | 2026-12-25 |
 | [0191](0191-a-batch-is-announced-after-it-is-saved.md) | 一次建立多筆任務時，通知的紀錄跟著同一個交易寫入，commit 之後才送出；中途失敗就什麼都不留、也不通知 | Accepted | 2026-12-26 |
+| [0192](0192-a-phone-keeps-its-buttons-along-the-top.md) | 手機上助理按鈕從右下角移到頂端那一排（導覽、助理、鈴鐺），底部不再有固定的東西蓋住最右欄；桌面不變 | Accepted | 2026-12-26 |

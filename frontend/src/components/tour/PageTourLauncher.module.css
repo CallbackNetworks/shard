@@ -51,10 +51,9 @@
   cursor: default;
 }
 
-/* On a phone the bell moves to right: 52px (the menu sits top-left). */
+/* On a phone the assistant's button stands between this and the bell (ADR-0192). */
 @media (max-width: 768px) {
   .launcher {
-    top: 8px;
-    right: 94px;
+    right: 96px;
   }
 }

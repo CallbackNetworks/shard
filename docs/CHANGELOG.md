@@ -15,6 +15,11 @@ which `docker compose up -d --build` on its own does not — see
 ## [Unreleased]
 
 ### Changed
+- On a phone the assistant's button is in the top row, between the tour and the bell,
+  instead of floating in the bottom right corner, where it covered the last column of a
+  list while it was scrolled. The three buttons now sit on one line, the button stays in
+  place while the assistant is open and closes it, and the open panel runs edge to edge.
+  Desktop is unchanged (ADR-0192).
 - A failed test says why in the delivery page's own words ("Test not delivered. Could not
   connect.") instead of the error text the server caught, and a test mail no longer reads
   "Test sent (HTTP )". `POST /integrations/{id}/test` adds `why` (the reason as the
@@ -75,6 +80,8 @@ which `docker compose up -d --build` on its own does not — see
   stops at the first failure; its result adds `stopped`, `remaining` and `why`.
 
 ### Fixed
+- On a phone narrower than about 375px the Overview's sentence was printed over the Tasks
+  tab. It now stands under the tabs there (ADR-0192).
 - **A batch that fails half way no longer keeps its first half** (ADR-0191). With an
   integration listening for `task.created`, an import, `tasks/bulk`, a duplicated cycle or
   the assistant's batch committed after each task, because the notifier committed its own

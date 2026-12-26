@@ -1319,7 +1319,7 @@ html:has(.kt-share-page) body {
   scroll-padding-bottom: var(--kt-bottom-gutter, 76px);
 }
 :root {
-  /* The assistant button (bottom 20px, 44px tall) sits over the page's last rows. */
+  /* The assistant button (bottom 8px, 36px tall) sits over the page's last rows. */
   --kt-bottom-gutter: 76px;
 }
 /* The rail reserves its gutter as padding on the page rather than as a column
@@ -2324,10 +2324,10 @@ select[style*="border-radius"],
 
 /* Mobile responsive */
 @media (max-width: 768px) {
-  /* The watch row and its disclosure are both hidden on a phone, so the gutter is
-     fixed here — the desktop `[data-watch="open"]` rule would otherwise still win. */
+  /* Nothing is fixed along the bottom of a phone: the assistant's button is in the top
+     row there (ADR-0192). */
   :root {
-    --kt-bottom-gutter: 72px;
+    --kt-bottom-gutter: 24px;
   }
   /* On a phone the activity strip is the app bar: tall enough to hold the menu
      button on the left and the tour + bell buttons on the right, with the text
@@ -2418,9 +2418,28 @@ select[style*="border-radius"],
 .kt-assistant-fab,
 .kt-assistant-panel {
   position: fixed;
+  z-index: 290;
+}
+.kt-assistant-fab {
   bottom: 8px;
   right: 8px;
-  z-index: 290;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: var(--kt-elev);
+  color: var(--kt-muted);
+  cursor: pointer;
+}
+/* The open panel stands in the button's corner. */
+.kt-assistant-fab[aria-expanded="true"] {
+  display: none;
+}
+.kt-assistant-panel {
+  bottom: 20px;
+  right: 20px;
 }
 .kt-assistant-fab:hover {
   color: var(--kt-ink) !important;
@@ -2436,21 +2455,36 @@ select[style*="border-radius"],
   z-index: 310;
 }
 @media (max-width: 768px) {
-  .kt-notification-center {
-    top: 8px;
-    right: 52px;
+  /* On a phone the assistant's button joins the tour and the bell along the top
+     (ADR-0192). In the bottom corner it stood over the last column of whatever was
+     being read, and a phone has no margin to give it. */
+  .kt-assistant-fab {
+    top: 12px;
+    right: 54px;
+    bottom: auto;
+    z-index: 300;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--kt-line);
   }
-  .kt-assistant-fab,
-  .kt-assistant-panel {
-    bottom: 12px;
-    right: 12px;
+  .kt-assistant-fab svg {
+    width: 15px;
+    height: 15px;
   }
+  /* It keeps its place while the panel is open, and closes it. */
+  .kt-assistant-fab[aria-expanded="true"] {
+    display: flex;
+    background: var(--kt-elev-2);
+    color: var(--kt-ink);
+  }
+  /* Edge to edge under the top row: with a margin, the page showed through beside it. */
   .kt-assistant-panel {
-    width: calc(100vw - 24px) !important;
-    height: calc(100vh - 80px) !important;
+    inset: 58px 0 0;
+    width: auto !important;
+    height: auto !important;
     max-width: none !important;
-    bottom: 12px;
-    right: 12px;
+    max-height: none !important;
+    border-width: 1px 0 0 !important;
   }
   .kt-offline-indicator {
     bottom: 72px;

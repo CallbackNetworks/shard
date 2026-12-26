@@ -40,28 +40,27 @@ export default function AssistantPanel() {
 
   if (onAssistantPage || uiPrefs.assistantFabHidden) return null
 
-  if (!open) {
-    return (
-      <button
-        className="kt-assistant-fab"
-        onClick={() => setOpen(true)}
-        title={t('assistant.title')}
-        aria-label={t('assistant.title')}
-        style={{
-          position: 'fixed', bottom: 8, right: 8, zIndex: 290,
-          width: 36, height: 36, background: DARK.elevated,
-          border: 'none', cursor: 'pointer', color: DARK.textMid,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}
-      >
-        <MessageCircle size={17} />
-      </button>
-    )
-  }
+  // Drawn while the panel is open too: on a phone it keeps its place in the top row and
+  // closes what it opened; on a desktop the panel stands where it was and the stylesheet
+  // hides it (ADR-0192).
+  const toggle = (
+    <button
+      className="kt-assistant-fab"
+      onClick={() => setOpen(v => !v)}
+      aria-expanded={open}
+      title={t('assistant.title')}
+      aria-label={t('assistant.title')}
+    >
+      <MessageCircle size={17} aria-hidden="true" />
+    </button>
+  )
+
+  if (!open) return toggle
 
   return (
+    <>
+    {toggle}
     <div className="kt-assistant-panel" style={{
-      position: 'fixed', bottom: 20, right: 20, zIndex: 290,
       width: 380, maxWidth: 'calc(100vw - 32px)', height: 560, maxHeight: 'calc(100vh - 40px)',
       display: 'flex', flexDirection: 'column',
       background: DARK.surface, border: `1px solid ${DARK.border}`,
@@ -179,5 +178,6 @@ export default function AssistantPanel() {
         </div>
       </div>
     </div>
+    </>
   )
 }
