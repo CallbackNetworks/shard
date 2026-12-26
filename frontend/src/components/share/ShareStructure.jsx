@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { buildShareSlice, SHARE_NODE_TYPES } from '../../utils/shareGraph'
 import { readWaits } from '../../utils/waitChains'
@@ -49,40 +49,61 @@ export default function ShareStructure({ read }) {
     if (!at) return null
     return view === 'where' ? litBy(work, at) : new Set([at, ...waits.after(at), ...waits.before(at)])
   }, [at, view, work, waits])
+  // Letting go puts the keyboard back on the row that was held.
+  const release = () => {
+    setPick({ view, at: null, copy: 0, open })
+    setTimeout(() => root.current?.querySelector(`button[data-id="${at}"]`)?.focus(), 0)
+  }
+  // Escape lets go of a row first, wherever the keyboard is; with nothing held it is the
+  // panel's, and closes it.
+  const letGo = useRef(release)
+  letGo.current = release
+  useEffect(() => {
+    if (!at) return undefined
+    const onKey = e => { if (e.key === 'Escape') { e.stopImmediatePropagation(); letGo.current() } }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [at])
+  // The words keep the most room they have needed in this view, so the rows under them
+  // move down at most once and never back up under a finger. A new width starts over.
+  const said = useRef(null)
+  const [room, setRoom] = useState({ view: null, width: 0, height: 0 })
+  // Measured after every render: what is said changes with what is held.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    const el = said.current
+    if (!el) return
+    const width = el.offsetWidth, height = el.offsetHeight
+    setRoom(was => (was.view === view && was.width === width ? (height > was.height ? { ...was, height } : was) : { view, width, height }))
+  })
   if (!view) return null
 
   const say = { t, types: TYPES, focusId: top, name }
-  const said = view === 'where' ? whereWords(work, at, say) : waitWords(waits, at || waits.first[0], !!at, say)
+  const words = view === 'where' ? whereWords(work, at, say) : waitWords(waits, at || waits.first[0], !!at, say)
   // Whose a project is, the page has said at its top: a project picked out is named, and
   // the sentence under it says how it stands. With nothing picked, the line under the
   // sentence says what a line is, which a visitor has not been told.
-  const spoken = view !== 'where' ? said
-    : !at ? { ...said, line: t('share.reading.lines') }
-      : work.isStation(at) ? said : { ...said, title: work.place(at).name }
+  const spoken = view !== 'where' ? words
+    : !at ? { ...words, line: t(work.rows.some(row => row.tasks.some(task => task.late != null)) ? 'share.reading.linesLate' : 'share.reading.lines') }
+      : work.isStation(at) ? words : { ...words, title: work.place(at).name }
   const choose = (id, _el, nth = 0) => setPick(id === at && nth === copy ? { view, at: null, copy: 0, open } : { view, at: id, copy: nth, open })
   const unfold = row => setPick({ view, at: null, copy: 0, open: row.path.at(-1) || 'loose' })
-  // Letting go puts the keyboard back on the row that was held.
-  const release = () => {
-    const held = at
-    setPick({ view, at: null, copy: 0, open })
-    setTimeout(() => root.current?.querySelector(`button[data-id="${held}"]`)?.focus(), 0)
-  }
-  // Escape lets go of a row first; with nothing held it is the panel's, and closes it.
-  const onKey = e => { if (e.key === 'Escape' && at) { e.stopPropagation(); release() } }
 
   return (
-    <div className={`${page.page} ${page.list} ${s.root}`} ref={root} onKeyDown={onKey}>
+    <div className={`${page.page} ${page.list} ${s.root}`} ref={root}>
       {views.length > 1 && (
         <nav className={s.tabs} aria-label={t('hierarchy.questions')}>
           {views.map(key => <button key={key} type="button" aria-current={view === key ? 'true' : undefined} data-label={t(`hierarchy.ask.${key}`)} onClick={() => setAsked(key)}>{t(`hierarchy.ask.${key}`)}</button>)}
         </nav>
       )}
-      <div className={s.words}>
-        <div role="status">
-          <h3>{spoken.title}</h3>
-          {spoken.line && <p>{spoken.line}</p>}
+      <div className={s.words} data-view={view} style={{ minHeight: room.view === view ? room.height : undefined }}>
+        <div ref={said}>
+          <div role="status">
+            <h3>{spoken.title}</h3>
+            {spoken.line && <p>{spoken.line}</p>}
+          </div>
+          {at ? <button type="button" onClick={release}>{t('hierarchy.showAll')}</button> : <span>{t('share.reading.pick')}</span>}
         </div>
-        {at && <button type="button" onClick={release}>{t('hierarchy.showAll')}</button>}
       </div>
       {view === 'where'
         ? <WhereList rows={rows} work={work} lit={lit} chosen={at} copy={copy} unit onPick={choose} onOpen={unfold} />

@@ -1763,6 +1763,8 @@
   "login.title": "Come in",
   "share.door.tasks": "The work",
   "share.reading.lines": "Each line is one unfinished task.",
+  "share.reading.linesLate": "Each line is one unfinished task. An orange end is a late one.",
+  "share.reading.pick": "Pick a row to follow it.",
   "share.section.structure": "Structure",
   "share.section.structureBlurb": "What holds what, and what waits on what. Pick a box to follow its lines.",
   "share.work.lateBy_one": "{{count}} day late",

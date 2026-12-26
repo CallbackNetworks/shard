@@ -54,6 +54,7 @@
 /* Both are set in the weight of the chosen one, unseen, so choosing moves neither. */
 .tabs {
   display: flex;
+  align-items: baseline;
   flex-wrap: wrap;
   gap: 0 28px;
   margin-bottom: 20px;
@@ -79,10 +80,12 @@
   font-weight: 500;
 }
 
-/* Room for the longest it gets, so the rows under it stay where a finger left them. */
 .words {
-  min-height: 136px;
   margin-bottom: 8px;
+}
+/* The first row of a chain has no room of its own over it, as a stop has. */
+.words[data-view='waits'] {
+  margin-bottom: 24px;
 }
 .words h3 {
   margin: 0;
@@ -98,7 +101,15 @@
   color: var(--soft);
   font-size: 16px;
   line-height: 1.5;
-  text-wrap: pretty;
+  text-wrap: balance;
+}
+/* One line under the sentence: what a row does, or the way back from one. */
+.words span {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--mut);
+  font-size: 15px;
 }
 .words button {
   min-height: 44px;
