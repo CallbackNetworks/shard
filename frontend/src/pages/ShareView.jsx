@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { getShareData } from '../api/client'
@@ -9,7 +9,7 @@ import ShareScene from '../components/share/ShareScene'
 import ShareScrollNav, { SECTIONS } from '../components/share/ShareScrollNav'
 import ShareWork from '../components/share/ShareWork'
 import ShareDecisions from '../components/share/ShareDecisions'
-import ShareMap, { hasMap } from '../components/share/ShareMap'
+import ShareStructure, { readStructure } from '../components/share/ShareStructure'
 import ShareActivityFeed, { publicActivity } from '../components/share/ShareActivityFeed'
 import SharePinGate from '../components/share/SharePinGate'
 import ShareChatWidget from '../components/share/ShareChatWidget'
@@ -125,7 +125,10 @@ function SharePage() {
   const color = identity?.color || 'var(--kt-hit, #f5f6f7)'
   // A nav entry whose section is not rendered is a button that does nothing when clicked,
   // so each entry follows the condition its section applies.
-  const hasGraph = hasMap(projects)
+  // Late is a matter of days, so the structure is read again when the day or the data changes.
+  const day = now.toDateString()
+  const structure = useMemo(() => readStructure(effectiveData, new Date(day)), [effectiveData, day])
+  const hasGraph = structure.views.length > 0
   const peekProject = projects.find(p => p.id === peek) || null
   const navSections = SECTIONS.filter(s => {
     if (s.key === 'decisions') return summary.total_decisions > 0
@@ -159,8 +162,8 @@ function SharePage() {
   // single screen opens them one at a time in a panel.
   const bodies = {
     graph: hasGraph && {
-      title: t('share.section.structure'), blurb: t('share.section.structureBlurb'),
-      body: <ShareMap payload={effectiveData} projects={projects} bp={bp} color={color} />,
+      title: t('share.section.structure'),
+      body: <ShareStructure read={structure} />,
     },
     analytics: hasAnalytics(analytics) && {
       title: t('share.section.analytics'), blurb: t('share.section.analyticsBlurb'),
@@ -212,7 +215,7 @@ function SharePage() {
   return (
     <div className={stage ? 'kt-share-page is-stage' : 'kt-share-page'} lang={lang} style={{ '--share-accent': color }}>
       <div id="share-section-overview">
-        <ShareScene identity={identity} projects={projects} summary={summary} now={now} doors={doors} onProject={openProject} />
+        <ShareScene identity={identity} projects={projects} range={effectiveData?.land} summary={summary} now={now} doors={doors} onProject={openProject} />
       </div>
 
       {/* One screen, nothing to scroll, where there is room for it: each door opens a

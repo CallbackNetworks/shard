@@ -74,7 +74,7 @@ export function buildShareSlice(payload) {
 
   for (const project of projects) {
     addNode({ id: project.id, type: 'project', title: project.name, status: project.status || 'active' })
-    if (owner?.id) addEdge(owner.id, project.id, 'owns')
+    if (owner?.id) addEdge(owner.id, project.id, 'contains')
 
     for (const task of project.tasks || []) {
       addNode({

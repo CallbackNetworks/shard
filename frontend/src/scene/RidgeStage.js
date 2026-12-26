@@ -417,7 +417,9 @@ export class RidgeStage {
     const end = toScreen(c, AXIS, 0, AXIS_Z)
     g += `<rect x="${end[0] - 2.5}" y="${end[1] - 2.5}" width="5" height="5" fill="var(--sc-ink, #eceeef)"/>`
     this.today.style.opacity = end[0] > 0 && end[0] < box.w + 4 ? 1 : 0
-    at(this.today, end[0], end[1] + 9, mid)
+    // The word is centred under the end of the axis, and stays whole when that end is
+    // near the edge of a phone.
+    at(this.today, Math.min(end[0], box.w - this.today.offsetWidth / 2 - 8), end[1] + 9, mid)
 
     for (const r of this.land.rows) {
       const on = r === this.shown, dot = !on && !this.open[r.id], b = this.tag[r.id]

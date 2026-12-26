@@ -5,12 +5,17 @@ import { stillNow } from '../hooks/useStillMotion'
 
 const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
 
+/** A land, and the name it is kept under: the day, and where everything on it stands. */
+export function named(land, now = new Date()) {
+  const shape = land.rows.map(r => `${r.z.toFixed(3)}:${r.xs.map(x => x.toFixed(3)).join(',')}`).join('|')
+  return { land, key: `${dayKey(now)}/${land.basis}/${shape}` }
+}
+
 /** The ground some projects stand on today, and the name it is kept under. */
 export function landFor(projects, only = null, now = new Date()) {
   const land = planLand(projects || [], now)
   if (only) land.rows = land.rows.filter(r => r.id === only)
-  const shape = land.rows.map(r => `${r.z.toFixed(3)}:${r.xs.map(x => x.toFixed(3)).join(',')}`).join('|')
-  return { land, key: `${dayKey(now)}/${land.basis}/${shape}` }
+  return named(land, now)
 }
 
 /** Raises the mountains of `ids` one after another, once the first picture is up. */

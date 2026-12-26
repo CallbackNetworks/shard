@@ -1,0 +1,85 @@
+/* The Structure section of a share page (ADR-0195). The rows and their lines are the
+   Hierarchy page's own (`structure/Structure.module.css`); this is the room they stand
+   in here, and the inks that page takes from its desk. */
+.root.root {
+  --ink: #eceeef;
+  --soft: #c9ced2;
+  --mut: #a3abb1;
+  --plate: #eceeef;
+  --on: #0b0c0e;
+  --line: rgba(255, 255, 255, 0.12);
+  --fail-ink: #f0808d;
+  --late: #ff9a4a;
+  --left: 0px;
+  display: block;
+  height: auto;
+  min-height: 0;
+  color: var(--ink);
+  font-size: 16px;
+}
+.root button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.root :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.root.root [data-tour='structure-map'] {
+  max-width: 720px;
+  margin: 0;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin-bottom: 20px;
+}
+/* One weight for both, so choosing one does not move the other. */
+.tabs button {
+  min-height: 44px;
+  color: var(--mut);
+  font-size: 16px;
+  font-weight: 500;
+}
+.tabs button:hover,
+.tabs button[aria-current] {
+  color: var(--ink);
+}
+
+.words {
+  max-width: 640px;
+  margin-bottom: 20px;
+}
+.words h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.words p {
+  margin: 8px 0 0;
+  color: var(--soft);
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.words button {
+  min-height: 44px;
+  color: var(--soft);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+.words button:hover {
+  color: var(--ink);
+}

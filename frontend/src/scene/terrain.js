@@ -54,7 +54,7 @@ export function planLand(projects, now = new Date()) {
   const oldest = flat.length ? Math.max(Math.min(...flat), floor.getTime()) : today - 90 * DAY
   const first = new Date(Math.min(oldest, today - 28 * DAY))
   const start = Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1)
-  const x = t => Math.max(0, Math.min(AXIS, (t - start) / (today - start) * AXIS))
+  const x = axis(start, today)
 
   const rows = projects
     .map((p, i) => {
@@ -66,11 +66,39 @@ export function planLand(projects, now = new Date()) {
   // Older pile-ups stand further back, so the recent ones are never hidden.
   rows.forEach((r, i) => { r.z = rows.length > 1 ? 0.2 + i * 5.6 / (rows.length - 1) : 3 })
 
+  return { basis, start, end: today, x, months: monthsOf(start, today, x), rows }
+}
+
+const axis = (start, today) => t => Math.max(0, Math.min(AXIS, (t - start) / (today - start) * AXIS))
+
+function monthsOf(start, today, x) {
   const months = []
   for (let d = new Date(start); d.getTime() < today; d.setUTCMonth(d.getUTCMonth() + 1)) {
     months.push({ t: d.getTime(), x: x(d.getTime()) })
   }
-  return { basis, start, end: today, x, months, rows }
+  return months
+}
+
+/**
+ * The same land from places worked out elsewhere (ADR-0195). A share page holds one
+ * project, or one person's, and where a mountain stands depends on all of the owner's;
+ * so the server, which has them all (`services/land.py`, this file's twin), says where
+ * the axis starts and which row each project is given, and today is the reader's own.
+ *
+ * @param {{basis:'due'|'added', start:number}} range
+ * @param {{id:string, name:string, z:number|null, anchors:number[]}[]} placed
+ */
+export function landFrom(range, placed, now = new Date()) {
+  const today = startOfDay(now), start = Math.min(range?.start ?? today - 90 * DAY, today - DAY)
+  const x = axis(start, today)
+  const rows = (placed || [])
+    .map(p => {
+      const xs = (p.anchors || []).filter(t => t <= today).map(x).sort((a, b) => a - b)
+      return { id: p.id, name: p.name, xs, mid: xs[xs.length >> 1], z: p.z }
+    })
+    .filter(r => r.xs.length && r.z != null)
+    .sort((a, b) => a.z - b.z)
+  return { basis: range?.basis || 'added', start, end: today, x, months: monthsOf(start, today, x), rows }
 }
 
 /** Where a row is highest, found on the finished ground rather than guessed. */

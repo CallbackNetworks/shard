@@ -1,27 +1,28 @@
 import { useMemo } from 'react'
-import useRidge from '../../scene/useRidge'
+import { landFrom } from '../../scene/terrain'
+import useRidge, { named } from '../../scene/useRidge'
 import { ShareLangSwitch, useShareT } from './shareLang'
 import s from '../overview/OverviewScene.module.css'
 import own from './ShareScene.module.css'
 
-// One project alone is stood closer to; several share the whole width.
-const ALONE = { at: 0.56, zoom: 1.45 }
 const open = task => task.status !== 'done' && task.status !== 'failed'
 
 /**
  * What a visitor meets: the same land the owner works over, and one sentence saying
  * where things stand (ADR-0178). Everything else is a door on the right.
  *
- * The land is raised by late work. Where nothing is late it is raised by what is still
- * open, by when it last moved, and a share with nothing left to do is flat ground.
+ * The land is the owner's (ADR-0176): raised by late work, or by when work was added
+ * while little is late, and a share with nothing left to do is flat ground.
  */
-export default function ShareScene({ identity, projects, summary, now, doors, onProject }) {
+export default function ShareScene({ identity, projects, range, summary, now, doors, onProject }) {
   const { t, lang } = useShareT()
-  const sky = useMemo(() => projects.map(p => ({
-    ...p,
-    // The public payload does not carry when a task was written down.
-    tasks: (p.tasks || []).map(task => ({ ...task, created_at: task.start_date || task.updated_at })),
-  })), [projects])
+  // Each mountain stands where it stands on its own page (ADR-0195): the server has
+  // placed it among all the owner's, which this page was not given.
+  const day = now.toDateString()
+  const given = useMemo(
+    () => named(landFrom(range, projects.map(p => ({ id: p.id, name: p.name, ...p.land })), new Date(day)), new Date(day)),
+    [range, projects, day],
+  )
   const labels = useMemo(() => ({
     today: t('scene.today'),
     // The page is already headed with the name of the only project on it.
@@ -33,10 +34,9 @@ export default function ShareScene({ identity, projects, summary, now, doors, on
       return [p.id, { name: p.name, count: late || left, calm: !late, note, full: `${p.name}, ${note}` }]
     })),
   }), [projects, t, lang])
-  const alone = projects.length === 1
   const worst = [...projects].sort((a, b) => (b.late_tasks || 0) - (a.late_tasks || 0))[0]
   const { host, svg, tags } = useRidge({
-    projects: sky, mode: 'range', look: alone ? ALONE : null, labels,
+    given, mode: 'range', look: null, labels,
     selected: worst?.id ?? null, wide: true, onPick: onProject,
   })
 

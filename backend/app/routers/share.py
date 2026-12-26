@@ -19,7 +19,7 @@ from app.models import (
     Comment,
     ShareChatLog,
 )
-from app.services import analytics_admin, graph, work_units
+from app.services import analytics_admin, graph, land, work_units
 from app.services.activity import log_activity
 from app.services.llm import get_provider
 from app.services.pin_utils import check_pin, hash_pin, needs_rehash
@@ -328,6 +328,12 @@ def _build_payload(
             for rel in ("requires", "required_by", "conflicts_with"):
                 d[rel] = [n for n in d[rel] if n["id"] in shared_decisions]
 
+    # Where each mountain stands among all the owner's, which this link does not show
+    # and the page therefore cannot work out (ADR-0195).
+    placed = land.read(db, also=project_ids)
+    for p in projects:
+        p["land"] = placed["rows"][p["id"]]
+
     recent_activity = []
     if project_ids:
         logs = (
@@ -362,6 +368,7 @@ def _build_payload(
             **owner,
         },
         "projects": projects,
+        "land": {"basis": placed["basis"], "start": placed["start"]},
         "recent_activity": recent_activity,
         "analytics": _share_analytics(db, projects),
         "summary": {
