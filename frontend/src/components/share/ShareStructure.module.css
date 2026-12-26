@@ -80,8 +80,15 @@
   font-weight: 500;
 }
 
+/* The line under the sentence stays directly over the rows, whatever room is kept. */
 .words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   margin-bottom: 8px;
+}
+.words > :last-child {
+  margin-top: auto;
 }
 /* The first row of a chain has no room of its own over it, as a stop has. */
 .words[data-view='waits'] {

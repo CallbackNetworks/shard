@@ -73,7 +73,7 @@ export default function ShareStructure({ read }) {
   useLayoutEffect(() => {
     const el = said.current
     if (!el) return
-    const width = el.offsetWidth, height = el.offsetHeight
+    const width = el.offsetWidth, height = el.offsetHeight + (el.nextElementSibling?.offsetHeight || 0)
     setRoom(was => (was.view === view && was.width === width ? (height > was.height ? { ...was, height } : was) : { view, width, height }))
   })
   if (!view) return null
@@ -97,13 +97,11 @@ export default function ShareStructure({ read }) {
         </nav>
       )}
       <div className={s.words} data-view={view} style={{ minHeight: room.view === view ? room.height : undefined }}>
-        <div ref={said}>
-          <div role="status">
-            <h3>{spoken.title}</h3>
-            {spoken.line && <p>{spoken.line}</p>}
-          </div>
-          {at ? <button type="button" onClick={release}>{t('hierarchy.showAll')}</button> : <span>{t('share.reading.pick')}</span>}
+        <div role="status" ref={said}>
+          <h3>{spoken.title}</h3>
+          {spoken.line && <p>{spoken.line}</p>}
         </div>
+        {at ? <button type="button" onClick={release}>{t('hierarchy.showAll')}</button> : <span>{t('share.reading.pick')}</span>}
       </div>
       {view === 'where'
         ? <WhereList rows={rows} work={work} lit={lit} chosen={at} copy={copy} unit onPick={choose} onOpen={unfold} />
