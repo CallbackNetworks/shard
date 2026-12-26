@@ -146,6 +146,15 @@ def test_internal_analytics_agrees(client, dated_project):
     assert client.get("/api/analytics/overview").json()["overdue_tasks"] == EXPECTED_OVERDUE
 
 
+def test_the_container_rollup_agrees_on_both_doors(client, dated_project, read_key):
+    """The container page's "late" (ADR-0193) is the same rule: no task here has a
+    subtask, so units of work and tasks are the same count."""
+    inner = client.get(f"/api/nodes/{dated_project.id}/subtree").json()
+    outer = client.get(f"/api/v1/nodes/{dated_project.id}/subtree", headers=read_key).json()
+    assert inner["late"] == outer["late"] == EXPECTED_OVERDUE
+    assert (inner["failed"], inner["in_progress"]) == (outer["failed"], outer["in_progress"])
+
+
 def test_external_analytics_agrees(client, dated_project, read_key):
     body = client.get("/api/v1/analytics/overview", headers=read_key).json()
     assert body["overdue_tasks"] == EXPECTED_OVERDUE

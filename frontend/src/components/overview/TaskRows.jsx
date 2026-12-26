@@ -5,23 +5,13 @@ import useKeptScroll from '../../hooks/useKeptScroll'
 import { STATUS_MAP } from '../../constants/theme'
 import { taskHref } from '../../utils/nodeHref'
 import { ARRIVED, SLICES } from '../../utils/commandCenter'
-import { shortTitle, taskGroups } from '../../utils/overviewRows'
+import { shortTitle, subtaskNote, taskGroups } from '../../utils/overviewRows'
 import FilterRow from './FilterRow'
 import { reasonLabel, reasonTone } from './reasonLabel'
 import b from '../bulletin/Bulletin.module.css'
 import s from './Overview.module.css'
 
 const ORDERS = ['project', 'owner', 'date']
-
-/** How the work under a task stands, when that is not already what its row says. */
-function subtaskNote(unit, t) {
-  const { total, open, late, failed } = unit.subtasks
-  if (!total) return null
-  if (failed) return t('overview.subs.failed', { count: failed, total })
-  if (late) return t('overview.subs.late', { count: late, total })
-  if (open) return unit.open ? t('overview.subs.open', { count: open, total }) : t('overview.subs.still', { count: open })
-  return t('overview.subs.done', { count: total })
-}
 
 /**
  * The list behind every number (ADR-0147, ADR-0183): each slice is made by the predicate
@@ -69,7 +59,8 @@ export default function TaskRows({ units, owners, only, by, now, onOnly, onBy, o
               <Link key={u.id} className={`${s.task} ${u.status === 'done' ? s.finished : ''} ${by === 'project' ? '' : s.apart}`} to={taskHref(u)} data-row>
                 <b>{shortTitle(u)}{notes.map(words => <em key={words}><span className={b.sr}>{t('scene.comma')}</span>{words}</em>)}</b>
                 <small>{by === 'project' ? u.assignee || u.assigned_agent_name || '' : u.projectName}</small>
-                <time dateTime={u.due_date || undefined}>{day(u.due_date)}</time>
+                {/* The date the words beside it are read off: a subtask's when that is the late one. */}
+                <time dateTime={(u.reasonDate ?? u.due_date) || undefined}>{day(u.reasonDate ?? u.due_date)}</time>
                 <span className={u.reason ? s[reasonTone(u.reason)] : undefined}>{said(u)}</span>
               </Link>
             )

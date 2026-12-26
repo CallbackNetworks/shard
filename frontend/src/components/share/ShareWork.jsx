@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import GuestNotes from './GuestNotes'
 import { relativeTime, formatMinutes, formatDate } from './utils'
-import { isOverdue } from '../../utils/overdue'
+import { isOverdue, daysLate } from '../../utils/overdue'
 import { useShareT } from './shareLang'
 import s from './ShareWork.module.css'
 
@@ -22,8 +22,7 @@ function statusWord(status, t) {
 function when(task, t) {
   if (!task.due_date || task.status === 'done' || task.status === 'failed') return null
   if (!isOverdue(task)) return relativeTime(task.due_date, t)
-  const days = Math.floor((Date.now() - new Date(task.due_date)) / 86400000)
-  return days > 0 ? t('share.work.lateBy', { count: days }) : t('share.project.overdueTag')
+  return t('share.work.lateBy', { count: daysLate(task) })
 }
 
 function Details({ task, share }) {

@@ -94,7 +94,7 @@ export default function NodeShareFacet({ node, subscribable, invalidateKeys }) {
 
   const rowStyle = { display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' }
   const linkStyle = {
-    flex: '1 1 220px', fontSize: 13.5, color: DARK.textMid, fontFamily: 'monospace',
+    flex: '1 1 220px', fontSize: 13.5, color: DARK.textMid,
     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
     padding: '5px 8px', background: DARK.surface, border: `1px solid ${DARK.border}`,
   }
@@ -103,7 +103,7 @@ export default function NodeShareFacet({ node, subscribable, invalidateKeys }) {
   return (
     <div className="kt-card" style={{ padding: 16, marginBottom: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <Share2 size={15} color="#818cf8" />
+        <Share2 size={15} color={DARK.textDim} />
         <h3 style={{ margin: 0, fontSize: 14, fontWeight: 500, color: DARK.text }}>{t('nodeShare.title')}</h3>
         {token && (
           <button

@@ -1,191 +1,217 @@
-import { useMemo, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Search } from 'lucide-react'
-import { getNode, getNodeTypes, getContainedTasks, getContainerSubtree, updateTask, deleteTask } from '../api/client'
+import { getNode, getNodeTypes, getContainedTasks, getContainerSubtree, updateNode, deleteNode } from '../api/client'
 import { qk } from '../api/queryKeys'
 import NodeShareFacet from '../components/NodeShareFacet'
 import NodeRelationsPanel from '../components/NodeRelationsPanel'
 import ChildContainersPanel from '../components/ChildContainersPanel'
 import useFocusRow from '../hooks/useFocusRow'
-import { DARK } from '../constants/theme'
 import { hasNodeRole } from '../constants/nodeRoles'
+import { STATUS_MAP } from '../constants/theme'
+import { taskHref } from '../utils/nodeHref'
+import { foldTasks, NEXT_UP_REASONS } from '../utils/workUnits'
+import { reasonLabel, reasonTone } from '../components/overview/reasonLabel'
+import { subtaskNote } from '../utils/overviewRows'
 import BoardView from '../components/BoardView'
-import TableView from '../components/TableView'
-import EmptyState from '../components/shared/EmptyState'
 import AncestryTrail from '../components/shared/AncestryTrail'
+import s from './ContainerView.module.css'
 
-// Container view for user-defined container types (ADR-0037): the same
-// board/table machinery as ProjectDetail, fed from the generic
-// /nodes/{id}/contained-tasks endpoint. Sharing is *not* project-only — a
-// shareable container gets the same panel every other type does (ADR-0039,
-// ADR-0073), rendered below. Cycles, labels and integrations still are: a
-// project keeps its richer dedicated page.
+const RANK = Object.fromEntries(NEXT_UP_REASONS.map((reason, i) => [reason, i]))
+// What needs somebody first, finished work last; the server's order inside each.
+const standing = u => (u.status === 'done' ? 99 : RANK[u.reason] ?? 50)
 
+/**
+ * A container that is not a project (ADR-0037, ADR-0193): what it holds and how that
+ * stands. One sentence from the server's rollup of the whole subtree (ADR-0065), the
+ * containers inside as rows, and the tasks filed here directly when there are any.
+ * Cycles, labels and integrations stay a project's.
+ */
 export default function ContainerView() {
   const { id } = useParams()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const qc = useQueryClient()
 
   const { data: node, isLoading, isError } = useQuery({ queryKey: qk.node(id), queryFn: () => getNode(id) })
-  const { data: tasks = [], isSuccess: listed } = useQuery({
+  const { data: tasks = [], isSuccess: listed, isError: tasksFailed } = useQuery({
     queryKey: qk.containedTasks(id),
     queryFn: () => getContainedTasks(id),
     enabled: !!node,
   })
   const { data: nodeTypes = [] } = useQuery({ queryKey: qk.nodeTypes(), queryFn: getNodeTypes, staleTime: 300000 })
-  // Subtree rollup (ADR-0065): the board below shows this container's direct tasks,
-  // the header counts everything it transitively contains. Server-computed — the
-  // difference between the two numbers is exactly what used to go missing.
-  const { data: subtree } = useQuery({
+  const { data: subtree, isError: subtreeFailed } = useQuery({
     queryKey: qk.containerSubtree(id),
     queryFn: () => getContainerSubtree(id),
     enabled: !!node,
   })
-  const nestedTaskCount = subtree ? subtree.total_tasks - subtree.direct_task_count : 0
 
-  const [view, setView] = useState('table')
+  const [view, setView] = useState('list')
   const [search, setSearch] = useState('')
+  const [panel, setPanel] = useState(null)
+  const showOnly = name => () => setPanel(cur => (cur === name ? null : name))
+  // The empty line's button stands below the panel it opens, so focus goes up to the
+  // panel with it: left on the button, the next Tab would lead away from what just opened.
+  const panelRef = useRef(null)
+  const fromBelow = useRef(false)
+  const openAbove = name => () => { fromBelow.current = true; setPanel(name) }
+  useEffect(() => {
+    if (fromBelow.current && panel) panelRef.current?.focus()
+    fromBelow.current = false
+  }, [panel])
 
   const typeMeta = nodeTypes.find(nt => nt.key === node?.type)
 
-  // Task mutations reuse the project-scoped endpoint via the task's compat
-  // project_id (its oldest membership). Tasks with no project stay read-only.
-  const updateMut = useMutation({
-    mutationFn: ({ projectId, taskId, data }) => updateTask(projectId, taskId, data),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.containedTasks(id) })
-      qc.invalidateQueries({ queryKey: qk.projects() })
-    },
-  })
-  const handleUpdate = (taskId, data) => {
-    const task = tasks.find(x => x.id === taskId)
-    if (task?.project_id) updateMut.mutate({ projectId: task.project_id, taskId, data })
+  // The board writes a task as the node it is, in a project or not: the server runs
+  // the same reactions for both (`dispatch_node_updated`).
+  const settled = () => {
+    qc.invalidateQueries({ queryKey: qk.containedTasks(id) })
+    qc.invalidateQueries({ queryKey: qk.containerSubtree(id) })
+    qc.invalidateQueries({ queryKey: qk.projects() })
   }
-  const deleteMut = useMutation({
-    mutationFn: ({ projectId, taskId }) => deleteTask(projectId, taskId),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.containedTasks(id) })
-      qc.invalidateQueries({ queryKey: qk.projects() })
-    },
-  })
-  const handleDelete = (taskId) => {
-    const task = tasks.find(x => x.id === taskId)
-    if (task?.project_id) deleteMut.mutate({ projectId: task.project_id, taskId })
-  }
+  const updateMut = useMutation({ mutationFn: ({ taskId, data }) => updateNode(taskId, data), onSuccess: settled })
+  const deleteMut = useMutation({ mutationFn: taskId => deleteNode(taskId), onSuccess: settled })
+  const handleUpdate = (taskId, data) => updateMut.mutate({ taskId, data })
+  const handleDelete = taskId => deleteMut.mutate(taskId)
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return tasks
-    return tasks.filter(x => (x.title || '').toLowerCase().includes(q))
+    return q ? tasks.filter(x => (x.title || '').toLowerCase().includes(q)) : tasks
   }, [tasks, search])
+  const units = useMemo(() => {
+    const list = foldTasks(filtered)
+    return list.map((u, i) => [u, i]).sort((a, b) => standing(a[0]) - standing(b[0]) || a[1] - b[1]).map(([u]) => u)
+  }, [filtered])
 
   // `?focus=` means here what it means on a project: that row, in view and lit. A task
   // that is not on this list still has its own page.
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const focusId = params.get('focus')
-  useFocusRow(focusId, {
+  // A subtask has no row of its own on the list: the one it is counted on is lit.
+  const focusRow = useMemo(() => {
+    const up = new Map(tasks.map(x => [x.id, x.parent_id]))
+    const seen = new Set()
+    let at = focusId
+    while (up.has(up.get(at)) && !seen.has(at)) { seen.add(at); at = up.get(at) }
+    return at
+  }, [tasks, focusId])
+  useFocusRow(focusRow, {
     enabled: listed,
     onLanded: () => setParams({}, { replace: true }),
     onMissing: () => navigate(`/n/${focusId}`, { replace: true }),
   })
 
-  if (isLoading) return <div className="kt-page"><div style={{ fontSize: 13.5, color: DARK.textDim }}>{t('loading')}</div></div>
-  if (isError || !node) {
-    return <div className="kt-page"><EmptyState message={t('nodePage.notFound')} /></div>
-  }
+  if (isLoading) return <div className="kt-page"><p className={s.quiet}>{t('loading')}</p></div>
+  if (isError || !node) return <div className="kt-page"><p className={s.quiet}>{t('nodePage.notFound')}</p></div>
+
+  const day = iso => (iso ? new Date(iso).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric' }) : '')
+  // The date its words are read off: a subtask's when that is the late one (ADR-0183).
+  const when = u => u.reasonDate ?? u.due_date
+  const said = u => (u.reason ? reasonLabel(u, t) : STATUS_MAP[u.status] ? t(STATUS_MAP[u.status].labelKey) : u.status || '')
+  const shareable = hasNodeRole(typeMeta, 'shareable')
+  const failed = subtreeFailed || tasksFailed
+  const empty = !failed && listed && subtree && !subtree.total_tasks && !subtree.children?.length && !tasks.length
+  // One container inside and nothing filed here: its row says all there is to say, and
+  // a sentence above it would say the same numbers twice or leave the failed ones out.
+  const oneRow = subtree?.children?.length === 1 && !subtree.direct_task_count
+  // A full-width full stop brings its own space.
+  const gap = t('scene.stop') === '.' ? ' ' : ''
 
   return (
-    <div className="kt-page">
-      <div className="kt-page-header">
-        <div className="kt-page-heading">
-          {/* Where this container sits (ADR-0094) — a container one level down used to
-              open with no sign that anything was above it. */}
-          <AncestryTrail nodeId={id} className="kt-ancestry" self={{ id, title: node.title, type: node.type }} />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 14, color: 'var(--kt-muted)' }}>
-              {typeMeta?.label || node.type}
-            </span>
-            <h1 className="kt-page-title" style={{ margin: 0 }}>
-              {node.title || <em style={{ color: DARK.textDim }}>{t('nodePage.untitled')}</em>}
-            </h1>
-            <span style={{ fontSize: 13.5, color: DARK.textDim }}>
-              {t('containerView.count', { n: subtree?.total_tasks ?? tasks.length })}
-              {nestedTaskCount > 0 && ` ${t('containers.nestedNote', { n: nestedTaskCount })}`}
-            </span>
-          </div>
-        </div>
+    <div className={`kt-page ${s.page}`}>
+      {/* Where this container sits (ADR-0094). */}
+      <AncestryTrail nodeId={id} className="kt-ancestry" self={{ id, title: node.title, type: node.type }} />
+      <p className={s.kind}>{typeMeta?.label || node.type}</p>
+      <h1 className="kt-page-title">{node.title || t('nodePage.untitled')}</h1>
+
+      {subtree && !empty && !oneRow && (
+        <p className={s.state}>
+          {subtree.late > 0 && <><b className={s.late}>{t('scene.late', { count: subtree.late })}</b>{t('scene.stop')}{gap}</>}
+          {subtree.failed > 0 && <><b className={s.failed}>{t('scene.failed', { count: subtree.failed })}</b>{t('scene.stop')}{gap}</>}
+          {subtree.total_tasks > 0 && <>{subtree.in_progress > 0 ? t('scene.moving', { count: subtree.in_progress }) : t('scene.nothingMoving')}{gap}</>}
+          <span className={s.quiet}>
+            {subtree.total_tasks ? t('scene.doneOf', { done: subtree.done_tasks, total: subtree.total_tasks }) : t('scene.noTasks')}
+          </span>
+        </p>
+      )}
+      <div className={s.actions}>
+        {shareable && (
+          <button type="button" onClick={showOnly('share')} aria-expanded={panel === 'share'}>{t('project.share')}</button>
+        )}
+        <button type="button" onClick={showOnly('relations')} aria-expanded={panel === 'relations'}>{t('project.relations')}</button>
       </div>
 
-      {hasNodeRole(typeMeta, 'shareable') && (
-        <NodeShareFacet node={node} subscribable={hasNodeRole(typeMeta, 'subscribable')} />
+      {/* Sharing and what this is attached to (ADR-0073, ADR-0155) are asked for; what
+          it holds comes first. */}
+      {panel === 'share' && (
+        <div className={s.panel}>
+          <NodeShareFacet node={node} subscribable={hasNodeRole(typeMeta, 'subscribable')} />
+        </div>
+      )}
+      {panel === 'relations' && (
+        <div className={s.panel} ref={panelRef} tabIndex={-1} role="region" aria-label={t('project.relations')}>
+          <NodeRelationsPanel nodeId={id} nodeType={node.type} onChanged={settled} />
+        </div>
       )}
 
-      {/* What this container is attached to, editable here (ADR-0155). This page used
-          to carry a link to `/n/{id}` and nothing else, so saying "this belongs to that
-          identity" meant leaving the page you were standing on. Closed by default: the
-          subject here is the work, and the relations are what you come looking for. */}
-      <NodeRelationsPanel
-        nodeId={id}
-        nodeType={node.type}
-        heading={t('containerView.relations')}
-        collapsible
-        defaultOpen={false}
-      />
-
-      <ChildContainersPanel nodeId={id} />
-
-
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 14, flexWrap: 'wrap' }}>
-        <div style={{ position: 'relative', flex: '0 1 260px' }}>
-          <Search size={12} color={DARK.textDim} style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)' }} />
-          <input
-            className="kt-input" style={{ width: '100%', paddingLeft: 26 }}
-            placeholder={t('containerView.searchPlaceholder')}
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
-        </div>
-        <div style={{ display: 'flex', gap: 4, marginLeft: 'auto' }}>
-          {['table', 'board'].map(v => (
-            <button
-              key={v}
-              className={view === v ? 'kt-btn kt-btn-primary' : 'kt-btn'}
-              onClick={() => setView(v)}
-            >
-              {t(`containerView.view.${v}`)}
-            </button>
-          ))}
-        </div>
+      <div className={s.section}>
+        <ChildContainersPanel nodeId={id} />
+        {failed && <p className={s.rest} role="status">{t('containerView.error')}</p>}
+        {empty && (
+          <p className={s.rest}>
+            {t('containerView.empty')}{' '}
+            <button type="button" className={s.link} onClick={panel === 'relations' ? showOnly('relations') : openAbove('relations')} aria-expanded={panel === 'relations'}>{t('containerView.openRelations')}</button>
+          </p>
+        )}
       </div>
 
-      {tasks.length === 0 ? (
-        // "Nothing here" is only true if nothing is nested either — otherwise the
-        // work is real and one level down, which is what the panel above lists.
-        <EmptyState
-          message={t('containerView.empty')}
-          hint={nestedTaskCount > 0 ? t('containers.emptyButNested', { n: nestedTaskCount }) : t('containerView.emptyHint')}
-        />
-      ) : view === 'board' ? (
-        <BoardView
-          tasks={filtered}
-          projectCode=""
-          onUpdate={handleUpdate}
-          onDelete={handleDelete}
-          onReorder={() => {}}
-          wipLimits={{}}
-        />
-      ) : (
-        <TableView
-          tasks={filtered}
-          projectId={null}
-          labels={[]}
-          cycles={[]}
-          onUpdate={handleUpdate}
-          onReorder={() => {}}
-        />
+      {tasks.length > 0 && (
+        <section aria-labelledby="filed-here">
+          <div className={s.bar}>
+            <h2 id="filed-here">{t('containerView.here')}</h2>
+            <div className={s.views} role="group" aria-label={t('containerView.views')}>
+              {['list', 'board'].map(v => (
+                <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{t(`containerView.view.${v}`)}</button>
+              ))}
+            </div>
+            <input
+              className={`kt-input ${s.find}`}
+              placeholder={t('containerView.searchPlaceholder')}
+              aria-label={t('containerView.searchPlaceholder')}
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
+          {view === 'board' ? (
+            <BoardView
+              tasks={filtered}
+              projectCode=""
+              onUpdate={handleUpdate}
+              onDelete={handleDelete}
+              onReorder={() => {}}
+              wipLimits={{}}
+            />
+          ) : units.length === 0 ? (
+            <p className={s.rest}>{t('containerView.noMatch')}</p>
+          ) : (
+            units.map(u => (
+              <Link key={u.id} to={taskHref(u)} className={`${s.task}${u.status === 'done' ? ` ${s.finished}` : ''}`} data-focus-id={u.id}>
+                <b>
+                  {u.title || t('nodePage.untitled')}
+                  {/* The sentence above counts it as in progress; a row that gives another
+                      reason still says so, or that number has no row to be found in. */}
+                  {[u.inProgress && u.reason !== 'inProgress' && t('inProgress'), subtaskNote(u, t)].filter(Boolean).map(words => (
+                    <em key={words}><span className="kt-sr-only">{t('scene.comma')}</span>{words}</em>
+                  ))}
+                </b>
+                <small>{u.assignee || u.assigned_agent_name || ''}</small>
+                <time dateTime={when(u) || undefined}>{day(when(u))}</time>
+                <span className={u.reason ? s[reasonTone(u.reason)] : undefined}>{said(u)}</span>
+              </Link>
+            ))
+          )}
+        </section>
       )}
     </div>
   )

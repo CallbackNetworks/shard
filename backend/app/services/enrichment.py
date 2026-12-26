@@ -12,7 +12,7 @@ from app.schemas import (
     TaskOut,
     TaskPullRequestOut,
 )
-from app.services import graph
+from app.services import graph, work_units
 
 
 def _membership_project_ids(task, db, project_ids_by_task) -> list[str]:
@@ -242,6 +242,7 @@ def enrich_project(project, db) -> ProjectOut:
 def container_summary(node, db) -> ContainerSummary:
     """One container's subtree rollup in the shape both API surfaces serve (ADR-0065)."""
     stats = graph.container_subtree_stats(db, node.id)
+    units = work_units.read(db, graph.subtree_task_views(db, node.id))
     return ContainerSummary(
         id=node.id,
         type=node.type,
@@ -252,6 +253,9 @@ def container_summary(node, db) -> ContainerSummary:
         progress=stats.progress,
         direct_task_count=stats.direct_task_count,
         child_container_count=stats.child_container_count,
+        late=sum(u.late for u in units),
+        failed=sum(u.failed for u in units),
+        in_progress=sum(u.in_progress for u in units),
     )
 
 

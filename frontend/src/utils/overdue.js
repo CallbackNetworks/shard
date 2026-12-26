@@ -48,3 +48,23 @@ export function isDueOn(task, day = new Date()) {
   if (NOT_OVERDUE_STATUSES.has(task.status)) return false
   return new Date(task.due_date).toDateString() === day.toDateString()
 }
+
+const DAY_MS = 864e5
+const dayOf = when => new Date(when).setHours(0, 0, 0, 0)
+
+/**
+ * Days on the calendar from `now` to `date`: 0 today, negative once it has passed.
+ *
+ * Elapsed time rounds the wrong way next to a date: a task due in four days less an
+ * hour read "due in 3 days" beside a date four days off, and one due yesterday evening
+ * read as late for a day only from this evening (ADR-0193). Every surface that says a
+ * number of days beside a date counts with this.
+ */
+export function calendarDays(date, now = Date.now()) {
+  return Math.round((dayOf(date) - dayOf(now)) / DAY_MS)
+}
+
+/** How many days late an overdue task is, never less than one; 0 when it is not late. */
+export function daysLate(task, now = Date.now()) {
+  return isOverdue(task, new Date(now)) ? Math.max(1, -calendarDays(task.due_date, now)) : 0
+}

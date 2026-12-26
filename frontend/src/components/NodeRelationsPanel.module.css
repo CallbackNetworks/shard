@@ -34,13 +34,12 @@
   color: var(--kt-ink);
 }
 
-.icon { color: #818cf8; flex-shrink: 0; }
+.icon { color: var(--kt-muted); flex-shrink: 0; }
 
 .title {
   font-size: 13.5px;
   font-weight: 500;
   color: var(--kt-faint);
-  letter-spacing: 1px;
 }
 
 .count { font-size: 13px; color: var(--kt-muted); }
@@ -55,7 +54,6 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--kt-faint);
-  letter-spacing: 1px;
   margin-bottom: 2px;
 }
 

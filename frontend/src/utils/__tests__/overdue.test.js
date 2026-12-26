@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import { isOverdue, countOverdue, isDueWithin } from '../overdue'
+import { isOverdue, countOverdue, isDueWithin, calendarDays, daysLate } from '../overdue'
 
 const NOW = new Date('2026-08-16T12:00:00Z')
 const past = { due_date: '2026-08-01T00:00:00Z' }
@@ -75,6 +75,32 @@ describe('"due soon" closes over the same statuses', () => {
  * `isOverdue` in `commandCenter.js`. Copies are how the two ends drifted, so a
  * new copy fails here rather than quietly producing a twelfth number.
  */
+describe('days are counted on the calendar (ADR-0193)', () => {
+  // Built from local parts, so the case reads the same in whatever zone runs it.
+  const at = (day, hour) => new Date(2026, 11, day, hour).getTime()
+
+  it('says four days for a date four days off, whatever the hour', () => {
+    expect(calendarDays(at(30, 9), at(26, 10))).toBe(4)
+    expect(calendarDays(at(30, 23), at(26, 1))).toBe(4)
+  })
+
+  it('is zero today and negative once the day has passed', () => {
+    expect(calendarDays(at(26, 23), at(26, 1))).toBe(0)
+    expect(calendarDays(at(23, 23), at(26, 1))).toBe(-3)
+  })
+
+  it('is a day late from the first hour after its date, and never zero days late', () => {
+    expect(daysLate({ status: 'todo', due_date: new Date(at(25, 23)).toISOString() }, at(26, 1))).toBe(1)
+    expect(daysLate({ status: 'todo', due_date: new Date(at(26, 9)).toISOString() }, at(26, 15))).toBe(1)
+    expect(daysLate({ status: 'todo', due_date: new Date(at(23, 9)).toISOString() }, at(26, 15))).toBe(3)
+  })
+
+  it('is not late at all when the task is closed or still ahead', () => {
+    expect(daysLate({ status: 'done', due_date: new Date(at(23, 9)).toISOString() }, at(26, 15))).toBe(0)
+    expect(daysLate({ status: 'todo', due_date: new Date(at(27, 9)).toISOString() }, at(26, 15))).toBe(0)
+  })
+})
+
 describe('nothing restates the rule', () => {
   const SRC = resolve(__dirname, '../..')
   const walk = (dir) => readdirSync(dir).flatMap(name => {

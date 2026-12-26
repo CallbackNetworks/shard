@@ -1,76 +1,116 @@
-/* Sub-container panel (ADR-0065): the level below the current container, as the same
-   rows projects are listed in elsewhere. */
-
+/* The level below this one, a row each in the Overview's columns (ADR-0193). */
 .panel {
-  margin-bottom: 34px;
+  margin-bottom: 36px;
 }
-
-.title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--kt-muted);
-  margin-bottom: 8px;
-}
-
-.grid {
+.heads,
+.row {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 0 48px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 220px) 104px 64px 64px;
+  gap: 0 24px;
+  align-items: center;
 }
-
-.card {
-  display: block;
-  padding: 12px 0 14px;
+.heads {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--kt-muted);
+}
+.heads > :nth-child(n + 3),
+.row > span {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.row {
+  min-height: 52px;
+  padding: 6px 0;
   border-top: 1px solid var(--kt-line);
-  color: inherit;
+  font-size: 16px;
+  color: var(--kt-soft);
+  line-height: 1.3;
   text-decoration: none;
 }
-
-.card:hover {
-  background: linear-gradient(90deg, rgba(var(--kt-ink-rgb), 0.045), transparent);
+.row:hover {
+  background: rgba(var(--kt-ink-rgb), 0.04);
 }
-
-.cardHead {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
+.row:focus-visible {
+  outline-offset: -2px;
 }
-
-.badge {
-  flex: none;
-  font-size: 13.5px;
-  color: var(--kt-muted) !important;
-  background: none !important;
-  border: 0 !important;
+.row b {
+  font-weight: 400;
+  color: var(--kt-ink);
+  overflow-wrap: anywhere;
 }
-
-.cardTitle {
-  flex: 1;
-  font-size: 16px;
+.row small {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.chevron {
-  flex: none;
+  font-size: 14px;
   color: var(--kt-muted);
 }
-
-.meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-  font-size: 13px;
-  color: var(--kt-muted);
+.wrong {
+  display: contents;
+}
+.wrong > span {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.row u {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.late {
+  color: var(--kt-late);
+}
+.failed {
+  color: var(--kt-failed);
+}
+.end {
+  border-bottom: 1px solid var(--kt-line);
 }
 
-.deeper {
-  margin-left: auto;
-  color: var(--kt-hit);
+@media (max-width: 768px) {
+  /* No columns on a phone: the heads keep only their name for the list. */
+  .heads {
+    display: block;
+    margin-bottom: 8px;
+  }
+  .heads > :not(:first-child) {
+    display: none;
+  }
+  /* No column heads on a phone, so every number is followed by its word. */
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 16px;
+    padding: 12px 0;
+  }
+  .row b {
+    grid-column: 1 / -1;
+  }
+  .wrong {
+    display: flex;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    gap: 14px;
+    font-size: 14px;
+  }
+  .wrong i {
+    display: none;
+  }
+  .wrong u,
+  .done u {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .row .done {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 14px;
+    color: var(--kt-muted);
+  }
 }

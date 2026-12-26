@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { regenerateToken, createExternalIssue } from '../api/client'
 import { qk } from '../api/queryKeys'
 import { PRIORITY } from '../constants/theme'
-import { isOverdue } from '../utils/overdue'
+import { daysLate } from '../utils/overdue'
 import { StatusIcon, LabelChip, PrBadge, TypeBadge } from './TaskIcons'
 import TaskEditForm from './TaskEditForm'
 import CommentsPanel from './CommentsPanel'
@@ -64,8 +64,6 @@ function DueDateCell({ task, active, onUpdate }) {
     </button>
   )
 }
-
-const DAY_MS = 864e5
 
 export default memo(function IssueRow({
   task, projectId, onUpdate, onDelete,
@@ -135,7 +133,7 @@ export default memo(function IssueRow({
   const toggle = (setter) => () => setter(v => !v)
   const enter = () => { setHovered(true); onHover?.(task.id) }
   const leave = () => { setHovered(false); onHover?.(null) }
-  const late = isOverdue(task) ? Math.max(1, Math.floor((Date.now() - new Date(task.due_date).getTime()) / DAY_MS)) : 0
+  const late = daysLate(task)
   const blockers = task.status === 'done' ? [] : (task.blocked_by || []).map(id => allTasks.find(x => x.id === id)?.title).filter(Boolean)
   const tools = [
     task.description && [FileText, t('issue.toggleDescription'), toggle(setShowDescription), showDescription],

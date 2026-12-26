@@ -145,6 +145,37 @@ def test_subtree_endpoint_lists_child_containers_with_their_rollups(client, db, 
     assert (child["total_tasks"], child["done_tasks"], child["progress"]) == (2, 1, 50.0)
 
 
+def test_subtree_says_how_each_level_stands_in_units_of_work(client, db, area_type):
+    """Late, failed and in progress ride on every level's rollup (ADR-0193), counted the
+    way the Overview counts them (ADR-0183): a task stands for its subtasks, so a late
+    subtask is its parent being late and never one more."""
+    from datetime import UTC, datetime, timedelta
+
+    past = datetime.now(UTC) - timedelta(days=3)
+    area = client.post("/api/nodes", json={"type": "area", "title": "Q3"}).json()
+    project = make_project(db, name="Inner", status="active")
+    make_task(db, project_id=project.id, title="late", due_date=past)
+    make_task(db, project_id=project.id, title="broke", status="failed", due_date=past)
+    make_task(db, project_id=project.id, title="moving", status="in_progress")
+    parent = make_task(db, project_id=project.id, title="parent")
+    make_task(db, project_id=project.id, title="its late step", parent_id=parent.id, due_date=past)
+    make_task(db, project_id=project.id, title="closed late", status="done", due_date=past)
+    held = make_task(db, title="held directly", status="failed")
+    db.commit()
+    _contain(client, area["id"], project.id)
+    _contain(client, area["id"], held.id)
+
+    body = client.get(f"/api/nodes/{area['id']}/subtree").json()
+    child = body["children"][0]
+    # The late task and the parent of the late step; the failed one is failed, not late,
+    # and finished work is neither.
+    assert (child["late"], child["failed"], child["in_progress"]) == (2, 1, 1)
+    assert child["total_tasks"] == 5
+    # The level above counts what is below it and what it holds itself.
+    assert (body["late"], body["failed"], body["in_progress"]) == (2, 2, 1)
+    assert body["total_tasks"] == 6
+
+
 def test_subtree_endpoint_on_a_leaf_container(client, area_type):
     area = client.post("/api/nodes", json={"type": "area", "title": "Empty"}).json()
     body = client.get(f"/api/nodes/{area['id']}/subtree").json()

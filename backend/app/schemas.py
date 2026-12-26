@@ -1449,6 +1449,9 @@ class ContainerSummary(BaseModel):
     between this level and the ones under it. ``direct_task_count`` counts under the
     same top-level rule as the total, so ``total - direct`` is exactly the work
     living in the containers below.
+
+    ``late``, ``failed`` and ``in_progress`` count units of work over the same subtree
+    (ADR-0183): a task stands for its subtasks, as it does in the total beside them.
     """
 
     id: str
@@ -1460,6 +1463,9 @@ class ContainerSummary(BaseModel):
     progress: float = 0.0
     direct_task_count: int = 0
     child_container_count: int = 0
+    late: int = 0
+    failed: int = 0
+    in_progress: int = 0
 
 
 class ContainerSubtree(ContainerSummary):

@@ -1,5 +1,6 @@
 import { hasNodeRole } from '../constants/nodeRoles'
 import { foldTasks } from './workUnits'
+import { calendarDays } from './overdue'
 
 // Where the work is (ADR-0185): the raw graph slice read as places, and every unfinished
 // task in exactly one of them.
@@ -14,7 +15,6 @@ import { foldTasks } from './workUnits'
 // whether it is open, late or failed (ADR-0183), so a number here is the number the
 // Overview and the project page have.
 
-const DAY = 864e5
 const GOAL = 'goal'
 /** The row for tasks that no container holds at all. */
 export const INBOX = 'inbox'
@@ -24,7 +24,7 @@ const PEOPLE = new Set(['identity', 'organization'])
 const push = (map, key, value) => { const list = map.get(key); if (list) list.push(value); else map.set(key, [value]) }
 
 /** Days late, at least one, or null: the same reading as the Overview's reason label. */
-export const daysLate = (unit, now) => (unit.reason === 'overdue' ? Math.max(1, Math.floor((now - new Date(unit.reasonDate ?? unit.due_date)) / DAY)) : null)
+export const daysLate = (unit, now) => (unit.reason === 'overdue' ? Math.max(1, -calendarDays(unit.reasonDate ?? unit.due_date, now)) : null)
 
 /**
  * The slice as places. Returns

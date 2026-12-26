@@ -19,15 +19,13 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { STATUS_COLS } from '../constants/theme'
 import { LabelChip, TypeBadge } from './TaskIcons'
-import { isOverdue } from '../utils/overdue'
+import { daysLate } from '../utils/overdue'
 import { parentIndex } from '../utils/taskTree'
 import s from './BoardView.module.css'
 
-const DAY_MS = 864e5
-
 function CardContent({ task, parent, active, onUpdate, onDelete }) {
   const { t, i18n } = useTranslation()
-  const late = isOverdue(task) ? Math.max(1, Math.floor((Date.now() - new Date(task.due_date).getTime()) / DAY_MS)) : 0
+  const late = daysLate(task)
   const tone = task.status === 'done' ? s.done : task.priority === 'high' ? s.high : ''
 
   return (

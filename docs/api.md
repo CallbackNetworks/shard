@@ -1463,7 +1463,9 @@ Provenance: every graph event touching this node, newest first (ADR-0033).
 #### `GET /nodes/{id}/subtree`
 A container's child containers, each with its own rollup. The other half of its children —
 the tasks — come from `contained-tasks`; the frontend never re-derives a rollup from the
-tasks on screen (ADR-0065).
+tasks on screen (ADR-0065). The node and each child also carry `late`, `failed` and
+`in_progress`: units of work over the same subtree (ADR-0183), which is what the container
+page says in its sentence and its rows (ADR-0193).
 
 #### `GET /graph/ancestry?ids=a,b,c`
 Where nodes live and whose they are: `contains` trails walked upward (root-first, one per
@@ -2182,6 +2184,7 @@ MCP tool.
 The v1 twin of the internal ancestry walk (ADR-0094).
 
 #### `GET /api/v1/nodes/{id}/subtree` (`read`)
+The same answer as the internal door, `late` / `failed` / `in_progress` included (ADR-0193).
 #### `GET /api/v1/nodes/{id}/share-views` (`read`)
 #### `GET /api/v1/nodes/{id}/share-chat-log` (`read`)
 #### `POST /api/v1/nodes/{id}/share/set-guest-notes` (`write`)

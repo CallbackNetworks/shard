@@ -65,3 +65,13 @@ export function taskGroups(units, { by, ownerOf }) {
     .map(g => ({ ...g, units: g.units.sort(worst) }))
     .sort((a, b) => b.units.length - a.units.length || late(b) - late(a) || a.name.localeCompare(b.name))
 }
+
+/** How the work under a task stands, when that is not already what its row says. */
+export function subtaskNote(unit, t) {
+  const { total, open, late, failed } = unit.subtasks
+  if (!total) return null
+  if (failed) return t('overview.subs.failed', { count: failed, total })
+  if (late) return t('overview.subs.late', { count: late, total })
+  if (open) return unit.open ? t('overview.subs.open', { count: open, total }) : t('overview.subs.still', { count: open })
+  return t('overview.subs.done', { count: total })
+}

@@ -15,6 +15,20 @@ which `docker compose up -d --build` on its own does not — see
 ## [Unreleased]
 
 ### Changed
+- **A container's page says what it holds and how that stands** (ADR-0193). `/c/{id}`
+  opens with one sentence for everything inside (late, failed, in progress, done of
+  total), lists the containers one level down as rows with how much is done and how much
+  is late or failed, and lists the tasks filed there directly only when there are any,
+  most pressing first. Share and Relations open from the top right. The table view is
+  gone: a row opens its task and the board changes its status, including for a task that
+  is in no project, whose changes the table used to drop. A project's page lists the
+  containers under it the same way.
+- `GET /nodes/{id}/subtree` (and `/api/v1/nodes/{id}/subtree`) adds `late`, `failed` and
+  `in_progress` to the node and to each child, counted as units of work (ADR-0183).
+- Days beside a date are counted on the calendar: a task due in four days less an hour
+  reads "Due in 4 days", not 3, and a late task is the same number of days late on the
+  Overview, a board, a project's list, the Hierarchy page and a share page. A row whose
+  words come from a late subtask shows that subtask's date.
 - On a phone the assistant's button is in the top row, between the tour and the bell,
   instead of floating in the bottom right corner, where it covered the last column of a
   list while it was scrolled. The three buttons now sit on one line, the button stays in
