@@ -23,6 +23,9 @@ which `docker compose up -d --build` on its own does not — see
   gone: a row opens its task and the board changes its status, including for a task that
   is in no project, whose changes the table used to drop. A project's page lists the
   containers under it the same way.
+- A container's page and the rows of what is inside it name the kinds Shard ships in the
+  interface language (組織, 角色, 專案, 目標; "Persona" for an identity in English), as the
+  Hierarchy page does. A user-defined type keeps its own label.
 - `GET /nodes/{id}/subtree` (and `/api/v1/nodes/{id}/subtree`) adds `late`, `failed` and
   `in_progress` to the node and to each child, counted as units of work (ADR-0183).
 - Days beside a date are counted on the calendar: a task due in four days less an hour

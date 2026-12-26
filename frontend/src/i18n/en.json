@@ -1259,7 +1259,7 @@
   "project.agentInstructionsHint": "Instructions for AI agents working on this project. Agents can read these via the API.",
   "project.repoUrlPlaceholder": "Repository URL (optional), e.g. https://github.com/user/repo",
   "project.agentInstrPlaceholder": "e.g. Use conventional commit style for task titles. Always create subtasks for multi-step work.",
-  "project.inSubContainers": "{{count}} in sub-containers",
+  "project.inSubContainers": "{{count}} in containers inside",
   "project.importTasks": "Import Tasks (JSON)",
   "project.importAction": "Import",
   "project.importing": "Importing…",

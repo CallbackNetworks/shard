@@ -10,6 +10,7 @@ import ChildContainersPanel from '../components/ChildContainersPanel'
 import useFocusRow from '../hooks/useFocusRow'
 import { hasNodeRole } from '../constants/nodeRoles'
 import { STATUS_MAP } from '../constants/theme'
+import { kindName } from '../utils/kindName'
 import { taskHref } from '../utils/nodeHref'
 import { foldTasks, NEXT_UP_REASONS } from '../utils/workUnits'
 import { reasonLabel, reasonTone } from '../components/overview/reasonLabel'
@@ -122,7 +123,7 @@ export default function ContainerView() {
     <div className={`kt-page ${s.page}`}>
       {/* Where this container sits (ADR-0094). */}
       <AncestryTrail nodeId={id} className="kt-ancestry" self={{ id, title: node.title, type: node.type }} />
-      <p className={s.kind}>{typeMeta?.label || node.type}</p>
+      <p className={s.kind}>{kindName(node.type, { t, types: new Map([[node.type, typeMeta]]) })}</p>
       <h1 className="kt-page-title">{node.title || t('nodePage.untitled')}</h1>
 
       {subtree && !empty && !oneRow && (

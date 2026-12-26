@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { getContainerSubtree } from '../api/client'
 import { qk } from '../api/queryKeys'
 import { nodeHref } from '../utils/nodeHref'
+import { kindName } from '../utils/kindName'
 import { useNodeTypeMap } from '../hooks/useNodeTypeMap'
 import s from './ChildContainersPanel.module.css'
 
@@ -40,7 +41,7 @@ export default function ChildContainersPanel({ nodeId }) {
         <span>{t('overview.colFailed')}</span>
       </div>
       {children.map((child, i) => {
-        const kind = typeByKey.get(child.type)?.label || child.type
+        const kind = kindName(child.type, { t, types: typeByKey })
         return (
           <Link key={child.id} to={nodeHref(child, typeByKey)} className={`${s.row}${i === children.length - 1 ? ` ${s.end}` : ''}`}>
             <b>{child.title || t('nodePage.untitled')}</b>

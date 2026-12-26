@@ -81,8 +81,10 @@ describe('ChildContainersPanel', () => {
     // Only the child that has containers of its own says so.
     expect(screen.getAllByText(/containers\.deeper/)).toHaveLength(1)
     expect(screen.getByText(/containers\.deeper:\{"count":2\}/)).toBeInTheDocument()
-    // Kinds come from the registry, so a user-defined level is named too.
+    // A user-defined level goes by its own label; a kind the product ships is said in
+    // the reader's language, as the Hierarchy page says it.
     expect(screen.getByText(/^Area/)).toBeInTheDocument()
+    expect(screen.getByText('hierarchy.kind.project')).toBeInTheDocument()
   })
 
   it('says what is late and failed in words, and nothing where there is none (ADR-0193)', () => {

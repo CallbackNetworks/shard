@@ -52,6 +52,14 @@ The page answers one question: what does this hold, and how does it stand.
   sentence: one that repeated the row would say each number twice, and one that kept only
   "2 in progress" read as nothing being wrong above a row with four failed.
 
+## Amended the same day
+The page and its rows printed a type's stored label, so a Chinese page read "Organization",
+"Identity" and "Project". The Hierarchy page already named the four kinds the product
+ships in the reader's language, an identity as a persona. `utils/kindName.js` is that
+naming, and all three read it; a user-defined type still goes by the label its owner gave
+it. A project's sentence says "in containers inside" where it said "in sub-containers",
+the word the list under it uses.
+
 ## Found on the way
 - "Due in 3 days" stood beside a date four days off. `reasonLabel`, the board and the
   project list each divided elapsed milliseconds by a day, so four days less an hour was

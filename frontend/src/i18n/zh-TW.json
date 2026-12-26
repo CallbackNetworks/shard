@@ -1265,7 +1265,7 @@
   "project.agentInstructionsHint": "給處理這個專案的 AI 代理的指示。代理可透過 API 讀取。",
   "project.repoUrlPlaceholder": "Repository URL（選填），例如 https://github.com/user/repo",
   "project.agentInstrPlaceholder": "例如：任務標題使用 Conventional Commits 格式。多步驟工作一律建立子任務。",
-  "project.inSubContainers": "{{count}} 項在子容器中",
+  "project.inSubContainers": "{{count}} 件在裡面的容器",
   "project.importTasks": "匯入任務（JSON）",
   "project.importAction": "匯入",
   "project.importing": "匯入中…",

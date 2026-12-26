@@ -1,5 +1,6 @@
 import { INBOX, lateOf, oldestOf } from '../../utils/whereWork'
 import { nodeHref, taskHref } from '../../utils/nodeHref'
+import { isKnownKind, kindName } from '../../utils/kindName'
 
 // Every sentence the Hierarchy page says (ADR-0185). Fixed sentences with the counted
 // numbers put in, from the same lists the lines are drawn from.
@@ -26,9 +27,7 @@ export function fit(...names) {
   return names.map(name => brief(name, most))
 }
 const together = (t, ...parts) => parts.filter(Boolean).join(t('hierarchy.gap'))
-const KNOWN = new Set(['project', 'identity', 'organization', 'goal'])
-const kindOf = (type, { t, types }) => (KNOWN.has(type) ? t(`hierarchy.kind.${type}`) : types.get(type)?.label || type)
-const openLabel = (type, t) => t(`hierarchy.open.${KNOWN.has(type) ? type : 'other'}`)
+const openLabel = (type, t) => t(`hierarchy.open.${isKnownKind(type) ? type : 'other'}`)
 export const rowName = (row, t) => (row.fold ? t(row.idle ? 'hierarchy.idle' : 'hierarchy.others', { count: row.fold.length }) : row.row.id === INBOX || row.row.direct ? t('hierarchy.outside') : row.row.name)
 
 /** The numbers behind a row's name. The measuring and the drawing both read these. */
@@ -121,7 +120,7 @@ function stopWords(work, id, { t, types }) {
   }
   const up = rows.flatMap(row => row.routes).find(way => way.path.includes(id)), above = up?.path[up.path.indexOf(id) - 1]
   return {
-    tag: kindOf(place.type, { t, types }), path: above && work.place(above).name, title: title(),
+    tag: kindName(place.type, { t, types }), path: above && work.place(above).name, title: title(),
     line: together(t,
       projects > 0 && (people ? t('hierarchy.has.both', { projects: t('hierarchy.has.projects', { count: projects }), people: t('hierarchy.has.people', { count: people }) }) : t('hierarchy.has.only', { projects: t('hierarchy.has.projects', { count: projects }) })),
       own > 0 && t('hierarchy.outsideCount', { count: own }),
@@ -161,7 +160,7 @@ function placeWords(work, id, { t, types }) {
   const inside = work.under(id).length - open, oldest = oldestOf(place.tasks), kids = place.kids
   const loose = !filed.length && !whose.length
   return {
-    tag: loose ? t('hierarchy.tag.loose') : kindOf(place.type, { t, types }), title: title(),
+    tag: loose ? t('hierarchy.tag.loose') : kindName(place.type, { t, types }), title: title(),
     line: together(t,
       body(),
       inside > 0 && (kids.length === 1 ? t('hierarchy.body.in', { count: inside, name: brief(kids[0].name) }) : t('hierarchy.body.inMany', { count: inside, places: kids.length })),
