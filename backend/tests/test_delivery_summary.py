@@ -4,6 +4,7 @@ and sending again what did not."""
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
 import pytest
 
 from app.models import Integration, WebhookDelivery
@@ -337,3 +338,69 @@ class TestATestIsNotANotification:
             db.add(WorkflowRule(name=value, trigger="node.created", actions=[{"type": "fire_event", "value": value}]))
         db.commit()
         assert custom_events(db) == ["deploy.wanted"]
+
+
+class TestATestSaysWhy:
+    """A failed test names its reason as the delivery log does, so a page has a sentence for it."""
+
+    @staticmethod
+    def _answers(code=None, text="", raises=None):
+        client = AsyncMock()
+        if raises is not None:
+            client.post = AsyncMock(side_effect=raises)
+        else:
+            client.post = AsyncMock(return_value=MagicMock(status_code=code, text=text, is_success=code < 300))
+        made = patch("app.services.notifier.httpx.AsyncClient")
+        mock = made.start()
+        mock.return_value.__aenter__ = AsyncMock(return_value=client)
+        mock.return_value.__aexit__ = AsyncMock(return_value=False)
+        return made
+
+    CASES = [
+        ({"code": 401}, "key", 401),
+        ({"code": 404}, "gone", 404),
+        ({"code": 503}, "down", 503),
+        ({"raises": httpx.ConnectError("[Errno -2] Name or service not known")}, "lost", None),
+        ({"raises": httpx.ReadTimeout("")}, "slow", None),
+    ]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("answer,why,code", CASES)
+    async def test_the_reason_is_one_of_the_logs_own(self, db, answer, why, code):
+        from app.services.notifier import fire_test_notification
+
+        place = _integration(db)
+        made = self._answers(**answer)
+        try:
+            got = await fire_test_notification(place, db=db)
+        finally:
+            made.stop()
+        assert (got["success"], got["why"], got["status_code"]) == (False, why, code)
+        # The same word the log gives the row the test left.
+        row = delivery_admin.list_deliveries(db, integration_id=place.id)[0]
+        assert row.why == why
+        assert "said" not in got
+
+    @pytest.mark.asyncio
+    async def test_what_the_target_said_comes_with_it(self, db):
+        from app.services.notifier import fire_test_notification
+
+        place = _integration(db)
+        made = self._answers(400, '{"error": "invalid_payload"}')
+        try:
+            got = await fire_test_notification(place, db=db)
+        finally:
+            made.stop()
+        assert (got["why"], got["said"], got["error"]) == ("body", "invalid_payload", "HTTP 400")
+
+    @pytest.mark.asyncio
+    async def test_one_that_arrives_has_no_reason(self, db):
+        from app.services.notifier import fire_test_notification
+
+        place = _integration(db)
+        made = self._answers(204)
+        try:
+            got = await fire_test_notification(place, db=db)
+        finally:
+            made.stop()
+        assert got == {"success": True, "status_code": 204}

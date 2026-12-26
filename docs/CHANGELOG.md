@@ -15,6 +15,15 @@ which `docker compose up -d --build` on its own does not — see
 ## [Unreleased]
 
 ### Changed
+- A failed test says why in the delivery page's own words ("Test not delivered. Could not
+  connect.") instead of the error text the server caught, and a test mail no longer reads
+  "Test sent (HTTP )". `POST /integrations/{id}/test` adds `why` (the reason as the
+  delivery log names it) and, when the target sent a readable answer, `said`; `error`
+  stays as it was. The line says "Testing..." while a test is out, and is cleared when
+  the integration is saved.
+- A 401 or 403 from a target reads "Authentication rejected", not "API key rejected": an
+  integration may sign in with a bearer token, a password or a header of its own, and
+  "API Keys" is the name of Shard's own keys.
 - **A test is not a notification** (ADR-0190). Pressing Test still logs the attempt, but it
   no longer counts in how an integration stands: `GET /deliveries/summary` leaves tests out
   of `sent` and reports their number as `tests`, a failed test is not tried again, and

@@ -273,6 +273,7 @@ class TestDispatchWebhook:
         assert got["success"] is False
         assert got["status_code"] is None
         assert "Connection refused" in got["error"]
+        assert got["why"] == "lost"
 
     @pytest.mark.asyncio
     async def test_max_attempts_marks_dead(self, db, integration):

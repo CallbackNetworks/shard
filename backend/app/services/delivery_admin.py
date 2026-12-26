@@ -53,6 +53,27 @@ def state_of(delivery, now: datetime | None = None) -> str:
     return "again" if waiting else "gave"
 
 
+def why_of(status_code: int | None, error: str | None) -> str:
+    """Why an attempt did not arrive, read from the answer or the error it left."""
+    # An email (ADR-0188): nobody to send to, no mail server set up, or the server said no.
+    error = error or ""
+    if error.startswith("No recipients"):
+        return "nobody"
+    if error.startswith("SMTP"):
+        return "nomail" if error.startswith("SMTP not configured") else "mail"
+    if status_code:
+        if status_code in (401, 403):
+            return "key"
+        if status_code in (404, 410):
+            return "gone"
+        if status_code == 429:
+            return "busy"
+        if 300 <= status_code < 400:
+            return "moved"
+        return "down" if status_code >= 500 else "body"
+    return "slow" if "timeout" in error.lower().replace("timed out", "timeout") else "lost"
+
+
 def reason_of(delivery, state: str | None = None) -> str | None:
     """Why a delivery did not arrive, as one of a fixed set the page has a sentence for."""
     state = state or state_of(delivery)
@@ -60,24 +81,7 @@ def reason_of(delivery, state: str | None = None) -> str | None:
         return None
     if state == "cut":
         return "cut"
-    # An email (ADR-0188): nobody to send to, no mail server set up, or the server said no.
-    error = delivery.error or ""
-    if error.startswith("No recipients"):
-        return "nobody"
-    if error.startswith("SMTP"):
-        return "nomail" if error.startswith("SMTP not configured") else "mail"
-    code = delivery.status_code
-    if code:
-        if code in (401, 403):
-            return "key"
-        if code in (404, 410):
-            return "gone"
-        if code == 429:
-            return "busy"
-        if 300 <= code < 400:
-            return "moved"
-        return "down" if code >= 500 else "body"
-    return "slow" if "timeout" in (delivery.error or "").lower().replace("timed out", "timeout") else "lost"
+    return why_of(delivery.status_code, delivery.error)
 
 
 def said_of(body: str | None) -> str | None:

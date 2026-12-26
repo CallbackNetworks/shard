@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Integration, Notification, WebhookDelivery
 from app.services import graph
-from app.services.delivery_admin import TEST_EVENT
+from app.services.delivery_admin import TEST_EVENT, said_of, why_of
 from app.services.email_sender import build_notification_email, send_email
 from app.services.email_sender import is_configured as smtp_configured
 from app.services.ws_manager import ws_manager
@@ -667,23 +667,28 @@ async def fire_test_notification(integration: Integration, db: Session | None = 
         "timestamp": datetime.now(UTC).isoformat(),
     }
 
+    def missed(error: str, status_code: int | None = None) -> dict:
+        # ``why`` is the reason as the delivery log names it, so a page has a sentence for
+        # it; ``error`` stays for a caller that wants the text itself.
+        return {"success": False, "error": error, "why": why_of(status_code, error)}
+
     if integration.type == "email":
         recipients = [addr.strip() for addr in (integration.email_to or "").split(",") if addr.strip()]
         # Nothing is logged for these two: no mail was attempted.
         if not recipients:
-            return {"success": False, "error": "No recipients configured"}
+            return missed("No recipients configured")
         if not smtp_configured():
-            return {"success": False, "error": "SMTP not configured (set SMTP_HOST and SMTP_FROM env vars)"}
+            return missed("SMTP not configured (set SMTP_HOST and SMTP_FROM env vars)")
         if db:
             # Logged like any other, so the delivery page shows the test arriving.
             ok = await _dispatch_email(db, integration, TEST_EVENT, payload)
-            return {"success": ok, "recipients": recipients} if ok else {"success": False, "error": "SMTP send failed"}
+            return {"success": ok, "recipients": recipients} if ok else missed("SMTP send failed")
         prefix = integration.email_subject_prefix or "[Shard]"
         subject, html = build_notification_email(TEST_EVENT, payload, prefix)
         # Reachable from a request handler, so keep the blocking SMTP call off the
         # event loop — same as fire_notifications does above.
         ok = await asyncio.to_thread(send_email, recipients, subject, html)
-        return {"success": ok, "recipients": recipients} if ok else {"success": False, "error": "SMTP send failed"}
+        return {"success": ok, "recipients": recipients} if ok else missed("SMTP send failed")
 
     if db:
         success = await _dispatch_webhook(db, integration, TEST_EVENT, payload)
@@ -694,8 +699,12 @@ async def fire_test_notification(integration: Integration, db: Session | None = 
             .order_by(WebhookDelivery.created_at.desc())
             .first()
         )
-        got = {"success": success, "status_code": row.status_code if row else None}
-        return got if success else {**got, "error": (row.error if row else None) or "No response"}
+        code = row.status_code if row else None
+        if success:
+            return {"success": True, "status_code": code}
+        got = {**missed((row.error if row else None) or "No response", code), "status_code": code}
+        said = said_of(row.response_body) if row else None
+        return {**got, "said": said} if said else got
 
     try:
         body_bytes = json.dumps(payload, separators=(",", ":")).encode()
@@ -707,4 +716,4 @@ async def fire_test_notification(integration: Integration, db: Session | None = 
             )
         return {"success": True, "status_code": resp.status_code, "body": resp.text[:200]}
     except httpx.HTTPError as exc:
-        return {"success": False, "error": str(exc)}
+        return missed(str(exc))

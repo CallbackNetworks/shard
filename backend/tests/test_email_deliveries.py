@@ -135,7 +135,7 @@ def test_a_test_mail_the_server_refuses_is_given_up_at_once(db):
         patch.object(notifier, "send_email", return_value=False),
     ):
         got = asyncio.run(notifier.fire_test_notification(integration, db=db))
-    assert got == {"success": False, "error": "SMTP send failed"}
+    assert got == {"success": False, "error": "SMTP send failed", "why": "mail"}
     assert (_only(db).status, _only(db).next_retry_at) == ("dead", None)
 
 
@@ -143,7 +143,15 @@ def test_a_test_mail_with_nobody_to_send_to_says_so_and_logs_nothing(db):
     integration = _mail(db, email_to=" , ")
     with patch.object(notifier, "smtp_configured", return_value=True):
         got = asyncio.run(notifier.fire_test_notification(integration, db=db))
-    assert got == {"success": False, "error": "No recipients configured"}
+    assert got == {"success": False, "error": "No recipients configured", "why": "nobody"}
+    assert db.query(WebhookDelivery).count() == 0
+
+
+def test_a_test_mail_with_no_mail_server_says_so_and_logs_nothing(db):
+    integration = _mail(db)
+    with patch.object(notifier, "smtp_configured", return_value=False):
+        got = asyncio.run(notifier.fire_test_notification(integration, db=db))
+    assert (got["success"], got["why"]) == (False, "nomail")
     assert db.query(WebhookDelivery).count() == 0
 
 

@@ -305,9 +305,12 @@ the checkbox list cannot drift from what the notifier delivers (ADR-0047). See
 
 #### `POST /integrations/{id}/test`
 Fires a test notification and logs it as a delivery. Returns `{ "success": true, "status_code": 204 }`
-for a webhook the target took, `{ "success": false, "status_code": 404, "error": "HTTP 404" }`
+for a webhook the target took,
+`{ "success": false, "status_code": 404, "error": "HTTP 404", "why": "gone" }`
 for one it did not (`status_code` is `null` when nothing answered), and
-`{ "success": true, "recipients": [...] }` for an email. A test is never tried again and
+`{ "success": true, "recipients": [...] }` for an email. `why` is the reason as the delivery
+log names it (`key`, `gone`, `body`, `busy`, `down`, `moved`, `slow`, `lost`, `mail`,
+`nomail`, `nobody`); `said` rides along when the target sent a readable answer. A test is never tried again and
 `retry-all` leaves it alone (ADR-0190).
 
 #### `GET /integrations/templates` · `GET /integrations/templates/{id}`

@@ -367,6 +367,26 @@ function IntegrationModal({ initial, onSave, onClose }) {
   )
 }
 
+const TESTING = 'testing'
+
+/**
+ * What the test just sent came to. A failure is said in the delivery log's own words
+ * (`why`, ADR-0186), never the error text the server caught.
+ */
+function TestResult({ result }) {
+  const { t } = useTranslation()
+  let line = null
+  if (result === TESTING) line = <p className={s.testResult}>{t('testing')}</p>
+  else if (result?.success) line = <p className={s.testResult}>{t(result.recipients ? 'integrations.testMailed' : 'integrations.testArrived')}</p>
+  else if (result) {
+    const why = result.why && t(`deliveries.why.${result.why}`)
+    const because = why && (result.said ? t('deliveries.said', { why, said: result.said }) : t('deliveries.stop', { why }))
+    line = <p className={s.testResultFailed}>{because ? t('integrations.testMissed', { because }) : t('integrations.testMissed0')}</p>
+  }
+  // Always there, so an answer is announced when it lands and a second press shows.
+  return <div role="status">{line}</div>
+}
+
 /* ── Main Page ── */
 export default function Integrations() {
   const { t } = useTranslation()
@@ -377,6 +397,13 @@ export default function Integrations() {
   const [templatePicker, setTemplatePicker] = useState(false)
   const [testResults, setTestResults] = useState({})
   const [setupModal, setSetupModal] = useState(null)
+
+  // One entry per card: TESTING while its test is out, then the answer.
+  const setTest = (id, got) => setTestResults(was => {
+    const next = { ...was }
+    delete next[id]
+    return got ? { ...next, [id]: got } : next
+  })
 
   const _checkSmtpWarning = (data) => {
     if (data?.smtp_warning) globalAddToast(data.smtp_warning, 'warning')
@@ -392,7 +419,8 @@ export default function Integrations() {
     mutationFn: ({ id, data }) => updateIntegration(id, data),
     invalidateKeys: [['integrations'], qk.deliverySummary()],
     successMessage: t('integrations.updatedSuccess'),
-    onSuccess: (data) => { setModal(null); _checkSmtpWarning(data) },
+    // The last test was of the settings as they were.
+    onSuccess: (data, { id }) => { setModal(null); setTest(id); _checkSmtpWarning(data) },
   })
   const deleteMut = useInvalidatingMutation({
     mutationFn: deleteIntegration,
@@ -403,8 +431,13 @@ export default function Integrations() {
     mutationFn: testIntegration,
     // A test adds a row to the log (ADR-0190), so the card may now have a link to it.
     invalidateKeys: [qk.deliverySummary()],
-    onSuccess: (data, id) => setTestResults(r => ({ ...r, [id]: data })),
+    onSuccess: (data, id) => setTest(id, data),
+    onError: (err, id) => {
+      setTest(id)
+      globalAddToast(err?.response?.data?.detail || err?.message || 'Request failed', 'error')
+    },
   })
+  const runTest = (id) => { setTest(id, TESTING); testMut.mutate(id) }
 
   const handleSave = (form) => {
     const data = {
@@ -516,9 +549,9 @@ export default function Integrations() {
                       {t('integrations.viewSetup')}
                     </button>
                   )}
-                  <button onClick={() => testMut.mutate(intg.id)}
+                  <button onClick={() => runTest(intg.id)} disabled={testResults[intg.id] === TESTING}
                     className="kt-btn">
-                    {testMut.isPending ? t('testing') : t('test')}
+                    {t('test')}
                   </button>
                   {/* `intg.secret` is never present (ADR-0063); `secret_set` rides along in
                       the spread so the field can say whether one exists. */}
@@ -533,14 +566,7 @@ export default function Integrations() {
                     className="kt-btn kt-btn-danger">{t('delete')}</button>
                 </div>
               </div>
-              {testResults[intg.id] && (
-                <div className={testResults[intg.id].success ? s.testResultSuccess : s.testResultFailed}>
-                  {testResults[intg.id].success
-                    ? t('integrations.testSent', { code: testResults[intg.id].status_code })
-                    : t('integrations.testFailed', { error: testResults[intg.id].error })
-                  }
-                </div>
-              )}
+              <TestResult result={testResults[intg.id]} />
             </div>
           ))}
         </div>

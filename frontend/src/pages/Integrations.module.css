@@ -404,22 +404,20 @@
   flex-wrap: wrap;
 }
 
-.testResultSuccess {
-  margin-top: 10px;
-  background: color-mix(in srgb, var(--kt-hit) 12%, transparent);
-  border-radius: 0;
-  padding: 8px 12px;
-  font-size: 14px;
-  color: var(--kt-hit);
+/* What a test came to: a line of text, as the standing above it is. */
+.testResult,
+.testResultFailed {
+  margin: 12px 0 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--kt-ink);
+  /* A quoted answer can be one long unbroken word. */
+  overflow-wrap: anywhere;
 }
 
+/* Rose says failed, and only that. */
 .testResultFailed {
-  margin-top: 10px;
-  background: color-mix(in srgb, var(--kt-hit) 10%, transparent);
-  border-radius: 0;
-  padding: 8px 12px;
-  font-size: 14px;
-  color: var(--kt-hit);
+  color: var(--kt-status-failed);
 }
 
 /* ── Buttons with inline-flex ── */

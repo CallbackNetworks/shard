@@ -50,8 +50,8 @@ describe('does it arrive', () => {
     open()
     await headline(/Build bot: not delivered since/)
     expect(screen.getByRole('heading', { level: 1 }).closest('section')).toHaveTextContent(/^Not delivered/)
-    expect(screen.getByText('API key rejected; response: “token expired”.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Update key' })).toHaveAttribute('href', '/integrations')
+    expect(screen.getByText('Authentication rejected; response: “token expired”.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Update authentication' })).toHaveAttribute('href', '/integrations')
   })
 
   it('says all is well when it is, and names a place that had failures', async () => {
