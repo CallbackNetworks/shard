@@ -1,13 +1,12 @@
 import hashlib
 import secrets
-from collections import defaultdict
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import ApiKey, Node
-from app.schemas import AgentTaskSummary, ApiKeyCreate, ApiKeyCreateOut, ApiKeyOut, ApiKeyUpdate, LabelOut, TaskOut
+from app.models import ApiKey
+from app.schemas import ApiKeyCreate, ApiKeyCreateOut, ApiKeyOut, ApiKeyUpdate
 from app.services import graph
 from app.services.activity import log_activity
 
@@ -110,63 +109,3 @@ def delete_api_key(key_id: str, db: Session = Depends(get_db)):
     )
     db.delete(api_key)
     db.commit()
-
-
-@router.get("/agents/summary", response_model=list[AgentTaskSummary])
-def get_agent_summary(db: Session = Depends(get_db)):
-    """Return workload summary for each API key (agent), including task counts and tasks."""
-    keys = db.query(ApiKey).order_by(ApiKey.created_at.desc()).all()
-    if not keys:
-        return []
-
-    key_ids = [k.id for k in keys]
-
-    # ``assigned_agent_key_id`` lives in node.data (JSON, not indexed) so scan task
-    # nodes and filter in Python (ADR-0033, node-only tasks).
-    key_id_set = set(key_ids)
-    all_tasks = [
-        graph.task_view(n, db)
-        for n in db.query(Node).filter(graph.task_type_filter(db)).all()
-        if (n.data or {}).get("assigned_agent_key_id") in key_id_set
-    ]
-
-    # Batch-load dependency, label, and subtask edges for every agent task (ADR-0032).
-    _all_ids = [t.id for t in all_tasks]
-    blocked_by_map, blocking_map = graph.dependency_maps(db, _all_ids)
-    labels_by_task = graph.labels_map(db, _all_ids)
-    subtasks_by_task = graph.child_task_ids_map(db, _all_ids)
-
-    # Group tasks by agent key in Python — no further DB round-trips.
-    tasks_by_key: dict[str, list] = defaultdict(list)
-    for t in all_tasks:
-        tasks_by_key[t.assigned_agent_key_id].append(t)
-
-    result = []
-    for key in keys:
-        tasks = tasks_by_key.get(key.id, [])
-        counts: dict[str, int] = {"todo": 0, "in_progress": 0, "done": 0, "failed": 0}
-        enriched_tasks = []
-        for t in tasks:
-            # A state outside the four is refused on write now (ADR-0175), but a row
-            # stored before that must cost one miscounted task, not the whole panel.
-            counts[t.status] = counts.get(t.status, 0) + 1
-            out = TaskOut.model_validate(t)
-            out.labels = [LabelOut.model_validate(lb) for lb in labels_by_task.get(t.id, [])]
-            out.subtask_count = len(subtasks_by_task.get(t.id, []))
-            out.comment_count = len(t.comments)
-            out.blocked_by = blocked_by_map.get(t.id, [])
-            out.blocking = blocking_map.get(t.id, [])
-            out.assigned_agent_name = key.name
-            enriched_tasks.append(out)
-        result.append(
-            AgentTaskSummary(
-                agent_id=key.id,
-                agent_name=key.name,
-                container_id=key.container_id,
-                active=key.active,
-                last_used_at=key.last_used_at,
-                task_counts=counts,
-                tasks=enriched_tasks,
-            )
-        )
-    return result

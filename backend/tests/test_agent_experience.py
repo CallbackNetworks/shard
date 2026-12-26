@@ -69,15 +69,6 @@ class TestAStateTheTypeCannotHoldIsRefused:
         r = client.patch(f"/api/v1/nodes/{task.id}", json={"status": "in_progress"}, headers=hdr)
         assert r.status_code == 200, r.text
 
-    def test_a_row_stored_before_the_rule_does_not_take_the_agent_panel_down(self, client, db, hdr, task):
-        key = db.query(ApiKey).filter(ApiKey.name == "agent_exp").one()
-        graph.update_task(db, task.id, status="blocked", assigned_agent_key_id=key.id)
-        db.commit()
-        r = client.get("/api/api-keys/agents/summary")
-        assert r.status_code == 200, r.text
-        mine = next(a for a in r.json() if a["agent_id"] == key.id)
-        assert mine["task_counts"]["blocked"] == 1
-
 
 class TestAKeyATaskDoesNotHaveIsRefused:
     def test_a_typo_is_named_with_the_field_it_meant(self, client, hdr, task):

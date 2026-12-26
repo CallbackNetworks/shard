@@ -96,6 +96,13 @@ which `docker compose up -d --build` on its own does not — see
   `manage_integration`) sends the last two weeks' undelivered notifications oldest first and
   stops at the first failure; its result adds `stopped`, `remaining` and `why`.
 
+### Removed
+- `GET /api/identities/hub-stats` and `GET /api/api-keys/agents/summary` (ADR-0194). No
+  page has read either since the Overview became three angles (ADR-0183), and neither was
+  part of `/api/v1` or the MCP server. A project's counts are on `GET /api/v1/summary` and
+  `/api/v1/projects/{id}/stats`; the tasks assigned to an agent key are on
+  `/api/v1/projects/{id}/tasks?assigned_to=`.
+
 ### Fixed
 - On a phone narrower than about 375px the Overview's sentence was printed over the Tasks
   tab. It now stands under the tabs there (ADR-0192).

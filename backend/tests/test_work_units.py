@@ -121,12 +121,6 @@ class TestEverySurfaceCountsUnits:
         assert (body["summary"]["overdue_tasks"], body["summary"]["failed_tasks"]) == (1, 1)
         assert (body["projects"][0]["late_tasks"], body["projects"][0]["failed_tasks"]) == (1, 1)
 
-    def test_identity_hub(self, client, db, family, sample_identity):
-        graph.add_edge(db, sample_identity.id, family.id, graph.REL_OWNS)
-        db.commit()
-        body = client.get("/api/identities/hub-stats").json()
-        assert next(i for i in body["identities"] if i["id"] == str(sample_identity.id))["overdue"] == 1
-
 
 class TestWorkBelowAProjectIsCountedWhereItsSizeIs:
     """A project's size covers the containers under it (ADR-0065) and nothing listed that

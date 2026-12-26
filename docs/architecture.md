@@ -93,7 +93,7 @@ change; only a new *root-level* route does.
 | `comments` | `/projects/{pid}/tasks/{tid}/comments` | Task comments CRUD |
 | `recurring` | `/projects/{pid}/tasks/{tid}/recurrence` | Recurrence rule management |
 | `attachments` | `/projects/{pid}/tasks/{tid}/attachments` | File upload/download/delete |
-| `identities` | `/identities` | Identity reads, hub stats, project lists, share views |
+| `identities` | `/identities` | Identity reads, project lists, share views |
 | `goals` | `/goals` | Goal reads + subtree progress |
 | `decisions` | `/decisions` | Decision records + supersession + export (ADR-0118) |
 | `bulk` | `/projects/{pid}/tasks/bulk-update` | Multi-task update in one request |
@@ -102,7 +102,7 @@ change; only a new *root-level* route does.
 | `webhook_logs` | `/integrations/{id}/deliveries`, `/deliveries` | Delivery logs, two-week summary per integration, manual retry, purge |
 | `notifications` | `/notifications` | In-app notification feed |
 | `cicd` | `/cicd/trigger/*` | Outbound build triggers |
-| `api_keys` | `/api-keys` | API key management + agent usage summary |
+| `api_keys` | `/api-keys` | API key management |
 | `activity` | `/activity` | Activity log (read-only) |
 | `search` | `/search` | Cross-resource search |
 | `analytics` | `/analytics` | Work history (the Analytics page), overview, heatmap, burndown, velocity, trend, critical path, usage |

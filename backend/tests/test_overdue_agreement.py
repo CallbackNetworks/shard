@@ -160,12 +160,6 @@ def test_external_analytics_agrees(client, dated_project, read_key):
     assert body["overdue_tasks"] == EXPECTED_OVERDUE
 
 
-def test_identity_hub_stats_agree(client, dated_project, sample_identity):
-    body = client.get("/api/identities/hub-stats").json()
-    identity = next(i for i in body["identities"] if i["id"] == str(sample_identity.id))
-    assert identity["overdue"] == EXPECTED_OVERDUE
-
-
 def test_external_project_stats_agree(client, dated_project, read_key):
     body = client.get(f"/api/v1/projects/{dated_project.id}/stats", headers=read_key).json()
     assert body["overdue_tasks"] == EXPECTED_OVERDUE

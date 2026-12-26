@@ -195,3 +195,4 @@
 | [0191](0191-a-batch-is-announced-after-it-is-saved.md) | 一次建立多筆任務時，通知的紀錄跟著同一個交易寫入，commit 之後才送出；中途失敗就什麼都不留、也不通知 | Accepted | 2026-12-26 |
 | [0192](0192-a-phone-keeps-its-buttons-along-the-top.md) | 手機上助理按鈕從右下角移到頂端那一排（導覽、助理、鈴鐺），底部不再有固定的東西蓋住最右欄；桌面不變 | Accepted | 2026-12-26 |
 | [0193](0193-a-container-page-says-what-it-holds.md) | 容器頁 `/c/{id}` 改成回答「裡面有什麼、狀況如何」：標題下一句話、底下的容器一列一個（完成、逾期、失敗）、直接歸在這層的任務有才列出；`/subtree` 多了每層的逾期、失敗、進行中；天數改用日曆天算 | Accepted | 2026-12-26 |
+| [0194](0194-two-reads-nobody-calls-are-removed.md) | 刪掉 `/api/identities/hub-stats` 和 `/api/api-keys/agents/summary`：總覽改版後沒有頁面在讀，也不在 `/api/v1` 和 MCP 裡 | Accepted | 2026-12-26 |

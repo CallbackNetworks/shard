@@ -332,8 +332,6 @@ first, one at a time. Stops at the first failure.
 ### Identities
 
 #### `GET /identities`
-#### `GET /identities/hub-stats`
-Aggregate per-identity workload stats for the identity hub.
 
 #### Creating / updating / deleting an identity
 An identity is a top-level `Node(type="identity")` — no container. Creation seeds a
@@ -394,9 +392,6 @@ history of its own. The new value is returned once, like creation.
 { "name": "string (optional)", "active": true/false, "scopes": [...] }
 ```
 #### `DELETE /api-keys/{id}`
-
-#### `GET /api-keys/agents/summary`
-Per-agent-key activity summary: what each agent key has been assigned and touched.
 
 ---
 

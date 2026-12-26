@@ -521,19 +521,6 @@ class ApiKeyCreateOut(ApiKeyOut):
     key: str = ""  # full key shown once at creation
 
 
-# --- Agent Task Summary ---
-
-
-class AgentTaskSummary(BaseModel):
-    agent_id: str
-    agent_name: str
-    container_id: str | None
-    active: bool
-    last_used_at: datetime | None
-    task_counts: dict  # {"todo": N, "in_progress": N, "done": N, "failed": N}
-    tasks: list[TaskOut] = []
-
-
 # --- Assistant ---
 
 
@@ -1076,55 +1063,6 @@ class TaskImportRequest(BaseModel):
 class TaskImportResult(BaseModel):
     imported: int
     task_ids: list[str]
-
-
-# --- Identity Hub Stats ---
-
-
-class IdentityHubProject(BaseModel):
-    id: str
-    name: str
-    status: str
-    total_tasks: int = 0
-    done: int = 0
-    in_progress: int = 0
-    todo: int = 0
-    failed: int = 0
-    overdue: int = 0
-
-
-class IdentityHubDailyActivity(BaseModel):
-    date: str
-    count: int
-
-
-class IdentityHubItem(BaseModel):
-    id: str
-    name: str
-    color: str
-    avatar: str | None
-    total_tasks: int = 0
-    done: int = 0
-    in_progress: int = 0
-    todo: int = 0
-    failed: int = 0
-    overdue: int = 0
-    projects: list[IdentityHubProject] = []
-    daily_activity: list[IdentityHubDailyActivity] = []
-
-
-class IdentityHubTotals(BaseModel):
-    total_tasks: int = 0
-    done: int = 0
-    in_progress: int = 0
-    todo: int = 0
-    failed: int = 0
-    overdue: int = 0
-
-
-class IdentityHubOut(BaseModel):
-    identities: list[IdentityHubItem]
-    totals: IdentityHubTotals
 
 
 # --- Graph type registries (ADR-0033) ---

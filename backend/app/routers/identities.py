@@ -1,21 +1,17 @@
-from datetime import UTC, datetime, timedelta
-
 from fastapi import APIRouter, Depends
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import ActivityLog
 from app.routers.deps import get_identity_or_404
-from app.schemas import IdentityHubOut, IdentityOut
-from app.services import graph, work_units
+from app.schemas import IdentityOut
+from app.services import graph
 
 # Reads only. An identity is a ``shareable``/``subscribable`` node whose create/update/
 # delete go through the single graph write surface ``/api/nodes`` (ADR-0041 B — the write
 # core seeds the ``share_token`` for any shareable type); project links are ``owns``
 # edges via ``/api/nodes/{id}/edges``, and the share facade (rotate-token/PIN/expiry) uses
 # the generic ``/api/nodes/{id}/share/*`` endpoints. This router keeps the enriched identity
-# reads (list, hub stats, linked projects) that ``IdentityOut`` callers need.
+# reads (list, linked projects) that ``IdentityOut`` callers need.
 router = APIRouter(prefix="/identities", tags=["identities"])
 
 
@@ -30,67 +26,6 @@ def _enrich(identity: graph.IdentityView, db: Session) -> IdentityOut:
 @router.get("", response_model=list[IdentityOut])
 def list_identities(db: Session = Depends(get_db)):
     return [_enrich(i, db) for i in graph.all_identities(db)]
-
-
-@router.get("/hub-stats", response_model=IdentityHubOut)
-def get_hub_stats(db: Session = Depends(get_db)):
-    now = datetime.now(UTC)
-    year_ago = now - timedelta(days=365)
-
-    identities = graph.all_identities(db)
-    totals = {"total_tasks": 0, "done": 0, "in_progress": 0, "todo": 0, "failed": 0, "overdue": 0}
-    result = []
-
-    for ident in identities:
-        ident_project_ids = graph.project_ids_for_identity(db, ident.id)
-        projects_data = []
-        ident_stats = {"total_tasks": 0, "done": 0, "in_progress": 0, "todo": 0, "failed": 0, "overdue": 0}
-
-        if ident_project_ids:
-            projects = graph.projects_by_ids(db, ident_project_ids).values()
-            for p in projects:
-                p_stats = {"total_tasks": 0, "done": 0, "in_progress": 0, "todo": 0, "failed": 0, "overdue": 0}
-                units = work_units.read(db, graph.subtree_task_views(db, p.id), now)
-                for unit in units:
-                    p_stats["total_tasks"] += 1
-                    if unit.task.status in p_stats:
-                        p_stats[unit.task.status] += 1
-                    p_stats["overdue"] += unit.late
-                projects_data.append({"id": p.id, "name": p.name, "status": p.status, **p_stats})
-                for k in ident_stats:
-                    ident_stats[k] += p_stats[k]
-
-            day_col = func.date(ActivityLog.created_at).label("day")
-            daily = (
-                db.query(day_col, func.count(ActivityLog.id).label("count"))
-                .filter(
-                    ActivityLog.project_id.in_(ident_project_ids),
-                    ActivityLog.created_at >= year_ago,
-                )
-                .group_by(day_col)
-                .order_by(day_col)
-                .all()
-            )
-            daily_activity = [{"date": str(r.day), "count": r.count} for r in daily]
-        else:
-            daily_activity = []
-
-        for k in totals:
-            totals[k] += ident_stats[k]
-
-        result.append(
-            {
-                "id": ident.id,
-                "name": ident.name,
-                "color": ident.color,
-                "avatar": ident.avatar,
-                **ident_stats,
-                "projects": projects_data,
-                "daily_activity": daily_activity,
-            }
-        )
-
-    return {"identities": result, "totals": totals}
 
 
 # ── Reads: linked projects ────────────────────────────────────────

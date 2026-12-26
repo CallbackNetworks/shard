@@ -130,14 +130,6 @@ def test_external_api_summary_agrees(client, nested_project, read_key):
     assert hit["done"] == EXPECTED_DONE
 
 
-def test_identity_hub_stats_agree(client, nested_project, sample_identity):
-    body = client.get("/api/identities/hub-stats").json()
-    identity = next(i for i in body["identities"] if i["id"] == sample_identity.id)
-    project = next(p for p in identity["projects"] if p["id"] == nested_project.id)
-    assert project["total_tasks"] == EXPECTED_TOTAL
-    assert project["done"] == EXPECTED_DONE
-
-
 def test_notification_payload_agrees(db, nested_project):
     from app.services.notifier import _compute_progress
 

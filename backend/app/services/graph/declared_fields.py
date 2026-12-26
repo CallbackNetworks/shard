@@ -4,7 +4,7 @@
 ``enum``, which values — and until now only the *editor* read it. The write path took
 anything: ``{"status": "blocked"}`` returned 200 on a task and was stored, which
 dropped the task out of every count (none of them counts a state it does not know)
-and took ``/api/api-keys/agents/summary`` down with a ``KeyError``. ``{"stauts":
+and took the read behind the agent panel down with a ``KeyError``. ``{"stauts":
 "done"}`` returned 200 too, stored ``data.stauts`` and changed nothing. A person
 cannot type either into a picker; an agent sending JSON can, and learns nothing from
 a 200.

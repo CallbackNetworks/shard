@@ -194,8 +194,8 @@ export const updateApiKey = (id, data) => api.patch(`/api-keys/${id}`, data).the
 export const rotateApiKey = (id) => api.post(`/api-keys/${id}/rotate`).then(r => r.data)
 export const deleteApiKey = (id) => api.delete(`/api-keys/${id}`)
 
-// Identities — reads stay on /identities (enriched: project_count, share state,
-// hub stats); writes go through the generic node/edge surface (ADR-0041 B). An
+// Identities — reads stay on /identities (enriched: project_count, share state);
+// writes go through the generic node/edge surface (ADR-0041 B). An
 // identity is a shareable node; the write core seeds its share_token on create,
 // and project links are `identity -> project` `owns` edges.
 export const getIdentities = () => api.get('/identities').then(r => r.data)
