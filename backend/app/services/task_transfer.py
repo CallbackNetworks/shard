@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Node
 from app.schemas import TaskImportItem
-from app.services import graph
+from app.services import graph, notifier
 from app.services.activity import log_activity
 from app.services.errors import NotFound
 from app.services.task_mutations import finalize_task_create
@@ -113,6 +113,7 @@ async def _create_recursive(
 async def import_tasks(db: Session, project_id: str, items: list[TaskImportItem], *, actor: str | None) -> list[str]:
     """Create a tree of tasks under a project. Returns the created ids, root-first."""
     project = _project_or_404(db, project_id)
+    notifier.hold(db)
 
     created_ids: list[str] = []
     for item in items:

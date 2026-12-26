@@ -240,7 +240,8 @@ async def finalize_task_create(
 
     Logs task.created, runs creation rules, fires notifications, and
     broadcasts. With ``commit=False``/``broadcast=False`` (bulk create loops)
-    the caller commits once and emits its own aggregate event.
+    the caller commits once and emits its own aggregate event; it calls
+    ``notifier.hold`` first, or the notifier's own commits end its transaction early.
     """
     task = graph.get_task(db, task_id)
     if task is None:

@@ -192,3 +192,4 @@
 | [0188](0188-an-email-is-a-delivery.md) | 電子郵件通知也寫送達紀錄：郵件伺服器收下算送達，沒收下照 webhook 的排程重試；沒設收件人或郵件伺服器就直接放棄。原因多三種（`mail`、`nomail`、`nobody`），頁面上郵件整合和網址整合讀法相同，「無紀錄」拿掉。 | Accepted | 2026-12-25 |
 | [0189](0189-an-integration-says-once-whether-it-arrives.md) | 整合頁每張卡片只用一句話說送達狀況（沿用 Webhook 紀錄頁的判讀與用字），附連結到該整合的紀錄；成功率那一行和卡片裡的舊表格拿掉 | Accepted | 2026-12-25 |
 | [0190](0190-a-test-is-not-a-notification.md) | 測試通知留在紀錄裡，但不算進送達狀況：摘要不含測試、失敗不重試、補送時跳過 | Accepted | 2026-12-25 |
+| [0191](0191-a-batch-is-announced-after-it-is-saved.md) | 一次建立多筆任務時，通知的紀錄跟著同一個交易寫入，commit 之後才送出；中途失敗就什麼都不留、也不通知 | Accepted | 2026-12-26 |

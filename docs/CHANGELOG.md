@@ -75,6 +75,11 @@ which `docker compose up -d --build` on its own does not — see
   stops at the first failure; its result adds `stopped`, `remaining` and `why`.
 
 ### Fixed
+- **A batch that fails half way no longer keeps its first half** (ADR-0191). With an
+  integration listening for `task.created`, an import, `tasks/bulk`, a duplicated cycle or
+  the assistant's batch committed after each task, because the notifier committed its own
+  rows. Notifications of a batch are now written with it and sent once it is saved; if it
+  fails, nothing is saved and nobody is told.
 - Testing a webhook integration said "Test sent (HTTP )" or "Failed:" with nothing after it.
   The answer now carries the status code and, when it failed, the reason.
 - `GET /api/v1/deliveries` with no integration named returned every delivery to a

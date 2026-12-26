@@ -19,7 +19,7 @@ import uuid
 from sqlalchemy.orm import Session
 
 from app.schemas import CycleOut
-from app.services import graph
+from app.services import graph, notifier
 from app.services.errors import NotFound
 from app.services.task_mutations import finalize_task_create
 from app.services.ws_manager import ws_manager
@@ -65,6 +65,7 @@ async def duplicate(db: Session, project_id: str, cycle_id: str) -> CycleOut:
     """
     _project_or_404(db, project_id)
     source = _cycle_or_404(db, project_id, cycle_id)
+    notifier.hold(db)
 
     new_cycle = graph.create_cycle(
         db,

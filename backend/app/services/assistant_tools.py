@@ -49,7 +49,7 @@ from app.services.graph_dispatch import (
     dispatch_node_created,
     dispatch_node_deleted,
 )
-from app.services.notifier import fire_notifications
+from app.services.notifier import fire_notifications, hold
 from app.services.task_import import GitHubImport, LinearImport, TrelloImport
 from app.services.task_mutations import apply_task_update, finalize_task_create
 
@@ -1147,6 +1147,7 @@ async def _tool_batch_create_tasks(db: Session, project_id: str, tasks: list[dic
     if len(tasks) > 50:
         return "Maximum 50 tasks per batch"
 
+    hold(db)
     created_ids = []
     for item in tasks:
         title = (item.get("title") or "").strip()

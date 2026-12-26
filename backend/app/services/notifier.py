@@ -4,9 +4,10 @@ import hmac
 import json
 import logging
 from datetime import UTC, datetime, timedelta
+from functools import partial
 
 import httpx
-from sqlalchemy import or_
+from sqlalchemy import event, or_
 from sqlalchemy.orm import Session
 
 from app.models import Integration, Notification, WebhookDelivery
@@ -254,6 +255,86 @@ MAIL_UNSET = "SMTP not configured"
 MAIL_REFUSED = "SMTP send failed"
 
 
+# ── Fired inside somebody else's transaction ─────────────────────────────────────────
+#
+# A call that creates many tasks leaves the one commit to its caller, and this module
+# committed anyway: before each send, so a slow target never holds the write lock, and
+# once per bell entry. With an integration listening, a batch that failed half way had
+# already saved its first half and told the integration about it.
+
+_HELD = "notifier.held"
+_sending: set[asyncio.Task] = set()
+
+
+def hold(db: Session) -> None:
+    """Keep what is fired on ``db`` until the transaction it is in commits.
+
+    The delivery rows and bell entries are written with the caller's work and land or
+    vanish with it. The sends start once it has landed, each from a session of its own;
+    a rollback drops them, so nobody is told about work that was never saved. Holding
+    ends with that transaction.
+    """
+    if not event.contains(db, "after_commit", _landed):
+        event.listen(db, "after_commit", _landed)
+        event.listen(db, "after_rollback", _lost)
+    db.info.setdefault(_HELD, [])
+
+
+def _lost(db: Session) -> None:
+    # Both hooks fire for a savepoint too; only the transaction itself decides.
+    if not db.in_nested_transaction():
+        db.info.pop(_HELD, None)
+
+
+def _landed(db: Session) -> None:
+    if db.in_nested_transaction():
+        return
+    held = db.info.pop(_HELD, None)
+    if not held:
+        return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        logger.warning("%d notifications were held with no event loop to send them from", len(held))
+        return
+    task = loop.create_task(_send_held(held))
+    _sending.add(task)
+    task.add_done_callback(_sending.discard)
+
+
+async def _send_held(held: list[tuple]) -> None:
+    """Send what a committed transaction left waiting.
+
+    A row written inside a savepoint that was rolled back is not there any more, so each
+    delivery is looked up first. Webhooks go side by side as they always have, mails one
+    after another, and the bell is told once.
+    """
+    from app.database import SessionLocal
+
+    try:
+        bells = [entry_id for kind, entry_id, *_ in held if kind == "bell"]
+        if bells:
+            await ws_manager.broadcast("notification.new", {"id": bells[-1]})
+        with SessionLocal() as db:
+            mails = []
+            for kind, delivery_id, *send in held:
+                if kind == "bell" or db.get(WebhookDelivery, delivery_id) is None:
+                    continue
+                if kind == "mail":
+                    mails.append(delivery_id)
+                    continue
+                task = asyncio.create_task(send[0]())
+                _sending.add(task)
+                task.add_done_callback(_sending.discard)
+            for delivery_id in mails:
+                delivery = db.get(WebhookDelivery, delivery_id)
+                integration = db.get(Integration, delivery.integration_id)
+                if integration is not None:
+                    await _dispatch_email(db, integration, delivery.event, delivery.payload, delivery)
+    except Exception:
+        logger.exception("Could not send held notifications")
+
+
 async def _dispatch_email(
     db: Session,
     integration: Integration,
@@ -264,7 +345,9 @@ async def _dispatch_email(
     """Send one notification by email and log it like a webhook delivery (ADR-0188).
 
     "Arrived" means the mail server took it. With nobody to send to, or no mail server
-    set up, trying again changes nothing, so the row is given up at once.
+    set up, trying again changes nothing, so the row is given up at once. On a held
+    session (``hold``) the row is only written, and answered as the webhook path answers
+    a send it has started.
     """
     recipients = [addr.strip() for addr in (integration.email_to or "").split(",") if addr.strip()]
     if delivery is None:
@@ -278,6 +361,11 @@ async def _dispatch_email(
             status="pending",
         )
         db.add(delivery)
+        held = db.info.get(_HELD)
+        if held is not None:
+            db.flush()
+            held.append(("mail", delivery.id))
+            return True
     # Committed before the send, as the webhook path does: a mail server that takes its ten
     # seconds must not hold SQLite's write lock for them.
     db.commit()
@@ -339,13 +427,23 @@ async def _dispatch_webhook(
         db.flush()
 
     if background:
-        delivery_id = delivery.id
-        url = integration.url
-        name = integration.name
-        itype = integration.type
-        attempt = delivery.attempt
+        # Read before the commit, which expires both rows.
+        send = partial(
+            _send_webhook_background,
+            delivery.id,
+            integration.url,
+            body_bytes,
+            headers,
+            integration.name,
+            integration.type,
+            delivery.attempt,
+        )
+        held = db.info.get(_HELD)
+        if held is not None:
+            held.append(("hook", delivery.id, send))
+            return True
         db.commit()
-        asyncio.create_task(_send_webhook_background(delivery_id, url, body_bytes, headers, name, itype, attempt))
+        asyncio.create_task(send())
         return True
 
     return await _send_webhook_inline(db, delivery, integration, body_bytes, headers)
@@ -622,6 +720,11 @@ def _create_notification(db: Session, event: str, task: "graph.TaskView | None",
         task_id=task.id if task is not None else None,
     )
     db.add(notif)
+    held = db.info.get(_HELD)
+    if held is not None:
+        db.flush()
+        held.append(("bell", notif.id))
+        return
     db.commit()
     # Fire-and-forget broadcast (don't await — this is called from sync context too)
     import asyncio

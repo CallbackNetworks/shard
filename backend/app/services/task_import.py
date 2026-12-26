@@ -24,7 +24,7 @@ from datetime import datetime
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.services import graph
+from app.services import graph, notifier
 from app.services.activity import log_activity
 from app.services.errors import NotFound
 from app.services.task_mutations import finalize_task_create
@@ -172,6 +172,7 @@ async def _finish_import(db: Session, project_id: str, source: str, task_ids: li
 
 async def import_trello(db: Session, project_id: str, body: TrelloImport) -> ImportResult:
     _validate_project(db, project_id)
+    notifier.hold(db)
     imported: list[str] = []
     skipped = 0
     errors: list[str] = []
@@ -238,6 +239,7 @@ def _map_linear_priority(priority: int | None) -> str:
 
 async def import_linear(db: Session, project_id: str, body: LinearImport) -> ImportResult:
     _validate_project(db, project_id)
+    notifier.hold(db)
     imported: list[str] = []
     skipped = 0
     errors: list[str] = []
@@ -274,6 +276,7 @@ async def import_linear(db: Session, project_id: str, body: LinearImport) -> Imp
 
 async def import_github(db: Session, project_id: str, body: GitHubImport) -> ImportResult:
     _validate_project(db, project_id)
+    notifier.hold(db)
     imported: list[str] = []
     skipped = 0
     errors: list[str] = []

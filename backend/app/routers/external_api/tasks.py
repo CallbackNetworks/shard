@@ -17,7 +17,7 @@ from app.routers.external_api.auth import (
     _require_scope,
 )
 from app.schemas import TaskCreate, TaskOut
-from app.services import graph, node_listing
+from app.services import graph, node_listing, notifier
 from app.services.enrichment import enrich_task
 from app.services.rules_engine import ACTION_VALUE_ENUMS
 from app.services.task_mutations import apply_task_update, finalize_task_create
@@ -123,6 +123,7 @@ async def api_bulk_create_tasks(
         if body.parent_id is not None:
             get_parent_task_or_error(db, project_id, body.parent_id)
     actor = _build_actor(api_key, None)
+    notifier.hold(db)
     created = []
     for body in tasks:
         task = graph.create_task(db, project_id=project_id, **body.model_dump())
