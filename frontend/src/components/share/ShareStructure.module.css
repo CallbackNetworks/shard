@@ -31,31 +31,58 @@
   outline-offset: 3px;
 }
 .root.root [data-tour='structure-map'] {
-  max-width: 720px;
   margin: 0;
 }
+/* A row keeps its numbers at its end wherever it has the room for them. The owner's
+   page decides that by the window; this one stands in a panel, and asks the panel. */
+.root {
+  container-type: inline-size;
+}
+@container (min-width: 440px) {
+  .root.root.root.root [data-row] {
+    display: flex;
+  }
+  .root.root.root.root [data-row] b {
+    display: inline;
+    width: auto;
+  }
+  .root.root.root.root [data-row] em {
+    margin: 0;
+  }
+}
 
+/* Both are set in the weight of the chosen one, unseen, so choosing moves neither. */
 .tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 0 28px;
   margin-bottom: 20px;
 }
-/* One weight for both, so choosing one does not move the other. */
 .tabs button {
   min-height: 44px;
   color: var(--mut);
   font-size: 16px;
+}
+.tabs button::after {
+  content: attr(data-label);
+  display: block;
+  height: 0;
+  overflow: hidden;
   font-weight: 500;
+  visibility: hidden;
 }
 .tabs button:hover,
 .tabs button[aria-current] {
   color: var(--ink);
 }
+.tabs button[aria-current] {
+  font-weight: 500;
+}
 
+/* Room for the longest it gets, so the rows under it stay where a finger left them. */
 .words {
-  max-width: 640px;
-  margin-bottom: 20px;
+  min-height: 136px;
+  margin-bottom: 8px;
 }
 .words h3 {
   margin: 0;

@@ -18,13 +18,13 @@ export default function RowName({ row, work, told = false }) {
 }
 
 /** Something above projects, with how many unfinished tasks are under it. */
-export function StopName({ id, work, silent = false }) {
+export function StopName({ id, work, silent = false, unit = false }) {
   const { t } = useTranslation()
   const { name } = work.place(id), count = work.under(id).length
   return (
     <>
       <b title={name}>{name}</b>
-      {count > 0 && <em className={silent ? s.sr : undefined}>{count}<span className={s.sr}> {t('hierarchy.unfinished')}</span></em>}
+      {count > 0 && <em className={silent ? s.sr : undefined}>{count}<span className={unit ? undefined : s.sr}> {t('hierarchy.unfinished')}</span></em>}
     </>
   )
 }

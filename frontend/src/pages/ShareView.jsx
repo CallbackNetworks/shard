@@ -185,7 +185,7 @@ function SharePage() {
     // Outside the shell on purpose: it is `position: fixed`, and the shell is the
     // element the page's reveal transitions run on.
     <aside
-      className={peekProject ? 'kt-share-peek' : 'kt-share-peek is-wide'}
+      className={peekProject || panel === 'graph' ? 'kt-share-peek' : 'kt-share-peek is-wide'}
       role="dialog"
       aria-label={peekProject ? peekProject.name : opened.title}
     >

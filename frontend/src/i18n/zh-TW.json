@@ -1736,6 +1736,7 @@
   "identities.projectCount_other": "{{count}} 個專案",
   "login.title": "請進",
   "share.door.tasks": "工作內容",
+  "share.reading.lines": "每條線代表一項未完成的任務。",
   "share.section.structure": "結構",
   "share.section.structureBlurb": "什麼放在什麼底下，什麼在等什麼。點一格看它連到哪裡。",
   "share.work.lateBy_one": "晚了 {{count}} 天",

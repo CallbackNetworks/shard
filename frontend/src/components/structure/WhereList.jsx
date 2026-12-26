@@ -27,9 +27,10 @@ function loom(rows, at, gutter, pitch) {
 /**
  * The same picture where there is no room for one: a list, with the lines running down the
  * side and leaving the bundle at the row they belong to. The rows are set by the browser,
- * so where they landed is read back before the lines are drawn.
+ * so where they landed is read back before the lines are drawn. `unit` says in words what
+ * the number on a stop counts, for a reader who has not seen the picture (a share page).
  */
-export default function WhereList({ rows, work, lit, chosen, copy, onPick, onOpen }) {
+export default function WhereList({ rows, work, lit, chosen, copy, unit = false, onPick, onOpen }) {
   const { t } = useTranslation()
   const list = useRef(null)
   const [at, setAt] = useState({ rows: new Map(), stops: new Map() })
@@ -72,7 +73,7 @@ export default function WhereList({ rows, work, lit, chosen, copy, onPick, onOpe
             <button
               key={stop.key} type="button" className={`${s.at} ${s.stop} ${dim(lit?.stops.has(stop.id) || (lit?.station && row.path.indexOf(lit.id) >= 0 && row.path.indexOf(lit.id) < row.path.indexOf(stop.id)))}`} data-id={stop.id} data-top={stop.id === row.path[0] ? stop.id : undefined}
               aria-pressed={chosen === stop.id} onClick={e => onPick(stop.id, e.currentTarget)}
-            ><StopName id={stop.id} work={work} /></button>
+            ><StopName id={stop.id} work={work} unit={unit} /></button>
           ))}
           {row.loose && !rows[i - 1]?.loose && <span className={`${s.at} ${s.stop} ${s.none}`}><b>{t('hierarchy.noOwner')}</b></span>}
           <button

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { buildShareSlice, SHARE_NODE_TYPES } from '../../utils/shareGraph'
 import { readWaits } from '../../utils/waitChains'
@@ -36,10 +36,13 @@ export function readStructure(payload, now = new Date()) {
 export default function ShareStructure({ read }) {
   const { t } = useTranslation()
   const { work, waits, top, name, views } = read
+  const root = useRef(null)
   const [asked, setAsked] = useState(null)
   const view = views.includes(asked) ? asked : views[0]
   const [pick, setPick] = useState({ view: null, at: null, copy: 0, open: null })
-  const { at, copy, open } = pick.view === view ? pick : { at: null, copy: 0, open: null }
+  // The page reads its data again every half minute, and what was picked may have gone.
+  const here = pick.view === view && (view === 'where' ? work.has(pick.at) : waits.tasks.has(pick.at))
+  const at = here ? pick.at : null, copy = here ? pick.copy : 0, open = pick.view === view ? pick.open : null
 
   const rows = useMemo(() => (view === 'where' ? listRows(work, { open, chosen: at }) : []), [view, work, open, at])
   const lit = useMemo(() => {
@@ -51,25 +54,38 @@ export default function ShareStructure({ read }) {
   const say = { t, types: TYPES, focusId: top, name }
   const said = view === 'where' ? whereWords(work, at, say) : waitWords(waits, at || waits.first[0], !!at, say)
   // Whose a project is, the page has said at its top: a project picked out is named, and
-  // the sentence under it says how it stands.
-  const spoken = view === 'where' && at && !work.isStation(at) ? { ...said, title: work.place(at).name } : said
+  // the sentence under it says how it stands. With nothing picked, the line under the
+  // sentence says what a line is, which a visitor has not been told.
+  const spoken = view !== 'where' ? said
+    : !at ? { ...said, line: t('share.reading.lines') }
+      : work.isStation(at) ? said : { ...said, title: work.place(at).name }
   const choose = (id, _el, nth = 0) => setPick(id === at && nth === copy ? { view, at: null, copy: 0, open } : { view, at: id, copy: nth, open })
   const unfold = row => setPick({ view, at: null, copy: 0, open: row.path.at(-1) || 'loose' })
+  // Letting go puts the keyboard back on the row that was held.
+  const release = () => {
+    const held = at
+    setPick({ view, at: null, copy: 0, open })
+    setTimeout(() => root.current?.querySelector(`button[data-id="${held}"]`)?.focus(), 0)
+  }
+  // Escape lets go of a row first; with nothing held it is the panel's, and closes it.
+  const onKey = e => { if (e.key === 'Escape' && at) { e.stopPropagation(); release() } }
 
   return (
-    <div className={`${page.page} ${page.list} ${page.beside} ${s.root}`}>
+    <div className={`${page.page} ${page.list} ${s.root}`} ref={root} onKeyDown={onKey}>
       {views.length > 1 && (
         <nav className={s.tabs} aria-label={t('hierarchy.questions')}>
-          {views.map(key => <button key={key} type="button" aria-current={view === key ? 'page' : undefined} onClick={() => setAsked(key)}>{t(`hierarchy.ask.${key}`)}</button>)}
+          {views.map(key => <button key={key} type="button" aria-current={view === key ? 'true' : undefined} data-label={t(`hierarchy.ask.${key}`)} onClick={() => setAsked(key)}>{t(`hierarchy.ask.${key}`)}</button>)}
         </nav>
       )}
       <div className={s.words}>
-        <h3 aria-live="polite">{spoken.title}</h3>
-        {spoken.line && <p>{spoken.line}</p>}
-        {at && <button type="button" onClick={() => setPick({ view, at: null, copy: 0, open })}>{t('hierarchy.showAll')}</button>}
+        <div role="status">
+          <h3>{spoken.title}</h3>
+          {spoken.line && <p>{spoken.line}</p>}
+        </div>
+        {at && <button type="button" onClick={release}>{t('hierarchy.showAll')}</button>}
       </div>
       {view === 'where'
-        ? <WhereList rows={rows} work={work} lit={lit} chosen={at} copy={copy} onPick={choose} onOpen={unfold} />
+        ? <WhereList rows={rows} work={work} lit={lit} chosen={at} copy={copy} unit onPick={choose} onOpen={unfold} />
         : <WaitsList waits={waits} lit={lit} chosen={at} onPick={choose} />}
     </div>
   )
