@@ -456,6 +456,12 @@ jobs:
           compose() { docker compose -f docker-compose.selfhost.yml -p "$SELFHOST_PROJECT" "$@"; }
           # 127.0.0.1, not localhost: nginx listens on 0.0.0.0:80 only, and busybox wget
           # tries ::1 first, which answers "connection refused" and reads like a dead server.
+          # `up -d` returns when the container has started, which is before nginx listens:
+          # asked in that moment it refuses, and a working install read as a broken one.
+          for i in $(seq 1 15); do
+            compose exec -T frontend wget -q -O /dev/null http://127.0.0.1/ 2>/dev/null && break
+            sleep 2
+          done
           compose exec -T frontend wget -q -O - http://127.0.0.1/ | grep -q '<div id="root"' \
             || { echo "nginx did not serve the SPA"; compose logs frontend; exit 1; }
           compose exec -T frontend wget -q -O - http://127.0.0.1/api/settings | grep -q '"version"' \
