@@ -1,0 +1,109 @@
+/* A row a project: its name, its weeks, and when it last moved. The bars end where the
+   line above them does (the pile keeps 96px for its number). */
+.weeks {
+  --name: 220px;
+  --ago: 76px;
+  --gap: 20px;
+}
+.rows {
+  position: relative;
+}
+.weeks ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.weeks li {
+  display: grid;
+  grid-template-columns: var(--name) minmax(0, 1fr) var(--ago);
+  align-items: end;
+  column-gap: var(--gap);
+  padding-top: 14px;
+}
+.weeks li:first-child {
+  padding-top: 0;
+}
+.weeks b {
+  color: var(--kt-ink);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.bars {
+  display: grid;
+  grid-template-columns: repeat(26, minmax(0, 1fr));
+  align-items: end;
+  column-gap: 3px;
+  height: 29px;
+  border-bottom: 1px solid var(--kt-line);
+}
+.bars i {
+  background: var(--kt-ink);
+}
+.bars i[data-off] {
+  opacity: 0.35;
+}
+.ago,
+.read {
+  color: var(--kt-muted);
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.read {
+  color: var(--kt-ink);
+}
+.slide {
+  position: absolute;
+  inset: 0 calc(var(--ago) + var(--gap)) 0 calc(var(--name) + var(--gap));
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+.axis {
+  position: relative;
+  height: 20px;
+  margin: 8px calc(var(--ago) + var(--gap)) 0 calc(var(--name) + var(--gap));
+  color: var(--kt-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.axis span {
+  position: absolute;
+  white-space: nowrap;
+}
+.axis .week {
+  color: var(--kt-ink);
+}
+.more {
+  margin-top: 14px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--kt-ink);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+/* On a phone the name and the date stand over the bars, which take the whole width. */
+@media (max-width: 720px) {
+  .weeks {
+    --name: 0px;
+    --ago: 0px;
+    --gap: 0px;
+  }
+  .weeks li {
+    grid-template: auto auto / minmax(0, 1fr) auto;
+    padding-top: 14px;
+  }
+  .weeks b {
+    padding-right: 16px;
+  }
+  .bars {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+}

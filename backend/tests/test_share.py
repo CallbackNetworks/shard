@@ -53,7 +53,6 @@ def test_share_analytics_counts_work_not_visits(client, db, sample_project):
     [series] = analytics["by_project"]
     assert series["id"] == sample_project.id
     assert sum(d["count"] for d in series["days"]) == 3
-    assert len(analytics["status_trend"]) == 30
 
 
 def test_share_analytics_agrees_with_the_analytics_page(client, db, sample_project):
@@ -63,10 +62,15 @@ def test_share_analytics_agrees_with_the_analytics_page(client, db, sample_proje
     db.commit()
 
     shared = client.get(f"/share/node/{sample_project.share_token}").json()["analytics"]
-    page = client.get(f"/api/analytics/status-trend?project_id={sample_project.id}&days=30").json()
+    page = client.get(f"/api/analytics/work-history?project_id={sample_project.id}").json()["pile"]
     heat = client.get(f"/api/analytics/heatmap?project_id={sample_project.id}").json()
 
-    assert shared["status_trend"] == page
+    # The same sum over the same weeks; only the moment each was asked for differs.
+    moments = ("from", "now", "first", "weeks")
+    assert {k: v for k, v in shared["pile"].items() if k not in moments} == {
+        k: v for k, v in page.items() if k not in moments
+    }
+    assert [{**w, "to": None} for w in shared["pile"]["weeks"]] == [{**w, "to": None} for w in page["weeks"]]
     assert shared["heatmap"] == heat
 
 

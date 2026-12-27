@@ -17,7 +17,8 @@ export default function useSlide({ at, steps, onAt, name, words, find }) {
     'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': steps, 'aria-valuenow': now, 'aria-valuetext': words,
     onKeyDown: e => {
       const next = { ArrowLeft: now - 1, ArrowDown: now - 1, ArrowRight: now + 1, ArrowUp: now + 1, Home: 0, End: steps, Escape: steps }[e.key]
-      if (next == null) return
+      // With nothing held, Escape belongs to whatever this stands in.
+      if (next == null || (e.key === 'Escape' && at == null)) return
       e.preventDefault()
       go(next >= steps ? null : Math.max(0, next))
     },

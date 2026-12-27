@@ -1,4 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
+import useWidth from '../../hooks/useWidth'
 import { useShareT } from '../share/shareLang'
 import { widthOf } from '../structure/measure'
 
@@ -69,17 +70,7 @@ export default function ActivityStrip({ data = [], width: given = 720 }) {
   const [hover, setHover] = useState(null)
   // Drawn at the width it is given on the page, so a label is the size it says. `width`
   // only stands in until that is known.
-  const box = useRef(null)
-  const [seen, setSeen] = useState(0)
-  useLayoutEffect(() => {
-    const el = box.current
-    if (!el || typeof ResizeObserver === 'undefined') return undefined
-    const read = () => setSeen(Math.round(el.clientWidth))
-    read()
-    const watch = new ResizeObserver(read)
-    watch.observe(el)
-    return () => watch.disconnect()
-  }, [])
+  const [box, seen] = useWidth()
   const width = seen || given
   const { t, lang } = useShareT()
   const fmt = fmtIn(lang)

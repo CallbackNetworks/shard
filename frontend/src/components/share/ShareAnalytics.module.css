@@ -9,6 +9,21 @@
   grid-column: 1 / -1;
 }
 
+.said {
+  margin: -6px 0 18px;
+  color: var(--kt-soft);
+  font-size: 15px;
+  line-height: 1.5;
+}
+/* The owner's picture on this page's paper: its inks by the names it calls them. */
+.pile {
+  --ink: var(--kt-ink);
+  --soft: var(--kt-soft);
+  --mut: var(--kt-muted);
+  --fail-ink: var(--kt-failed);
+  position: relative;
+}
+
 @media (max-width: 720px) {
   .grid {
     grid-template-columns: 1fr;

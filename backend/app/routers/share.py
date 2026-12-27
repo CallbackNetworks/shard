@@ -19,7 +19,7 @@ from app.models import (
     Comment,
     ShareChatLog,
 )
-from app.services import analytics_admin, graph, land, work_units
+from app.services import analytics_admin, graph, land, work_history, work_units
 from app.services.activity import log_activity
 from app.services.llm import get_provider
 from app.services.pin_utils import check_pin, hash_pin, needs_rehash
@@ -119,18 +119,31 @@ def _serialize_comment(c: Comment):
 _NOT_WORK = ("share.viewed",)
 
 
+def _plain(value):
+    """Moments written out: the share assistant is handed this payload as JSON text."""
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if isinstance(value, dict):
+        return {k: _plain(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_plain(v) for v in value]
+    return value
+
+
 def _share_analytics(db: Session, projects: list[dict]) -> dict:
     # The page draws active projects only; a chart counting the others would disagree
     # with every card beneath it.
     projects = [p for p in projects if p["status"] == "active"]
     ids = [p["id"] for p in projects]
     if not ids:
-        return {"heatmap": [], "by_project": [], "status_trend": [], "burndown": [], "velocity": []}
+        return {"heatmap": [], "by_project": [], "pile": None, "burndown": [], "velocity": []}
+    now = datetime.now(UTC)
     series = analytics_admin.heatmap_by_project(db, ids, exclude_actions=_NOT_WORK)
     return {
         "heatmap": analytics_admin.heatmap(db, project_ids=ids, exclude_actions=_NOT_WORK),
         "by_project": [{"id": p["id"], "name": p["name"], "days": series[p["id"]]} for p in projects],
-        "status_trend": analytics_admin.status_trend(db, days=30, project_ids=ids),
+        # Is it getting done: the owner's own first answer about it (ADR-0184), for this work.
+        "pile": _plain({**work_history.pile_of(db, ids, now=now), "now": now}),
         "burndown": [
             {"project": p["name"], "cycle": p["active_cycle"]["name"], "days": analytics_admin.burndown(db, cid)}
             for p in projects

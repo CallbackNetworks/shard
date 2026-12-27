@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import ActivityStrip, { monthLabels, streak, stripWeeks } from '../ActivityStrip'
-import StatusFlow from '../StatusFlow'
 
 const TODAY = new Date('2026-11-19T12:00:00Z')
 const day = n => new Date(TODAY.getTime() - n * 86400000).toISOString().slice(0, 10)
@@ -99,20 +98,3 @@ describe('ActivityStrip', () => {
   })
 })
 
-describe('StatusFlow', () => {
-  const trend = [
-    { date: day(2), todo: 5, in_progress: 1, done: 2, failed: 0 },
-    { date: day(1), todo: 4, in_progress: 2, done: 3, failed: 0 },
-    { date: day(0), todo: 3, in_progress: 2, done: 5, failed: 1 },
-  ]
-
-  it('reads out each status as it stands now', () => {
-    render(<StatusFlow data={trend} />)
-    expect(screen.getByRole('img', { name: 'To do 3, In progress 2, Failed 1, Done 5' })).toBeTruthy()
-  })
-
-  it('draws nothing for a single day', () => {
-    const { container } = render(<StatusFlow data={trend.slice(0, 1)} />)
-    expect(container.firstChild).toBeNull()
-  })
-})

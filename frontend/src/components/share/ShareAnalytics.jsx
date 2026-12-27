@@ -1,24 +1,26 @@
 import ActivityStrip from '../charts/ActivityStrip'
-import TerrainChart from '../charts/TerrainChart'
-import StatusFlow from '../charts/StatusFlow'
 import BurndownChart from '../charts/BurndownChart'
 import VelocityChart from '../charts/VelocityChart'
+import ProjectWeeks from './ProjectWeeks'
+import SharePile from './SharePile'
+import { hasPile } from '../../utils/workHistory'
+import { projectWeeks } from '../../utils/projectWeeks'
 import now from './SharePanel.module.css'
 import s from './ShareAnalytics.module.css'
 import { useShareT } from './shareLang'
 
-// A chart earns its panel by showing a change. A status trend whose 30 days are all
-// the same day, a burndown whose line never moved, a velocity of one cycle: each is
+// A chart earns its panel by showing a change. A pile nothing was added to or taken
+// from, a burndown whose line never moved, a velocity of one cycle: each is
 // a flat line that only looks like information.
 function charted(a) {
-  const { heatmap = [], status_trend: trend = [], burndown = [], velocity = [] } = a || {}
-  const key = d => `${d.todo}/${d.in_progress}/${d.done}/${d.failed}`
+  const { heatmap = [], pile, burndown = [], velocity = [] } = a || {}
   return {
     heatmap: heatmap.some(d => d.count > 0) ? heatmap : [],
-    trend: trend.some(d => key(d) !== key(trend[0])) ? trend : [],
+    pile: pile && hasPile(pile) && pile.weeks.some(w => w.came_in || w.finished || w.failed) ? pile : null,
     burndown: burndown.filter(b => b.days.length >= 3 && b.days.some(d => d.remaining !== b.days[0].remaining)),
     velocity: velocity.filter(v => v.cycles.length >= 2),
-    timeline: (a?.by_project || []).filter(p => (p.days || []).some(d => d.count > 0)),
+    // One project's weeks are the strip's.
+    projects: projectWeeks(a?.by_project || []).rows.length > 1 ? a.by_project : [],
   }
 }
 
@@ -27,7 +29,7 @@ function charted(a) {
 export function hasAnalytics(a) {
   if (!a) return false
   const c = charted(a)
-  return c.heatmap.length > 0 || c.trend.length > 0 || c.burndown.length > 0 || c.velocity.length > 0 || c.timeline.length > 0
+  return c.pile != null || c.heatmap.length > 0 || c.burndown.length > 0 || c.velocity.length > 0
 }
 
 function Panel({ title, wide, children }) {
@@ -44,25 +46,25 @@ function Panel({ title, wide, children }) {
 export default function ShareAnalytics({ analytics, bp }) {
   const { t } = useShareT()
   const mobile = bp === 'mobile'
-  const { heatmap, trend, burndown, velocity, timeline } = charted(analytics)
+  const { heatmap, pile, burndown, velocity, projects } = charted(analytics)
 
   return (
     <section className={s.grid} aria-label={t('share.analytics.label')}>
+      {pile && (
+        <Panel title={t('share.analytics.pile')} wide>
+          <SharePile pile={pile} narrow={mobile} />
+        </Panel>
+      )}
+
+      {projects.length > 0 && (
+        <Panel title={t('share.analytics.projects')} wide>
+          <ProjectWeeks projects={projects} narrow={mobile} />
+        </Panel>
+      )}
+
       {heatmap.length > 0 && (
         <Panel title={t('share.analytics.activity')} wide>
           <ActivityStrip data={heatmap} width={mobile ? 380 : 720} />
-        </Panel>
-      )}
-
-      {timeline.length > 1 && (
-        <Panel title={t('share.map.timeline')} wide>
-          <TerrainChart series={timeline} weeks={mobile ? 13 : 26} width={mobile ? 380 : 720} />
-        </Panel>
-      )}
-
-      {trend.length > 0 && (
-        <Panel title={t('share.analytics.statusFlow')} wide>
-          <StatusFlow data={trend} width={mobile ? 380 : 720} />
         </Panel>
       )}
 
