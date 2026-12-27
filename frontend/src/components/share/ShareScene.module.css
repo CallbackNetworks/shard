@@ -17,8 +17,9 @@
   white-space: nowrap;
   align-items: baseline;
   gap: 26px;
-  /* Ask is pinned to the corner after these, and stays there over a panel. */
-  padding-right: 64px;
+  /* Ask is pinned to the corner after these, and stays there over a panel. The widget
+     says how wide the word is, with the count after it. */
+  padding-right: calc(var(--share-ask, 27px) + 37px);
 }
 .band {
   padding-bottom: 40px;
@@ -57,7 +58,8 @@
     font-size: 15.5px;
   }
   .end {
-    padding-right: 0;
+    gap: 20px;
+    padding-right: calc(var(--share-ask, 28px) + 28px);
   }
   .when {
     display: none;

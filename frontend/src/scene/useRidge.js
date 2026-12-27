@@ -43,8 +43,9 @@ export function useWarmLands(projects, ids, ready) {
  * `only` draws a single project's mountain, standing exactly where it stands in the
  * full range, so the one on its page is recognisably the one on the Overview.
  * `given` is a `{ land, key }` of its own, for a page with no work to draw from.
+ * `cover` is how many pixels of the picture's right side a panel stands over.
  */
-export default function useRidge({ projects, given = null, only = null, mode, look = null, labels, selected, wide, onPick }) {
+export default function useRidge({ projects, given = null, only = null, mode, look = null, labels, selected, wide, cover = 0, onPick }) {
   const host = useRef(null), svg = useRef(null), tags = useRef(null), stage = useRef(null)
   const pick = useRef(onPick)
   pick.current = onPick
@@ -74,6 +75,7 @@ export default function useRidge({ projects, given = null, only = null, mode, lo
 
   useEffect(() => { stage.current?.setLook(look) }, [look])
   useEffect(() => { stage.current?.setLabels(labels || {}) }, [labels])
+  useEffect(() => { stage.current?.setCover(cover) }, [cover, mode])
   useEffect(() => { stage.current?.select(selected, { wide }) }, [selected, wide])
   const { key } = plan
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the land's identity

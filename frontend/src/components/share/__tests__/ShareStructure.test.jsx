@@ -92,6 +92,17 @@ describe('ShareStructure', () => {
     expect(row('Billing').getAttribute('aria-pressed')).toBe('false')
   })
 
+  it('says a folded row is closed, and opens it', () => {
+    const done = (id, name) => project(id, name, [task(`${id}-t`, 'Shipped', { status: 'done' })])
+    const { container } = show(person([project('p1', 'Billing', [task('t1', 'Read the spec')]), done('p2', 'Reports'), done('p3', 'Search'), done('p4', 'Mail')]))
+    const fold = container.querySelector('button[aria-expanded="false"]')
+    expect(fold).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Search/ })).toBeNull()
+    fireEvent.click(fold)
+    expect(container.querySelector('button[aria-expanded]')).toBeNull()
+    expect(row('Search')).toBeTruthy()
+  })
+
   it('leaves Escape to a box opened over the page', () => {
     show(person())
     const ask = document.body.appendChild(Object.assign(document.createElement('div'), { innerHTML: '<input />' }))

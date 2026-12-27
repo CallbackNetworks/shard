@@ -78,7 +78,7 @@ export default function WhereList({ rows, work, lit, chosen, copy, unit = false,
           {row.loose && !rows[i - 1]?.loose && <span className={`${s.at} ${s.stop} ${s.none}`}><b>{t('hierarchy.noOwner')}</b></span>}
           <button
             type="button" data-row={row.key} className={`${s.at} ${dim(lit?.row(row))} ${row.tasks.length || row.row?.failed ? '' : s.idle}`}
-            {...(row.fold ? { 'data-open': row.path.at(-1) || 'loose', onClick: e => onOpen(row, e.currentTarget) } : { 'data-id': row.row.id, 'data-copy': row.copy, 'aria-pressed': chosen === row.row.id && copy === row.copy, onClick: e => onPick(row.row.id, e.currentTarget, row.copy) })}
+            {...(row.fold ? { 'data-open': row.path.at(-1) || 'loose', 'aria-expanded': false, onClick: e => onOpen(row, e.currentTarget) } : { 'data-id': row.row.id, 'data-copy': row.copy, 'aria-pressed': chosen === row.row.id && copy === row.copy, onClick: e => onPick(row.row.id, e.currentTarget, row.copy) })}
           ><RowName row={row} work={work} told /></button>
         </Fragment>
       ))}

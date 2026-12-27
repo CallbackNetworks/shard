@@ -44,6 +44,20 @@ export default function ShareScrollNav({ activeSection, activeAction, color, sec
     return () => observer.disconnect()
   }, [])
 
+  // Whether the names fit on one line: when they do not, Ask keeps the end of the bar
+  // and the names run out under it.
+  const bar = useRef(null)
+  const [over, setOver] = useState(false)
+  useEffect(() => {
+    const el = bar.current
+    if (!el) return undefined
+    const read = () => setOver(el.scrollWidth > el.clientWidth + 1)
+    read()
+    const watch = new ResizeObserver(read)
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [sections.length, t])
+
   const scrollTo = (key) => {
     const el = document.getElementById(`share-section-${key}`)
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -52,7 +66,7 @@ export default function ShareScrollNav({ activeSection, activeAction, color, sec
   return (
     <>
       <div ref={sentinelRef} className="kt-share-nav-sentinel" />
-      <div className={stuck ? 'kt-share-nav is-stuck' : 'kt-share-nav'} style={{ '--share-accent': color }}>
+      <div ref={bar} className={`kt-share-nav${stuck ? ' is-stuck' : ''}${over ? ' is-over' : ''}`} style={{ '--share-accent': color }}>
         {sections.map(s => {
           const active = s.action ? activeAction === s.key : activeSection === s.key
           return (

@@ -1,7 +1,7 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ShareView from '../ShareView'
 import { getShareData } from '../../api/client'
@@ -85,5 +85,59 @@ describe('the Structure door', () => {
     await screen.findByRole('heading', { name: 'Relay' })
     expect(screen.queryByRole('button', { name: /^Structure/ })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Structure' })).toBeNull()
+  })
+
+  describe('on the single screen', () => {
+    const waiting = () => shared([task('t1', 'Read the spec'), task('t2', 'Write the client', { blocked_by: [{ id: 't1', title: 'Read the spec' }] })])
+    const size = (w, h) => act(() => { Object.assign(window, { innerWidth: w, innerHeight: h }); window.dispatchEvent(new Event('resize')) })
+    const was = { w: window.innerWidth, h: window.innerHeight }
+    beforeEach(() => Object.assign(window, { innerWidth: 1440, innerHeight: 900 }))
+    afterEach(() => { Object.assign(window, { innerWidth: was.w, innerHeight: was.h }); vi.restoreAllMocks() })
+    const door = () => screen.getAllByRole('button', { name: /^Structure/ })[0]
+
+    it('opens in a panel, and is in the page again once the window is too small for one', async () => {
+      getShareData.mockResolvedValueOnce(waiting())
+      open()
+      await screen.findByRole('heading', { name: 'Relay' })
+      expect(screen.queryByRole('heading', { name: 'Structure' })).toBeNull()
+      door().focus()
+      fireEvent.click(door())
+      expect(within(screen.getByRole('dialog', { name: 'Structure' })).getByRole('status')).toBeTruthy()
+      // Narrower, without a breakpoint of the old hook being crossed.
+      const went = vi.fn(function () { return this.id })
+      Element.prototype.scrollIntoView = went
+      size(1000, 900)
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(screen.getByRole('heading', { name: 'Structure' })).toBeTruthy()
+      // The reader is taken to the section they had open, and the keyboard with them.
+      await waitFor(() => expect(went.mock.results.map(r => r.value)).toEqual(['share-section-graph']))
+      expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Structure' }))
+      delete Element.prototype.scrollIntoView
+      size(1440, 900)
+      expect(screen.queryByRole('heading', { name: 'Structure' })).toBeNull()
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    it('keeps the keyboard in an open panel and on Ask beside it', async () => {
+      // jsdom lays nothing out: every element counts as on screen.
+      vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}])
+      getShareData.mockResolvedValueOnce(waiting())
+      open()
+      await screen.findByRole('heading', { name: 'Relay' })
+      fireEvent.click(door())
+      const panel = screen.getByRole('dialog', { name: 'Structure' })
+      const ask = screen.getByRole('button', { name: 'Ask a question about this page' })
+      const inside = [...panel.querySelectorAll('button')]
+      // From the last stop the keyboard goes round to the first, and back.
+      ask.focus()
+      fireEvent.keyDown(ask, { key: 'Tab' })
+      expect(document.activeElement).toBe(inside[0])
+      fireEvent.keyDown(inside[0], { key: 'Tab', shiftKey: true })
+      expect(document.activeElement).toBe(ask)
+      // From anywhere else on the page it comes into the panel.
+      door().focus()
+      fireEvent.keyDown(door(), { key: 'Tab' })
+      expect(document.activeElement).toBe(inside[0])
+    })
   })
 })

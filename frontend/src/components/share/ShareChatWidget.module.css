@@ -6,27 +6,50 @@
    transformed ancestor would make itself the containing block for `position: fixed`
    and drop the dock into the middle of the page (ADR-0129). */
 
+/* The last word of the line along the top, at every width: nothing is fixed along the
+   bottom of the page, where it would cover the end of a row. On the scrolling page it
+   leaves with the top of the page, and the bar of sections carries Ask from there.
+   `--at-*` is where the word stands; the padding is a finger's worth of button round it. */
 .launcher {
-  position: fixed;
-  right: 18px;
-  bottom: 18px;
+  --at-top: 32px;
+  --at-right: 48px;
+  --pad-y: 0px;
+  --pad-x: 0px;
+  position: absolute;
+  top: calc(var(--at-top) - var(--pad-y));
+  right: calc(var(--at-right) - var(--pad-x));
   z-index: 41;
-  padding: 10px 16px;
+  padding: var(--pad-y) var(--pad-x);
   border: 0;
-  background: var(--kt-elev);
+  background: none;
   color: var(--kt-ink);
   cursor: pointer;
   font: inherit;
   font-size: 15px;
   line-height: 20px;
+  white-space: nowrap;
 }
-/* On the single screen it is the last word of the line along the top. */
-:global(.is-stage) .launcher {
-  right: 48px;
-  top: 32px;
-  bottom: auto;
-  padding: 0;
-  background: none;
+/* On the single screen, and over an open panel, it keeps the corner. */
+:global(.is-stage) .launcher,
+:global(.has-sheet) .launcher {
+  position: fixed;
+}
+@media (pointer: coarse), (max-width: 768px) {
+  .launcher {
+    --pad-y: 12px;
+    --pad-x: 10px;
+  }
+}
+@media (max-width: 768px) {
+  .launcher {
+    --at-top: 18px;
+    --at-right: 16px;
+    font-size: 15.5px;
+  }
+  /* The line has no room for a count on a phone; the box itself shows what was asked. */
+  .launcher b {
+    display: none;
+  }
 }
 
 .launcher:hover {
@@ -79,6 +102,15 @@
   cursor: pointer;
 }
 
+/* A finger's worth of button round the cross, which stays where it was. */
+@media (pointer: coarse), (max-width: 640px) {
+  .head button {
+    width: 44px;
+    height: 44px;
+    margin: -10px -10px -10px 0;
+  }
+}
+
 .head button:hover {
   border-color: rgba(var(--kt-ink-rgb), 0.14);
   color: var(--kt-ink);
@@ -96,10 +128,6 @@
     left: 8px;
     bottom: 8px;
     width: auto;
-  }
-  .launcher {
-    right: 12px;
-    bottom: 12px;
   }
 }
 

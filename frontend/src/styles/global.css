@@ -525,7 +525,7 @@ html:has(.kt-share-page) body {
   right: 0;
   bottom: 0;
   width: min(680px, 100vw);
-  padding: 84px 48px 96px;
+  padding: 0 48px 96px;
   overflow-y: auto;
   background: var(--kt-bg);
   box-shadow: -40px 0 90px rgba(0, 0, 0, 0.6);
@@ -538,13 +538,35 @@ html:has(.kt-share-page) body {
 .kt-share-peek .kt-share-section {
   padding-top: 0;
 }
-.kt-share-peek-close {
+.kt-share-peek-top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  /* The strip and the fade under it take the room the panel's top padding had, so
+     what is in the panel starts where it did and the fade lies over none of it. */
+  height: 68px;
+  margin: 0 -48px 16px;
+  background: var(--kt-bg);
+}
+/* A row going under the strip fades out and is not sliced by its edge. */
+.kt-share-peek-top::after {
+  content: '';
   position: absolute;
-  top: 32px;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background: linear-gradient(var(--kt-bg), transparent);
+  pointer-events: none;
+}
+.kt-share-peek-close {
+  --pad-y: 0px;
+  --pad-x: 0px;
+  position: absolute;
+  top: calc(32px - var(--pad-y));
   /* Beside Ask, which keeps the corner. */
-  right: 104px;
-  z-index: 1;
-  padding: 0;
+  right: calc(48px + var(--share-ask, 27px) + 29px - var(--pad-x));
+  padding: var(--pad-y) var(--pad-x);
   border: 0;
   background: none;
   color: var(--kt-muted);
@@ -552,6 +574,12 @@ html:has(.kt-share-page) body {
   font-size: 15px;
   line-height: 20px;
   cursor: pointer;
+}
+@media (pointer: coarse), (max-width: 768px) {
+  .kt-share-peek-close {
+    --pad-y: 12px;
+    --pad-x: 10px;
+  }
 }
 .kt-share-peek-close:hover {
   color: var(--kt-ink);
@@ -583,8 +611,45 @@ html:has(.kt-share-page) body {
 .kt-share-nav button.is-active {
   color: var(--kt-ink);
 }
+/* Ask stays at the end of the bar when the names before it do not all fit: it is the
+   only Ask on screen once the top of the page has gone. */
+.kt-share-nav button.is-action {
+  position: sticky;
+  right: 0;
+  /* At the right end, in ink, a finger wide: it is something to do, not a fifth section. */
+  min-width: 44px;
+  margin-left: auto;
+  padding-left: 10px;
+  background: var(--kt-bg);
+  color: var(--kt-ink);
+  text-align: right;
+}
+/* When the names do not fit, one runs out under Ask: it has ground of its own to its
+   left there, and the name fades out before it, which also says there is more. */
+.kt-share-nav.is-over button.is-action {
+  margin-left: -16px;
+  padding-left: 16px;
+}
+.kt-share-nav.is-over button.is-action::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 100%;
+  bottom: 0;
+  width: 28px;
+  background: linear-gradient(to right, transparent, var(--kt-bg));
+  pointer-events: none;
+}
+@media (max-width: 400px) {
+  .kt-share-nav {
+    gap: 16px;
+  }
+}
 .kt-share-section {
   padding-top: 48px;
+}
+.kt-share-section:focus {
+  outline: none;
 }
 .kt-share-section-head {
   display: flex;
@@ -722,11 +787,20 @@ html:has(.kt-share-page) body {
   .kt-share-peek,
   .kt-share-peek.is-wide {
     width: 100vw;
-    padding: 64px 16px 88px;
+    padding: 0 16px 88px;
   }
+  .kt-share-peek-top {
+    height: 52px;
+    margin: 0 -16px 12px;
+  }
+  .kt-share-peek-top::after {
+    height: 12px;
+  }
+  /* On the page's own top line, beside Ask as on the single screen. */
   .kt-share-peek-close {
-    top: 24px;
-    right: 16px;
+    top: calc(18px - var(--pad-y));
+    right: calc(16px + var(--share-ask, 28px) + 28px - var(--pad-x));
+    font-size: 15.5px;
   }
 }
 

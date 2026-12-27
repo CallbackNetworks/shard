@@ -53,7 +53,7 @@ export default function Where({ plan, work, lit, chosen, none, onPick, onOpen })
         <button
           key={row.key} type="button" className={`${s.at} ${dim(lit?.row(row))} ${row.tasks.length || row.row?.failed ? '' : s.idle}`}
           style={{ left: px(plan.names), top: px(row.y - 12), maxWidth: `calc(100% - ${px(plan.names)})`, paddingLeft: row.sub ? px(row.sub * 16) : undefined }}
-          {...(row.fold ? { 'data-open': row.path.at(-1) || 'loose', onClick: e => onOpen(row, e.currentTarget) } : { 'data-id': row.row.id, 'aria-pressed': chosen === row.row.id, onClick: e => onPick(row.row.id, e.currentTarget) })}
+          {...(row.fold ? { 'data-open': row.path.at(-1) || 'loose', 'aria-expanded': false, onClick: e => onOpen(row, e.currentTarget) } : { 'data-id': row.row.id, 'aria-pressed': chosen === row.row.id, onClick: e => onPick(row.row.id, e.currentTarget) })}
         ><RowName row={row} work={work} /></button>
       ))}
     </div>

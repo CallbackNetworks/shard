@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { getShareData } from '../api/client'
@@ -18,6 +18,8 @@ import ShareAnalytics, { hasAnalytics } from '../components/share/ShareAnalytics
 import ShareSection from '../components/share/ShareSection'
 import useBreakpoint from '../components/share/useBreakpoint'
 import { ShareLangProvider, ShareLangSwitch, useShareT } from '../components/share/shareLang'
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 // One public share page for every shareable node (ADR-0071, ADR-0073): the data
 // endpoint dispatches on the token's node type, so this page needs no scope. It reads
@@ -57,20 +59,58 @@ function SharePage() {
     opener.current = null
     if (back?.isConnected) setTimeout(() => back.focus?.(), 0)
   }
+  // The side panel while it is open, and how much of the picture it stands over.
+  const sheet = useRef(null)
+  const [cover, setCover] = useState(0)
+  const measure = () => setCover(sheet.current ? Math.max(0, window.innerWidth - sheet.current.getBoundingClientRect().left) : 0)
   useEffect(() => {
     if (!peek && !panel) return undefined
-    const onKey = e => { if (e.key === 'Escape') closeSide() }
+    const onKey = e => {
+      // Ask, opened over the panel, closes first and by itself.
+      if (e.key === 'Escape') return askOpen ? undefined : closeSide()
+      if (e.key !== 'Tab') return undefined
+      // The keyboard stays in the panel and on Ask beside it: the rest of the page is
+      // under the panel or behind it.
+      const stops = [...document.querySelectorAll('.kt-share-peek, [data-ask]')]
+        .flatMap(el => [...(el.matches(FOCUSABLE) ? [el] : []), ...el.querySelectorAll(FOCUSABLE)])
+        .filter(el => el.getClientRects().length)
+      if (!stops.length) return undefined
+      const i = stops.indexOf(document.activeElement), last = stops.length - 1
+      if (i >= 0 && !(e.shiftKey ? i === 0 : i === last)) return undefined
+      e.preventDefault()
+      return stops[e.shiftKey ? last : 0].focus()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [peek, panel])
-  // Tall enough to hold the whole first screen without clipping the terrain.
-  const [tall, setTall] = useState(() => window.innerHeight >= 740)
+  }, [peek, panel, askOpen])
+  // Wide and tall enough to hold the whole first screen without clipping the terrain.
+  const roomy = () => window.innerWidth >= 1100 && window.innerHeight >= 740
+  const [stage, setStage] = useState(roomy)
   useEffect(() => {
-    const onResize = () => setTall(window.innerHeight >= 740)
+    const onResize = () => {
+      setStage(roomy())
+      measure()
+    }
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
-  const stage = bp === 'desktop' && window.innerWidth >= 1100 && tall
+  // A section is in the page once the single screen is gone, so its panel closes and
+  // the page and the keyboard go to that section.
+  useEffect(() => {
+    if (stage || !panel) return
+    setPanel(null)
+    const was = panel
+    opener.current = null
+    // The reader stays at what they were reading, now a section of the page, and so does
+    // the keyboard: its door is far up the page from there.
+    setTimeout(() => {
+      const el = document.getElementById(`share-section-${was}`)
+      el?.focus?.({ preventScroll: true })
+      el?.scrollIntoView?.({ block: 'start' })
+    }, 0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of layout closes it
+  }, [stage])
+  useLayoutEffect(measure, [peek, panel, stage])
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 60000)
@@ -96,8 +136,10 @@ function SharePage() {
       const el = document.getElementById(`share-section-${s.key}`)
       if (!el) return
       const obs = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting) setActiveSection(s.key)
+        // The last entry is how it stands now: two can arrive at once, when the page
+        // lays itself out anew and is scrolled before the first has been delivered.
+        entries => {
+          if (entries[entries.length - 1].isIntersecting) setActiveSection(s.key)
         },
         { rootMargin: '-30% 0px -60% 0px' }
       )
@@ -105,7 +147,8 @@ function SharePage() {
       observers.push(obs)
     })
     return () => observers.forEach(o => o.disconnect())
-  }, [data, pinData])
+    // ...and on the layout: the sections are only in the page once the single screen is left.
+  }, [data, pinData, stage])
 
   // Check if PIN required
   const requiresPin = data?.meta?.requires_pin === true && !pinData
@@ -187,13 +230,18 @@ function SharePage() {
     // Outside the shell on purpose: it is `position: fixed`, and the shell is the
     // element the page's reveal transitions run on.
     <aside
+      ref={sheet}
       className={peekProject || panel === 'graph' ? 'kt-share-peek' : 'kt-share-peek is-wide'}
       role="dialog"
       aria-label={peekProject ? peekProject.name : opened.title}
     >
-      <button type="button" className="kt-share-peek-close" onClick={closeSide} autoFocus>
-        {t('share.close')}
-      </button>
+      {/* A strip that stays at the top as the panel scrolls: Close is on it, Ask is over
+          it, and nothing of the panel passes behind either word. */}
+      <div className="kt-share-peek-top">
+        <button type="button" className="kt-share-peek-close" onClick={closeSide} autoFocus>
+          {t('share.close')}
+        </button>
+      </div>
       {peekProject ? (
         <ShareWork key={peekProject.id} project={peekProject} token={token} guestNotesEnabled={guestNotes} />
       ) : (
@@ -215,9 +263,9 @@ function SharePage() {
   ]
 
   return (
-    <div className={stage ? 'kt-share-page is-stage' : 'kt-share-page'} lang={lang} style={{ '--share-accent': color }}>
+    <div className={`kt-share-page${stage ? ' is-stage' : ''}${side ? ' has-sheet' : ''}`} lang={lang} style={{ '--share-accent': color }}>
       <div id="share-section-overview">
-        <ShareScene identity={identity} projects={projects} range={effectiveData?.land} summary={summary} now={now} doors={doors} onProject={openProject} />
+        <ShareScene identity={identity} projects={projects} range={effectiveData?.land} summary={summary} now={now} doors={doors} cover={cover} onProject={openProject} />
       </div>
 
       {/* One screen, nothing to scroll, where there is room for it: each door opens a
