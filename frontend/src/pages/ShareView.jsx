@@ -93,14 +93,18 @@ function SharePage() {
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
-  // A section is in the page once the single screen is gone, so its panel closes, and
-  // the keyboard goes back to the door that opened it.
+  // A section is in the page once the single screen is gone, so its panel closes, the
+  // keyboard goes back to the door that opened it and the page goes to that section.
   useEffect(() => {
     if (stage || !panel) return
     setPanel(null)
-    const back = opener.current
+    const back = opener.current, was = panel
     opener.current = null
-    if (back?.isConnected) setTimeout(() => back.focus?.({ preventScroll: true }), 0)
+    // The reader stays at what they were reading, now a section of the page.
+    setTimeout(() => {
+      if (back?.isConnected) back.focus?.({ preventScroll: true })
+      document.getElementById(`share-section-${was}`)?.scrollIntoView?.({ block: 'start' })
+    }, 0)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of layout closes it
   }, [stage])
   useLayoutEffect(() => {

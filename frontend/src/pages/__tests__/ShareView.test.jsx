@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -100,12 +100,19 @@ describe('the Structure door', () => {
       open()
       await screen.findByRole('heading', { name: 'Relay' })
       expect(screen.queryByRole('heading', { name: 'Structure' })).toBeNull()
+      door().focus()
       fireEvent.click(door())
       expect(within(screen.getByRole('dialog', { name: 'Structure' })).getByRole('status')).toBeTruthy()
       // Narrower, without a breakpoint of the old hook being crossed.
+      const went = vi.fn(function () { return this.id })
+      Element.prototype.scrollIntoView = went
       size(1000, 900)
       expect(screen.queryByRole('dialog')).toBeNull()
       expect(screen.getByRole('heading', { name: 'Structure' })).toBeTruthy()
+      // The reader is taken to the section they had open, and the keyboard to its door.
+      await waitFor(() => expect(went.mock.results.map(r => r.value)).toEqual(['share-section-graph']))
+      expect(document.activeElement).toBe(door())
+      delete Element.prototype.scrollIntoView
       size(1440, 900)
       expect(screen.queryByRole('heading', { name: 'Structure' })).toBeNull()
       expect(screen.queryByRole('dialog')).toBeNull()

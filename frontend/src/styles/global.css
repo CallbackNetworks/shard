@@ -616,7 +616,13 @@ html:has(.kt-share-page) body {
 .kt-share-nav button.is-action {
   position: sticky;
   right: 0;
+  /* At the right end, in ink, a finger wide: it is something to do, not a fifth section. */
+  min-width: 44px;
+  margin-left: auto;
+  padding-left: 10px;
   background: var(--kt-bg);
+  color: var(--kt-ink);
+  text-align: right;
 }
 /* When the names do not fit, one runs out under Ask: it has ground of its own to its
    left there, and the name fades out before it, which also says there is more. */

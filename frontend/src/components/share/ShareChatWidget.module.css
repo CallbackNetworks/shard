@@ -102,6 +102,15 @@
   cursor: pointer;
 }
 
+/* A finger's worth of button round the cross, which stays where it was. */
+@media (pointer: coarse), (max-width: 640px) {
+  .head button {
+    width: 44px;
+    height: 44px;
+    margin: -10px -10px -10px 0;
+  }
+}
+
 .head button:hover {
   border-color: rgba(var(--kt-ink-rgb), 0.14);
   color: var(--kt-ink);
