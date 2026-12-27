@@ -52,15 +52,22 @@ export default function ShareStructure({ read }) {
   // Letting go puts the keyboard back on the row that was held.
   const release = () => {
     setPick({ view, at: null, copy: 0, open })
-    setTimeout(() => root.current?.querySelector(`button[data-id="${at}"]`)?.focus(), 0)
+    // Without scrolling: on a phone the row may be a screen below the link that let go.
+    setTimeout(() => root.current?.querySelector(`button[data-id="${at}"]`)?.focus({ preventScroll: true }), 0)
   }
   // Escape lets go of a row first, wherever the keyboard is; with nothing held it is the
-  // panel's, and closes it.
+  // panel's, and closes it. A box opened over the page (Ask) has the key to itself.
   const letGo = useRef(release)
   letGo.current = release
   useEffect(() => {
     if (!at) return undefined
-    const onKey = e => { if (e.key === 'Escape') { e.stopImmediatePropagation(); letGo.current() } }
+    const onKey = e => {
+      if (e.key !== 'Escape') return
+      const box = e.target.closest?.('[role="dialog"]')
+      if (box && !box.contains(root.current)) return
+      e.stopImmediatePropagation()
+      letGo.current()
+    }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [at])

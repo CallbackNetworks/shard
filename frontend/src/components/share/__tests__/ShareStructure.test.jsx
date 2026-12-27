@@ -92,6 +92,19 @@ describe('ShareStructure', () => {
     expect(row('Billing').getAttribute('aria-pressed')).toBe('false')
   })
 
+  it('leaves Escape to a box opened over the page', () => {
+    show(person())
+    const ask = document.body.appendChild(Object.assign(document.createElement('div'), { innerHTML: '<input />' }))
+    ask.setAttribute('role', 'dialog')
+    try {
+      fireEvent.click(row('Billing'))
+      fireEvent.keyDown(ask.firstChild, { key: 'Escape' })
+      expect(row('Billing').getAttribute('aria-pressed')).toBe('true')
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(row('Billing').getAttribute('aria-pressed')).toBe('false')
+    } finally { ask.remove() }
+  })
+
   it('picking the held row again lets go of it', () => {
     show(person())
     fireEvent.click(row('Reports'))

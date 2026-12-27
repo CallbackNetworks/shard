@@ -63,6 +63,9 @@
   flex-direction: column;
   align-items: flex-start;
   margin-bottom: 8px;
+  /* What is said changes length inside a room that does not: the browser must not hold
+     the page to a line of it, or the rows move by the difference. */
+  overflow-anchor: none;
 }
 .words > :last-child {
   margin-top: auto;
