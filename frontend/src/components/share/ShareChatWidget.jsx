@@ -103,7 +103,7 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
 
   if (!open) {
     return (
-      <button type="button" className={s.launcher} onClick={() => onOpenChange(true)} aria-label={t('share.chat.askAboutPage')}>
+      <button type="button" data-ask className={s.launcher} onClick={() => onOpenChange(true)} aria-label={t('share.chat.askAboutPage')}>
         <span>{t('share.chat.launcher')}</span>
         {messages.length > 0 && <b>{messages.filter(m => m.role === 'user').length}</b>}
       </button>
@@ -126,7 +126,7 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
   }
 
   return (
-    <div className={s.dock} role="dialog" aria-label={t('share.chat.askAboutPage')} onClick={e => e.stopPropagation()}>
+    <div data-ask className={s.dock} role="dialog" aria-label={t('share.chat.askAboutPage')} onClick={e => e.stopPropagation()}>
       <div className={s.head}>
         <span>{t('share.chat.title')}</span>
         <button type="button" onClick={() => onOpenChange(false)} aria-label={t('share.close')}><X size={14} /></button>

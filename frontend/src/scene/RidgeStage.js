@@ -62,6 +62,7 @@ export class RidgeStage {
     this.dots = []
     this.hot = null
     this.labels = {}
+    this.cover = 0
     this.lead = { now: [0, 0], to: [0, 0] }
     this.onResize = () => (this.ready ? this.resize() : this.drawSky())
     // The land is drawn in the theme's ink, so a change of theme is a redraw.
@@ -141,6 +142,13 @@ export class RidgeStage {
   setLook(look) {
     this.look = look
     if (this.ready) this.resize()
+  }
+
+  /** How much of the picture's right side a panel stands over, in pixels. */
+  setCover(cover) {
+    if (cover === this.cover) return
+    this.cover = cover
+    if (this.ready) this.kick()
   }
 
   setLabels(labels) {
@@ -426,13 +434,17 @@ export class RidgeStage {
     // The word is centred under the end of the axis, and stays whole when that end is
     // near the edge of a phone. A month gives way to it where the two would touch.
     const half = this.today.offsetWidth / 2, word = Math.min(end[0], box.w - half - 8)
+    // A panel over the right of the picture hides what is under it. A word its edge
+    // would cut in two is not drawn at all.
+    const edge = this.cover ? box.w - this.cover : Infinity
+    const cut = (left, wide) => left < edge && left + wide > edge - 8
     for (const [e, x] of this.axis) {
       const p = toScreen(c, x, 0, AXIS_Z)
-      e.style.opacity = p[0] > (box.small ? 14 : box.inset - 20) && p[0] < end[0] - 34 && !(shown && p[0] + 22 > word - half) ? 1 : 0
+      e.style.opacity = p[0] > (box.small ? 14 : box.inset - 20) && p[0] < end[0] - 34 && !(shown && p[0] + 22 > word - half) && !cut(p[0] - 22, 44) ? 1 : 0
       at(e, p[0], p[1] + 9, mid)
     }
     g += `<rect x="${end[0] - 2.5}" y="${end[1] - 2.5}" width="5" height="5" fill="var(--sc-ink, #eceeef)"/>`
-    this.today.style.opacity = shown ? 1 : 0
+    this.today.style.opacity = shown && !cut(word - half, half * 2) ? 1 : 0
     at(this.today, word, end[1] + 9, mid)
 
     for (const r of this.land.rows) {
@@ -442,9 +454,9 @@ export class RidgeStage {
         const z = dot ? 3 : 5
         g += `<rect x="${q[0] - z / 2}" y="${q[1] - z / 2}" width="${z}" height="${z}" fill="${on ? mark : 'var(--sc-soft, #d8dcdf)'}" fill-opacity="${dot ? 0.3 : 1}"/>`
       }
-      if (on) at(b, Math.max(box.small ? 6 : box.inset, Math.min(q[0] - b.offsetWidth / 2, box.w - b.offsetWidth - 8)), q[1] - b.offsetHeight - (box.small ? 20 : 24))
-      else at(b, q[0] + (dot ? 0 : 2), q[1] - (dot ? 0 : 24))
-      b.style.visibility = (box.small && !on) || this.labels.nameless ? 'hidden' : 'visible'
+      const wide = b.offsetWidth, left = on ? Math.max(box.small ? 6 : box.inset, Math.min(q[0] - wide / 2, box.w - wide - 8)) : q[0] + (dot ? 0 : 2)
+      at(b, left, on ? q[1] - b.offsetHeight - (box.small ? 20 : 24) : q[1] - (dot ? 0 : 24))
+      b.style.visibility = (box.small && !on) || this.labels.nameless || cut(left, wide) ? 'hidden' : 'visible'
     }
 
     // A mountain on its own needs no pointing out.

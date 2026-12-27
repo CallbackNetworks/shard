@@ -57,7 +57,8 @@
     font-size: 15.5px;
   }
   .end {
-    padding-right: 0;
+    gap: 20px;
+    padding-right: 58px;
   }
   .when {
     display: none;

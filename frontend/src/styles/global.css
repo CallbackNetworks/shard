@@ -726,7 +726,8 @@ html:has(.kt-share-page) body {
   }
   .kt-share-peek-close {
     top: 24px;
-    right: 16px;
+    /* Beside Ask, as on the single screen. */
+    right: 74px;
   }
 }
 

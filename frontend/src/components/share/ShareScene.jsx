@@ -14,7 +14,7 @@ const open = task => task.status !== 'done' && task.status !== 'failed'
  * The land is the owner's (ADR-0176): raised by late work, or by when work was added
  * while little is late, and a share with nothing left to do is flat ground.
  */
-export default function ShareScene({ identity, projects, range, summary, now, doors, onProject }) {
+export default function ShareScene({ identity, projects, range, summary, now, doors, cover = 0, onProject }) {
   const { t, lang } = useShareT()
   // Each mountain stands where it stands on its own page (ADR-0195): the server has
   // placed it among all the owner's, which this page was not given.
@@ -37,7 +37,7 @@ export default function ShareScene({ identity, projects, range, summary, now, do
   const worst = [...projects].sort((a, b) => (b.late_tasks || 0) - (a.late_tasks || 0))[0]
   const { host, svg, tags } = useRidge({
     given, mode: 'range', look: null, labels,
-    selected: worst?.id ?? null, wide: true, onPick: onProject,
+    selected: worst?.id ?? null, wide: true, cover, onPick: onProject,
   })
 
   const title = identity?.name || t('share.loading')

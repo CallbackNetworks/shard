@@ -6,27 +6,27 @@
    transformed ancestor would make itself the containing block for `position: fixed`
    and drop the dock into the middle of the page (ADR-0129). */
 
+/* The last word of the line along the top, at every width: nothing is fixed along the
+   bottom of the page, where it would cover the end of a row. On the scrolling page it
+   leaves with the top of the page, and the bar of sections carries Ask from there. */
 .launcher {
-  position: fixed;
-  right: 18px;
-  bottom: 18px;
+  position: absolute;
+  top: 32px;
+  right: 48px;
   z-index: 41;
-  padding: 10px 16px;
+  padding: 0;
   border: 0;
-  background: var(--kt-elev);
+  background: none;
   color: var(--kt-ink);
   cursor: pointer;
   font: inherit;
   font-size: 15px;
   line-height: 20px;
 }
-/* On the single screen it is the last word of the line along the top. */
-:global(.is-stage) .launcher {
-  right: 48px;
-  top: 32px;
-  bottom: auto;
-  padding: 0;
-  background: none;
+/* On the single screen, and over an open panel, it keeps the corner. */
+:global(.is-stage) .launcher,
+:global(.has-sheet) .launcher {
+  position: fixed;
 }
 
 .launcher:hover {
@@ -97,9 +97,17 @@
     bottom: 8px;
     width: auto;
   }
+}
+@media (max-width: 768px) {
+  /* A finger's worth of button around the word, which stays on the line. */
   .launcher {
-    right: 12px;
-    bottom: 12px;
+    top: 6px;
+    right: 6px;
+    padding: 12px 10px;
+    font-size: 15.5px;
+  }
+  :global(.has-sheet) .launcher {
+    top: 12px;
   }
 }
 
