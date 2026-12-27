@@ -6,9 +6,10 @@ export default function useWidth() {
   const [width, setWidth] = useState(0)
   useLayoutEffect(() => {
     const el = box.current
-    if (!el || typeof ResizeObserver === 'undefined') return undefined
+    if (!el) return undefined
     const read = () => setWidth(Math.round(el.clientWidth))
     read()
+    if (typeof ResizeObserver === 'undefined') return undefined
     const watch = new ResizeObserver(read)
     watch.observe(el)
     return () => watch.disconnect()

@@ -33,7 +33,7 @@ describe('projectWeeks', () => {
 
 describe('agoSaid', () => {
   it('says days up to a fortnight, then weeks, then months', () => {
-    expect([0, 1, 13, 14, 59, 90].map(n => agoSaid(n, 'en'))).toEqual(['today', 'yesterday', '13 days ago', '2 weeks ago', '8 weeks ago', '2 months ago'])
+    expect([0, 1, 13, 14, 59, 60, 95].map(n => agoSaid(n, 'en'))).toEqual(['today', 'yesterday', '13 days ago', '2 weeks ago', '8 weeks ago', '2 months ago', '3 months ago'])
     expect(agoSaid(0, 'zh-TW')).toBe('今天')
   })
 })

@@ -40,11 +40,13 @@ def test_get_project_share_only_returns_that_project(client, db, sample_identity
     assert [p["id"] for p in data["projects"]] == [sample_project.id]
 
 
-def test_share_analytics_counts_work_not_visits(client, db, sample_project):
+def test_share_analytics_counts_work_not_visits_or_alarms(client, db, sample_project):
     now = datetime.now(UTC)
     for days_ago, action in [(0, "task.created"), (0, "task.done"), (3, "task.created"), (400, "task.created")]:
         db.add(ActivityLog(action=action, project_id=sample_project.id, created_at=now - timedelta(days=days_ago)))
     db.add(ActivityLog(action="share.viewed", project_id=sample_project.id, created_at=now))
+    # The alarm about a task nobody has touched is not somebody touching it.
+    db.add(ActivityLog(action="task.sla_escalated", project_id=sample_project.id, created_at=now))
     db.commit()
 
     analytics = client.get(f"/share/node/{sample_project.share_token}").json()["analytics"]

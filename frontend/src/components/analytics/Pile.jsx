@@ -21,6 +21,11 @@ export default function Pile({ pile, now, width, height, narrow, at, onAt }) {
   const levels = [pile.open_before, ...weeks.map(k => k.open)]
   const most = Math.max(10, ...levels) * 1.06
   const x = i => i / n * w, y = k => base - (base - top) * k / most
+  // The highest the line stands anywhere over a stretch, so a number can be set clear of it.
+  const over = (left, right) => {
+    const level = p => { const i = Math.min(n - 1, Math.max(0, Math.floor(p / w * n))); return levels[i] + (levels[i + 1] - levels[i]) * (p / w * n - i) }
+    return y(Math.max(level(left), level(Math.min(w, right)), ...levels.filter((_, i) => x(i) > left && x(i) < right)))
+  }
   const line = softLine(levels.map((k, i) => [x(i), y(k)]))
 
   const failures = weeks.some(k => k.failed)
@@ -49,7 +54,8 @@ export default function Pile({ pile, now, width, height, narrow, at, onAt }) {
     // A week is read wherever its dashes stand; beside the last one is now.
     find: v => { const i = Math.floor(v * width / w * n); return i >= n ? null : Math.max(0, i) },
   })
-  const months = monthStarts(from, to, narrow ? 3 : 7).map(time => ({ time, left: (time - from) / (to - from) * w })).filter(m => m.left < w - 24)
+  const last = x(point) > w - 40, here = last ? w : Math.max(0, x(point) - 8)
+  const months = monthStarts(from, to, narrow ? 3 : 7).map(time => ({ time, left: (time - from) / (to - from) * w })).filter(m => m.left < w - 30)
   return (
     <div className={s.curve} {...slide}>
       <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
@@ -78,7 +84,7 @@ export default function Pile({ pile, now, width, height, narrow, at, onAt }) {
               {failures && <text x={w + 12} y={middle + 38} className={s.failed}>{t('analytics.pile.failed')}</text>}
             </>
           )}
-        {end && pile.open_before > 0 && <text x="0" y={y(pile.open_before) - 12} className={s.soft}>{pile.open_before}</text>}
+        {end && pile.open_before > 0 && <text x="0" y={over(0, 24) - 12} className={s.soft}>{pile.open_before}</text>}
         <path d={`M${x(point)} ${y(open)}V${base}`} className={s.reading} />
         <rect x={x(point) - 3.5} y={y(open) - 3.5} width="7" height="7" fill="var(--ink)" />
         {beside ? (
@@ -87,7 +93,7 @@ export default function Pile({ pile, now, width, height, narrow, at, onAt }) {
             <text x={w + 12} y={y(open) + 24} className={s.soft}>{t('analytics.pile.open')}</text>
           </>
         ) : (
-          <text x={Math.max(0, x(point) > w - 40 ? w : x(point) - 8)} y={y(open) - 14} textAnchor={x(point) > w - 40 ? 'end' : undefined} className={s.here}>{open}</text>
+          <text x={here} y={(last ? over(w - 32, w) : over(here, here + 32)) - 14} textAnchor={last ? 'end' : undefined} className={s.here}>{open}</text>
         )}
       </svg>
     </div>

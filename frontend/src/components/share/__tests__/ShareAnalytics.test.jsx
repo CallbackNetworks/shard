@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import ShareAnalytics, { hasAnalytics } from '../ShareAnalytics'
 
 const at = n => new Date(Date.now() - n * 86400000).toISOString()
@@ -16,6 +16,19 @@ describe('ShareAnalytics', () => {
     render(<ShareAnalytics analytics={{ pile: pile() }} bp="desktop" />)
     expect(screen.getByText('Unfinished work')).toBeTruthy()
     expect(screen.getByText(/5 came in, 3 finished, 1 failed/)).toBeTruthy()
+  })
+
+  it('says the week being read on the same line, and goes back to the four weeks', () => {
+    // The picture waits for a width, and jsdom lays nothing out.
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800)
+    const { container } = render(<ShareAnalytics analytics={{ pile: pile() }} bp="desktop" />)
+    const said = container.querySelector('p > span')
+    const picture = screen.getByRole('slider')
+    fireEvent.keyDown(picture, { key: 'ArrowLeft' })
+    expect(said.textContent).toMatch(/^The week to .*5 came in, 3 finished, 1 failed, 4 left unfinished/)
+    fireEvent.keyDown(picture, { key: 'Escape' })
+    expect(said.textContent).toMatch(/^Since /)
+    vi.restoreAllMocks()
   })
 
   it('draws no pile that never moved', () => {
@@ -41,10 +54,26 @@ describe('ShareAnalytics', () => {
     expect(fireEvent.keyDown(weeks, { key: 'Escape' })).toBe(true)
   })
 
+  it('lets go of a week read by a finger or a mouse, which never gave it the keyboard', () => {
+    render(<ShareAnalytics analytics={{ by_project: named(2, i => [day(0, i + 1)]) }} bp="desktop" />)
+    const weeks = screen.getByRole('slider')
+    weeks.getBoundingClientRect = () => ({ left: 0, width: 260 })
+    const reads = () => { fireEvent.pointerMove(weeks, { clientX: 255, pointerType: 'touch' }); return screen.queryByText('2 updates') }
+    expect(reads()).toBeTruthy()
+    fireEvent.pointerDown(screen.getByText('Updates by project'))
+    expect(screen.queryByText('2 updates')).toBeNull()
+    expect(reads()).toBeTruthy()
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(false)
+    expect(screen.queryByText('2 updates')).toBeNull()
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true)
+  })
+
   it('keeps a long list behind one line', () => {
     render(<ShareAnalytics analytics={{ by_project: named(12, () => [day(0)]) }} bp="desktop" />)
     expect(screen.getAllByRole('listitem')).toHaveLength(8)
     fireEvent.click(screen.getByRole('button', { name: 'Show 4 more projects' }))
     expect(screen.getAllByRole('listitem')).toHaveLength(12)
+    fireEvent.click(screen.getByRole('button', { name: 'Show fewer projects' }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(8)
   })
 })

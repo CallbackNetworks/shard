@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 
 /**
  * A curve read off like a slider: the arrows go one step, Home and End to its ends, Escape
@@ -12,13 +12,31 @@ export default function useSlide({ at, steps, onAt, name, words, find }) {
     const box = e.currentTarget.getBoundingClientRect()
     if (box.width) go(find((e.clientX - box.left) / box.width))
   }
+  // A reading lets go on a press anywhere else and on Escape wherever the keyboard is: a
+  // finger or a mouse that read the curve never gave it the keyboard to lose.
+  const box = useRef(null), drop = useRef(onAt), held = at != null
+  drop.current = onAt
+  useEffect(() => {
+    if (!held) return undefined
+    const press = e => { if (!box.current?.contains(e.target)) drop.current(null) }
+    const key = e => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      e.preventDefault()
+      drop.current(null)
+    }
+    document.addEventListener('pointerdown', press)
+    document.addEventListener('keydown', key)
+    return () => {
+      document.removeEventListener('pointerdown', press)
+      document.removeEventListener('keydown', key)
+    }
+  }, [held])
   return {
-    role: 'slider', tabIndex: 0,
+    ref: box, role: 'slider', tabIndex: 0,
     'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': steps, 'aria-valuenow': now, 'aria-valuetext': words,
     onKeyDown: e => {
-      const next = { ArrowLeft: now - 1, ArrowDown: now - 1, ArrowRight: now + 1, ArrowUp: now + 1, Home: 0, End: steps, Escape: steps }[e.key]
-      // With nothing held, Escape belongs to whatever this stands in.
-      if (next == null || (e.key === 'Escape' && at == null)) return
+      const next = { ArrowLeft: now - 1, ArrowDown: now - 1, ArrowRight: now + 1, ArrowUp: now + 1, Home: 0, End: steps }[e.key]
+      if (next == null) return
       e.preventDefault()
       go(next >= steps ? null : Math.max(0, next))
     },

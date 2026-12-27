@@ -1,9 +1,9 @@
-/* A row a project: its name, its weeks, and when it last moved. The bars end where the
-   line above them does (the pile keeps 96px for its number). */
+/* A row a project: its name over its weeks, and at the end when it last moved. A week here
+   stands under the same week of the pile, which keeps 96px on the right for its number. */
 .weeks {
-  --name: 220px;
-  --ago: 76px;
-  --gap: 20px;
+  --ago: 84px;
+  --gap: 12px;
+  --apart: 8px;
 }
 .rows {
   position: relative;
@@ -15,15 +15,16 @@
 }
 .weeks li {
   display: grid;
-  grid-template-columns: var(--name) minmax(0, 1fr) var(--ago);
+  grid-template-columns: minmax(0, 1fr) var(--ago);
   align-items: end;
   column-gap: var(--gap);
-  padding-top: 14px;
+  padding-top: 10px;
 }
 .weeks li:first-child {
-  padding-top: 0;
+  padding-top: 6px;
 }
 .weeks b {
+  grid-column: 1 / -1;
   color: var(--kt-ink);
   font-size: 15px;
   font-weight: 400;
@@ -34,15 +35,20 @@
   display: grid;
   grid-template-columns: repeat(26, minmax(0, 1fr));
   align-items: end;
-  column-gap: 3px;
-  height: 29px;
+  column-gap: var(--apart);
+  height: 25px;
+  padding: 0 calc(var(--apart) / 2);
   border-bottom: 1px solid var(--kt-line);
 }
+/* Quieter than the line above it, which is the answer; the week being read is not. */
 .bars i {
+  background: var(--kt-muted);
+}
+.bars i[data-at='on'] {
   background: var(--kt-ink);
 }
-.bars i[data-off] {
-  opacity: 0.35;
+.bars i[data-at='off'] {
+  opacity: 0.45;
 }
 .ago,
 .read {
@@ -54,17 +60,38 @@
 .read {
   color: var(--kt-ink);
 }
+/* As wide as the widest it will say, so a long name beside it never wraps differently. */
+.ago,
+.read {
+  display: grid;
+}
+.ago::before,
+.read::before,
+.ago::after,
+.read::after {
+  height: 0;
+  overflow: hidden;
+  content: attr(data-rest);
+}
+.ago::after,
+.read::after {
+  content: attr(data-read);
+}
 .slide {
   position: absolute;
-  inset: 0 calc(var(--ago) + var(--gap)) 0 calc(var(--name) + var(--gap));
+  inset: 0 calc(var(--ago) + var(--gap)) 0 0;
   cursor: ew-resize;
   touch-action: pan-y;
   user-select: none;
 }
+.slide:focus-visible {
+  outline: 2px solid var(--kt-ink);
+  outline-offset: 6px;
+}
 .axis {
   position: relative;
   height: 20px;
-  margin: 8px calc(var(--ago) + var(--gap)) 0 calc(var(--name) + var(--gap));
+  margin-right: calc(var(--ago) + var(--gap));
   color: var(--kt-muted);
   font-size: 14px;
   line-height: 20px;
@@ -89,19 +116,24 @@
   cursor: pointer;
 }
 
-/* On a phone the name and the date stand over the bars, which take the whole width. */
+/* On a phone the bars take the whole width, and the age stands beside the name. */
 @media (max-width: 720px) {
   .weeks {
-    --name: 0px;
     --ago: 0px;
     --gap: 0px;
+    --apart: 3px;
   }
   .weeks li {
     grid-template: auto auto / minmax(0, 1fr) auto;
-    padding-top: 14px;
   }
   .weeks b {
+    grid-column: 1;
     padding-right: 16px;
+  }
+  .ago,
+  .read {
+    align-self: start;
+    text-align: right;
   }
   .bars {
     grid-area: 2 / 1 / 3 / 3;

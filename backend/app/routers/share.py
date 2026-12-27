@@ -114,9 +114,10 @@ def _serialize_comment(c: Comment):
 
 
 # What the share page draws as charts, computed by the same service the analytics page
-# reads (one answer per question), scoped to the shared projects. A visit is not work,
-# so share views stay out of every series as they stay out of the feed.
-_NOT_WORK = ("share.viewed",)
+# reads (one answer per question), scoped to the shared projects. A visit is not work, and
+# neither is the alarm about work nobody has touched: counted, it would say a project that
+# has stood still for a week was updated today.
+_NOT_WORK = ("share.viewed", "task.sla_escalated")
 
 
 def _plain(value):

@@ -1,26 +1,29 @@
 import { useState } from 'react'
 import useSlide from '../analytics/useSlide'
+import useWidth from '../../hooks/useWidth'
 import { monthStarts } from '../../utils/workHistory'
 import { WEEKS, agoSaid, projectWeeks, weekSpan } from '../../utils/projectWeeks'
 import { useShareT } from './shareLang'
 import s from './ProjectWeeks.module.css'
 
-const TALL = 28
+const TALL = 22
 /** More rows than this wait behind one line. */
 const ROWS = 8
 
 /**
  * Which projects are moving and which have gone quiet (ADR-0197): a row each, the one
  * updated last first, a bar for every week it was updated in, and how long ago the last
- * one was. All the rows are on one scale. A week read off shows its count in every row.
+ * one was. All the rows are on one scale, and every week stands under the same week of the
+ * pile above. A week read off shows its count in every row.
  */
 export default function ProjectWeeks({ projects, narrow }) {
   const { t, lang } = useShareT()
   const [at, setAt] = useState(null)
   const [all, setAll] = useState(false)
+  const [axis, width] = useWidth()
   const now = Date.now()
   const { rows, most } = projectWeeks(projects, now)
-  const shown = all || rows.length <= ROWS + 1 ? rows : rows.slice(0, ROWS)
+  const long = rows.length > ROWS + 1, shown = long && !all ? rows.slice(0, ROWS) : rows
   const span = week => weekSpan(week, now).map(d => d.toLocaleDateString(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' })).join(' – ')
   const updates = count => t('share.chart.updates', { count })
   const slide = useSlide({
@@ -31,29 +34,30 @@ export default function ProjectWeeks({ projects, narrow }) {
     find: v => Math.min(WEEKS - 1, Math.max(0, Math.floor(v * WEEKS))),
   })
   const from = now - WEEKS * 7 * 86400000
-  const place = time => `${(time - from) / (now - from) * 100}%`
+  const place = time => (time - from) / (now - from) * width
   return (
     <div className={s.weeks}>
+      <div ref={axis} className={s.axis} aria-hidden="true">
+        {at == null
+          ? monthStarts(from, now, narrow ? 3 : 7).filter(time => place(time) < width - 30).map(time => <span key={time} style={{ left: place(time) }}>{new Date(time).toLocaleDateString(lang, { month: 'short' })}</span>)
+          : <span className={s.week} style={at < WEEKS / 2 ? { left: `${at / WEEKS * 100}%` } : { right: `${100 - (at + 1) / WEEKS * 100}%` }}>{span(at)}</span>}
+      </div>
       <div className={s.rows}>
         <ul>
           {shown.map(r => (
             <li key={r.id}>
               <b>{r.name}</b>
               <span className={s.bars} aria-hidden="true">
-                {r.weeks.map((n, i) => <i key={i} data-off={at != null && at !== i ? '' : undefined} style={n ? { height: Math.max(2, Math.round(n / most * TALL)) } : undefined} />)}
+                {r.weeks.map((n, i) => <i key={i} data-at={at == null ? undefined : at === i ? 'on' : 'off'} style={n ? { height: Math.max(2, Math.round(n / most * TALL)) } : undefined} />)}
               </span>
-              <span className={at != null && r.weeks[at] ? s.read : s.ago}>{at == null ? agoSaid(r.ago, lang) : r.weeks[at] ? updates(r.weeks[at]) : ''}</span>
+              <span className={at != null ? s.read : s.ago} data-rest={agoSaid(r.ago, lang)} data-read={updates(Math.max(...r.weeks))}><span>{at == null ? agoSaid(r.ago, lang) : r.weeks[at] ? updates(r.weeks[at]) : ''}</span></span>
             </li>
           ))}
         </ul>
         <div className={s.slide} {...slide} />
       </div>
-      <div className={s.axis} aria-hidden="true">
-        {at == null
-          ? monthStarts(from, now, narrow ? 4 : 7).map(time => <span key={time} style={{ left: place(time) }}>{new Date(time).toLocaleDateString(lang, { month: 'short' })}</span>)
-          : <span className={s.week} style={at < WEEKS / 2 ? { left: `${at / WEEKS * 100}%` } : { right: `${100 - (at + 1) / WEEKS * 100}%` }}>{span(at)}</span>}
-      </div>
-      {shown.length < rows.length && <button type="button" className={s.more} onClick={() => setAll(true)}>{t('share.weeks.more', { count: rows.length - shown.length })}</button>}
+      {/* It stays when the rest is out, so the keyboard keeps its place. */}
+      {long && <button type="button" className={s.more} aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('share.weeks.less') : t('share.weeks.more', { count: rows.length - ROWS })}</button>}
     </div>
   )
 }

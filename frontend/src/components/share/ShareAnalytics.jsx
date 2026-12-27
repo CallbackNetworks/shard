@@ -35,7 +35,7 @@ export function hasAnalytics(a) {
 function Panel({ title, wide, children }) {
   return (
     <div className={wide ? `${now.panel} ${s.wide}` : now.panel}>
-      <div className={now.heading}>{title}</div>
+      <h3 className={`${now.heading} ${s.title}`}>{title}</h3>
       {children}
     </div>
   )
@@ -49,7 +49,7 @@ export default function ShareAnalytics({ analytics, bp }) {
   const { heatmap, pile, burndown, velocity, projects } = charted(analytics)
 
   return (
-    <section className={s.grid} aria-label={t('share.analytics.label')}>
+    <div className={s.grid}>
       {pile && (
         <Panel title={t('share.analytics.pile')} wide>
           <SharePile pile={pile} narrow={mobile} />
@@ -79,6 +79,6 @@ export default function ShareAnalytics({ analytics, bp }) {
           <VelocityChart data={v.cycles} />
         </Panel>
       ))}
-    </section>
+    </div>
   )
 }

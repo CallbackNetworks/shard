@@ -39,5 +39,5 @@ export function agoSaid(days, lang) {
   const said = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' })
   if (days < 14) return said.format(-days, 'day')
   if (days < 60) return said.format(-Math.floor(days / 7), 'week')
-  return said.format(-Math.floor(days / 30.4), 'month')
+  return said.format(-Math.max(2, Math.floor(days / 30.4)), 'month')
 }
