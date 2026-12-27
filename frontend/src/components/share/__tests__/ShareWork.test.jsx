@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 
 import ShareWork from '../ShareWork'
 
-const day = n => new Date(Date.now() + n * 86400000 - 3600000).toISOString()
+// Noon, so that a day is the same day whatever the hour the suite runs at.
+const day = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d.toISOString() }
 const project = {
   id: 'p1', name: 'Relay', total_tasks: 3, done_tasks: 1,
   tasks: [

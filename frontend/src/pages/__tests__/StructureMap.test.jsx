@@ -14,7 +14,8 @@ const TYPES = [
   ...['organization', 'identity', 'project', 'goal'].map(key => ({ key, label: key, roles: ['container'] })),
   { key: 'task', label: 'Task', roles: ['task'] }, { key: 'decision', label: 'Decision', roles: [] },
 ]
-const LATE = new Date(Date.now() - 5.5 * 864e5).toISOString()
+// Noon five days back, so that it is five days late whatever the hour the suite runs at.
+const LATE = (() => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - 5); return d.toISOString() })()
 const node = (id, type, title, extra = {}) => ({ id, type, title, status: type === 'project' ? 'active' : null, due_date: null, ...extra })
 const task = (id, title, extra = {}) => node(id, 'task', title, { status: 'todo', ...extra })
 const edge = (source_id, target_id, rel_type = 'contains') => ({ source_id, target_id, rel_type })
