@@ -89,6 +89,8 @@ to be filed.
   when the range is raised by late work, as on its own page.
 - `land.read` runs on every read of a share payload: for 18 projects, 70 small queries and
   about 50 ms on SQLite. The page asks again every half minute.
+- The share assistant is fed the payload as it is (ADR-0098), so it now reads `land` too:
+  per project, one number and dates it already had on the tasks.
 - A payload cached from before this change has no `land`. `landFrom` then draws flat ground
   over a ninety-day axis until the next read.
 - What a decision replaces or governs is no longer drawn in the Structure section. It is
