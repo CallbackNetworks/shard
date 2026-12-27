@@ -481,6 +481,29 @@
 .list:not(.beside) .at:has(.failed) em {
   margin: 0 8px 0 0;
 }
+/* The list in a panel of somebody else's page (a share page, ADR-0195): it is as tall as
+   its rows, and a row keeps its numbers at its end wherever the panel, not the window,
+   has the room. */
+.page.list.panel {
+  display: block;
+  min-height: 0;
+  container-type: inline-size;
+}
+.page.list.panel .map {
+  margin: 0;
+}
+@container (min-width: 440px) {
+  .page.list.panel .at:has(.failed) {
+    display: flex;
+  }
+  .page.list.panel .at:has(.failed) b {
+    display: inline;
+    width: auto;
+  }
+  .page.list.panel .at:has(.failed) em {
+    margin: 0;
+  }
+}
 .page.beside {
   display: grid;
   grid-template: 1fr auto / calc(var(--left) + clamp(290px, 34%, 360px)) minmax(0, 1fr);

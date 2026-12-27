@@ -61,3 +61,29 @@ describe('a share page that is already open', () => {
     expect(screen.getByText('Share link not found')).toBeTruthy()
   })
 })
+
+describe('the Structure door', () => {
+  const task = (id, title, more = {}) => ({ id, title, status: 'todo', priority: 'medium', subtasks: [], blocked_by: [], blocking: [], ...more })
+  const shared = tasks => ({
+    identity: { id: 'p1', name: 'Relay' }, meta: { scope: 'project' }, land: { basis: 'added', start: Date.UTC(2026, 10, 1) },
+    projects: [{ id: 'p1', name: 'Relay', status: 'active', tasks, decisions: [], land: { z: 3, anchors: [] } }],
+    summary: { total_projects: 1, total_tasks: tasks.length, done_tasks: 0, overdue_tasks: 0 },
+  })
+
+  it('is there when something waits for something', async () => {
+    getShareData.mockResolvedValueOnce(shared([task('t1', 'Read the spec'), task('t2', 'Write the client', { blocked_by: [{ id: 't1', title: 'Read the spec' }] })]))
+    open()
+    await screen.findByRole('heading', { name: 'Relay' })
+    expect(screen.getAllByRole('button', { name: /^Structure/ }).length).toBeGreaterThan(0)
+    expect(screen.getByRole('status').textContent).toContain('Read the spec')
+  })
+
+  // One project with nothing waiting: where its work is, the page has said at its top.
+  it('is not there when it would have nothing to say', async () => {
+    getShareData.mockResolvedValueOnce(shared([task('t1', 'Read the spec'), task('t2', 'Write the client')]))
+    open()
+    await screen.findByRole('heading', { name: 'Relay' })
+    expect(screen.queryByRole('button', { name: /^Structure/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Structure' })).toBeNull()
+  })
+})

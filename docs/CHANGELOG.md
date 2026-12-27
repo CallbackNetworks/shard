@@ -15,6 +15,15 @@ which `docker compose up -d --build` on its own does not — see
 ## [Unreleased]
 
 ### Changed
+- **A shared project's mountain is the one on its own page** (ADR-0195). Where a mountain
+  stands depends on all of the owner's projects, which a share link does not show, so the
+  page drew one of its own. The server now places it (`land` on the share payload and on
+  each project in it) and the page draws it there. A single shared project is smaller
+  than before and rarely in the middle.
+- **The Structure section of a share page reads like the Hierarchy page**: where the
+  unfinished work is and what waits for what, as rows under one sentence. Picking a row
+  lights what it touches. The section is there only when it has something to say. The
+  treemap of parcels and the zoomable map are gone.
 - **A container's page says what it holds and how that stands** (ADR-0193). `/c/{id}`
   opens with one sentence for everything inside (late, failed, in progress, done of
   total), lists the containers one level down as rows with how much is done and how much

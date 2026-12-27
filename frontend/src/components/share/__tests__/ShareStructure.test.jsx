@@ -1,0 +1,122 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+
+import ShareStructure, { readStructure } from '../ShareStructure'
+
+const NOW = new Date('2026-12-21T12:00:00Z')
+const task = (id, title, more = {}) => ({ id, title, status: 'todo', priority: 'medium', subtasks: [], blocked_by: [], blocking: [], ...more })
+const project = (id, name, tasks, more = {}) => ({ id, name, status: 'active', tasks, decisions: [], ...more })
+
+// One person's link: two projects, a late task, a failed one, and one task waiting on another.
+const person = (projects = [
+  project('p1', 'Billing', [
+    task('t1', 'Read the spec', { due_date: '2026-12-01T00:00:00Z' }),
+    task('t2', 'Write the client', { blocked_by: [{ id: 't1', title: 'Read the spec' }] }),
+    task('t3', 'Dump retention', { status: 'failed' }),
+  ]),
+  project('p2', 'Reports', [task('t4', 'Draw the chart'), task('t5', 'Shipped', { status: 'done' })]),
+]) => ({ meta: { scope: 'identity' }, identity: { id: 'i1', name: 'Alex Chen' }, projects })
+
+const alone = tasks => ({ meta: { scope: 'project' }, identity: { id: 'p1', name: 'Billing' }, projects: [project('p1', 'Billing', tasks)] })
+
+const show = payload => render(<ShareStructure read={readStructure(payload, NOW)} />)
+const row = name => screen.getByRole('button', { name: new RegExp(`^${name}`) })
+
+describe('readStructure', () => {
+  it('offers only the angles there is something to draw for', () => {
+    expect(readStructure(person(), NOW).views).toEqual(['where', 'waits'])
+    // One project is the page's own heading: where its work is has already been said.
+    expect(readStructure(alone([task('t1', 'A'), task('t2', 'B', { blocked_by: [{ id: 't1', title: 'A' }] })]), NOW).views).toEqual(['waits'])
+    expect(readStructure(alone([task('t1', 'A'), task('t2', 'B')]), NOW).views).toEqual([])
+    expect(readStructure(alone([]), NOW).views).toEqual([])
+    expect(readStructure(undefined, NOW).views).toEqual([])
+  })
+
+  it('does not name the only project on every task that waits', () => {
+    const { waits } = readStructure(alone([task('t1', 'A'), task('t2', 'B', { blocked_by: [{ id: 't1', title: 'A' }] })]), NOW)
+    expect([...waits.tasks.values()].every(t => t.project == null)).toBe(true)
+    const many = readStructure(person(), NOW).waits
+    expect(many.tasks.get('t1').project).toBeTruthy()
+  })
+})
+
+describe('ShareStructure', () => {
+  it('draws nothing when there is neither angle', () => {
+    const { container } = show(alone([task('t1', 'A')]))
+    expect(container.firstChild).toBeNull()
+  })
+
+  it('says where the work is, what a line is, and counts each project once', () => {
+    show(person())
+    expect(screen.getByRole('status').textContent).toContain('Billing')
+    // A late task is on the page, so the line says what the orange end is.
+    expect(screen.getByText('Each line is one unfinished task. An orange end is a late one.')).toBeTruthy()
+    expect(screen.getByText('Pick a row to follow it.')).toBeTruthy()
+    // Two open in Billing (the failed one is said apart), one in Reports; three under the person.
+    expect(within(row('Billing')).getByText('2')).toBeTruthy()
+    expect(row('Billing').textContent).toContain('1 failed')
+    expect(within(row('Reports')).getByText('1')).toBeTruthy()
+    expect(row('Alex Chen').textContent).toContain('3 unfinished')
+  })
+
+  it('leaves the orange out of the words when nothing is late', () => {
+    show(person([project('p1', 'Billing', [task('t1', 'A')]), project('p2', 'Reports', [task('t4', 'B')])]))
+    expect(screen.getByText('Each line is one unfinished task.')).toBeTruthy()
+  })
+
+  it('has no tabs for a single angle', () => {
+    show(alone([task('t1', 'A'), task('t2', 'B', { blocked_by: [{ id: 't1', title: 'A' }] })]))
+    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain('A')
+  })
+
+  it('holds a row when it is picked, and lets go from the link or with Escape', () => {
+    show(person())
+    fireEvent.click(row('Reports'))
+    expect(row('Reports').getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('status').querySelector('h3').textContent).toBe('Reports')
+    expect(screen.queryByText('Pick a row to follow it.')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'show everything' }))
+    expect(row('Reports').getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByText('Pick a row to follow it.')).toBeTruthy()
+
+    fireEvent.click(row('Billing'))
+    // Escape is the panel's when nothing is held; while a row is, it lets go and goes no further.
+    let reached = false
+    const outer = () => { reached = true }
+    window.addEventListener('keydown', outer)
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    window.removeEventListener('keydown', outer)
+    expect(reached).toBe(false)
+    expect(row('Billing').getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('picking the held row again lets go of it', () => {
+    show(person())
+    fireEvent.click(row('Reports'))
+    fireEvent.click(row('Reports'))
+    expect(row('Reports').getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('turns to what waits for what, and follows a chain from either end', () => {
+    show(person())
+    fireEvent.click(screen.getByRole('button', { name: 'What waits for what' }))
+    expect(screen.getByRole('button', { name: 'What waits for what' }).getAttribute('aria-current')).toBe('true')
+    const status = screen.getByRole('status')
+    expect(status.textContent).toContain('Read the spec')
+    fireEvent.click(screen.getByRole('button', { name: /Write the client/ }))
+    expect(screen.getByRole('button', { name: /Write the client/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'show everything' })).toBeTruthy()
+  })
+
+  it('lets go by itself when what was held is no longer in the data', () => {
+    // The page reads its data again every half minute.
+    const { rerender } = show(person())
+    fireEvent.click(row('Reports'))
+    const without = person([person().projects[0], project('p3', 'Search', [task('t9', 'Index it')])])
+    act(() => rerender(<ShareStructure read={readStructure(without, NOW)} />))
+    expect(screen.queryByRole('button', { name: 'show everything' })).toBeNull()
+    expect(screen.getByText(/Each line is one unfinished task/)).toBeTruthy()
+  })
+})

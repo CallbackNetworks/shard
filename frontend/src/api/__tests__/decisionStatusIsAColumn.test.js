@@ -67,9 +67,9 @@ describe('decision writes', () => {
  * The other half, and the one that was missing (ADR-0157): a *read*.
  *
  * `client.js` translates the column back into `decision_status` on the way out, so every
- * consumer that goes through the API layer is correct by construction. `graphStructure.js`
- * does not — it derives the structure map straight from the raw `/graph/map` slice — and it
- * read `n.data?.decision_status`, which ADR-0130 emptied. Result: every decision on the map
+ * consumer that goes through the API layer is correct by construction. A reader of the raw
+ * `/graph/map` slice is not: the structure map of the time (removed since, ADR-0195) read
+ * `n.data?.decision_status`, which ADR-0130 emptied. Result: every decision on the map
  * reported `proposed`, including the settled ones ADR-0128 added the map's decision rule for.
  *
  * The write guard above could never have caught it, and neither could a fixture, because the

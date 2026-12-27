@@ -1,42 +1,29 @@
-// The share payload, projected into the slice the structure map already speaks.
+// The share payload, projected into the slice the Hierarchy page's readers speak.
 //
-// The public page carried every relation it draws — a task's `blocked_by`, a parent's
-// `subtasks`, a decision's `supersedes`/`governs` — and rendered all of them as text,
-// each readable from one end only: a task's expander said "Blocked by: X" and X said
-// nothing back, a decision named the work it governs and the work never named the
-// decision. Drawing them needs no new endpoint, only the same `{nodes, edges}` shape
-// `GET /api/graph/map` returns, so `deriveGraphStructure` and the layout algorithms
-// serve the share page unchanged rather than gaining a public-facing twin.
+// The public page carries what holds what and what waits for what (a parent's `subtasks`,
+// a task's `blocked_by`) and no graph. `readWork` and `readWaits` (ADR-0185) take the
+// `{nodes, edges}` shape `GET /api/graph/map` returns, so the share page hands them that
+// shape and reads the visitor's work exactly as the owner's is read (ADR-0195), with no
+// public twin of either reader.
 //
 // Pure on purpose: this is the whole translation, so it is tested without a DOM.
 
-// The registries the derivation reads. A public visitor has no access to
-// `/graph-types`, and the payload only ever holds these four kinds — the server
-// flattens a shared subtree into `projects` — so they are stated rather than fetched.
-// `is_builtin` is true throughout: nothing here is a custom type, which is what keeps
-// the derivation's "custom plain node" lane empty.
+// The types the readers ask about. A public visitor has no access to `/graph-types`, and
+// the payload only ever holds these four kinds (the server flattens a shared subtree into
+// `projects`), so they are stated rather than fetched.
 export const SHARE_NODE_TYPES = [
   { key: 'identity', label: 'Identity', is_builtin: true, roles: ['container'] },
   { key: 'project', label: 'Project', is_builtin: true, roles: ['container'] },
   { key: 'task', label: 'Task', is_builtin: true, roles: ['task'] },
-  // A decision carries no roles (ADR-0118), so it stays out of every rollup here too.
+  // A decision carries no roles (ADR-0118), so it stays out of every count of work.
   { key: 'decision', label: 'Decision', is_builtin: true, roles: [] },
-]
-
-export const SHARE_EDGE_TYPES = [
-  { key: 'contains', label: 'contains', is_containment: true },
-  { key: 'owns', label: 'owns', is_containment: false },
-  { key: 'depends_on', label: 'depends on', is_containment: false },
-  { key: 'governs', label: 'governs', is_containment: false },
-  { key: 'supersedes', label: 'supersedes', is_containment: false },
 ]
 
 /**
  * @param payload the body of `GET /share/node/{token}`
  * @returns `{nodes, edges}` in the `/graph/map` shape, holding only what the payload
- *          already shows. Edges whose far end is not in the payload are dropped here
- *          rather than left dangling — a cross-project `supersedes` whose other half
- *          was not shared must not draw a line to nothing.
+ *          already shows. An edge whose far end is not in the payload is dropped: a task
+ *          waiting on work that was not shared must not point at nothing.
  */
 export function buildShareSlice(payload) {
   const nodes = []
@@ -74,6 +61,8 @@ export function buildShareSlice(payload) {
 
   for (const project of projects) {
     addNode({ id: project.id, type: 'project', title: project.name, status: project.status || 'active' })
+    // The payload lists what the person holds and not by which relation (`contains` or
+    // `owns`, ADR-0095), and a visitor can file nothing: every project is simply theirs.
     if (owner?.id) addEdge(owner.id, project.id, 'contains')
 
     for (const task of project.tasks || []) {
@@ -86,9 +75,8 @@ export function buildShareSlice(payload) {
         due_date: task.due_date,
       })
       addEdge(project.id, task.id, 'contains')
-      // A subtask is work (ADR-0094) and it is a node here, but a task parent keeps it
-      // inside its parent's row — which is also the ADR-0068 size rule, applied by the
-      // derivation itself rather than restated here.
+      // A subtask is work (ADR-0094) and a node here; the readers fold it into its
+      // parent (ADR-0183), so a task and everything under it count once.
       for (const sub of task.subtasks || []) {
         addNode({ id: sub.id, type: 'task', title: sub.title, status: sub.status, priority: sub.priority })
         addEdge(task.id, sub.id, 'contains')
@@ -108,18 +96,12 @@ export function buildShareSlice(payload) {
     }
   }
 
-  // Relations, once every node exists: a dependency or a supersession may name a task
-  // or a decision declared under a later project than the one that mentions it.
+  // Once every node exists: a task may wait on one listed under a later project.
   for (const project of projects) {
     for (const task of project.tasks || []) {
-      // `blocked_by` and `blocking` are the same row read from two ends; taking only
-      // one direction is what keeps a dependency from being drawn twice.
+      // `blocked_by` and `blocking` are the same row read from two ends; taking one
+      // direction keeps a dependency from being counted twice.
       for (const dep of task.blocked_by || []) addEdge(task.id, dep.id, 'depends_on')
-    }
-    for (const decision of project.decisions || []) {
-      for (const other of decision.supersedes || []) addEdge(decision.id, other.id, 'supersedes')
-      for (const other of decision.superseded_by || []) addEdge(other.id, decision.id, 'supersedes')
-      for (const target of decision.governs || []) addEdge(decision.id, target.id, 'governs')
     }
   }
 

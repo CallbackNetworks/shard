@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { buildShareSlice, SHARE_EDGE_TYPES, SHARE_NODE_TYPES } from '../shareGraph'
-import { deriveGraphStructure } from '../graphStructure'
+import { buildShareSlice, SHARE_NODE_TYPES } from '../shareGraph'
+import { readWaits } from '../waitChains'
+import { readWork } from '../whereWork'
 
 const projectPayload = () => ({
   meta: { scope: 'project' },
@@ -35,24 +36,19 @@ const projectPayload = () => ({
 const relTypes = (slice, rel) => slice.edges.filter(e => e.rel_type === rel)
 
 describe('buildShareSlice', () => {
-  it('turns every relation the payload carries into an edge', () => {
+  it('turns what holds what and what waits for what into edges', () => {
     const slice = buildShareSlice(projectPayload())
 
     expect(slice.nodes.map(n => n.id).sort()).toEqual(['d1', 'd2', 'p1', 't1', 't1a', 't2'])
     // project -> task, task -> subtask, project -> decision
     expect(relTypes(slice, 'contains')).toHaveLength(5)
     // The dependency is stated twice in the payload (blocked_by on one end, blocking on
-    // the other); drawing it twice would double every arc on the map.
+    // the other); read twice it would be two waits.
     expect(relTypes(slice, 'depends_on')).toEqual([
       expect.objectContaining({ source_id: 't2', target_id: 't1' }),
     ])
-    // Same for supersession, which each end reports from its own side.
-    expect(relTypes(slice, 'supersedes')).toEqual([
-      expect.objectContaining({ source_id: 'd1', target_id: 'd2' }),
-    ])
-    expect(relTypes(slice, 'governs')).toEqual([
-      expect.objectContaining({ source_id: 'd1', target_id: 't1' }),
-    ])
+    // What a decision replaces or governs is the decision log's to draw, not this slice's.
+    expect(new Set(slice.edges.map(e => e.rel_type))).toEqual(new Set(['contains', 'depends_on']))
   })
 
   it('does not draw the shared project a second time as its own owner', () => {
@@ -60,10 +56,10 @@ describe('buildShareSlice', () => {
     // node restated as a page header, and it carries the *project's* id.
     const slice = buildShareSlice(projectPayload())
     expect(slice.nodes.filter(n => n.type === 'identity')).toHaveLength(0)
-    expect(relTypes(slice, 'owns')).toHaveLength(0)
+    expect(slice.nodes.filter(n => n.id === 'p1')).toHaveLength(1)
   })
 
-  it('gives an identity share its owner and an owns edge per project', () => {
+  it('gives an identity share its owner, holding every project', () => {
     const slice = buildShareSlice({
       meta: { scope: 'identity' },
       identity: { id: 'i1', name: 'ChungChen', color: '#facc15' },
@@ -73,7 +69,10 @@ describe('buildShareSlice', () => {
       ],
     })
     expect(slice.nodes.filter(n => n.type === 'identity').map(n => n.id)).toEqual(['i1'])
-    expect(relTypes(slice, 'owns').map(e => e.target_id)).toEqual(['p1', 'p2'])
+    // The payload does not say whether a project is filed under the person or only
+    // theirs, and a visitor can file nothing, so none is drawn as waiting to be filed.
+    expect(relTypes(slice, 'contains').map(e => [e.source_id, e.target_id])).toEqual([['i1', 'p1'], ['i1', 'p2']])
+    expect(relTypes(slice, 'owns')).toHaveLength(0)
   })
 
   it('drops an edge whose far end was not shared', () => {
@@ -98,22 +97,21 @@ describe('buildShareSlice', () => {
   })
 })
 
-describe('the slice feeds the structure map derivation unchanged', () => {
-  it('derives the same shape /structure derives from /graph/map', () => {
-    const graph = deriveGraphStructure(buildShareSlice(projectPayload()), SHARE_NODE_TYPES, SHARE_EDGE_TYPES)
+describe('the slice is read by the Hierarchy page\'s own readers', () => {
+  const TYPES = new Map(SHARE_NODE_TYPES.map(type => [type.key, type]))
+  const NOW = new Date('2026-12-01T12:00:00Z')
 
-    expect(graph.projectNodes.map(p => p.name)).toEqual(['Payment Gateway v2'])
-    // A subtask stays inside its parent's row, which is also the ADR-0068 size rule.
-    expect(graph.allTaskNodes.map(t => t.id).sort()).toEqual(['t1', 't2'])
-    expect(graph.projectNodes[0].totalTasks).toBe(2)
-    expect(graph.dependencyLinks).toEqual([
-      expect.objectContaining({ from: 'task:t1', to: 'task:t2' }),
-    ])
-    // A decision's state reaches the map from the column, so a settled record is not
-    // reported as `proposed` (the read this pass fixed).
-    expect(graph.decisionNodes.map(d => d.status).sort()).toEqual(['accepted', 'superseded'])
-    expect(graph.projectNodes[0].pendingDecisionCount).toBe(0)
-    // `governs` and `supersedes` are relations the map draws itself, not containment.
-    expect(graph.customLinks.map(l => l.relType).sort()).toEqual(['governs', 'supersedes'])
+  it('counts a task and what is under it once, as the owner\'s page does', () => {
+    const work = readWork(buildShareSlice(projectPayload()), TYPES, { now: NOW })
+    const row = work.rows.find(r => r.id === 'p1')
+    // Two unfinished tasks; the finished subtask is part of its parent (ADR-0183).
+    expect(row.tasks.map(task => task.id).sort()).toEqual(['t1', 't2'])
+    expect(row.decisions).toBe(2)
+  })
+
+  it('reads a wait from the one end the payload is taken from', () => {
+    const waits = readWaits(buildShareSlice(projectPayload()), TYPES, { now: NOW })
+    expect([...waits.tasks.keys()].sort()).toEqual(['t1', 't2'])
+    expect([...waits.after('t1')]).toEqual(['t2'])
   })
 })

@@ -1,7 +1,7 @@
 /* The Structure section of a share page (ADR-0195). The rows and their lines are the
-   Hierarchy page's own (`structure/Structure.module.css`); this is the room they stand
-   in here, and the inks that page takes from its desk. */
-.root.root {
+   Hierarchy page's own (`structure/Structure.module.css`, its `.panel`); here are the
+   inks that page takes from its desk, and the words over the rows. */
+.root {
   --ink: #eceeef;
   --soft: #c9ced2;
   --mut: #a3abb1;
@@ -11,9 +11,6 @@
   --fail-ink: #f0808d;
   --late: #ff9a4a;
   --left: 0px;
-  display: block;
-  height: auto;
-  min-height: 0;
   color: var(--ink);
   font-size: 16px;
 }
@@ -29,26 +26,6 @@
 .root :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
-}
-.root.root [data-tour='structure-map'] {
-  margin: 0;
-}
-/* A row keeps its numbers at its end wherever it has the room for them. The owner's
-   page decides that by the window; this one stands in a panel, and asks the panel. */
-.root {
-  container-type: inline-size;
-}
-@container (min-width: 440px) {
-  .root.root.root.root [data-row] {
-    display: flex;
-  }
-  .root.root.root.root [data-row] b {
-    display: inline;
-    width: auto;
-  }
-  .root.root.root.root [data-row] em {
-    margin: 0;
-  }
 }
 
 /* Both are set in the weight of the chosen one, unseen, so choosing moves neither. */

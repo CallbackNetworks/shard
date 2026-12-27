@@ -114,7 +114,9 @@ function SharePage() {
   const effectiveData = pinData || data
 
   const identity = effectiveData?.identity || null
-  const projects = (effectiveData?.projects || []).filter(p => p.status === 'active')
+  // The same list while the data is the same, so the scene is not handed a new land and
+  // new labels on every render.
+  const projects = useMemo(() => (effectiveData?.projects || []).filter(p => p.status === 'active'), [effectiveData])
   const summary = effectiveData?.summary || {
     total_projects: 0, total_tasks: 0, done_tasks: 0,
     overdue_tasks: 0, overall_progress: 0, total_decisions: 0, accepted_decisions: 0,

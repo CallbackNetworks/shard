@@ -90,7 +90,7 @@ export default function ShareStructure({ read }) {
   const unfold = row => setPick({ view, at: null, copy: 0, open: row.path.at(-1) || 'loose' })
 
   return (
-    <div className={`${page.page} ${page.list} ${s.root}`} ref={root}>
+    <div className={`${page.page} ${page.list} ${page.panel} ${s.root}`} ref={root}>
       {views.length > 1 && (
         <nav className={s.tabs} aria-label={t('hierarchy.questions')}>
           {views.map(key => <button key={key} type="button" aria-current={view === key ? 'true' : undefined} data-label={t(`hierarchy.ask.${key}`)} onClick={() => setAsked(key)}>{t(`hierarchy.ask.${key}`)}</button>)}

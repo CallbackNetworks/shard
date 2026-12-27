@@ -1098,6 +1098,7 @@ If the share link has expired, returns `410 Gone`.
     {
       "id": "uuid", "name": "string", "status": "active",
       "total_tasks": 10, "done_tasks": 7, "progress": 70.0,
+      "land": { "z": 5.8, "anchors": [1790000000000] },
       "labels": [{ "name": "bug", "color": "#hex" }],
       "active_cycle": { "name": "Sprint 1", "total_tasks": 5, "done_tasks": 3, "progress": 60.0 },
       "comment_count": 15,
@@ -1112,6 +1113,7 @@ If the share link has expired, returns `410 Gone`.
       ]
     }
   ],
+  "land": { "basis": "due", "start": 1780000000000 },
   "recent_activity": [...],
   "summary": {
     "total_projects": 3, "total_tasks": 25, "done_tasks": 18,
@@ -1126,6 +1128,13 @@ If the share link has expired, returns `410 Gone`.
 work each governs (ADR-0120). The share assistant (ADR-0098) is fed this payload verbatim,
 so a visitor can ask *why* something is built the way it is and be answered from the same
 data the page shows — no separate scope decision.
+
+`land` is where the page's mountains stand (ADR-0195). That depends on every active
+project, not only the shared ones, so the server works it out: `land.basis` says what the
+ground is raised by (`due`, late work at the day it was due, or `added`, open work at the
+day it was written down, when little is late), `land.start` is where the time axis begins,
+and each project's `land` has its row `z` (null when nothing of it is waiting) and the
+`anchors` of its open work, all in milliseconds. The page cuts the anchors at its own today.
 
 `overdue_tasks` follows the one definition (ADR-0089): past due **and still open**, where
 open excludes `failed` as well as `done`.

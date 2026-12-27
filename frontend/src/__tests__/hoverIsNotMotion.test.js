@@ -59,7 +59,7 @@ describe('an entrance animation is not the only thing holding an element visible
 describe('a card does not move under the pointer', () => {
   // Surfaces that are read in a list and clicked where they sit. Buttons, nav rows and
   // page titles are deliberately excluded: they are aimed at, not scanned.
-  const CARDS = ['.kt-card', '.card-hover', '.kt-map-node', '.kt-assistant-conversation', '.kt-assistant-bubble']
+  const CARDS = ['.kt-card', '.card-hover', '.kt-assistant-conversation', '.kt-assistant-bubble']
 
   const globalCss = readFileSync(resolve(SRC, 'styles/global.css'), 'utf8')
   const moduleCss = ['components/overview/Overview.module.css', 'pages/Integrations.module.css']

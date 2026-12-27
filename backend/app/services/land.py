@@ -76,15 +76,18 @@ def place(projects: list[tuple[str, list[tuple[str | None, int | None, int | Non
             standing.append((xs[len(xs) >> 1], i))
     # Older pile-ups stand further back. Python's sort is stable, as the browser's is.
     standing.sort(key=lambda pair: pair[0])
-    depth = {i: (0.2 + n * 5.6 / (len(standing) - 1) if len(standing) > 1 else 3.0) for n, (_, i) in enumerate(standing)}
+    depth = {
+        i: (0.2 + n * 5.6 / (len(standing) - 1) if len(standing) > 1 else 3.0) for n, (_, i) in enumerate(standing)
+    }
     rows = {pid: {"z": depth.get(i), "anchors": sorted(anchors[i])} for i, (pid, _) in enumerate(projects)}
     return {"basis": basis, "start": start, "rows": rows}
 
 
 def read(db: Session, also: list[str] | None = None, now: datetime | None = None) -> dict:
-    """Every active project placed, and ``also`` (what is being shared) among them.
+    """Every active project placed, and ``also`` (what a link shows) among them.
 
-    The range is the one a project's own page uses: the active projects, and itself.
+    The range is the one a project's own page uses: the active projects, and itself. A
+    link may show a container that is no project (ADR-0039), which stands among them too.
     """
     ids = [p.id for p in graph.all_projects(db, status="active")]
     ids += [i for i in also or [] if i not in ids]
@@ -92,7 +95,9 @@ def read(db: Session, also: list[str] | None = None, now: datetime | None = None
     wanted = list({tid for tids in held.values() for tid in tids})
     facts = {}
     for at in range(0, len(wanted), _IN_CHUNK):
-        stmt = select(Node.id, Node.status, Node.due_date, Node.created_at).where(Node.id.in_(wanted[at : at + _IN_CHUNK]))
+        stmt = select(Node.id, Node.status, Node.due_date, Node.created_at).where(
+            Node.id.in_(wanted[at : at + _IN_CHUNK])
+        )
         for tid, status, due, created in db.execute(stmt):
             facts[tid] = (status, _ms(due), _ms(created))
     return place([(pid, [facts[tid] for tid in held[pid] if tid in facts]) for pid in ids], now or datetime.now(UTC))
