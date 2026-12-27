@@ -62,6 +62,7 @@ function SharePage() {
   // The side panel while it is open, and how much of the picture it stands over.
   const sheet = useRef(null)
   const [cover, setCover] = useState(0)
+  const measure = () => setCover(sheet.current ? Math.max(0, window.innerWidth - sheet.current.getBoundingClientRect().left) : 0)
   useEffect(() => {
     if (!peek && !panel) return undefined
     const onKey = e => {
@@ -88,7 +89,7 @@ function SharePage() {
   useEffect(() => {
     const onResize = () => {
       setStage(roomy())
-      setCover(sheet.current ? Math.max(0, window.innerWidth - sheet.current.getBoundingClientRect().left) : 0)
+      measure()
     }
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
@@ -109,9 +110,7 @@ function SharePage() {
     }, 0)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of layout closes it
   }, [stage])
-  useLayoutEffect(() => {
-    setCover(sheet.current ? Math.max(0, window.innerWidth - sheet.current.getBoundingClientRect().left) : 0)
-  }, [peek, panel, stage])
+  useLayoutEffect(measure, [peek, panel, stage])
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 60000)

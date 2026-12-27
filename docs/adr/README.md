@@ -197,3 +197,4 @@
 | [0193](0193-a-container-page-says-what-it-holds.md) | 容器頁 `/c/{id}` 改成回答「裡面有什麼、狀況如何」：標題下一句話、底下的容器一列一個（完成、逾期、失敗）、直接歸在這層的任務有才列出；`/subtree` 多了每層的逾期、失敗、進行中；天數改用日曆天算 | Accepted | 2026-12-26 |
 | [0194](0194-two-reads-nobody-calls-are-removed.md) | 刪掉 `/api/identities/hub-stats` 和 `/api/api-keys/agents/summary`：總覽改版後沒有頁面在讀，也不在 `/api/v1` 和 MCP 裡 | Accepted | 2026-12-26 |
 | [0195](0195-a-share-page-stands-on-the-owners-land-and-reads-like-the-hierarchy-page.md) | 分享頁的山改由伺服器算位置（`services/land.py`，和專案頁同一座），結構區換成階層頁的兩個問題（工作在哪裡、誰在等誰）；舊的格子圖、畫布和排版全部刪除 | Accepted | 2026-12-27 |
+| [0196](0196-ask-is-on-the-top-line-of-a-share-page-and-a-panel-keeps-its-top.md) | 分享頁的「提問」在每種寬度都是頂端那一行的最後一個字，底部不再有固定的按鈕；側欄頂端留一條放「關閉」；會被側欄邊緣切到的字不畫；頁面跟著視窗大小換版面；側欄開著時 Tab 留在側欄和「提問」 | Accepted | 2026-12-27 |

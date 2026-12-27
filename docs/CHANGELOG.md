@@ -15,6 +15,12 @@ which `docker compose up -d --build` on its own does not — see
 ## [Unreleased]
 
 ### Changed
+- **Ask is on the top line of a share page at every width** (ADR-0196). The button that
+  floated at the bottom right of a phone, over the ends of rows, is gone; once the top of
+  the page has scrolled away, Ask is at the right end of the bar of sections. An open
+  panel keeps a strip at its top with Close on it.
+- **A share page follows the window.** Making the window too small for the single screen
+  closes an open section panel and takes the page, and the keyboard, to that section.
 - **A shared project's mountain is the one on its own page** (ADR-0195). Where a mountain
   stands depends on all of the owner's projects, which a share link does not show, so the
   page drew one of its own. The server now places it (`land` on the share payload and on
@@ -113,6 +119,10 @@ which `docker compose up -d --build` on its own does not — see
   `/api/v1/projects/{id}/tasks?assigned_to=`.
 
 ### Fixed
+- On a share page, a project's name or a month in the picture is no longer cut in two by
+  the edge of an open panel, Tab stays in an open panel and on Ask, Escape closes Ask
+  before the panel under it, and a folded row in the Structure list says it is closed to
+  a screen reader (ADR-0196).
 - On a phone narrower than about 375px the Overview's sentence was printed over the Tasks
   tab. It now stands under the tabs there (ADR-0192).
 - **A batch that fails half way no longer keeps its first half** (ADR-0191). With an

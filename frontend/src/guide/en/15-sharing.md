@@ -50,8 +50,8 @@ who this page is for.
 The page is read in the visitor's language, not yours, and they can switch it at the
 top.
 
-There is also a read-only assistant: **Ask**, in the top corner (the bottom one on a
-phone). It can answer questions about
+There is also a read-only assistant: **Ask**, at the end of the top line, and at the
+end of the bar of sections once the top has scrolled away. It can answer questions about
 the project, and it can only see what the page already shows. It cannot create
 anything.
 
