@@ -68,8 +68,9 @@ export default function ShareStructure({ read }) {
   // move down at most once and never back up under a finger. A new width starts over.
   const said = useRef(null)
   const [room, setRoom] = useState({ view: null, width: 0, height: 0 })
-  // Measured after every render: what is said changes with what is held.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // Measured after every render: what is said changes with what is held. It settles,
+  // because the room only grows and an unchanged measure sets nothing.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs after every render on purpose
   useLayoutEffect(() => {
     const el = said.current
     if (!el) return
