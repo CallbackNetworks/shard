@@ -93,17 +93,19 @@ function SharePage() {
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
-  // A section is in the page once the single screen is gone, so its panel closes, the
-  // keyboard goes back to the door that opened it and the page goes to that section.
+  // A section is in the page once the single screen is gone, so its panel closes and
+  // the page and the keyboard go to that section.
   useEffect(() => {
     if (stage || !panel) return
     setPanel(null)
-    const back = opener.current, was = panel
+    const was = panel
     opener.current = null
-    // The reader stays at what they were reading, now a section of the page.
+    // The reader stays at what they were reading, now a section of the page, and so does
+    // the keyboard: its door is far up the page from there.
     setTimeout(() => {
-      if (back?.isConnected) back.focus?.({ preventScroll: true })
-      document.getElementById(`share-section-${was}`)?.scrollIntoView?.({ block: 'start' })
+      const el = document.getElementById(`share-section-${was}`)
+      el?.focus?.({ preventScroll: true })
+      el?.scrollIntoView?.({ block: 'start' })
     }, 0)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of layout closes it
   }, [stage])
@@ -135,8 +137,10 @@ function SharePage() {
       const el = document.getElementById(`share-section-${s.key}`)
       if (!el) return
       const obs = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting) setActiveSection(s.key)
+        // The last entry is how it stands now: two can arrive at once, when the page
+        // lays itself out anew and is scrolled before the first has been delivered.
+        entries => {
+          if (entries[entries.length - 1].isIntersecting) setActiveSection(s.key)
         },
         { rootMargin: '-30% 0px -60% 0px' }
       )
@@ -144,7 +148,8 @@ function SharePage() {
       observers.push(obs)
     })
     return () => observers.forEach(o => o.disconnect())
-  }, [data, pinData])
+    // ...and on the layout: the sections are only in the page once the single screen is left.
+  }, [data, pinData, stage])
 
   // Check if PIN required
   const requiresPin = data?.meta?.requires_pin === true && !pinData

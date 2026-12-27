@@ -3,7 +3,9 @@
 // so a visitor scrolling past the map or the charts had nothing telling them where they were.
 export default function ShareSection({ id, title, count, blurb, children }) {
   return (
-    <section id={`share-section-${id}`} className="kt-share-section" aria-labelledby={`share-section-${id}-title`}>
+    // It can be handed the keyboard (never by Tab): when a narrower window turns an open
+    // panel into this section, the reader's place moves here with it.
+    <section id={`share-section-${id}`} className="kt-share-section" aria-labelledby={`share-section-${id}-title`} tabIndex={-1}>
       <header className="kt-share-section-head">
         <h2 id={`share-section-${id}-title`}>{title}</h2>
         {count != null && <span>{count}</span>}

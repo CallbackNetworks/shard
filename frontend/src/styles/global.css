@@ -648,6 +648,9 @@ html:has(.kt-share-page) body {
 .kt-share-section {
   padding-top: 48px;
 }
+.kt-share-section:focus {
+  outline: none;
+}
 .kt-share-section-head {
   display: flex;
   flex-wrap: wrap;

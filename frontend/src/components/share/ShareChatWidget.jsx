@@ -134,7 +134,7 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
     return (
       // The whole window, above the page: the drag belongs to the selection and never
       // reaches the map under it, which would otherwise pan.
-      <div className={s.picker} onMouseDown={startBox} onMouseMove={moveBox} onMouseUp={endBox} role="application" aria-label={t('share.chat.dragHint')}>
+      <div data-ask className={s.picker} onMouseDown={startBox} onMouseMove={moveBox} onMouseUp={endBox} role="application" aria-label={t('share.chat.dragHint')}>
         {r && <div className={s.box} style={r} />}
         <div className={s.pickerHint}>
           {t('share.chat.dragHint')}

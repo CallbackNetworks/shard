@@ -109,9 +109,9 @@ describe('the Structure door', () => {
       size(1000, 900)
       expect(screen.queryByRole('dialog')).toBeNull()
       expect(screen.getByRole('heading', { name: 'Structure' })).toBeTruthy()
-      // The reader is taken to the section they had open, and the keyboard to its door.
+      // The reader is taken to the section they had open, and the keyboard with them.
       await waitFor(() => expect(went.mock.results.map(r => r.value)).toEqual(['share-section-graph']))
-      expect(document.activeElement).toBe(door())
+      expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Structure' }))
       delete Element.prototype.scrollIntoView
       size(1440, 900)
       expect(screen.queryByRole('heading', { name: 'Structure' })).toBeNull()
