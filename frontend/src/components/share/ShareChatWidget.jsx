@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SquareDashedMousePointer, X } from 'lucide-react'
 import { streamShareChatMessage } from '../../api/client'
 import { askCandidates, selectionOf, withAbout } from './askSelection'
@@ -38,9 +38,28 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
   }, [messages, streamingText])
 
+  // Whatever opened the box gets the keyboard back when it closes: the word on the top
+  // line, or the one in the bar of sections further down the page.
+  const opener = useRef(null), wasOpen = useRef(open)
+  if (open && !wasOpen.current) opener.current = document.activeElement
   useEffect(() => {
     if (open) inputRef.current?.focus()
+    else if (wasOpen.current) {
+      const back = opener.current?.isConnected && opener.current !== document.body ? opener.current : launcher.current
+      back?.focus?.({ preventScroll: true })
+    }
+    wasOpen.current = open
   }, [open])
+
+  // The line along the top makes room for the word and the count after it, however wide.
+  const launcher = useRef(null)
+  const asked = messages.filter(m => m.role === 'user').length
+  useLayoutEffect(() => {
+    const el = launcher.current
+    if (!el) return
+    const css = getComputedStyle(el), ink = el.getBoundingClientRect().width - parseFloat(css.paddingLeft || 0) - parseFloat(css.paddingRight || 0)
+    if (ink > 0) el.closest('.kt-share-page')?.style.setProperty('--share-ask', `${Math.ceil(ink)}px`)
+  }, [open, asked, t])
 
   useEffect(() => {
     if (!open) return undefined
@@ -103,9 +122,9 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
 
   if (!open) {
     return (
-      <button type="button" data-ask className={s.launcher} onClick={() => onOpenChange(true)} aria-label={t('share.chat.askAboutPage')}>
+      <button type="button" data-ask ref={launcher} className={s.launcher} onClick={() => onOpenChange(true)} aria-label={t('share.chat.askAboutPage')}>
         <span>{t('share.chat.launcher')}</span>
-        {messages.length > 0 && <b>{messages.filter(m => m.role === 'user').length}</b>}
+        {messages.length > 0 && <b>{asked}</b>}
       </button>
     )
   }

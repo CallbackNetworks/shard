@@ -65,7 +65,8 @@ function SharePage() {
   useEffect(() => {
     if (!peek && !panel) return undefined
     const onKey = e => {
-      if (e.key === 'Escape') return closeSide()
+      // Ask, opened over the panel, closes first and by itself.
+      if (e.key === 'Escape') return askOpen ? undefined : closeSide()
       if (e.key !== 'Tab') return undefined
       // The keyboard stays in the panel and on Ask beside it: the rest of the page is
       // under the panel or behind it.
@@ -80,7 +81,7 @@ function SharePage() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [peek, panel])
+  }, [peek, panel, askOpen])
   // Wide and tall enough to hold the whole first screen without clipping the terrain.
   const roomy = () => window.innerWidth >= 1100 && window.innerHeight >= 740
   const [stage, setStage] = useState(roomy)
@@ -92,8 +93,16 @@ function SharePage() {
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
-  // A section is in the page once the single screen is gone, so its panel closes.
-  useEffect(() => { if (!stage) setPanel(null) }, [stage])
+  // A section is in the page once the single screen is gone, so its panel closes, and
+  // the keyboard goes back to the door that opened it.
+  useEffect(() => {
+    if (stage || !panel) return
+    setPanel(null)
+    const back = opener.current
+    opener.current = null
+    if (back?.isConnected) setTimeout(() => back.focus?.({ preventScroll: true }), 0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of layout closes it
+  }, [stage])
   useLayoutEffect(() => {
     setCover(sheet.current ? Math.max(0, window.innerWidth - sheet.current.getBoundingClientRect().left) : 0)
   }, [peek, panel, stage])
@@ -218,9 +227,13 @@ function SharePage() {
       role="dialog"
       aria-label={peekProject ? peekProject.name : opened.title}
     >
-      <button type="button" className="kt-share-peek-close" onClick={closeSide} autoFocus>
-        {t('share.close')}
-      </button>
+      {/* A strip that stays at the top as the panel scrolls: Close is on it, Ask is over
+          it, and nothing of the panel passes behind either word. */}
+      <div className="kt-share-peek-top">
+        <button type="button" className="kt-share-peek-close" onClick={closeSide} autoFocus>
+          {t('share.close')}
+        </button>
+      </div>
       {peekProject ? (
         <ShareWork key={peekProject.id} project={peekProject} token={token} guestNotesEnabled={guestNotes} />
       ) : (

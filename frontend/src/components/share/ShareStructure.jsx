@@ -64,7 +64,7 @@ export default function ShareStructure({ read }) {
     const onKey = e => {
       if (e.key !== 'Escape') return
       const box = e.target.closest?.('[role="dialog"]')
-      if (box && !box.contains(root.current)) return
+      if ((box && !box.contains(root.current)) || document.querySelector('[data-ask][role="dialog"]')) return
       e.stopImmediatePropagation()
       letGo.current()
     }

@@ -8,13 +8,18 @@
 
 /* The last word of the line along the top, at every width: nothing is fixed along the
    bottom of the page, where it would cover the end of a row. On the scrolling page it
-   leaves with the top of the page, and the bar of sections carries Ask from there. */
+   leaves with the top of the page, and the bar of sections carries Ask from there.
+   `--at-*` is where the word stands; the padding is a finger's worth of button round it. */
 .launcher {
+  --at-top: 32px;
+  --at-right: 48px;
+  --pad-y: 0px;
+  --pad-x: 0px;
   position: absolute;
-  top: 32px;
-  right: 48px;
+  top: calc(var(--at-top) - var(--pad-y));
+  right: calc(var(--at-right) - var(--pad-x));
   z-index: 41;
-  padding: 0;
+  padding: var(--pad-y) var(--pad-x);
   border: 0;
   background: none;
   color: var(--kt-ink);
@@ -22,11 +27,29 @@
   font: inherit;
   font-size: 15px;
   line-height: 20px;
+  white-space: nowrap;
 }
 /* On the single screen, and over an open panel, it keeps the corner. */
 :global(.is-stage) .launcher,
 :global(.has-sheet) .launcher {
   position: fixed;
+}
+@media (pointer: coarse), (max-width: 768px) {
+  .launcher {
+    --pad-y: 12px;
+    --pad-x: 10px;
+  }
+}
+@media (max-width: 768px) {
+  .launcher {
+    --at-top: 18px;
+    --at-right: 16px;
+    font-size: 15.5px;
+  }
+  /* The line has no room for a count on a phone; the box itself shows what was asked. */
+  .launcher b {
+    display: none;
+  }
 }
 
 .launcher:hover {
@@ -96,18 +119,6 @@
     left: 8px;
     bottom: 8px;
     width: auto;
-  }
-}
-@media (max-width: 768px) {
-  /* A finger's worth of button around the word, which stays on the line. */
-  .launcher {
-    top: 6px;
-    right: 6px;
-    padding: 12px 10px;
-    font-size: 15.5px;
-  }
-  :global(.has-sheet) .launcher {
-    top: 12px;
   }
 }
 

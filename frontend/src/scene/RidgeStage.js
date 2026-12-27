@@ -436,27 +436,35 @@ export class RidgeStage {
     const half = this.today.offsetWidth / 2, word = Math.min(end[0], box.w - half - 8)
     // A panel over the right of the picture hides what is under it. A word its edge
     // would cut in two is not drawn at all.
+    // It is judged where the picture rests, not where the pointer has leant it, so a
+    // word does not come and go as the pointer moves; and it keeps clear of the edge by
+    // more than the picture leans, out of the panel's shadow.
     const edge = this.cover ? box.w - this.cover : Infinity
-    const cut = (left, wide) => left < edge && left + wide > edge - 8
+    const rest = this.cover ? camera(this.view, { ...box, fold: this.fold }) : c
+    const lean = (x, y, z) => toScreen(rest, x, y, z)[0] - toScreen(c, x, y, z)[0]
+    const cut = (left, wide) => left < edge && left + wide > edge - 60
     for (const [e, x] of this.axis) {
       const p = toScreen(c, x, 0, AXIS_Z)
-      e.style.opacity = p[0] > (box.small ? 14 : box.inset - 20) && p[0] < end[0] - 34 && !(shown && p[0] + 22 > word - half) && !cut(p[0] - 22, 44) ? 1 : 0
+      e.style.opacity = p[0] > (box.small ? 14 : box.inset - 20) && p[0] < end[0] - 34 && !(shown && p[0] + 22 > word - half) && !cut(p[0] + lean(x, 0, AXIS_Z) - 22, 44) ? 1 : 0
       at(e, p[0], p[1] + 9, mid)
     }
-    g += `<rect x="${end[0] - 2.5}" y="${end[1] - 2.5}" width="5" height="5" fill="var(--sc-ink, #eceeef)"/>`
-    this.today.style.opacity = shown && !cut(word - half, half * 2) ? 1 : 0
+    const gone = cut(word + lean(AXIS, 0, AXIS_Z) - half, half * 2)
+    if (!gone) g += `<rect x="${end[0] - 2.5}" y="${end[1] - 2.5}" width="5" height="5" fill="var(--sc-ink, #eceeef)"/>`
+    this.today.style.opacity = shown && !gone ? 1 : 0
     at(this.today, word, end[1] + 9, mid)
 
     for (const r of this.land.rows) {
       const on = r === this.shown, dot = !on && !this.open[r.id], b = this.tag[r.id]
-      const q = toScreen(c, r.peak[0], r.peak[1] * rise, r.peak[2])
-      if (!box.small || on) {
+      const q = toScreen(c, r.peak[0], r.peak[1] * rise, r.peak[2]), by = this.cover ? lean(r.peak[0], r.peak[1] * rise, r.peak[2]) : 0
+      const wide = b.offsetWidth, left = on ? Math.max(box.small ? 6 : box.inset, Math.min(q[0] - wide / 2, box.w - wide - 8)) : q[0] + (dot ? 0 : 2)
+      // A summit's mark goes with its name.
+      const lost = cut(left + by, wide) || cut(q[0] + by - 3, 6)
+      if ((!box.small || on) && !lost) {
         const z = dot ? 3 : 5
         g += `<rect x="${q[0] - z / 2}" y="${q[1] - z / 2}" width="${z}" height="${z}" fill="${on ? mark : 'var(--sc-soft, #d8dcdf)'}" fill-opacity="${dot ? 0.3 : 1}"/>`
       }
-      const wide = b.offsetWidth, left = on ? Math.max(box.small ? 6 : box.inset, Math.min(q[0] - wide / 2, box.w - wide - 8)) : q[0] + (dot ? 0 : 2)
       at(b, left, on ? q[1] - b.offsetHeight - (box.small ? 20 : 24) : q[1] - (dot ? 0 : 24))
-      b.style.visibility = (box.small && !on) || this.labels.nameless || cut(left, wide) ? 'hidden' : 'visible'
+      b.style.visibility = (box.small && !on) || this.labels.nameless || lost ? 'hidden' : 'visible'
     }
 
     // A mountain on its own needs no pointing out.

@@ -40,6 +40,25 @@ describe('ShareChatWidget', () => {
     expect(onOpenChange).toHaveBeenCalledWith(true)
   })
 
+  it('gives the keyboard back to what opened it when it closes', () => {
+    // Opened from elsewhere on the page, as the bar of sections does.
+    const other = document.body.appendChild(Object.assign(document.createElement('button'), { textContent: 'Ask in the bar' }))
+    try {
+      const { rerender } = render(<ShareChatWidget token="tok123" open={false} onOpenChange={() => {}} />)
+      other.focus()
+      rerender(<ShareChatWidget token="tok123" open onOpenChange={() => {}} />)
+      expect(document.activeElement).toBe(screen.getByLabelText('Ask a question'))
+      rerender(<ShareChatWidget token="tok123" open={false} onOpenChange={() => {}} />)
+      expect(document.activeElement).toBe(other)
+      // With nothing to go back to, it is the word on the top line.
+      other.blur()
+      rerender(<ShareChatWidget token="tok123" open onOpenChange={() => {}} />)
+      other.remove()
+      rerender(<ShareChatWidget token="tok123" open={false} onOpenChange={() => {}} />)
+      expect(document.activeElement).toBe(screen.getByLabelText('Ask a question about this page'))
+    } finally { other.remove() }
+  })
+
   it('sends a question and renders the streamed reply', async () => {
     mockFetchStream([
       { type: 'text', text: 'The project is ' },
