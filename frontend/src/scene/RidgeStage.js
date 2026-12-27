@@ -263,9 +263,9 @@ export class RidgeStage {
 
   // A page about one project shows all of its mountain, as that project's own page does
   // (ADR-0195). A phone sees less of the range than a long mountain covers: stand over
-  // its middle, and back until both ends are in.
+  // its middle, and back until both ends are in, and today with them when it is near.
   whole(p) {
-    const a = p.xs[0] - 1, b = p.xs[p.xs.length - 1] + 1
+    const a = p.xs[0] - 1, end = p.xs[p.xs.length - 1] + 1, today = AXIS + 0.9, b = today - end < 3.5 ? Math.max(end, today) : end
     this.to.x = (a + b) / 2
     for (let n = 0; n < 2; n++) {
       const c = camera(this.to, this.box), wide = toScreen(c, b, 0, p.z)[0] - toScreen(c, a, 0, p.z)[0]
@@ -422,17 +422,18 @@ export class RidgeStage {
     let g = ''
     const line = (a, b, s) => { g += `<path d="M${a[0].toFixed(1)},${a[1].toFixed(1)}L${b[0].toFixed(1)},${b[1].toFixed(1)}" ${s}/>` }
     line(toScreen(c, 0, 0, AXIS_Z), toScreen(c, AXIS, 0, AXIS_Z), 'stroke="var(--sc-top, #fff)" stroke-opacity="var(--sc-axis-o, .28)"')
+    const end = toScreen(c, AXIS, 0, AXIS_Z), shown = end[0] > 0 && end[0] < box.w + 4
+    // The word is centred under the end of the axis, and stays whole when that end is
+    // near the edge of a phone. A month gives way to it where the two would touch.
+    const half = this.today.offsetWidth / 2, word = Math.min(end[0], box.w - half - 8)
     for (const [e, x] of this.axis) {
-      const p = toScreen(c, x, 0, AXIS_Z), end = toScreen(c, AXIS, 0, AXIS_Z)
-      e.style.opacity = p[0] > (box.small ? 14 : box.inset - 20) && p[0] < end[0] - 34 ? 1 : 0
+      const p = toScreen(c, x, 0, AXIS_Z)
+      e.style.opacity = p[0] > (box.small ? 14 : box.inset - 20) && p[0] < end[0] - 34 && !(shown && p[0] + 22 > word - half) ? 1 : 0
       at(e, p[0], p[1] + 9, mid)
     }
-    const end = toScreen(c, AXIS, 0, AXIS_Z)
     g += `<rect x="${end[0] - 2.5}" y="${end[1] - 2.5}" width="5" height="5" fill="var(--sc-ink, #eceeef)"/>`
-    this.today.style.opacity = end[0] > 0 && end[0] < box.w + 4 ? 1 : 0
-    // The word is centred under the end of the axis, and stays whole when that end is
-    // near the edge of a phone.
-    at(this.today, Math.min(end[0], box.w - this.today.offsetWidth / 2 - 8), end[1] + 9, mid)
+    this.today.style.opacity = shown ? 1 : 0
+    at(this.today, word, end[1] + 9, mid)
 
     for (const r of this.land.rows) {
       const on = r === this.shown, dot = !on && !this.open[r.id], b = this.tag[r.id]
