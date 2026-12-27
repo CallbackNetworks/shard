@@ -93,7 +93,7 @@ export default function TerrainChart({ series, weeks = 26, width = 720, emptyLab
           <g key={i}>
             <line x1={xAt(i)} x2={xAt(i)} y1={8} y2={H - PAD.b} stroke="rgba(var(--kt-ink-rgb), 0.05)" />
             <text x={xAt(i)} y={H - 6} fontSize={10} fill="rgba(var(--kt-ink-rgb), 0.35)" textAnchor="middle">
-              {weekStart(i).toLocaleDateString(lang, { month: 'short' }).toUpperCase()}
+              {weekStart(i).toLocaleDateString(lang, { month: 'short' })}
             </text>
           </g>
         ))}

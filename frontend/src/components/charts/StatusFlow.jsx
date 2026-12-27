@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { STATUS_COLOR } from '../../constants/theme'
 import { useShareT } from '../share/shareLang'
 
-const MONO = "'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace"
 
 // Bottom to top: finished work is the ground everything else stands on.
 const BANDS = [
@@ -12,7 +11,7 @@ const BANDS = [
   { key: 'todo', fill: 'var(--kt-ink, #f5f6f7)', area: 0.05 },
 ]
 
-const fmtIn = lang => d => new Date(`${d}T12:00:00`).toLocaleDateString(lang, { month: 'short', day: 'numeric' }).toUpperCase()
+const fmtIn = lang => d => new Date(`${d}T12:00:00`).toLocaleDateString(lang, { month: 'short', day: 'numeric' })
 
 // The band names, in the share page's language (literal keys, so the locale guard sees them).
 const bandLabel = (t, key) => ({
@@ -73,7 +72,7 @@ export default function StatusFlow({ data = [], width = 720 }) {
   return (
     <div>
       <svg
-        viewBox={`0 0 ${W} ${H}`} width="100%" role="img" style={{ display: 'block' }} fontFamily={MONO}
+        viewBox={`0 0 ${W} ${H}`} width="100%" role="img" style={{ display: 'block' }}
         aria-label={readout.map(r => `${r.label} ${r.now}`).join(', ')}
         onMouseMove={onMove} onMouseLeave={() => setHover(null)}
       >
@@ -113,7 +112,7 @@ export default function StatusFlow({ data = [], width = 720 }) {
         )}
       </svg>
       {mobile && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 6, fontFamily: MONO, fontSize: 12, color: 'var(--kt-muted)' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 6, fontSize: 13, color: 'var(--kt-muted)' }}>
           {readout.map(r => (
             <span key={r.key}>
               <i style={{ display: 'inline-block', width: 6, height: 6, marginRight: 4, background: r.fill, opacity: r.key === 'todo' ? 0.4 : 0.9 }} />

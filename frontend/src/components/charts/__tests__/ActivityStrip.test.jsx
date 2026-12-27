@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import ActivityStrip, { streak, stripWeeks } from '../ActivityStrip'
+import ActivityStrip, { monthLabels, streak, stripWeeks } from '../ActivityStrip'
 import StatusFlow from '../StatusFlow'
 
 const TODAY = new Date('2026-11-19T12:00:00Z')
@@ -30,10 +30,46 @@ describe('streak', () => {
   })
 })
 
+describe('monthLabels', () => {
+  // Mondays from 25 May 2026: one week of May, then June.
+  const mondays = n => Array.from({ length: n }, (_, w) => new Date(Date.UTC(2026, 4, 25 + w * 7)))
+  const names = (days, step, lang = 'en') => monthLabels(days, step, lang).map(m => m.label)
+
+  it('names each month over its first week', () => {
+    expect(monthLabels(mondays(14), 40, 'en')).toEqual([{ w: 0, label: 'May' }, { w: 1, label: 'Jun' }, { w: 6, label: 'Jul' }, { w: 10, label: 'Aug' }])
+  })
+
+  it('leaves out a month the next one would run into', () => {
+    // A phone: about 11px a week, so May would be printed into Jun.
+    expect(names(mondays(14), 11.3)).toEqual(['Jun', 'Jul', 'Aug'])
+    expect(names(mondays(14), 11.3, 'zh-TW')).toEqual(['6月', '7月', '8月'])
+  })
+
+  it('leaves out a month that would run off the end', () => {
+    // The last week drawn is the first of September.
+    expect(names(mondays(16), 11.3).at(-1)).toBe('Aug')
+    expect(names(mondays(16), 40).at(-1)).toBe('Sep')
+  })
+})
+
 describe('ActivityStrip', () => {
   it('reads the total out', () => {
     render(<ActivityStrip data={[{ date: day(1), count: 4 }, { date: day(2), count: 3 }]} />)
     expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/^7 updates/)
+  })
+
+  it('does not call one day a row of days', () => {
+    const at = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10)
+    const label = data => render(<ActivityStrip data={data} />).container.querySelector('svg').getAttribute('aria-label')
+    expect(label([{ date: at(0), count: 2 }])).not.toMatch(/in a row/)
+    expect(label([{ date: at(0), count: 2 }, { date: at(1), count: 1 }])).toMatch(/2 days in a row/)
+  })
+
+  it('moves nothing by itself', () => {
+    const today = new Date().toISOString().slice(0, 10)
+    const { container } = render(<ActivityStrip data={[{ date: today, count: 4 }]} />)
+    expect(container.querySelector('[class*="breathe"], animate, animateTransform')).toBeNull()
+    expect(container.innerHTML).not.toMatch(/animation/)
   })
 })
 

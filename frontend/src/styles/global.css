@@ -490,12 +490,6 @@ html:has(.kt-share-page) body {
   font-size: 16px;
   color: var(--kt-muted);
 }
-/* A slow rise and fall of opacity, for the newest mark on the activity strip. */
-@keyframes ktBreathe {
-  0%, 100% { opacity: var(--breath-lo, 0.6); }
-  50% { opacity: 1; }
-}
-.kt-breathe { animation: ktBreathe var(--breath-period, 4s) ease-in-out infinite; }
 .kt-share-shell {
   width: min(100%, 1240px);
   margin: 0 auto;
@@ -2010,9 +2004,6 @@ select[style*="border-radius"],
     scroll-behavior: auto !important;
     transition-duration: 0.001ms !important;
   }
-  :root:not([data-motion="full"]) .kt-breathe {
-    animation: none !important;
-  }
   :root:not([data-motion="full"]) .kt-route-shell {
     animation: none !important;
   }
@@ -2027,7 +2018,6 @@ select[style*="border-radius"],
   scroll-behavior: auto !important;
   transition-duration: 0.001ms !important;
 }
-:root[data-motion="reduced"] .kt-breathe,
 :root[data-motion="reduced"] .kt-route-shell {
   animation: none !important;
 }
