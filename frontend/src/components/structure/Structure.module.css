@@ -462,6 +462,12 @@
   border-top: 1px solid var(--line);
   font-size: 16px;
 }
+/* Held, the line under the name moves clear of the plate without making the row taller:
+   the rows under it stay where a finger left them. */
+.page.list .task[aria-pressed='true'] small {
+  margin-top: 0;
+  transform: translateY(6px);
+}
 /* What scrolls by goes under it. */
 .page.list footer {
   position: sticky;

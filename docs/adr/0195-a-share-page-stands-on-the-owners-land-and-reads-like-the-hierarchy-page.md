@@ -87,6 +87,9 @@ to be filed.
 - A single shared project's mountain is smaller than it was and stands where it stands on
   the owner's page, which is rarely the middle. A project with nothing late is flat ground
   when the range is raised by late work, as on its own page.
+- A phone sees less of the range than a long mountain covers. A link to one project
+  stands back until all of its mountain is in (`RidgeStage.whole`), as the project's own
+  page does. A link to several keeps the Overview's view, around the one picked out.
 - `land.read` runs on every read of a share payload: for 18 projects, 70 small queries and
   about 50 ms on SQLite. The page asks again every half minute.
 - The share assistant is fed the payload as it is (ADR-0098), so it now reads `land` too:

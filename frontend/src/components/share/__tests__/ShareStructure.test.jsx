@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import ShareStructure, { readStructure } from '../ShareStructure'
 
@@ -108,6 +108,27 @@ describe('ShareStructure', () => {
     fireEvent.click(screen.getByRole('button', { name: /Write the client/ }))
     expect(screen.getByRole('button', { name: /Write the client/ }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByRole('button', { name: 'show everything' })).toBeTruthy()
+  })
+
+  it('keeps the room the words have needed, so no row moves up under a finger', () => {
+    // A stand-in for layout: the sentence is as wide and as tall as it is long, and the
+    // room it stands in is always 300 wide.
+    const said = el => el.getAttribute('role') === 'status'
+    const wide = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function () { return said(this) ? this.textContent.length : 300 })
+    const tall = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () { return { height: said(this) ? this.textContent.length : 0 } })
+    try {
+      show(person())
+      const words = screen.getByRole('status').parentElement, kept = () => parseFloat(words.style.minHeight)
+      const first = kept(), lengths = [screen.getByRole('status').textContent.length]
+      for (const name of ['Billing', 'Reports', 'Alex Chen']) {
+        fireEvent.click(row(name))
+        lengths.push(screen.getByRole('status').textContent.length)
+        expect(kept()).toBe(Math.max(...lengths))
+      }
+      // The case this is for: something said after the longest was shorter than it.
+      expect(lengths.at(-1) < Math.max(...lengths) || lengths[0] > Math.min(...lengths)).toBe(true)
+      expect(kept()).toBeGreaterThanOrEqual(first)
+    } finally { wide.mockRestore(); tall.mockRestore() }
   })
 
   it('lets go by itself when what was held is no longer in the data', () => {

@@ -236,6 +236,7 @@ export class RidgeStage {
     const p = this.shown
     this.box.look = this.lookFor(this.box.small)
     this.to = stand(p.peak, { small: this.box.small, project: this.box.project, look: this.box.look, wide: this.wide })
+    if (this.box.small && this.mode === 'range' && this.labels.nameless) this.whole(p)
     if (this.box.look?.top) this.frameUp(p)
     if (this.box.project && this.box.small) this.duck(p)
     if (this.box.project && !this.box.small) this.shy()
@@ -257,6 +258,18 @@ export class RidgeStage {
       const rise = at(0) - at(p.peak[1])
       this.box.look = { ...look, zoom: Math.min(look.most, this.box.look.zoom * Math.min(want - look.top, h * 0.42) / rise) }
       this.box.foot += want - at(0)
+    }
+  }
+
+  // A page about one project shows all of its mountain, as that project's own page does
+  // (ADR-0195). A phone sees less of the range than a long mountain covers: stand over
+  // its middle, and back until both ends are in.
+  whole(p) {
+    const a = p.xs[0] - 1, b = p.xs[p.xs.length - 1] + 1
+    this.to.x = (a + b) / 2
+    for (let n = 0; n < 2; n++) {
+      const c = camera(this.to, this.box), wide = toScreen(c, b, 0, p.z)[0] - toScreen(c, a, 0, p.z)[0]
+      this.to.k *= Math.min(1, (this.box.w - 24) / wide)
     }
   }
 

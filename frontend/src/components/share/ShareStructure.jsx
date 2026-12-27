@@ -74,7 +74,9 @@ export default function ShareStructure({ read }) {
   useLayoutEffect(() => {
     const el = said.current
     if (!el) return
-    const width = el.offsetWidth, height = el.offsetHeight + (el.nextElementSibling?.offsetHeight || 0)
+    // The width is the room's, not the sentence's: a shorter sentence is not a new width.
+    const tall = node => node?.getBoundingClientRect().height || 0
+    const width = el.parentElement.offsetWidth, height = Math.ceil(tall(el) + tall(el.nextElementSibling))
     setRoom(was => (was.view === view && was.width === width ? (height > was.height ? { ...was, height } : was) : { view, width, height }))
   })
   if (!view) return null
