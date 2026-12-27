@@ -18,7 +18,8 @@ export default function useSlide({ at, steps, onAt, name, words, find }) {
   drop.current = onAt
   useEffect(() => {
     if (!held) return undefined
-    const press = e => { if (!box.current?.contains(e.target)) drop.current(null) }
+    // By the way the press came: a number it landed on may be gone from the picture by now.
+    const press = e => { if (!e.composedPath().includes(box.current)) drop.current(null) }
     const key = e => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
       e.preventDefault()

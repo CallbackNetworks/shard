@@ -9,7 +9,7 @@ import s from './ShareAnalytics.module.css'
 const RECENT = 28 * 86400000
 
 /** A line that breaks between two counts, never between a count and what was counted. */
-const whole = said => said.replace(/(\d) (?=\p{L})/gu, '$1\u00a0').replace(/(\p{Script=Han}) (?=\d)/gu, '$1\u00a0')
+const whole = said => said.replace(/\d+(?: \p{L}+)+/gu, count => count.replaceAll(' ', '\u00a0')).replace(/(\p{Script=Han}) (?=\d)/gu, '$1\u00a0')
 
 /**
  * Is it getting done (ADR-0197): the owner's own picture of it, for the work on this link,
