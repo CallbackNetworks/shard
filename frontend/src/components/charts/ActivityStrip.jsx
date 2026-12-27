@@ -37,6 +37,8 @@ const drawn = label => widthOf(label, { size: LABEL })
 // be before a name that ends with the strip.
 const APART = 10
 const TIGHT = 6
+// The fewest updates a day needs to be drawn at full ink, however quiet the rest are.
+const FULL = 4
 
 // A month is named over the first week that starts in it. `days` is the first day of
 // each week drawn and `step` the width of one. The month the strip opens part-way
@@ -91,12 +93,11 @@ export default function ActivityStrip({ data = [], width: given = 720 }) {
     }
     // The readout is about everything it was given, not the weeks this width has room
     // for: the same link says the same numbers on a phone and on a desk.
-    const all = data.filter(d => d.date <= iso(end)).map(d => ({ day: new Date(`${d.date}T00:00:00Z`), count: d.count }))
-    const max = Math.max(1, ...all.map(c => c.count))
+    const all = data.filter(d => d.date <= iso(end))
+    const max = Math.max(FULL, ...all.map(c => c.count))
     const total = all.reduce((n, c) => n + c.count, 0)
-    const busiest = all.reduce((b, c) => (c.count > b.count ? c : b), { count: 0 })
     const last30 = cells.filter(c => end - c.day < 30 * DAY).reduce((n, c) => n + c.count, 0)
-    return { cells, weeks, max, total, busiest, last30, end, streak: streak(counts, end) }
+    return { cells, weeks, max, total, last30, end, streak: streak(counts, end) }
   }, [data, width])
 
   const W = width
@@ -110,7 +111,6 @@ export default function ActivityStrip({ data = [], width: given = 720 }) {
 
   const readout = [
     t('share.chart.updates', { count: model.total }),
-    model.busiest.count > 0 ? t('share.chart.busiest', { day: fmt(model.busiest.day), n: model.busiest.count }) : null,
     // One day is not a row of days.
     model.streak > 1 ? t('share.chart.streak', { n: model.streak }) : null,
     t('share.chart.last30', { n: model.last30 }),

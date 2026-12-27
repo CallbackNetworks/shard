@@ -589,6 +589,9 @@ html:has(.kt-share-page) body {
   overflow-x: auto;
   scrollbar-width: none;
   background: var(--kt-bg);
+  /* A drawing's marks and frames may stand a few pixels past the column: they go under
+     the bar with the rest of it. */
+  box-shadow: -16px 0 var(--kt-bg), 16px 0 var(--kt-bg);
 }
 .kt-share-nav::-webkit-scrollbar { display: none; }
 .kt-share-nav button {

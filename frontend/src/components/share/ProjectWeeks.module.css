@@ -72,6 +72,7 @@
   height: 0;
   overflow: hidden;
   content: attr(data-rest);
+  visibility: hidden;
 }
 .ago::after,
 .read::after {
@@ -79,7 +80,8 @@
 }
 .slide {
   position: absolute;
-  inset: 0 calc(var(--ago) + var(--gap)) 0 0;
+  /* From the months down: they are read with the rows, and the focus frame goes round both. */
+  inset: -20px calc(var(--ago) + var(--gap)) 0 0;
   cursor: ew-resize;
   touch-action: pan-y;
   user-select: none;
@@ -105,6 +107,8 @@
 }
 .more {
   margin-top: 14px;
+  /* Clear of the bar at the top of the page when the list closes above it. */
+  scroll-margin: 72px 0;
   padding: 10px 0;
   border: 0;
   background: none;

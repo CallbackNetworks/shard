@@ -54,7 +54,9 @@ export default function Pile({ pile, now, width, height, narrow, at, onAt }) {
     // A week is read wherever its dashes stand; beside the last one is now.
     find: v => { const i = Math.floor(v * width / w * n); return i >= n ? null : Math.max(0, i) },
   })
-  const last = x(point) > w - 40, here = last ? w : Math.max(0, x(point) - 8)
+  // A digit of the number read is 11px wide at the most. It stays on the picture, clear of
+  // the line, but never so far up that it leaves its own point.
+  const size = String(open).length * 11, last = !beside && x(point) - 8 + size > w, here = last ? w : Math.max(0, x(point) - 8)
   const months = monthStarts(from, to, narrow ? 3 : 7).map(time => ({ time, left: (time - from) / (to - from) * w })).filter(m => m.left < w - 30)
   return (
     <div className={s.curve} {...slide}>
@@ -93,7 +95,7 @@ export default function Pile({ pile, now, width, height, narrow, at, onAt }) {
             <text x={w + 12} y={y(open) + 24} className={s.soft}>{t('analytics.pile.open')}</text>
           </>
         ) : (
-          <text x={here} y={(last ? over(w - 32, w) : over(here, here + 32)) - 14} textAnchor={last ? 'end' : undefined} className={s.here}>{open}</text>
+          <text x={here} y={Math.max(y(open) - 48, (last ? over(w - size, w) : over(here, here + size)) - 14)} textAnchor={last ? 'end' : undefined} className={s.here}>{open}</text>
         )}
       </svg>
     </div>

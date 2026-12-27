@@ -18,6 +18,8 @@
   color: var(--kt-soft);
   font-size: 15px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 .said::before,
 .said::after {
@@ -40,8 +42,9 @@
   --fail-ink: var(--kt-failed);
   position: relative;
 }
-.pile > :focus-visible {
+.pile > div:focus-visible {
   outline: 2px solid var(--kt-ink);
+  outline-offset: 8px;
 }
 
 @media (max-width: 720px) {

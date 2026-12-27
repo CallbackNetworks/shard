@@ -8,6 +8,9 @@ import s from './ShareAnalytics.module.css'
 /** The same four weeks the server's sum is over (`work_history.RECENT`). */
 const RECENT = 28 * 86400000
 
+/** A line that breaks between two counts, never between a count and what was counted. */
+const whole = said => said.replace(/(\d) (?=\p{L})/gu, '$1\u00a0').replace(/(\p{Script=Han}) (?=\d)/gu, '$1\u00a0')
+
 /**
  * Is it getting done (ADR-0197): the owner's own picture of it, for the work on this link,
  * under the one line that says what came in and what left. A week read off the picture is
@@ -18,8 +21,8 @@ export default function SharePile({ pile, narrow }) {
   const [at, setAt] = useState(null)
   const [box, width] = useWidth()
   const height = narrow ? 270 : 300
-  const rest = pileWords(pile, { t, lang, since: Date.parse(pile.now) - RECENT }).line
-  const weeks = pile.weeks.map(week => weekSaid(week, t, lang))
+  const rest = whole(pileWords(pile, { t, lang, since: Date.parse(pile.now) - RECENT }).line)
+  const weeks = pile.weeks.map(week => whole(weekSaid(week, t, lang)))
   const longest = weeks.reduce((a, b) => (b.length > a.length ? b : a), '')
   return (
     <>

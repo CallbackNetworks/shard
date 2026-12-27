@@ -90,6 +90,13 @@ describe('ActivityStrip', () => {
     expect(label(380)).toMatch(/^11 updates/)
   })
 
+  it('keeps a single update quiet, however little else there is', () => {
+    const at = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10)
+    const inks = count => [...render(<ActivityStrip data={[{ date: at(1), count }]} />).container.querySelectorAll('rect[fill-opacity]')].map(r => Number(r.getAttribute('fill-opacity')))
+    expect(Math.max(...inks(1))).toBeLessThan(0.4)
+    expect(Math.max(...inks(4))).toBe(1)
+  })
+
   it('moves nothing by itself', () => {
     const today = new Date().toISOString().slice(0, 10)
     const { container } = render(<ActivityStrip data={[{ date: today, count: 4 }]} />)

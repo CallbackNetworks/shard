@@ -1622,7 +1622,6 @@
   "share.footer.live": "每 30 秒更新",
   "share.footer.lastUpdated": "最後更新 {{time}}",
   "share.chart.updates": "{{count}} 次更新",
-  "share.chart.busiest": "最忙 {{day}} {{n}} 次",
   "share.chart.streak": "連續 {{n}} 天",
   "share.chart.last30": "近 30 天 {{n}} 次",
   "share.chart.less": "少",

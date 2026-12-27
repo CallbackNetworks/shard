@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import useSlide from '../analytics/useSlide'
 import useWidth from '../../hooks/useWidth'
 import { monthStarts } from '../../utils/workHistory'
@@ -21,6 +21,12 @@ export default function ProjectWeeks({ projects, narrow }) {
   const [at, setAt] = useState(null)
   const [all, setAll] = useState(false)
   const [axis, width] = useWidth()
+  // Closing a long list pulls the button up, perhaps past the top of the screen.
+  const more = useRef(null), was = useRef(all)
+  useEffect(() => {
+    if (was.current && !all) more.current?.scrollIntoView?.({ block: 'nearest' })
+    was.current = all
+  }, [all])
   const now = Date.now()
   const { rows, most } = projectWeeks(projects, now)
   const long = rows.length > ROWS + 1, shown = long && !all ? rows.slice(0, ROWS) : rows
@@ -57,7 +63,7 @@ export default function ProjectWeeks({ projects, narrow }) {
         <div className={s.slide} {...slide} />
       </div>
       {/* It stays when the rest is out, so the keyboard keeps its place. */}
-      {long && <button type="button" className={s.more} aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('share.weeks.less') : t('share.weeks.more', { count: rows.length - ROWS })}</button>}
+      {long && <button ref={more} type="button" className={s.more} aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('share.weeks.less') : t('share.weeks.more', { count: rows.length - ROWS })}</button>}
     </div>
   )
 }

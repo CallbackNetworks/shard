@@ -25,7 +25,8 @@ describe('ShareAnalytics', () => {
     const said = container.querySelector('p > span')
     const picture = screen.getByRole('slider')
     fireEvent.keyDown(picture, { key: 'ArrowLeft' })
-    expect(said.textContent).toMatch(/^The week to .*5 came in, 3 finished, 1 failed, 4 left unfinished/)
+    // A count and what it counts stay on one line.
+    expect(said.textContent).toMatch(/^The week to .*5\u00a0came in, 3\u00a0finished, 1\u00a0failed, 4\u00a0left unfinished/)
     fireEvent.keyDown(picture, { key: 'Escape' })
     expect(said.textContent).toMatch(/^Since /)
     vi.restoreAllMocks()
