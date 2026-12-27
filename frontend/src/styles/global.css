@@ -542,9 +542,22 @@ html:has(.kt-share-page) body {
   position: sticky;
   top: 0;
   z-index: 2;
-  height: 84px;
-  margin: 0 -48px;
+  /* The strip and the fade under it take the room the panel's top padding had, so
+     what is in the panel starts where it did and the fade lies over none of it. */
+  height: 68px;
+  margin: 0 -48px 16px;
   background: var(--kt-bg);
+}
+/* A row going under the strip fades out and is not sliced by its edge. */
+.kt-share-peek-top::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background: linear-gradient(var(--kt-bg), transparent);
+  pointer-events: none;
 }
 .kt-share-peek-close {
   --pad-y: 0px;
@@ -768,8 +781,11 @@ html:has(.kt-share-page) body {
     padding: 0 16px 88px;
   }
   .kt-share-peek-top {
-    height: 60px;
-    margin: 0 -16px;
+    height: 52px;
+    margin: 0 -16px 12px;
+  }
+  .kt-share-peek-top::after {
+    height: 12px;
   }
   /* On the page's own top line, beside Ask as on the single screen. */
   .kt-share-peek-close {
