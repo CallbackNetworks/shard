@@ -119,6 +119,10 @@
   text-underline-offset: 4px;
   cursor: pointer;
 }
+.more:focus-visible {
+  outline: 2px solid var(--kt-ink);
+  outline-offset: 2px;
+}
 
 /* On a phone the bars take the whole width, and the age stands beside the name. */
 @media (max-width: 720px) {
