@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useShareT } from '../share/shareLang'
+import { widthOf } from '../structure/measure'
 
 const DAY = 86400000
 const MIN_WEEKS = 13
@@ -28,33 +29,33 @@ export function streak(counts, end) {
   return n
 }
 
-// How wide a label is drawn, at most: a CJK letter is as wide as it is tall, and no
-// run of Latin ones in a month's name averages more than 0.64 of that.
-const wide = (label, size) => [...label].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f ? size : size * 0.64), 0)
-// The clear space kept between one month's name and the next.
-const APART = 6
-
-// The size of the strip's month and weekday names.
+// The size of the strip's month and weekday names, and how wide one is drawn.
 const LABEL = 13
+const drawn = label => widthOf(label, { size: LABEL })
+// The clear space kept between one month's name and the next, and the least there may
+// be before a name that ends with the strip.
+const APART = 10
+const TIGHT = 6
 
 // A month is named over the first week that starts in it. `days` is the first day of
-// each week drawn and `step` the width of one. A name the next one would run into is
-// left out (it is the month with only a week or two at the start of the strip). The
+// each week drawn and `step` the width of one. The month the strip opens part-way
+// through is not named, and neither is a name the next one would run into. The
 // last month is this one: without room after its first week its name ends where the
 // strip does (`end`), unless that would reach the month before, which keeps its own.
-export function monthLabels(days, step, lang, size = LABEL) {
+export function monthLabels(days, step, lang, wide = drawn) {
   const all = []
   days.forEach((day, w) => {
     const prev = days[w - 1]
-    if (day && (!prev || prev.getUTCMonth() !== day.getUTCMonth())) all.push({ w, label: day.toLocaleDateString(lang, { month: 'short', timeZone: 'UTC' }) })
+    if (!day || (!prev && day.getUTCDate() > 7)) return
+    if (!prev || prev.getUTCMonth() !== day.getUTCMonth()) all.push({ w, label: day.toLocaleDateString(lang, { month: 'short', timeZone: 'UTC' }) })
   })
   const last = all.length - 1
-  const kept = all.filter((m, i) => i === last || (all[i + 1].w - m.w) * step >= wide(m.label, size) + APART)
+  const kept = all.filter((m, i) => i === last || (all[i + 1].w - m.w) * step >= wide(m.label) + APART)
   const m = kept.at(-1)
-  if (!m || (days.length - m.w) * step >= wide(m.label, size)) return kept
+  if (!m || (days.length - m.w) * step >= wide(m.label)) return kept
   const before = kept.at(-2)
-  const from = days.length * step - wide(m.label, size)
-  const clear = !before || before.w * step + wide(before.label, size) + APART <= from
+  const from = days.length * step - wide(m.label)
+  const clear = !before || before.w * step + wide(before.label) + TIGHT <= from
   return clear ? [...kept.slice(0, -1), { ...m, end: true }] : kept.slice(0, -1)
 }
 
@@ -97,9 +98,12 @@ export default function ActivityStrip({ data = [], width: given = 720 }) {
         cells.push({ w, r, day, count: counts.get(iso(day)) || 0 })
       }
     }
-    const max = Math.max(1, ...cells.map(c => c.count))
-    const total = cells.reduce((n, c) => n + c.count, 0)
-    const busiest = cells.reduce((b, c) => (c.count > b.count ? c : b), { count: 0 })
+    // The readout is about everything it was given, not the weeks this width has room
+    // for: the same link says the same numbers on a phone and on a desk.
+    const all = data.filter(d => d.date <= iso(end)).map(d => ({ day: new Date(`${d.date}T00:00:00Z`), count: d.count }))
+    const max = Math.max(1, ...all.map(c => c.count))
+    const total = all.reduce((n, c) => n + c.count, 0)
+    const busiest = all.reduce((b, c) => (c.count > b.count ? c : b), { count: 0 })
     const last30 = cells.filter(c => end - c.day < 30 * DAY).reduce((n, c) => n + c.count, 0)
     return { cells, weeks, max, total, busiest, last30, end, streak: streak(counts, end) }
   }, [data, width])

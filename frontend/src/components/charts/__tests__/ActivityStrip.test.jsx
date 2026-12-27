@@ -33,22 +33,30 @@ describe('streak', () => {
 describe('monthLabels', () => {
   // Mondays from 25 May 2026: one week of May, then June.
   const mondays = n => Array.from({ length: n }, (_, w) => new Date(Date.UTC(2026, 4, 25 + w * 7)))
-  const names = (days, step, lang = 'en') => monthLabels(days, step, lang).map(m => m.label)
+  // A fixed pen, so the cases do not depend on a typeface: a CJK letter is 13 wide and any other 8.
+  const pen = label => [...label].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f ? 13 : 8), 0)
+  const labels = (days, step, lang = 'en') => monthLabels(days, step, lang, pen)
+  const names = (days, step, lang) => labels(days, step, lang).map(m => m.label)
 
   it('names each month over its first week', () => {
-    expect(monthLabels(mondays(14), 40, 'en')).toEqual([{ w: 0, label: 'May' }, { w: 1, label: 'Jun' }, { w: 6, label: 'Jul' }, { w: 10, label: 'Aug' }])
+    expect(labels(mondays(14).slice(1), 40)).toEqual([{ w: 0, label: 'Jun' }, { w: 5, label: 'Jul' }, { w: 9, label: 'Aug' }])
+  })
+
+  it('does not name the month the strip opens part-way through', () => {
+    expect(labels(mondays(14), 40)).toEqual([{ w: 1, label: 'Jun' }, { w: 6, label: 'Jul' }, { w: 10, label: 'Aug' }])
   })
 
   it('leaves out a month the next one would run into', () => {
-    // A phone: about 11px a week, so May would be printed into Jun.
-    expect(names(mondays(14), 11.3)).toEqual(['Jun', 'Jul', 'Aug'])
-    expect(names(mondays(14), 11.3, 'zh-TW')).toEqual(['6月', '7月', '8月'])
+    // One week of June between two months, at about 11px a week.
+    const days = [new Date(Date.UTC(2026, 4, 4)), new Date(Date.UTC(2026, 5, 1)), ...Array.from({ length: 4 }, (_, w) => new Date(Date.UTC(2026, 6, 6 + w * 7)))]
+    expect(names(days, 11.3)).toEqual(['Jul'])
+    expect(names(days, 40)).toEqual(['May', 'Jun', 'Jul'])
   })
 
   it('names the last month ending with the strip when its week leaves no room', () => {
     // The last week drawn is the first of September.
-    expect(monthLabels(mondays(16), 11.3, 'en').at(-1)).toEqual({ w: 15, label: 'Sep', end: true })
-    expect(monthLabels(mondays(16), 40, 'en').at(-1)).toEqual({ w: 15, label: 'Sep' })
+    expect(labels(mondays(16), 11.3).at(-1)).toEqual({ w: 15, label: 'Sep', end: true })
+    expect(labels(mondays(16), 40).at(-1)).toEqual({ w: 15, label: 'Sep' })
   })
 
   it('leaves the last month unnamed when its name would reach the one before', () => {
@@ -72,6 +80,15 @@ describe('ActivityStrip', () => {
     const label = data => render(<ActivityStrip data={data} />).container.querySelector('svg').getAttribute('aria-label')
     expect(label([{ date: at(0), count: 2 }])).not.toMatch(/in a row/)
     expect(label([{ date: at(0), count: 2 }, { date: at(1), count: 1 }])).toMatch(/2 days in a row/)
+  })
+
+  it('says the same numbers at every width', () => {
+    const at = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10)
+    // One busy day 40 weeks back, which a phone has no room to draw.
+    const data = [{ date: at(280), count: 9 }, { date: at(3), count: 2 }]
+    const label = width => render(<ActivityStrip data={data} width={width} />).container.querySelector('svg').getAttribute('aria-label')
+    expect(label(380)).toBe(label(720))
+    expect(label(380)).toMatch(/^11 updates/)
   })
 
   it('moves nothing by itself', () => {
