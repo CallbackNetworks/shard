@@ -45,10 +45,19 @@ describe('monthLabels', () => {
     expect(names(mondays(14), 11.3, 'zh-TW')).toEqual(['6月', '7月', '8月'])
   })
 
-  it('leaves out a month that would run off the end', () => {
+  it('names the last month ending with the strip when its week leaves no room', () => {
     // The last week drawn is the first of September.
-    expect(names(mondays(16), 11.3).at(-1)).toBe('Aug')
-    expect(names(mondays(16), 40).at(-1)).toBe('Sep')
+    expect(monthLabels(mondays(16), 11.3, 'en').at(-1)).toEqual({ w: 15, label: 'Sep', end: true })
+    expect(monthLabels(mondays(16), 40, 'en').at(-1)).toEqual({ w: 15, label: 'Sep' })
+  })
+
+  it('leaves the last month unnamed when its name would reach the one before', () => {
+    // Four weeks of October and one of November: 10月 and 11月 need more than five weeks.
+    const days = Array.from({ length: 9 }, (_, w) => new Date(Date.UTC(2026, 7, 31 + w * 7))).concat(new Date(Date.UTC(2026, 10, 2)))
+    expect(names(days, 11.3, 'zh-TW')).toEqual(['9月', '10月'])
+    expect(names(days, 11.3)).toEqual(['Sep', 'Oct', 'Nov'])
+    // A week later there is room for both.
+    expect(names(days.concat(new Date(Date.UTC(2026, 10, 9))), 11.3, 'zh-TW')).toEqual(['9月', '10月', '11月'])
   })
 })
 

@@ -30,10 +30,10 @@ export function hasAnalytics(a) {
   return c.heatmap.length > 0 || c.trend.length > 0 || c.burndown.length > 0 || c.velocity.length > 0 || c.timeline.length > 0
 }
 
-function Panel({ title, sub, wide, children }) {
+function Panel({ title, wide, children }) {
   return (
     <div className={wide ? `${now.panel} ${s.wide}` : now.panel}>
-      <div className={now.heading}>{title}{sub != null && <b>{sub}</b>}</div>
+      <div className={now.heading}>{title}</div>
       {children}
     </div>
   )
@@ -45,12 +45,11 @@ export default function ShareAnalytics({ analytics, bp }) {
   const { t } = useShareT()
   const mobile = bp === 'mobile'
   const { heatmap, trend, burndown, velocity, timeline } = charted(analytics)
-  const yearTotal = heatmap.reduce((n, d) => n + d.count, 0)
 
   return (
     <section className={s.grid} aria-label={t('share.analytics.label')}>
       {heatmap.length > 0 && (
-        <Panel title={t('share.analytics.activity')} sub={yearTotal} wide>
+        <Panel title={t('share.analytics.activity')} wide>
           <ActivityStrip data={heatmap} width={mobile ? 380 : 720} />
         </Panel>
       )}

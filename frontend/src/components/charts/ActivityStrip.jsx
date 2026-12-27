@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useShareT } from '../share/shareLang'
 
 const DAY = 86400000
@@ -29,25 +29,33 @@ export function streak(counts, end) {
 }
 
 // How wide a label is drawn, at most: a CJK letter is as wide as it is tall, and no
-// run of Latin ones in a month's name averages more than two thirds of that.
-const wide = (label, size) => [...label].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f ? size : size * 0.66), 0)
+// run of Latin ones in a month's name averages more than 0.64 of that.
+const wide = (label, size) => [...label].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f ? size : size * 0.64), 0)
 // The clear space kept between one month's name and the next.
-const APART = 10
+const APART = 6
+
+// The size of the strip's month and weekday names.
+const LABEL = 13
 
 // A month is named over the first week that starts in it. `days` is the first day of
 // each week drawn and `step` the width of one. A name the next one would run into is
-// left out (it is the month with only a week or two on the strip), and so is one that
-// would run off the end.
-export function monthLabels(days, step, lang, size = 11) {
+// left out (it is the month with only a week or two at the start of the strip). The
+// last month is this one: without room after its first week its name ends where the
+// strip does (`end`), unless that would reach the month before, which keeps its own.
+export function monthLabels(days, step, lang, size = LABEL) {
   const all = []
   days.forEach((day, w) => {
     const prev = days[w - 1]
     if (day && (!prev || prev.getUTCMonth() !== day.getUTCMonth())) all.push({ w, label: day.toLocaleDateString(lang, { month: 'short', timeZone: 'UTC' }) })
   })
-  return all.filter((m, i) => {
-    const room = (all[i + 1] ? all[i + 1].w : days.length) - m.w
-    return room * step >= wide(m.label, size) + (all[i + 1] ? APART : 0)
-  })
+  const last = all.length - 1
+  const kept = all.filter((m, i) => i === last || (all[i + 1].w - m.w) * step >= wide(m.label, size) + APART)
+  const m = kept.at(-1)
+  if (!m || (days.length - m.w) * step >= wide(m.label, size)) return kept
+  const before = kept.at(-2)
+  const from = days.length * step - wide(m.label, size)
+  const clear = !before || before.w * step + wide(before.label, size) + APART <= from
+  return clear ? [...kept.slice(0, -1), { ...m, end: true }] : kept.slice(0, -1)
 }
 
 /**
@@ -56,13 +64,27 @@ export function monthLabels(days, step, lang, size = 11) {
  * readout sums it up. Nothing on it moves by itself. `data` is
  * `[{ date: 'YYYY-MM-DD', count }]`.
  */
-export default function ActivityStrip({ data = [], width = 720 }) {
+export default function ActivityStrip({ data = [], width: given = 720 }) {
   const [hover, setHover] = useState(null)
+  // Drawn at the width it is given on the page, so a label is the size it says. `width`
+  // only stands in until that is known.
+  const box = useRef(null)
+  const [seen, setSeen] = useState(0)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el || typeof ResizeObserver === 'undefined') return undefined
+    const read = () => setSeen(Math.round(el.clientWidth))
+    read()
+    const watch = new ResizeObserver(read)
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [])
+  const width = seen || given
   const { t, lang } = useShareT()
   const fmt = fmtIn(lang)
   // Monday, Wednesday and Friday name their rows; the rest stay blank.
   const ROWS = [t('share.chart.mon'), '', t('share.chart.wed'), '', t('share.chart.fri'), '', '']
-  const left = 34
+  const left = 38
   const gap = 2
   const model = useMemo(() => {
     const counts = new Map(data.map(d => [d.date, d.count]))
@@ -84,7 +106,7 @@ export default function ActivityStrip({ data = [], width = 720 }) {
 
   const W = width
   const cell = (W - left) / model.weeks - gap
-  const top = 16
+  const top = 20
   const H = top + 7 * (cell + gap) + 4
   const x = w => left + w * (cell + gap)
   const y = r => top + r * (cell + gap)
@@ -100,13 +122,13 @@ export default function ActivityStrip({ data = [], width = 720 }) {
   ].filter(Boolean).join('  ·  ')
 
   return (
-    <div>
+    <div ref={box}>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={readout} style={{ display: 'block' }}>
         {months.map(m => (
-          <text key={m.w} x={x(m.w)} y={10} fontSize={11} fill="var(--kt-muted)">{m.label}</text>
+          <text key={m.w} x={m.end ? W - gap : x(m.w)} y={12} fontSize={LABEL} textAnchor={m.end ? 'end' : 'start'} fill="var(--kt-muted)">{m.label}</text>
         ))}
         {ROWS.map((label, r) => label && (
-          <text key={r} x={left - 6} y={y(r) + cell * 0.72} fontSize={11} textAnchor="end" fill="var(--kt-muted)">{label}</text>
+          <text key={r} x={left - 6} y={y(r) + cell / 2} fontSize={LABEL} textAnchor="end" dominantBaseline="central" fill="var(--kt-muted)">{label}</text>
         ))}
         {model.cells.map(c => {
           const level = c.count / model.max

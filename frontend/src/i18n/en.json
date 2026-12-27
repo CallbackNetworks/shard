@@ -1641,7 +1641,7 @@
   "share.chart.window": "Δ {{n}} days",
   "share.chart.updates_one": "{{count}} update",
   "share.chart.updates_other": "{{count}} updates",
-  "share.chart.busiest": "Busiest {{day}}, {{n}}",
+  "share.chart.busiest": "Busiest {{day}} ({{n}})",
   "share.chart.streak": "{{n}} days in a row",
   "share.chart.last30": "{{n}} in the last 30 days",
   "share.chart.less": "Less",
