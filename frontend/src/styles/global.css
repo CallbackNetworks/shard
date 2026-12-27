@@ -605,23 +605,25 @@ html:has(.kt-share-page) body {
   right: 0;
   background: var(--kt-bg);
 }
-/* A name that runs under it fades out before it, which is also what says there is more. */
-.kt-share-nav button.is-action::before {
+/* When the names do not fit, one runs out under Ask: it has ground of its own to its
+   left there, and the name fades out before it, which also says there is more. */
+.kt-share-nav.is-over button.is-action {
+  margin-left: -16px;
+  padding-left: 16px;
+}
+.kt-share-nav.is-over button.is-action::before {
   content: '';
   position: absolute;
   top: 0;
   right: 100%;
   bottom: 0;
-  width: 20px;
+  width: 28px;
   background: linear-gradient(to right, transparent, var(--kt-bg));
   pointer-events: none;
 }
 @media (max-width: 400px) {
   .kt-share-nav {
     gap: 16px;
-  }
-  .kt-share-nav button.is-action::before {
-    width: 14px;
   }
 }
 .kt-share-section {
