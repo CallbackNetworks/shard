@@ -265,7 +265,7 @@ function SharePage() {
 
   return (
     <div className={`kt-share-page${stage ? ' is-stage' : ''}${side ? ' has-sheet' : ''}`} lang={lang} style={{ '--share-accent': color }}>
-      <div id="share-section-overview" tabIndex={-1}>
+      <div id="share-section-overview" role="region" aria-label={t('share.nav.overview')} tabIndex={-1}>
         <ShareScene identity={identity} projects={projects} range={effectiveData?.land} summary={summary} now={now} doors={doors} cover={cover} onProject={openProject} />
       </div>
 

@@ -97,7 +97,7 @@ def read(db: Session, project_ids: list[str], *, comments: bool, zone: tzinfo) -
 def newest(news: list[News]) -> dict:
     """What Activity lists: ``{"events": [...], "cut": bool}``."""
     events = [
-        {"at": n.at.isoformat(), "kind": n.kind, "id": n.id, "title": n.title, "project_id": n.project_id}
+        {"at": n.at.isoformat(), "day": n.day, "kind": n.kind, "id": n.id, "title": n.title, "project_id": n.project_id}
         for n in news[:MOST]
     ]
     return {"events": events, "cut": len(news) > MOST}

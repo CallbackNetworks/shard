@@ -11,6 +11,9 @@ pytest-cov==6.0.0
 psycopg[binary]==3.2.4
 pymysql==1.1.1
 ruff==0.8.6
+# Browsers still say Asia/Calcutta and Europe/Kiev; the image's own zone files do not hold
+# those names, and a share link counts in the reader's days (ADR-0199).
+tzdata==2026.6
 # MCP server (ADR-0080: it lives in this process now). Pinned exactly, like
 # everything else here. The pin is what stopped a fresh image from silently
 # picking up 2.0, whose low-level `Server` dropped the `list_tools`/`call_tool`

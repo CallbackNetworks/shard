@@ -53,9 +53,8 @@ function SectionMenu({ sections, active }) {
     // Reading on is an answer too: the list does not ride along over the page.
     const from = window.scrollY
     const read = () => {
-      if (Math.abs(window.scrollY - from) <= 48) return
-      if (list.current.contains(document.activeElement)) button.current.focus({ preventScroll: true })
-      setOpen(false)
+      // On a very short screen the browser moves the page as the keyboard goes down the list.
+      if (Math.abs(window.scrollY - from) > 48 && !list.current.contains(document.activeElement)) setOpen(false)
     }
     const key = e => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
