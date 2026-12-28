@@ -44,6 +44,15 @@ describe('ShareAnalytics', () => {
     expect(screen.getAllByRole('listitem').map(li => li.textContent)).toEqual(['Project 0today', 'Project 12 weeks ago'])
   })
 
+  it('starts the rows at the week the pile starts', () => {
+    const analytics = { pile: pile({ weeks: Array.from({ length: 5 }, () => week(1, 0, 0, 1)) }), by_project: named(3, i => [day(i * 25)]) }
+    render(<ShareAnalytics analytics={analytics} bp="desktop" />)
+    const weeks = screen.getByRole('slider', { name: 'Updates, week by week' })
+    expect(weeks.getAttribute('aria-valuemax')).toBe('5')
+    // The third was last updated before that, so there is no row for it to have.
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  })
+
   it('reads one week off in every row, and lets go of it on Escape before anything else hears it', () => {
     render(<ShareAnalytics analytics={{ by_project: named(2, i => [day(0, i + 1)]) }} bp="desktop" />)
     const weeks = screen.getByRole('slider', { name: 'Updates, week by week' })

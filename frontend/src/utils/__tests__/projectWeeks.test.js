@@ -23,6 +23,12 @@ describe('projectWeeks', () => {
     expect(row.active.slice(-3)).toEqual([0, 1, 3])
   })
 
+  it('covers only as many weeks as it is asked for', () => {
+    const { rows } = projectWeeks([project('a', [0, 1], [20, 2], [30, 9]), project('older', [28, 5])], NOW, 4)
+    expect(rows.map(r => [r.id, r.weeks])).toEqual([['a', [0, 2, 0, 1]]])
+    expect(weekSpan(0, NOW, 4).map(d => d.toISOString().slice(0, 10))).toEqual(['2026-11-30', '2026-12-06'])
+  })
+
   it('puts the one updated last first, and leaves out one with nothing in the window', () => {
     const { rows } = projectWeeks([project('old', [40, 9]), project('gone', [300, 5]), project('new', [2, 1]), project('empty')], NOW)
     expect(rows.map(r => r.id)).toEqual(['new', 'old'])

@@ -1,4 +1,3 @@
-import { WEEKS } from '../../utils/projectWeeks'
 import { softLayers, softLine } from '../../utils/softLine'
 import s from './ProjectWeeks.module.css'
 
@@ -15,7 +14,7 @@ const LEAST = 2.5
  * is the ground and nothing else.
  */
 export default function WeekLayers({ row, most, width, at }) {
-  const x = week => (week + 0.5) / WEEKS * width
+  const x = week => (week + 0.5) / row.weeks.length * width
   const tall = row.weeks.map(n => n && Math.max(LEAST, n / most * TALL))
   // A week's days share its height, so they fill it whole at the least height too.
   const points = layer => {

@@ -3,6 +3,8 @@
 .weeks {
   --ago: 84px;
   --gap: 12px;
+  /* As much of its room as the pile takes of its own. */
+  width: calc((100% - var(--ago) - var(--gap)) * var(--of, 1) + var(--ago) + var(--gap));
 }
 .rows {
   position: relative;
@@ -18,7 +20,7 @@
   align-items: end;
   column-gap: var(--gap);
   /* Wider than from a name to its own line, or it reads as a caption of the one above. */
-  padding-top: 24px;
+  padding-top: 28px;
 }
 .weeks li:first-child {
   padding-top: 8px;

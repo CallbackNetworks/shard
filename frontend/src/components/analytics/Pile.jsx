@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { monthStarts } from '../../utils/workHistory'
+import { monthStarts, roomFor } from '../../utils/workHistory'
 import { softLine } from '../../utils/softLine'
 import useSlide from './useSlide'
 import { weekSaid } from './words'
@@ -15,8 +15,7 @@ export default function Pile({ pile, now, width, height, narrow, at, onAt }) {
   const { weeks } = pile, n = weeks.length
   const from = Date.parse(pile.from), to = Date.parse(now)
   const margin = narrow ? 0 : 96, strip = narrow ? 64 : 84, under = narrow ? 52 : 34, top = 26
-  // A few weeks spread over the whole width would be four slabs, not a history.
-  const w = (width - margin) * (n < 8 && !narrow ? 0.6 : 1)
+  const w = (width - margin) * roomFor(n, narrow)
   const base = Math.max(top + 60, height - strip - under)
   const levels = [pile.open_before, ...weeks.map(k => k.open)]
   const most = Math.max(10, ...levels) * 1.06

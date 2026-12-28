@@ -2,26 +2,28 @@
 // rows (ADR-0197). A week is seven days ending today, as the pile above them counts it.
 // Days are the server's, so they are UTC here too.
 
+/** Half a year, unless the work is younger than that. */
 export const WEEKS = 26
 const DAY = 86400000
 const dayOf = moment => Math.floor(moment / DAY)
 
 /**
  * `[{ id, name, days: [{ date, count }] }]` as rows, the one updated last first. `weeks` is
- * oldest first and `ago` the days since its last update; a project with none is left out.
+ * oldest first, `count` of them, and `ago` the days since its last update; a project with
+ * none in those weeks is left out.
  * `active` is how many days of each week had any, and `layers` the same weeks built up one
  * such day at a time: `layers[0]` holds what each week's first one brought, `layers[1]` its
  * first two together, and the last is `weeks`. Counting only the days with something in them
  * keeps two weeks of one day each alike, whichever weekday it was.
  */
-export function projectWeeks(projects, now = Date.now()) {
+export function projectWeeks(projects, now = Date.now(), count = WEEKS) {
   const today = dayOf(now)
   const rows = projects.map(({ id, name, days = [] }) => {
-    const each = Array.from({ length: 7 }, () => new Array(WEEKS).fill(0))
+    const each = Array.from({ length: 7 }, () => new Array(count).fill(0))
     let ago = Infinity
     for (const d of days) {
       const age = Math.max(0, today - dayOf(Date.parse(`${d.date}T00:00:00Z`)))
-      const week = WEEKS - 1 - Math.floor(age / 7)
+      const week = count - 1 - Math.floor(age / 7)
       if (week < 0 || !d.count) continue
       each[6 - age % 7][week] += d.count
       ago = Math.min(ago, age)
@@ -35,9 +37,9 @@ export function projectWeeks(projects, now = Date.now()) {
   return { rows, most: Math.max(1, ...rows.flatMap(r => r.weeks)) }
 }
 
-/** The first and the last day of a week. */
-export function weekSpan(week, now = Date.now()) {
-  const last = dayOf(now) - (WEEKS - 1 - week) * 7
+/** The first and the last day of a week, `count` of them ending today. */
+export function weekSpan(week, now = Date.now(), count = WEEKS) {
+  const last = dayOf(now) - (count - 1 - week) * 7
   return [new Date((last - 6) * DAY), new Date(last * DAY)]
 }
 

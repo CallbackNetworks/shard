@@ -13,14 +13,17 @@ import { useShareT } from './shareLang'
 // from, a burndown whose line never moved, a velocity of one cycle: each is
 // a flat line that only looks like information.
 function charted(a) {
-  const { heatmap = [], pile, burndown = [], velocity = [] } = a || {}
+  const { heatmap = [], burndown = [], velocity = [] } = a || {}
+  const pile = a?.pile && hasPile(a.pile) && a.pile.weeks.some(w => w.came_in || w.finished || w.failed) ? a.pile : null
+  // The rows start where the pile does, or two lines of months would disagree.
+  const count = pile?.weeks.length
   return {
     heatmap: heatmap.some(d => d.count > 0) ? heatmap : [],
-    pile: pile && hasPile(pile) && pile.weeks.some(w => w.came_in || w.finished || w.failed) ? pile : null,
+    pile, count,
     burndown: burndown.filter(b => b.days.length >= 3 && b.days.some(d => d.remaining !== b.days[0].remaining)),
     velocity: velocity.filter(v => v.cycles.length >= 2),
     // One project's weeks are the strip's.
-    projects: projectWeeks(a?.by_project || []).rows.length > 1 ? a.by_project : [],
+    projects: projectWeeks(a?.by_project || [], Date.now(), count).rows.length > 1 ? a.by_project : [],
   }
 }
 
@@ -46,7 +49,7 @@ function Panel({ title, wide, children }) {
 export default function ShareAnalytics({ analytics, bp }) {
   const { t } = useShareT()
   const mobile = bp === 'mobile'
-  const { heatmap, pile, burndown, velocity, projects } = charted(analytics)
+  const { heatmap, pile, count, burndown, velocity, projects } = charted(analytics)
 
   return (
     <div className={s.grid}>
@@ -58,7 +61,7 @@ export default function ShareAnalytics({ analytics, bp }) {
 
       {projects.length > 0 && (
         <Panel title={t('share.analytics.projects')} wide>
-          <ProjectWeeks projects={projects} narrow={mobile} />
+          <ProjectWeeks projects={projects} count={count} narrow={mobile} />
         </Panel>
       )}
 
