@@ -116,9 +116,10 @@ def _serialize_comment(c: Comment):
 
 def reader_zone(tz: str | None = None) -> tzinfo:
     """Where the reader is, by the name their browser gives it: a day on the page is theirs.
-    A name this server does not know is no reason to turn a visitor away."""
+    A name this server does not know is no reason to turn a visitor away, nor is one too long
+    to be a name: ``ZoneInfo`` follows every slash in it."""
     try:
-        return ZoneInfo(tz) if tz else UTC
+        return ZoneInfo(tz) if tz and len(tz) <= 64 else UTC
     except (ZoneInfoNotFoundError, ValueError, OSError):
         return UTC
 
