@@ -15,6 +15,16 @@ which `docker compose up -d --build` on its own does not — see
 ## [Unreleased]
 
 ### Changed
+- **The Analytics section of a share page says how the work went** (ADR-0197). It opens
+  with the picture on your own Analytics page: how much was left unfinished over 26 weeks,
+  and what came in and left. Under it every shared project has a row, the one updated last
+  first: a line for how often it was updated each week, with a layer in it for every day
+  that had updates. Point at or tap a week to read it. They replace the status flow and the
+  timeline.
+- **The year of days on a share page holds still**, its month names keep apart on a phone,
+  and it says the same numbers at every width. An automatic escalation no longer counts as
+  an update there.
+- On the Analytics page, pressing anywhere else or Escape lets go of the week being read.
 - **Ask is on the top line of a share page at every width** (ADR-0196). The button that
   floated at the bottom right of a phone, over the ends of rows, is gone; once the top of
   the page has scrolled away, Ask is at the right end of the bar of sections. An open

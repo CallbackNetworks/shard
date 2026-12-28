@@ -39,8 +39,11 @@ follow one another down the page):
 - **Structure** — where the unfinished work is, project by project, and which task is
   holding up which. Pick a row to follow it. It is the same reading as your Hierarchy
   page, and it is there only when there is something to say.
-- **Analytics** — the year's activity, when each project was busy, the status trend, a
-  sprint's burndown and velocity. Each is shown only when it has something to show.
+- **Analytics** — how much was left unfinished week by week, as on your own Analytics
+  page; how often each project was updated, one line each, with a layer in it for every
+  day that had updates; each day's updates over a year; a sprint's burndown and velocity.
+  Point at or tap a week in the first two to read it. Each is shown only when it has
+  something to show.
 - **Activity** — what people did lately.
 
 Decisions are on the public page for a reason. The one person most likely to ask
