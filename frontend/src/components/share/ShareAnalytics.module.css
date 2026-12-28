@@ -1,11 +1,50 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  /* A heading belongs to the drawing under it, not to the readout above it. */
+  gap: 60px 32px;
   margin-bottom: 18px;
 }
 .wide {
   grid-column: 1 / -1;
+}
+.title {
+  margin: 0 0 14px;
+}
+
+.said {
+  display: grid;
+  margin: -8px 0 4px;
+  color: var(--kt-soft);
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.said::before,
+.said::after {
+  content: attr(data-rest);
+  visibility: hidden;
+}
+.said::after {
+  content: attr(data-read);
+}
+.said::before,
+.said::after,
+.said > span {
+  grid-area: 1 / 1;
+}
+/* The owner's picture on this page's paper: its inks by the names it calls them. */
+.pile {
+  --ink: var(--kt-ink);
+  --soft: var(--kt-soft);
+  --mut: var(--kt-muted);
+  --fail-ink: var(--kt-failed);
+  position: relative;
+}
+.pile > div:focus-visible {
+  outline: 2px solid var(--kt-ink);
+  outline-offset: 4px;
 }
 
 @media (max-width: 720px) {

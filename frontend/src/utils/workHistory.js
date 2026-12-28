@@ -38,6 +38,9 @@ export function hoursOf(minutes) {
   return { h: Math.floor(all / 60), m: all % 60 }
 }
 
+/** How much of its room a picture of so many weeks takes: a few spread over all of it would be slabs, not a history. */
+export const roomFor = (weeks, narrow) => (weeks < 8 && !narrow ? 0.6 : 1)
+
 const left = row => row.recent.finished + row.recent.failed
 const ORDER = {
   pile: (a, b) => (b.recent.came_in - left(b)) - (a.recent.came_in - left(a)) || b.open - a.open || a.name.localeCompare(b.name),

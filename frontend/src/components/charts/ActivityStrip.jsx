@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
+import useWidth from '../../hooks/useWidth'
 import { useShareT } from '../share/shareLang'
+import { widthOf } from '../structure/measure'
 
-const MONO = "'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace"
 const DAY = 86400000
 const MIN_WEEKS = 13
 
 const iso = d => d.toISOString().slice(0, 10)
-const fmtIn = lang => d => d.toLocaleDateString(lang, { month: 'short', day: 'numeric' }).toUpperCase()
+const fmtIn = lang => d => d.toLocaleDateString(lang, { month: 'short', day: 'numeric' })
 
 // The weeks drawn: as many as fit the width at a readable cell size, up to a
 // year, ending this week. Wide enough, that is the whole year at about the
@@ -29,19 +30,55 @@ export function streak(counts, end) {
   return n
 }
 
+// The size of the strip's month and weekday names, and how wide one is drawn.
+const LABEL = 13
+const drawn = label => widthOf(label, { size: LABEL })
+// The clear space kept between one month's name and the next, and the least there may
+// be before a name that ends with the strip.
+const APART = 10
+const TIGHT = 6
+// The fewest updates a day needs to be drawn at full ink, however quiet the rest are.
+const FULL = 4
+
+// A month is named over the first week that starts in it. `days` is the first day of
+// each week drawn and `step` the width of one. The month the strip opens part-way
+// through is not named, and neither is a name the next one would run into. The
+// last month is this one: without room after its first week its name ends where the
+// strip does (`end`), unless that would reach the month before, which keeps its own.
+export function monthLabels(days, step, lang, wide = drawn) {
+  const all = []
+  days.forEach((day, w) => {
+    const prev = days[w - 1]
+    if (!day || (!prev && day.getUTCDate() > 7)) return
+    if (!prev || prev.getUTCMonth() !== day.getUTCMonth()) all.push({ w, label: day.toLocaleDateString(lang, { month: 'short', timeZone: 'UTC' }) })
+  })
+  const last = all.length - 1
+  const kept = all.filter((m, i) => i === last || (all[i + 1].w - m.w) * step >= wide(m.label) + APART)
+  const m = kept.at(-1)
+  if (!m || (days.length - m.w) * step >= wide(m.label)) return kept
+  const before = kept.at(-2)
+  const from = days.length * step - wide(m.label)
+  const clear = !before || before.w * step + wide(before.label) + TIGHT <= from
+  return clear ? [...kept.slice(0, -1), { ...m, end: true }] : kept.slice(0, -1)
+}
+
 /**
- * Daily activity as the analytics page draws it — small cells, amber by count —
- * sized to fill its width rather than fixed at 10px: today is framed, the last
- * few days breathe, and a readout sums it up. `data` is
+ * Daily activity as the analytics page draws it — small cells, more ink for a busier
+ * day — sized to fill its width rather than fixed at 10px: today is framed and a
+ * readout sums it up. Nothing on it moves by itself. `data` is
  * `[{ date: 'YYYY-MM-DD', count }]`.
  */
-export default function ActivityStrip({ data = [], width = 720 }) {
+export default function ActivityStrip({ data = [], width: given = 720 }) {
   const [hover, setHover] = useState(null)
+  // Drawn at the width it is given on the page, so a label is the size it says. `width`
+  // only stands in until that is known.
+  const [box, seen] = useWidth()
+  const width = seen || given
   const { t, lang } = useShareT()
   const fmt = fmtIn(lang)
   // Monday, Wednesday and Friday name their rows; the rest stay blank.
   const ROWS = [t('share.chart.mon'), '', t('share.chart.wed'), '', t('share.chart.fri'), '', '']
-  const left = 30
+  const left = 38
   const gap = 2
   const model = useMemo(() => {
     const counts = new Map(data.map(d => [d.date, d.count]))
@@ -54,50 +91,43 @@ export default function ActivityStrip({ data = [], width = 720 }) {
         cells.push({ w, r, day, count: counts.get(iso(day)) || 0 })
       }
     }
-    const max = Math.max(1, ...cells.map(c => c.count))
-    const total = cells.reduce((n, c) => n + c.count, 0)
-    const busiest = cells.reduce((b, c) => (c.count > b.count ? c : b), { count: 0 })
+    // The readout is about everything it was given, not the weeks this width has room
+    // for: the same link says the same numbers on a phone and on a desk.
+    const all = data.filter(d => d.date <= iso(end))
+    const max = Math.max(FULL, ...all.map(c => c.count))
+    const total = all.reduce((n, c) => n + c.count, 0)
     const last30 = cells.filter(c => end - c.day < 30 * DAY).reduce((n, c) => n + c.count, 0)
-    return { cells, weeks, max, total, busiest, last30, end, streak: streak(counts, end) }
+    return { cells, weeks, max, total, last30, end, streak: streak(counts, end) }
   }, [data, width])
 
   const W = width
   const cell = (W - left) / model.weeks - gap
-  const top = 16
+  const top = 20
   const H = top + 7 * (cell + gap) + 4
   const x = w => left + w * (cell + gap)
   const y = r => top + r * (cell + gap)
 
-  // A month label over the first week that starts in it.
-  const months = []
-  for (let w = 0; w < model.weeks; w++) {
-    const day = model.cells.find(c => c.w === w)?.day
-    if (!day) continue
-    const prev = model.cells.find(c => c.w === w - 1)?.day
-    if (!prev || prev.getUTCMonth() !== day.getUTCMonth()) months.push({ w, label: day.toLocaleDateString(lang, { month: 'short', timeZone: 'UTC' }).toUpperCase() })
-  }
+  const months = monthLabels(Array.from({ length: model.weeks }, (_, w) => model.cells.find(c => c.w === w)?.day), cell + gap, lang)
 
   const readout = [
     t('share.chart.updates', { count: model.total }),
-    model.busiest.count > 0 ? t('share.chart.busiest', { day: fmt(model.busiest.day), n: model.busiest.count }) : null,
-    t('share.chart.streak', { n: model.streak }),
+    // One day is not a row of days.
+    model.streak > 1 ? t('share.chart.streak', { n: model.streak }) : null,
     t('share.chart.last30', { n: model.last30 }),
   ].filter(Boolean).join('  ·  ')
 
   return (
-    <div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={readout} style={{ display: 'block' }} fontFamily={MONO}>
+    <div ref={box}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={readout} style={{ display: 'block' }}>
         {months.map(m => (
-          <text key={m.w} x={x(m.w)} y={10} fontSize={10} fill="rgba(var(--kt-ink-rgb), 0.55)">{m.label}</text>
+          <text key={m.w} x={m.end ? W - gap : x(m.w)} y={12} fontSize={LABEL} textAnchor={m.end ? 'end' : 'start'} fill="var(--kt-muted)">{m.label}</text>
         ))}
         {ROWS.map((label, r) => label && (
-          <text key={r} x={left - 6} y={y(r) + cell * 0.72} fontSize={9} textAnchor="end" fill="rgba(var(--kt-ink-rgb), 0.5)">{label}</text>
+          <text key={r} x={left - 6} y={y(r) + cell / 2} fontSize={LABEL} textAnchor="end" dominantBaseline="central" fill="var(--kt-muted)">{label}</text>
         ))}
         {model.cells.map(c => {
           const level = c.count / model.max
-          const age = (model.end - c.day) / DAY
-          const fresh = c.count > 0 && age < 3
-          const isToday = age < 1
+          const isToday = (model.end - c.day) / DAY < 1
           const on = hover && hover.day.getTime() === c.day.getTime()
           return (
             <g key={`${c.w}-${c.r}`} onMouseEnter={() => setHover(c)} onMouseLeave={() => setHover(null)}>
@@ -107,8 +137,6 @@ export default function ActivityStrip({ data = [], width = 720 }) {
                 // standing in for a quantity (ADR-0088: a colour means one thing).
                 fill="var(--kt-ink, #f5f6f7)"
                 fillOpacity={c.count ? 0.15 + 0.85 * level : 0.05}
-                className={fresh ? 'kt-breathe' : undefined}
-                style={fresh ? { '--breath-period': '4.5s', '--breath-lo': '0.55' } : undefined}
               />
               {(isToday || on) && (
                 <rect x={x(c.w) - 1.5} y={y(c.r) - 1.5} width={cell + 3} height={cell + 3} fill="none" stroke="var(--kt-ink, #f5f6f7)" strokeOpacity={on ? 0.9 : 0.6} strokeWidth={0.8} />
@@ -117,7 +145,7 @@ export default function ActivityStrip({ data = [], width = 720 }) {
           )
         })}
       </svg>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginTop: 8, fontFamily: MONO, fontSize: 10, color: 'var(--kt-muted)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginTop: 10, fontSize: 13, color: 'var(--kt-muted)' }}>
         <span>{hover ? `${fmt(hover.day)} · ${t('share.chart.updates', { count: hover.count })}` : readout}</span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
           {t('share.chart.less')}

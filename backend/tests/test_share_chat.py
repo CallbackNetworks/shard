@@ -98,9 +98,14 @@ class TestScopedContext:
 
         system = fake.calls[0]["system"]
         embedded = json.loads(system.split("SHARE DATA:\n", 1)[1])
-        # meta.generated_at differs by a beat between the two calls; everything else must not.
-        embedded["meta"].pop("generated_at")
-        page["meta"].pop("generated_at")
+        # Each call is a beat apart, so the moments counted back from now differ (when it was
+        # made, and where the pile's weeks begin and end); everything else must not.
+        for answer in (embedded, page):
+            answer["meta"].pop("generated_at")
+            pile = answer["analytics"]["pile"]
+            assert pile.pop("now") and pile.pop("from")
+            for week in pile["weeks"]:
+                assert week.pop("to")
         assert embedded == page
 
     def test_a_different_projects_data_never_appears_in_context(self, client, db, sample_identity, sample_project):

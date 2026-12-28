@@ -40,11 +40,13 @@ def test_get_project_share_only_returns_that_project(client, db, sample_identity
     assert [p["id"] for p in data["projects"]] == [sample_project.id]
 
 
-def test_share_analytics_counts_work_not_visits(client, db, sample_project):
+def test_share_analytics_counts_work_not_visits_or_alarms(client, db, sample_project):
     now = datetime.now(UTC)
     for days_ago, action in [(0, "task.created"), (0, "task.done"), (3, "task.created"), (400, "task.created")]:
         db.add(ActivityLog(action=action, project_id=sample_project.id, created_at=now - timedelta(days=days_ago)))
     db.add(ActivityLog(action="share.viewed", project_id=sample_project.id, created_at=now))
+    # The alarm about a task nobody has touched is not somebody touching it.
+    db.add(ActivityLog(action="task.sla_escalated", project_id=sample_project.id, created_at=now))
     db.commit()
 
     analytics = client.get(f"/share/node/{sample_project.share_token}").json()["analytics"]
@@ -53,7 +55,6 @@ def test_share_analytics_counts_work_not_visits(client, db, sample_project):
     [series] = analytics["by_project"]
     assert series["id"] == sample_project.id
     assert sum(d["count"] for d in series["days"]) == 3
-    assert len(analytics["status_trend"]) == 30
 
 
 def test_share_analytics_agrees_with_the_analytics_page(client, db, sample_project):
@@ -63,37 +64,16 @@ def test_share_analytics_agrees_with_the_analytics_page(client, db, sample_proje
     db.commit()
 
     shared = client.get(f"/share/node/{sample_project.share_token}").json()["analytics"]
-    page = client.get(f"/api/analytics/status-trend?project_id={sample_project.id}&days=30").json()
+    page = client.get(f"/api/analytics/work-history?project_id={sample_project.id}").json()["pile"]
     heat = client.get(f"/api/analytics/heatmap?project_id={sample_project.id}").json()
 
-    assert shared["status_trend"] == page
-    assert shared["heatmap"] == heat
-
-
-def test_a_task_says_how_often_it_changed_lately(client, db, sample_project):
-    busy = make_task(db, project_id=sample_project.id, title="busy", status="in_progress")
-    quiet = make_task(db, project_id=sample_project.id, title="quiet", status="todo")
-    now = datetime.now(UTC)
-    for days_ago in (1, 2, 40):
-        db.add(
-            ActivityLog(
-                action="task.updated",
-                project_id=sample_project.id,
-                task_id=busy.id,
-                created_at=now - timedelta(days=days_ago),
-            )
-        )
-    # A visit is not a change.
-    db.add(ActivityLog(action="share.viewed", project_id=sample_project.id, task_id=quiet.id, created_at=now))
-    db.commit()
-
-    tasks = {
-        t["title"]: t for t in client.get(f"/share/node/{sample_project.share_token}").json()["projects"][0]["tasks"]
+    # The same sum over the same weeks; only the moment each was asked for differs.
+    moments = ("from", "now", "first", "weeks")
+    assert {k: v for k, v in shared["pile"].items() if k not in moments} == {
+        k: v for k, v in page.items() if k not in moments
     }
-
-    assert tasks["busy"]["recent_updates"] == 2
-    assert tasks["quiet"]["recent_updates"] == 0
-    assert tasks["busy"]["updated_at"]
+    assert [{**w, "to": None} for w in shared["pile"]["weeks"]] == [{**w, "to": None} for w in page["weeks"]]
+    assert shared["heatmap"] == heat
 
 
 def test_get_share_invalid_token(client):

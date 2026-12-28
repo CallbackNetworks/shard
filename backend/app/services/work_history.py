@@ -319,6 +319,33 @@ def _pieces(tasks: dict, projects: dict[str, list[str]], start: datetime, now: d
     return out
 
 
+def _gather(
+    db: Session, views: dict[str, list], start: datetime, now: datetime
+) -> tuple[dict, dict, dict, dict, list[Piece]]:
+    """The work held by ``views`` (tasks per container): every task once, which containers
+    hold it, the top-level ones, when each of those was closed, and the pieces they make."""
+    every = {t.id: t for tasks in views.values() for t in tasks}
+    held: dict[str, list[str]] = {}
+    for holder, tasks in views.items():
+        for t in tasks:
+            held.setdefault(t.id, []).append(holder)
+    under = graph.parent_task_map(db, list(every))
+    top = {tid: t for tid, t in every.items() if tid not in under}
+    dates: dict = {}
+    for status in ("done", "failed"):
+        dates.update(closed_at(db, [tid for tid, t in top.items() if t.status == status], status))
+    return every, held, top, dates, _pieces(top, held, start, now, dates)
+
+
+def pile_of(db: Session, container_ids: list[str], *, now: datetime | None = None) -> dict:
+    """The first answer alone, for the containers named, whatever their type: what a share
+    link shows of them (ADR-0197). The same sum ``read`` gives a project."""
+    now = now or datetime.now(UTC)
+    start = now - DAYS * DAY
+    views = {cid: graph.subtree_task_views(db, cid) for cid in container_ids}
+    return pile(_gather(db, views, start, now)[-1], start)
+
+
 def read(
     db: Session,
     *,
@@ -339,17 +366,7 @@ def read(
     shown = active + ([chosen] if chosen and chosen.id not in {p.id for p in active} else [])
 
     views = {p.id: graph.subtree_task_views(db, p.id) for p in shown}
-    every = {t.id: t for tasks in views.values() for t in tasks}
-    held: dict[str, list[str]] = {}
-    for p in shown:
-        for t in views[p.id]:
-            held.setdefault(t.id, []).append(p.id)
-    under = graph.parent_task_map(db, list(every))
-    top = {tid: t for tid, t in every.items() if tid not in under}
-    dates = {}
-    for status in ("done", "failed"):
-        dates.update(closed_at(db, [tid for tid, t in top.items() if t.status == status], status))
-    pieces = _pieces(top, held, start, now, dates)
+    every, held, top, dates, pieces = _gather(db, views, start, now)
 
     names = {p.id: p.name for p in shown}
     # Every finished estimate is a guess of its own, a subtask's included.

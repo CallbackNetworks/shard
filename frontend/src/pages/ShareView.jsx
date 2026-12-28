@@ -66,8 +66,8 @@ function SharePage() {
   useEffect(() => {
     if (!peek && !panel) return undefined
     const onKey = e => {
-      // Ask, opened over the panel, closes first and by itself.
-      if (e.key === 'Escape') return askOpen ? undefined : closeSide()
+      // Ask, opened over the panel, closes first and by itself; so does a chart being read.
+      if (e.key === 'Escape') return askOpen || e.defaultPrevented ? undefined : closeSide()
       if (e.key !== 'Tab') return undefined
       // The keyboard stays in the panel and on Ask beside it: the rest of the page is
       // under the panel or behind it.

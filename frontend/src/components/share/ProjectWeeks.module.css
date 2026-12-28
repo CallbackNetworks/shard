@@ -1,0 +1,167 @@
+/* A row a project: its name over its weeks, and at the end when it last moved. A week here
+   stands under the same week of the pile, which keeps 96px on the right for its number. */
+.weeks {
+  --ago: 84px;
+  --gap: 12px;
+  /* As much of its room as the pile takes of its own. */
+  width: calc((100% - var(--ago) - var(--gap)) * var(--of, 1) + var(--ago) + var(--gap));
+}
+.rows {
+  position: relative;
+}
+.weeks ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.weeks li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--ago);
+  align-items: end;
+  column-gap: var(--gap);
+  /* Wider than from a name to its own line, or it reads as a caption of the one above. */
+  padding-top: 28px;
+}
+.weeks li:first-child {
+  padding-top: 8px;
+}
+.weeks b {
+  grid-column: 1 / -1;
+  color: var(--kt-ink);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.layers {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+/* Quieter than the line above, which is the answer; the week being read is not. */
+.line,
+.day,
+.ground,
+.reading {
+  fill: none;
+}
+.line {
+  stroke: var(--kt-soft);
+  stroke-width: 1.25;
+}
+.day {
+  /* Solid, so two layers that meet are no brighter than one. */
+  stroke: color-mix(in srgb, var(--kt-muted) 65%, var(--kt-bg));
+}
+.ground {
+  /* The grey the pile above stands on. */
+  stroke: color-mix(in srgb, var(--kt-ink) 16%, var(--kt-bg));
+}
+.fill {
+  fill: color-mix(in srgb, var(--kt-ink) 7%, transparent);
+}
+.layers[data-held] .line {
+  stroke: var(--kt-muted);
+}
+.reading {
+  stroke: var(--kt-ink);
+}
+.point {
+  fill: var(--kt-ink);
+}
+.ago,
+.read {
+  color: var(--kt-muted);
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.read {
+  color: var(--kt-ink);
+}
+/* As wide as the widest it will say, so a long name beside it never wraps differently. */
+.ago,
+.read {
+  display: grid;
+}
+.ago::before,
+.read::before,
+.ago::after,
+.read::after {
+  height: 0;
+  overflow: hidden;
+  content: attr(data-rest);
+  visibility: hidden;
+}
+.ago::after,
+.read::after {
+  content: attr(data-read);
+}
+.slide {
+  position: absolute;
+  /* From the months down: they are read with the rows, and the focus frame goes round both. */
+  inset: -20px calc(var(--ago) + var(--gap)) 0 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+.slide:focus-visible {
+  outline: 2px solid var(--kt-ink);
+  outline-offset: 6px;
+}
+.axis {
+  position: relative;
+  height: 20px;
+  margin-right: calc(var(--ago) + var(--gap));
+  color: var(--kt-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.axis span {
+  position: absolute;
+  white-space: nowrap;
+}
+.axis .week {
+  color: var(--kt-ink);
+}
+.more {
+  margin-top: 14px;
+  /* Clear of the bar at the top of the page when the list closes above it. */
+  scroll-margin: 72px 0;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--kt-ink);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.more:focus-visible {
+  outline: 2px solid var(--kt-ink);
+  outline-offset: 2px;
+}
+
+/* On a phone the lines take the whole width, and the age stands beside the name. */
+@media (max-width: 720px) {
+  .weeks {
+    --ago: 0px;
+    --gap: 0px;
+  }
+  .weeks li {
+    grid-template: auto auto / minmax(0, 1fr) auto;
+  }
+  .weeks b {
+    grid-column: 1;
+    padding-right: 16px;
+  }
+  .ago,
+  .read {
+    align-self: start;
+    text-align: right;
+  }
+  .layers {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+}

@@ -4,13 +4,12 @@ import json
 import logging
 import os
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -19,7 +18,7 @@ from app.models import (
     Comment,
     ShareChatLog,
 )
-from app.services import analytics_admin, graph, land, work_units
+from app.services import analytics_admin, graph, land, work_history, work_units
 from app.services.activity import log_activity
 from app.services.llm import get_provider
 from app.services.pin_utils import check_pin, hash_pin, needs_rehash
@@ -114,9 +113,21 @@ def _serialize_comment(c: Comment):
 
 
 # What the share page draws as charts, computed by the same service the analytics page
-# reads (one answer per question), scoped to the shared projects. A visit is not work,
-# so share views stay out of every series as they stay out of the feed.
-_NOT_WORK = ("share.viewed",)
+# reads (one answer per question), scoped to the shared projects. A visit is not work, and
+# neither is the alarm about work nobody has touched: counted, it would say a project that
+# has stood still for a week was updated today.
+_NOT_WORK = ("share.viewed", "task.sla_escalated")
+
+
+def _plain(value):
+    """Moments written out: the share assistant is handed this payload as JSON text."""
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if isinstance(value, dict):
+        return {k: _plain(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_plain(v) for v in value]
+    return value
 
 
 def _share_analytics(db: Session, projects: list[dict]) -> dict:
@@ -125,12 +136,14 @@ def _share_analytics(db: Session, projects: list[dict]) -> dict:
     projects = [p for p in projects if p["status"] == "active"]
     ids = [p["id"] for p in projects]
     if not ids:
-        return {"heatmap": [], "by_project": [], "status_trend": [], "burndown": [], "velocity": []}
+        return {"heatmap": [], "by_project": [], "pile": None, "burndown": [], "velocity": []}
+    now = datetime.now(UTC)
     series = analytics_admin.heatmap_by_project(db, ids, exclude_actions=_NOT_WORK)
     return {
         "heatmap": analytics_admin.heatmap(db, project_ids=ids, exclude_actions=_NOT_WORK),
         "by_project": [{"id": p["id"], "name": p["name"], "days": series[p["id"]]} for p in projects],
-        "status_trend": analytics_admin.status_trend(db, days=30, project_ids=ids),
+        # Is it getting done: the owner's own first answer about it (ADR-0184), for this work.
+        "pile": _plain({**work_history.pile_of(db, ids, now=now), "now": now}),
         "burndown": [
             {"project": p["name"], "cycle": p["active_cycle"]["name"], "days": analytics_admin.burndown(db, cid)}
             for p in projects
@@ -153,25 +166,6 @@ def _serialize_project(p: graph.ProjectView, db: Session, include_notes: bool):
     stats = graph.container_subtree_stats(db, p.id)
     total, done = stats.total_tasks, stats.done_tasks
     pressing = work_units.tally(db, tasks)
-
-    # How often each task has changed lately, for the terrain map: a task that keeps
-    # changing breathes on the page, one nobody has touched holds still. Counted in
-    # one query per project, from the same log the feed reads, visits excluded.
-    since = datetime.now(UTC) - timedelta(days=30)
-    recent_updates = (
-        dict(
-            db.query(ActivityLog.task_id, func.count(ActivityLog.id))
-            .filter(
-                ActivityLog.task_id.in_(task_ids),
-                ActivityLog.action.notin_(_NOT_WORK),
-                ActivityLog.created_at >= since,
-            )
-            .group_by(ActivityLog.task_id)
-            .all()
-        )
-        if task_ids
-        else {}
-    )
 
     project_labels = []
     seen_labels = set()
@@ -232,7 +226,6 @@ def _serialize_project(p: graph.ProjectView, db: Session, include_notes: bool):
                 "time_estimate": t.time_estimate,
                 "time_spent": t.time_spent,
                 "updated_at": t.updated_at.isoformat() if t.updated_at else None,
-                "recent_updates": recent_updates.get(t.id, 0),
                 "labels": t_labels,
                 "subtask_count": len(t_subtasks),
                 "subtasks": subtask_details,
