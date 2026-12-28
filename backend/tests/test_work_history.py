@@ -5,7 +5,8 @@ and the point at which each sentence stops being allowed.
 """
 
 import hashlib
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -16,7 +17,8 @@ from tests.factories import make_project, make_task
 
 NOW = datetime(2026, 12, 24, 20, 0, tzinfo=UTC)
 DAY = timedelta(days=1)
-START = NOW - DAYS * DAY
+#: Weeks are whole days: the last one ends with today, four hours from NOW.
+MIDNIGHT = datetime(2026, 12, 25, tzinfo=UTC)
 
 
 def p(born_ago, closed_ago=None, status=None):
@@ -27,7 +29,7 @@ def p(born_ago, closed_ago=None, status=None):
 
 
 def heap(pieces):
-    return pile(pieces, START)
+    return pile(pieces, NOW)
 
 
 class TestIsItPilingUp:
@@ -65,13 +67,38 @@ class TestIsItPilingUp:
 
     def test_a_young_log_starts_in_the_week_of_its_first_task(self):
         r = heap([p(80)] * 5)
-        # Day 102 of 182 lies in the week that starts on day 98.
-        assert r["from"] == START + 98 * DAY
+        # Eighty days ago lies in the twelfth week back from the end of today.
+        assert r["from"] == MIDNIGHT - 84 * DAY
         assert len(r["weeks"]) == 12 and r["open_before"] == 0
         assert r["first"] == NOW - 80 * DAY
 
     def test_a_log_a_few_days_old_still_shows_four_weeks(self):
         assert len(heap([p(2)] * 5)["weeks"]) == 4
+
+    def test_four_weeks_are_whole_days_whatever_the_hour(self):
+        """Twenty-eight dates and today is the last of them, so the sentence's day is one
+        that is counted from its first minute, and the day before it not at all."""
+        first = datetime(2026, 11, 27, tzinfo=UTC)
+        ago = [(NOW - first) / DAY, (NOW - first + timedelta(minutes=1)) / DAY]
+        for hour in (0, 9, 23):
+            now = NOW.replace(hour=hour)
+            shift = (NOW - now) / DAY
+            r = pile([p(a - shift) for a in ago] + [p(90)] * 5, now)
+            assert (r["recent_from"], r["recent"]["came_in"]) == (first, 1)
+            assert r["weeks"][-4]["came_in"] == 1 and r["weeks"][-5]["came_in"] == 1
+
+    def test_a_day_is_the_readers(self):
+        """Four in the morning on the 25th in Taipei: its four weeks begin on the 28th."""
+        taipei = ZoneInfo("Asia/Taipei")
+        r = pile([p(90)] * 5, NOW, taipei)
+        assert r["recent_from"].astimezone(taipei) == datetime(2026, 11, 28, tzinfo=taipei)
+        assert [w["to"].astimezone(taipei).day for w in r["weeks"][-3:]] == [11, 18, 25]
+
+    def test_a_week_keeps_its_days_when_the_clocks_change(self):
+        zone = ZoneInfo("America/Los_Angeles")
+        starts = [e.astimezone(zone) for e in work_history.week_ends(NOW, zone)]
+        assert len(starts) == 27 and {(s.hour, s.minute) for s in starts} == {(0, 0)}
+        assert {(b.date() - a.date()).days for a, b in zip(starts, starts[1:], strict=False)} == {7}
 
 
 class TestHowLongItTakes:
@@ -229,6 +256,17 @@ class TestReadingIt:
         r = work_history.read(db, now=NOW)
         assert (r["pile"]["tasks"], r["left_out"], r["time"]["tasks"]) == (1, 2, 1)
 
+    def test_the_stroke_of_midnight_is_the_new_day(self, db, project):
+        now = NOW + timedelta(hours=1, minutes=7, seconds=13, microseconds=77)
+        for back in range(28):
+            row = task(db, project, f"{back} days ago")
+            row.created_at = MIDNIGHT - (back + 1) * DAY
+        task(db, project, "just before").created_at = MIDNIGHT - 28 * DAY - timedelta(microseconds=1)
+        db.commit()
+        r = work_history.read(db, now=now)["pile"]
+        assert [w["came_in"] for w in r["weeks"][-5:]] == [1, 7, 7, 7, 7]
+        assert (r["recent"]["came_in"], r["open"]) == (28, 29)
+
     def test_a_reopened_task_is_open(self, db, project):
         row = task(db, project, "back again", closed=3)
         row.status = "todo"
@@ -302,6 +340,15 @@ class TestBothDoors:
         for part in ("pile", "time", "guess", "projects"):
             assert a[part].keys() == b[part].keys() if isinstance(a[part], dict) else a[part] == b[part]
         assert a["pile"]["open"] == b["pile"]["open"] == 1
+
+    def test_both_count_the_days_of_whoever_asks(self, client, project, read_key):
+        for tz_offset in (480, -480):
+            zone = timezone(timedelta(minutes=tz_offset))
+            for door, headers in (("/api", {}), ("/api/v1", read_key)):
+                r = client.get(f"{door}/analytics/work-history?tz_offset={tz_offset}", headers=headers).json()["pile"]
+                since = datetime.fromisoformat(r["recent_from"]).astimezone(zone)
+                assert (since.hour, since.minute) == (0, 0)
+                assert (datetime.now(zone).date() - since.date()).days == 27
 
     def test_and_the_same_refusal(self, client, read_key):
         a = client.get("/api/analytics/work-history?project_id=nope")

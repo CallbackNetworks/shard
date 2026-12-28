@@ -24,9 +24,9 @@ export function weekSaid(week, t, lang) {
   })
 }
 
-export function pileWords(pile, { t, lang, since }) {
+export function pileWords(pile, { t, lang }) {
   if (pile.state === 'empty') return EMPTY(t)
-  const { came_in: came, finished, failed } = pile.recent
+  const { came_in: came, finished, failed } = pile.recent, since = pile.recent_from
   const title = () => {
     if (!pile.finished && !pile.failed) return t('analytics.pile.unfinished', { count: pile.tasks })
     if (pile.state === 'few') return t(pile.failed ? 'analytics.pile.fewFailed' : 'analytics.pile.few', { count: pile.tasks, finished: pile.finished, failed: pile.failed })

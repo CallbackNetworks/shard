@@ -86,6 +86,8 @@ formula is written as text, because a spreadsheet would run it.
   `utils/workUnits.js`. A link that says 41 has to open 41 rows, so change both.
 - SQLite sends a time without a zone, which a browser takes for local time. The client reads
   it as UTC when it works out an age. At the edge of a month that is one task more or less.
+- The weeks were 26 times 168 hours back from the moment of reading. They are whole days of the
+  reader's since the note in ADR-0199, so "since Dec 1" is all of Dec 1.
 - An instance that recorded few finish dates sees little here until it has some, and the
   page says that instead of drawing it.
 - `burndown` and `cycle-burndown` still date a finished task by `updated_at`, so editing one

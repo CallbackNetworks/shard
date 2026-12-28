@@ -154,7 +154,7 @@ def _share_analytics(db: Session, projects: list[dict], news: list[share_changes
         "heatmap": [{"date": day, "count": year[day]} for day in sorted(year)],
         "by_project": [{"id": p["id"], "name": p["name"], "days": series[p["id"]]} for p in projects],
         # Is it getting done: the owner's own first answer about it (ADR-0184), for this work.
-        "pile": _plain({**work_history.pile_of(db, ids, now=now), "now": now}),
+        "pile": _plain({**work_history.pile_of(db, ids, now=now, zone=zone), "now": now}),
         "sprints": [
             {"id": p["id"], "project": p["name"], "name": p["active_cycle"]["name"], **facts}
             for p in projects

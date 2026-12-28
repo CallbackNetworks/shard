@@ -37,6 +37,9 @@ which `docker compose up -d --build` on its own does not — see
   and an automatic escalation no longer count.
 - On a phone too narrow for the names of all the sections, the bar of a share page shows the
   one being read and opens the rest. A name is no longer cut.
+- **"Is it piling up" counts whole days** (ADR-0199), on the Analytics page and on a share
+  page. "Since Dec 1" is all of Dec 1, so it no longer misses a task that Activity lists for
+  that day. `work-history` takes `tz_offset` and says where the four weeks begin (`recent_from`).
 - On the Analytics page, pressing anywhere else or Escape lets go of the week being read.
 - **Ask is on the top line of a share page at every width** (ADR-0196). The button that
   floated at the bottom right of a phone, over the ends of rows, is gone; once the top of

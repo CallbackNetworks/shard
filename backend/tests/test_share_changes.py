@@ -1,6 +1,6 @@
 """What a share link says changed lately, and what it says of a sprint (ADR-0198)."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -191,6 +191,27 @@ def test_the_pictures_count_what_activity_lists(client, db, sample_project):
         [row] = body["analytics"]["by_project"]
         for picture in (body["analytics"]["heatmap"], row["days"]):
             assert {d["date"]: d["count"] for d in picture} == {day: listed.count(day) for day in listed}
+
+
+def test_the_four_weeks_are_the_days_activity_lists(client, db, sample_project):
+    """Work on either side of the reader's first midnight: "since Dec 1" counts all of Dec 1
+    and nothing of Nov 30, whatever the hour is now."""
+    for name in ("Asia/Taipei", "America/Los_Angeles"):
+        zone = ZoneInfo(name)
+        first = datetime.now(zone).date() - timedelta(days=27)
+        midnight = datetime.combine(first, time(), zone).astimezone(UTC)
+        project = make_project(db, name=name)
+        for title, minutes in (("in", 1), ("out", -1)):
+            _task(db, project, title, status="todo").created_at = midnight + timedelta(minutes=minutes)
+            done = _task(db, project, f"{title}, done", days_ago=90, status="done")
+            _moved(db, done, project, "done", days_ago=(NOW - midnight) / timedelta(days=1) - minutes / 1440)
+        db.commit()
+        body = client.get(f"/share/node/{project.share_token}", params={"tz": name}).json()
+        pile, since = body["analytics"]["pile"], first.isoformat()
+        assert datetime.fromisoformat(pile["recent_from"]) == midnight
+        listed = [e["kind"] for e in body["changes"]["events"] if e["day"] >= since]
+        assert sorted(listed) == ["created", "done"]
+        assert pile["recent"] == {"came_in": 1, "finished": 1, "failed": 0}
 
 
 def test_a_page_behind_a_pin_is_told_the_same_days(client, db, sample_project):

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import useSlide from '../analytics/useSlide'
 import useWidth from '../../hooks/useWidth'
 import { monthStarts, roomFor } from '../../utils/workHistory'
+import { DAY } from '../../utils/readerDay'
 import { WEEKS, agoSaid, projectWeeks, weekSpan } from '../../utils/projectWeeks'
 import { useShareT } from './shareLang'
 import WeekLayers from './WeekLayers'
@@ -40,13 +41,14 @@ export default function ProjectWeeks({ projects, count = WEEKS, narrow }) {
       : `${span(at)}: ${shown.filter(r => r.weeks[at]).map(r => `${r.name}, ${said(r, at)}`).join('; ') || updates(0)}`,
     find: v => Math.min(count - 1, Math.max(0, Math.floor(v * count))),
   })
-  const from = now - count * 7 * 86400000
-  const place = time => (time - from) / (now - from) * width
+  // The end of today, as in the pile above: a month begins at the same place in both.
+  const end = new Date(now).setHours(24, 0, 0, 0), from = end - count * 7 * DAY
+  const place = time => (time - from) / (end - from) * width
   return (
     <div className={s.weeks} style={{ '--of': roomFor(count, narrow) }}>
       <div ref={axis} className={s.axis} aria-hidden="true">
         {at == null
-          ? monthStarts(from, now, narrow ? 3 : 7).filter(time => place(time) < width - 30).map(time => <span key={time} style={{ left: place(time) }}>{new Date(time).toLocaleDateString(lang, { month: 'short' })}</span>)
+          ? monthStarts(from, end, narrow ? 3 : 7).filter(time => place(time) < width - 30).map(time => <span key={time} style={{ left: place(time) }}>{new Date(time).toLocaleDateString(lang, { month: 'short' })}</span>)
           : <span className={s.week} style={at < count / 2 ? { left: `${at / count * 100}%` } : { right: `${100 - (at + 1) / count * 100}%` }}>{span(at)}</span>}
       </div>
       <div className={s.rows}>

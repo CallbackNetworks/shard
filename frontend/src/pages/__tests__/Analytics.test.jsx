@@ -16,7 +16,7 @@ const weeks = (n, last = {}) => Array.from({ length: n }, (_, i) => ({ to: ago((
 const project = (id, name, extra = {}) => ({ id, name, open: 3, finished: 4, past_month: 1, inside: [], recent: { came_in: 2, finished: 1, failed: 0 }, ...extra })
 const report = (parts = {}) => ({
   from: ago(182), now: NOW, project: null, left_out: 0,
-  pile: { state: 'up', tasks: 90, open: 35, finished: 55, failed: 0, net: 4, recent: { came_in: 8, finished: 4, failed: 0 }, from: ago(182), open_before: 9, first: null, weeks: weeks(26), ...parts.pile },
+  pile: { state: 'up', tasks: 90, open: 35, finished: 55, failed: 0, net: 4, recent: { came_in: 8, finished: 4, failed: 0 }, recent_from: ago(27.3), from: ago(182), open_before: 9, first: null, weeks: weeks(26), ...parts.pile },
   time: {
     state: 'stale', tasks: 90, finished: 55, open: 35, past_month: 20, oldest_open: 170, far: 182, share: 0.6, half: 12, share_month: 0.55, later: 0.1,
     curve: [{ age: 0, share: 0, open_past: 35 }, { age: 7, share: 0.4, open_past: 30 }, { age: 30, share: 0.55, open_past: 20 }, { age: 182, share: 0.6, open_past: 0 }],
