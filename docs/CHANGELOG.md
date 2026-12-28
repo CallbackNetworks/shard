@@ -31,8 +31,12 @@ which `docker compose up -d --build` on its own does not — see
   They replace the burndown and velocity charts.
 - The top of a share page says that no task is past its due date only when a task has one.
 - **The year of days on a share page holds still**, its month names keep apart on a phone,
-  and it says the same numbers at every width. An automatic escalation no longer counts as
-  an update there.
+  and it says the same numbers at every width. A finger or the arrow keys read a day off it.
+- **Updates on a share page are counted from what Activity lists** (ADR-0199): work still on
+  the link, a task once a day, by the visitor's own days. A deleted task, a new title or date
+  and an automatic escalation no longer count.
+- On a phone too narrow for the names of all the sections, the bar of a share page shows the
+  one being read and opens the rest. A name is no longer cut.
 - On the Analytics page, pressing anywhere else or Escape lets go of the week being read.
 - **Ask is on the top line of a share page at every width** (ADR-0196). The button that
   floated at the bottom right of a phone, over the ends of rows, is gone; once the top of

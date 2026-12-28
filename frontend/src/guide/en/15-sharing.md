@@ -47,6 +47,7 @@ follow one another down the page):
   shown only when it has something to show.
 - **Activity** — by day, which tasks were finished, failed, were started, were put back or
   are new, and which were commented on if you allow guest notes. It does not say who did it.
+  The updates counted in Analytics are these, each task once a day, in the visitor's own days.
 
 Decisions are on the public page for a reason. The one person most likely to ask
 "why is it like this?" is the person who was not in the room, and that is exactly
@@ -56,7 +57,8 @@ The page is read in the visitor's language, not yours, and they can switch it at
 top.
 
 There is also a read-only assistant: **Ask**, at the end of the top line, and at the
-end of the bar of sections once the top has scrolled away. It can answer questions about
+end of the bar of sections once the top has scrolled away. On a narrow phone that bar shows
+only the section being read; tap it for the others. The assistant can answer questions about
 the project, and it can only see what the page already shows. It cannot create
 anything.
 

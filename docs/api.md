@@ -1087,6 +1087,10 @@ The **page** a visitor opens is `/share/n/{token}` — a different path on purpo
 serves the page and fetches this endpoint; if the two shared a path the app would answer its
 own request with `index.html` (ADR-0071).
 
+`?tz=` is the name of the reader's time zone (`Asia/Taipei`), for the days in `changes`,
+`by_project` and `heatmap`. Without it, or with a name the server does not know, they are days
+in UTC. `POST …/verify` and `POST …/chat` take it too.
+
 If the identity has a PIN set and no valid session cookie, returns a partial response with `meta.requires_pin: true`.
 
 If the share link has expired, returns `410 Gone`.
@@ -1115,7 +1119,7 @@ If the share link has expired, returns `410 Gone`.
   ],
   "land": { "basis": "due", "start": 1780000000000 },
   "changes": {
-    "events": [{ "at": "ISO 8601", "kind": "done", "id": "uuid", "title": "string", "project_id": "uuid" }],
+    "events": [{ "at": "ISO 8601", "day": "2026-12-14", "kind": "done", "id": "uuid", "title": "string", "project_id": "uuid" }],
     "cut": false
   },
   "analytics": {
@@ -1132,9 +1136,13 @@ If the share link has expired, returns `410 Gone`.
 }
 ```
 
-`changes` is what became of the work, newest first, 80 at most (`cut` says there was more).
+`changes` is what became of the work, newest first, 80 at most (`cut` says there was more). A
+task is in it once per `day` of the reader's, under where that day left it.
 `kind` is `todo`, `in_progress`, `done`, `failed`, `created` or `commented`, the last only when
 guest notes are on. It names tasks still on the link, and never who made the change (ADR-0198).
+`by_project` (182 days, `[{ "id", "name", "days": [{ "date", "count" }] }]`) and `heatmap` (365
+days, `[{ "date", "count" }]`) count that same list before it is cut, so a day in them is the
+day Activity shows (ADR-0199).
 A sprint's `start` is a date, or a moment when no date was set; `end` may be `null`.
 
 `decisions` carries the project's decision records with their supersession chain and the

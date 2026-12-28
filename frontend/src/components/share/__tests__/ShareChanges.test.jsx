@@ -2,8 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import ShareChanges from '../ShareChanges'
 
-const at = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return d.toISOString() }
-const event = (ago, kind, title, project_id = 'p1') => ({ at: at(ago), kind, id: `${ago}-${title}`, title, project_id })
+// The reader's own day, as the server writes it down.
+const on = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
+const event = (ago, kind, title, project_id = 'p1') => ({ day: on(ago), kind, id: `${ago}-${title}`, title, project_id })
 const many = (ago, n, kind = 'created') => Array.from({ length: n }, (_, i) => event(ago, kind, `Task ${ago}-${i}`))
 const one = [{ id: 'p1', name: 'Relay' }], two = [...one, { id: 'p2', name: 'Beacon' }]
 const show = (events, { cut = false, projects = one } = {}) => render(<ShareChanges changes={{ events, cut }} projects={projects} />)
@@ -46,6 +47,18 @@ describe('ShareChanges', () => {
     expect(days()).toHaveLength(8)
     fireEvent.click(screen.getByRole('button', { name: 'Show less' }))
     expect(days()).toHaveLength(3)
+  })
+
+  it('says that there is more only at the end of a list that was cut', () => {
+    const news = [1, 2, 3, 4, 5].flatMap(d => many(d, 4)), more = 'Earlier changes are not listed.'
+    const { unmount } = show(news, { cut: true })
+    expect(screen.queryByText(more)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show earlier' }))
+    expect(screen.getByText(more)).toBeTruthy()
+    unmount()
+    show(news)
+    fireEvent.click(screen.getByRole('button', { name: 'Show earlier' }))
+    expect(screen.queryByText(more)).toBeNull()
   })
 })
 

@@ -74,7 +74,7 @@ describe('ShareChatWidget', () => {
     await waitFor(() => expect(screen.getByText('The project is on track.')).toBeTruthy())
 
     expect(global.fetch).toHaveBeenCalledWith(
-      '/share/node/tok123/chat',
+      expect.stringMatching(/^\/share\/node\/tok123\/chat\?tz=.+/),
       expect.objectContaining({ method: 'POST', credentials: 'include' })
     )
   })

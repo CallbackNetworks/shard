@@ -39,7 +39,8 @@ top, and the bar of sections carries Ask from there, pinned to the bar's right e
   the box's own close (`pointer: coarse`, or a window up to 768 wide). The words do not
   move for it.
 - When the names in the bar do not fit, Ask keeps its place, with ground of its own, and
-  the name running under it fades out (`is-over`, measured by `ShareScrollNav`).
+  the name running under it fades out (`is-over`, measured by `ShareScrollNav`). ADR-0199
+  replaces that: a bar too narrow for its names holds one, and opens the rest.
 - Closing the box gives the keyboard back to whatever opened it.
 
 ### 2. A panel keeps a strip at its top

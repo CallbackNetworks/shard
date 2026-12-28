@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
+import { readerDay } from '../../../utils/readerDay'
 import ActivityStrip, { monthLabels, streak, stripWeeks } from '../ActivityStrip'
 
 const TODAY = new Date('2026-11-19T12:00:00Z')
@@ -69,29 +70,77 @@ describe('monthLabels', () => {
 })
 
 describe('ActivityStrip', () => {
-  it('reads the total out', () => {
-    render(<ActivityStrip data={[{ date: day(1), count: 4 }, { date: day(2), count: 3 }]} />)
-    expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/^7 updates/)
+  const at = n => new Date((readerDay(Date.now()) - n) * 86400000).toISOString().slice(0, 10)
+  const strip = () => screen.getByRole('slider')
+  const said = () => strip().getAttribute('aria-valuetext').replaceAll('\u00a0', ' ')
+  const dated = n => new Date(`${at(n)}T00:00:00Z`).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+
+  it('sums itself up in the line above it', () => {
+    const { container } = render(<ActivityStrip data={[{ date: at(1), count: 4 }, { date: at(3), count: 3 }]} />)
+    expect(said()).toBe('7 updates, 7 in the last 30 days.')
+    expect(container.querySelector('p span').textContent.replaceAll('\u00a0', ' ')).toBe(said())
   })
 
   it('does not call one day a row of days', () => {
-    const at = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10)
-    const label = data => render(<ActivityStrip data={data} />).container.querySelector('svg').getAttribute('aria-label')
-    expect(label([{ date: at(0), count: 2 }])).not.toMatch(/in a row/)
-    expect(label([{ date: at(0), count: 2 }, { date: at(1), count: 1 }])).toMatch(/2 days in a row/)
+    const { unmount } = render(<ActivityStrip data={[{ date: at(0), count: 2 }]} />)
+    expect(said()).not.toMatch(/in a row/)
+    unmount()
+    render(<ActivityStrip data={[{ date: at(0), count: 2 }, { date: at(1), count: 1 }]} />)
+    expect(said()).toMatch(/2 days in a row/)
   })
 
   it('says the same numbers at every width', () => {
-    const at = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10)
     // One busy day 40 weeks back, which a phone has no room to draw.
     const data = [{ date: at(280), count: 9 }, { date: at(3), count: 2 }]
-    const label = width => render(<ActivityStrip data={data} width={width} />).container.querySelector('svg').getAttribute('aria-label')
-    expect(label(380)).toBe(label(720))
-    expect(label(380)).toMatch(/^11 updates/)
+    const { rerender } = render(<ActivityStrip data={data} width={380} />)
+    const narrow = said()
+    rerender(<ActivityStrip data={data} width={720} />)
+    expect(said()).toBe(narrow)
+    expect(narrow).toMatch(/^11 updates/)
+  })
+
+  it('reads a day at a time: up and down a day, left and right a week', () => {
+    render(<ActivityStrip data={[{ date: at(0), count: 1 }, { date: at(1), count: 2 }, { date: at(8), count: 3 }]} />)
+    fireEvent.keyDown(strip(), { key: 'ArrowLeft' })
+    expect(said()).toBe(`${dated(0)}: 1 update.`)
+    fireEvent.keyDown(strip(), { key: 'ArrowUp' })
+    expect(said()).toBe(`${dated(1)}: 2 updates.`)
+    fireEvent.keyDown(strip(), { key: 'ArrowLeft' })
+    expect(said()).toBe(`${dated(8)}: 3 updates.`)
+    fireEvent.keyDown(strip(), { key: 'Escape' })
+    expect(said()).toMatch(/^6 updates/)
+  })
+
+  it('reads the day under a finger, and keeps it when the finger lifts', () => {
+    render(<ActivityStrip data={[{ date: at(0), count: 5 }]} />)
+    strip().getBoundingClientRect = () => ({ left: 0, top: 0, width: 700, height: 100 })
+    fireEvent.pointerDown(strip(), { clientX: 699, clientY: 99, pointerType: 'touch' })
+    fireEvent.pointerLeave(strip(), { pointerType: 'touch' })
+    expect(said()).toBe(`${dated(0)}: 5 updates.`)
+    fireEvent.pointerDown(document.body)
+    expect(said()).toMatch(/^5 updates/)
+  })
+
+  it('stays on the day it reads when the width changes, and lets go of one no longer drawn', () => {
+    const data = [{ date: at(8), count: 3 }], wide = <ActivityStrip data={data} width={720} />
+    const { rerender } = render(wide)
+    for (const key of ['ArrowLeft', 'ArrowLeft', 'ArrowUp']) fireEvent.keyDown(strip(), { key })
+    expect(said()).toBe(`${dated(8)}: 3 updates.`)
+    rerender(<ActivityStrip data={data} width={380} />)
+    expect(said()).toBe(`${dated(8)}: 3 updates.`)
+    rerender(wide)
+    fireEvent.keyDown(strip(), { key: 'Home' })
+    expect(said()).toMatch(/: 0 updates\.$/)
+    rerender(<ActivityStrip data={data} width={380} />)
+    expect(said()).toMatch(/^3 updates/)
+  })
+
+  it('draws a day tall enough for a finger on a phone', () => {
+    const { container } = render(<ActivityStrip width={350} />)
+    expect(Number(container.querySelector('rect[fill-opacity]').getAttribute('height'))).toBeGreaterThanOrEqual(15)
   })
 
   it('keeps a single update quiet, however little else there is', () => {
-    const at = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10)
     const inks = count => [...render(<ActivityStrip data={[{ date: at(1), count }]} />).container.querySelectorAll('rect[fill-opacity]')].map(r => Number(r.getAttribute('fill-opacity')))
     expect(Math.max(...inks(1))).toBeLessThan(0.4)
     expect(Math.max(...inks(4))).toBe(1)
