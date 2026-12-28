@@ -1,17 +1,25 @@
 import ActivityStrip from '../charts/ActivityStrip'
-import BurndownChart from '../charts/BurndownChart'
-import VelocityChart from '../charts/VelocityChart'
 import ProjectWeeks from './ProjectWeeks'
 import SharePile from './SharePile'
+import ShareSprints from './ShareSprints'
 import { hasPile } from '../../utils/workHistory'
 import { projectWeeks } from '../../utils/projectWeeks'
 import now from './SharePanel.module.css'
 import s from './ShareAnalytics.module.css'
 import { useShareT } from './shareLang'
 
-// A chart earns its panel by showing a change. A pile nothing was added to or taken
-// from, a burndown whose line never moved, a velocity of one cycle: each is
-// a flat line that only looks like information.
+// A project's sprints: the one under way, and the ones before it once there is something
+// to hold them against. One finished sprint alone is a bar on a scale of its own.
+function sprintRows(burndown, velocity) {
+  const current = new Map(burndown.filter(b => b.days.length).map(b => [b.id, b]))
+  const past = new Map(velocity.map(v => [v.id, v]))
+  return [...new Set([...current.keys(), ...past.keys()])]
+    .map(id => ({ id, project: (current.get(id) || past.get(id)).project, current: current.get(id), past: past.get(id)?.cycles || [] }))
+    .filter(r => r.current || r.past.length > 1)
+}
+
+// A chart earns its panel by showing a change: a pile nothing was added to or taken from
+// is a flat line that only looks like information.
 function charted(a) {
   const { heatmap = [], burndown = [], velocity = [] } = a || {}
   const pile = a?.pile && hasPile(a.pile) && a.pile.weeks.some(w => w.came_in || w.finished || w.failed) ? a.pile : null
@@ -20,8 +28,7 @@ function charted(a) {
   return {
     heatmap: heatmap.some(d => d.count > 0) ? heatmap : [],
     pile, count,
-    burndown: burndown.filter(b => b.days.length >= 3 && b.days.some(d => d.remaining !== b.days[0].remaining)),
-    velocity: velocity.filter(v => v.cycles.length >= 2),
+    sprints: sprintRows(burndown, velocity),
     // One project's weeks are the strip's.
     projects: projectWeeks(a?.by_project || [], Date.now(), count).rows.length > 1 ? a.by_project : [],
   }
@@ -32,7 +39,7 @@ function charted(a) {
 export function hasAnalytics(a) {
   if (!a) return false
   const c = charted(a)
-  return c.pile != null || c.heatmap.length > 0 || c.burndown.length > 0 || c.velocity.length > 0
+  return c.pile != null || c.heatmap.length > 0 || c.sprints.length > 0
 }
 
 function Panel({ title, wide, children }) {
@@ -49,7 +56,7 @@ function Panel({ title, wide, children }) {
 export default function ShareAnalytics({ analytics, bp }) {
   const { t } = useShareT()
   const mobile = bp === 'mobile'
-  const { heatmap, pile, count, burndown, velocity, projects } = charted(analytics)
+  const { heatmap, pile, count, sprints, projects } = charted(analytics)
 
   return (
     <div className={s.grid}>
@@ -71,17 +78,11 @@ export default function ShareAnalytics({ analytics, bp }) {
         </Panel>
       )}
 
-      {burndown.map(b => (
-        <Panel key={`${b.project}-${b.cycle}`} title={t('share.analytics.burndown', { project: b.project, cycle: b.cycle })}>
-          <BurndownChart data={b.days} />
+      {sprints.length > 0 && (
+        <Panel title={t('share.analytics.sprints')} wide>
+          <ShareSprints rows={sprints} narrow={mobile} />
         </Panel>
-      ))}
-
-      {velocity.map(v => (
-        <Panel key={v.project} title={t('share.analytics.velocity', { project: v.project })}>
-          <VelocityChart data={v.cycles} />
-        </Panel>
-      ))}
+      )}
     </div>
   )
 }

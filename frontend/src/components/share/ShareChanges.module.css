@@ -1,0 +1,108 @@
+/* What changed lately: a day, what happened on it, and to which tasks. */
+.changes section {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  padding: 18px 0;
+  border-top: 1px solid var(--kt-line);
+}
+.changes h3 {
+  margin: 0;
+  color: var(--kt-ink);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+.changes dl,
+.changes dd,
+.changes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.group {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+}
+.group + .group {
+  margin-top: 12px;
+}
+.group dt {
+  color: var(--kt-muted);
+  font-size: 15px;
+  line-height: 24px;
+}
+.group[data-kind='failed'] dt {
+  color: var(--kt-failed);
+}
+.group li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 220px);
+  column-gap: 24px;
+  color: var(--kt-ink);
+  font-size: 16px;
+  line-height: 24px;
+}
+.group[data-alone] li {
+  grid-template-columns: minmax(0, 1fr);
+}
+.group li + li {
+  margin-top: 4px;
+}
+.group li span {
+  overflow-wrap: anywhere;
+}
+.group small {
+  color: var(--kt-muted);
+  font-size: 14px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+.changes button {
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--kt-ink);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  /* Clear of the bar at the top of the page when the list closes above it. */
+  scroll-margin: 72px 0;
+  cursor: pointer;
+}
+.changes dd button {
+  padding: 4px 0;
+  color: var(--kt-muted);
+}
+.changes button:hover {
+  color: var(--kt-ink);
+}
+.changes button:focus-visible {
+  outline: 2px solid var(--kt-ink);
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .changes section {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 10px;
+  }
+  .group {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  .group li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .group + .group {
+    margin-top: 20px;
+  }
+  .group li + li {
+    margin-top: 10px;
+  }
+  .group small {
+    line-height: 20px;
+  }
+  .changes dd button {
+    padding: 12px 0;
+  }
+}

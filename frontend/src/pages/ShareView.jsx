@@ -10,7 +10,7 @@ import ShareScrollNav, { SECTIONS } from '../components/share/ShareScrollNav'
 import ShareWork from '../components/share/ShareWork'
 import ShareDecisions from '../components/share/ShareDecisions'
 import ShareStructure, { readStructure } from '../components/share/ShareStructure'
-import ShareActivityFeed, { publicActivity } from '../components/share/ShareActivityFeed'
+import ShareChanges from '../components/share/ShareChanges'
 import SharePinGate from '../components/share/SharePinGate'
 import ShareChatWidget from '../components/share/ShareChatWidget'
 import ShareFooter from '../components/share/ShareFooter'
@@ -164,7 +164,7 @@ function SharePage() {
     total_projects: 0, total_tasks: 0, done_tasks: 0,
     overdue_tasks: 0, overall_progress: 0, total_decisions: 0, accepted_decisions: 0,
   }
-  const recentActivity = effectiveData?.recent_activity || []
+  const changes = effectiveData?.changes
   const analytics = effectiveData?.analytics
   const meta = effectiveData?.meta || {}
   const color = identity?.color || 'var(--kt-hit, #f5f6f7)'
@@ -179,6 +179,7 @@ function SharePage() {
     if (s.key === 'decisions') return summary.total_decisions > 0
     if (s.key === 'graph') return hasGraph
     if (s.key === 'analytics') return hasAnalytics(analytics)
+    if (s.key === 'activity') return changes?.events.length > 0
     return true
   })
 
@@ -218,9 +219,9 @@ function SharePage() {
       title: t('share.section.decisions'), count: summary.total_decisions, blurb: t('share.section.decisionsBlurb'),
       body: <ShareDecisions projects={projects} />,
     },
-    activity: publicActivity(recentActivity).length > 0 && {
+    activity: changes?.events.length > 0 && {
       title: t('share.section.activity'), blurb: t('share.section.activityBlurb'),
-      body: <ShareActivityFeed activity={recentActivity} projects={projects} />,
+      body: <ShareChanges changes={changes} projects={projects} />,
     },
   }
   const order = ['decisions', 'graph', 'analytics', 'activity'].filter(k => bodies[k])
