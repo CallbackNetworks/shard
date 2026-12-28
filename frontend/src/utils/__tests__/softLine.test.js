@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { softLine } from '../softLine'
+import { softLayers, softLine } from '../softLine'
 
 const numbers = path => path.split(/[MLC]/).filter(Boolean).map(part => part.trim().split(' ').map(Number))
 
@@ -20,5 +20,24 @@ describe('softLine', () => {
 
   it('draws nothing, a point or a straight line when that is all there is', () => {
     expect([softLine([]), softLine([[1, 2]]), softLine([[0, 0], [5, 5]])]).toEqual(['', 'M1.0 2.0', 'M0.0 0.0L5.0 5.0'])
+  })
+})
+
+describe('softLayers', () => {
+  const across = ys => ys.map((y, i) => [i * 10, y])
+  // They meet at the two points in the middle, and on its own the lower one would bulge above the upper on the way.
+  const top = across([40, 40, 15, 0]), low = across([55, 40, 15, 15])
+
+  it('leaves the top line as it is, and every line on its values', () => {
+    const [first, second] = softLayers([top, low])
+    expect(first).toBe(softLine(top))
+    expect(numbers(second).map(p => p.slice(-2))).toEqual(low)
+  })
+
+  it('never lets a line cross the one above it', () => {
+    const over = (a, b) => numbers(a).some((p, i) => p.some((n, k) => k % 2 && n > numbers(b)[i][k] + 0.11))
+    const [first, second] = softLayers([top, low])
+    expect(over(first, softLine(low))).toBe(true)
+    expect(over(first, second)).toBe(false)
   })
 })

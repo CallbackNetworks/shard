@@ -1540,6 +1540,7 @@
   "share.analytics.pile": "未完成的工作",
   "share.analytics.projects": "各專案的更新",
   "share.weeks.chart": "逐週的更新",
+  "share.weeks.read": "{{count}} 天共 {{n}} 次",
   "share.weeks.more": "再顯示 {{count}} 個專案",
   "share.weeks.less": "收合",
   "share.analytics.burndown": "燃盡圖 · {{project}} / {{cycle}}",

@@ -4,17 +4,17 @@ import useWidth from '../../hooks/useWidth'
 import { monthStarts } from '../../utils/workHistory'
 import { WEEKS, agoSaid, projectWeeks, weekSpan } from '../../utils/projectWeeks'
 import { useShareT } from './shareLang'
+import WeekLayers from './WeekLayers'
 import s from './ProjectWeeks.module.css'
 
-const TALL = 22
 /** More rows than this wait behind one line. */
 const ROWS = 8
 
 /**
  * Which projects are moving and which have gone quiet (ADR-0197): a row each, the one
- * updated last first, a bar for every week it was updated in, and how long ago the last
- * one was. All the rows are on one scale, and every week stands under the same week of the
- * pile above. A week read off shows its count in every row.
+ * updated last first, how often it was updated week by week, and how long ago the last one
+ * was. All the rows are on one scale, and every week stands under the same week of the pile
+ * above. A week read off says in every row how many updates it had and over how many days.
  */
 export default function ProjectWeeks({ projects, narrow }) {
   const { t, lang } = useShareT()
@@ -32,11 +32,12 @@ export default function ProjectWeeks({ projects, narrow }) {
   const long = rows.length > ROWS + 1, shown = long && !all ? rows.slice(0, ROWS) : rows
   const span = week => weekSpan(week, now).map(d => d.toLocaleDateString(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' })).join(' – ')
   const updates = count => t('share.chart.updates', { count })
+  const said = (row, week) => (row.weeks[week] > 1 ? t('share.weeks.read', { count: row.active[week], n: row.weeks[week] }) : updates(row.weeks[week]))
   const slide = useSlide({
     at, steps: WEEKS, onAt: setAt, name: t('share.weeks.chart'),
     words: at == null
       ? shown.map(r => `${r.name}: ${agoSaid(r.ago, lang)}`).join(', ')
-      : `${span(at)}: ${shown.filter(r => r.weeks[at]).map(r => `${r.name}, ${updates(r.weeks[at])}`).join('; ') || updates(0)}`,
+      : `${span(at)}: ${shown.filter(r => r.weeks[at]).map(r => `${r.name}, ${said(r, at)}`).join('; ') || updates(0)}`,
     find: v => Math.min(WEEKS - 1, Math.max(0, Math.floor(v * WEEKS))),
   })
   const from = now - WEEKS * 7 * 86400000
@@ -53,10 +54,8 @@ export default function ProjectWeeks({ projects, narrow }) {
           {shown.map(r => (
             <li key={r.id}>
               <b>{r.name}</b>
-              <span className={s.bars} aria-hidden="true">
-                {r.weeks.map((n, i) => <i key={i} data-at={at == null ? undefined : at === i ? 'on' : 'off'} style={n ? { height: Math.max(2, Math.round(n / most * TALL)) } : undefined} />)}
-              </span>
-              <span className={at != null ? s.read : s.ago} data-rest={agoSaid(r.ago, lang)} data-read={updates(Math.max(...r.weeks))}><span>{at == null ? agoSaid(r.ago, lang) : r.weeks[at] ? updates(r.weeks[at]) : ''}</span></span>
+              <WeekLayers row={r} most={most} width={width} at={at} />
+              <span className={at != null ? s.read : s.ago} data-rest={agoSaid(r.ago, lang)} data-read={r.weeks.map((_, week) => said(r, week)).reduce((a, b) => (b.length > a.length ? b : a))}><span>{at == null ? agoSaid(r.ago, lang) : r.weeks[at] ? said(r, at) : ''}</span></span>
             </li>
           ))}
         </ul>

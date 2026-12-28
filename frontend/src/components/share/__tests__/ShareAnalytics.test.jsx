@@ -48,9 +48,9 @@ describe('ShareAnalytics', () => {
     render(<ShareAnalytics analytics={{ by_project: named(2, i => [day(0, i + 1)]) }} bp="desktop" />)
     const weeks = screen.getByRole('slider', { name: 'Updates, week by week' })
     fireEvent.keyDown(weeks, { key: 'ArrowLeft' })
-    expect(screen.getByText('2 updates')).toBeTruthy()
+    expect(screen.getByText('2 in 1 day')).toBeTruthy()
     expect(fireEvent.keyDown(weeks, { key: 'Escape' })).toBe(false)
-    expect(screen.queryByText('2 updates')).toBeNull()
+    expect(screen.queryByText('2 in 1 day')).toBeNull()
     // Nothing held: the key is the panel's.
     expect(fireEvent.keyDown(weeks, { key: 'Escape' })).toBe(true)
   })
@@ -59,13 +59,13 @@ describe('ShareAnalytics', () => {
     render(<ShareAnalytics analytics={{ by_project: named(2, i => [day(0, i + 1)]) }} bp="desktop" />)
     const weeks = screen.getByRole('slider')
     weeks.getBoundingClientRect = () => ({ left: 0, width: 260 })
-    const reads = () => { fireEvent.pointerMove(weeks, { clientX: 255, pointerType: 'touch' }); return screen.queryByText('2 updates') }
+    const reads = () => { fireEvent.pointerMove(weeks, { clientX: 255, pointerType: 'touch' }); return screen.queryByText('2 in 1 day') }
     expect(reads()).toBeTruthy()
     fireEvent.pointerDown(screen.getByText('Updates by project'))
-    expect(screen.queryByText('2 updates')).toBeNull()
+    expect(screen.queryByText('2 in 1 day')).toBeNull()
     expect(reads()).toBeTruthy()
     expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(false)
-    expect(screen.queryByText('2 updates')).toBeNull()
+    expect(screen.queryByText('2 in 1 day')).toBeNull()
     expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true)
   })
 

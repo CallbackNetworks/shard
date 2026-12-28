@@ -1539,6 +1539,8 @@
   "share.analytics.pile": "Unfinished work",
   "share.analytics.projects": "Updates by project",
   "share.weeks.chart": "Updates, week by week",
+  "share.weeks.read_one": "{{n}} in {{count}} day",
+  "share.weeks.read_other": "{{n}} in {{count}} days",
   "share.weeks.more_one": "Show {{count}} more project",
   "share.weeks.more_other": "Show {{count}} more projects",
   "share.weeks.less": "Show fewer projects",
