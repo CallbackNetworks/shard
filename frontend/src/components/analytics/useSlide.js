@@ -3,14 +3,15 @@ import { useCallback, useEffect, useRef } from 'react'
 /**
  * A curve read off like a slider: the arrows go one step, Home and End to its ends, Escape
  * lets go, and a pointer or a finger reads wherever it is. `at` is the step being read, or
- * null at rest, which is one past the last step.
+ * null at rest, which is one past the last step. Where the steps stand in columns of `rows`,
+ * left and right go a column and up and down a step, as they are drawn.
  */
-export default function useSlide({ at, steps, onAt, name, words, find }) {
+export default function useSlide({ at, steps, rows = 1, onAt, name, words, find }) {
   const now = at ?? steps
   const go = useCallback(next => { if (next !== at) onAt(next) }, [at, onAt])
   const read = e => {
     const box = e.currentTarget.getBoundingClientRect()
-    if (box.width) go(find((e.clientX - box.left) / box.width))
+    if (box.width) go(find((e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height))
   }
   // A reading lets go on a press anywhere else and on Escape wherever the keyboard is: a
   // finger or a mouse that read the curve never gave it the keyboard to lose.
@@ -36,10 +37,13 @@ export default function useSlide({ at, steps, onAt, name, words, find }) {
     ref: box, role: 'slider', tabIndex: 0,
     'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': steps, 'aria-valuenow': now, 'aria-valuetext': words,
     onKeyDown: e => {
-      const next = { ArrowLeft: now - 1, ArrowDown: now - 1, ArrowRight: now + 1, ArrowUp: now + 1, Home: 0, End: steps }[e.key]
-      if (next == null) return
+      const down = rows > 1 ? 1 : -1
+      const by = { ArrowLeft: -rows, ArrowRight: rows, ArrowDown: down, ArrowUp: -down, Home: -now, End: steps }[e.key]
+      if (by == null) return
       e.preventDefault()
-      go(next >= steps ? null : Math.max(0, next))
+      // From rest the first step back is the last one there is, however long a step is.
+      const next = at == null && by < 0 && e.key !== 'Home' ? steps - 1 : now + by
+      if (next >= 0) go(next >= steps ? null : next)
     },
     onBlur: () => go(null),
     onPointerDown: read,

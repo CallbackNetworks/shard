@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import useSlide from '../analytics/useSlide'
 import { softLine } from '../../utils/softLine'
-import { dateOf } from '../../utils/sprint'
+import { dateOf } from '../../utils/readerDay'
 import { useShareT } from './shareLang'
 import s from './ShareSprints.module.css'
 

@@ -578,22 +578,30 @@ html:has(.kt-share-page) body {
 .kt-share-peek-close:hover {
   color: var(--kt-ink);
 }
-.kt-share-nav-sentinel { height: 1px; }
 .kt-share-nav {
   position: sticky;
   top: 0;
   z-index: 20;
   /* One row at every width. */
   display: flex;
-  gap: 24px;
-  overflow-x: auto;
-  scrollbar-width: none;
   background: var(--kt-bg);
   /* A drawing's marks and frames may stand a few pixels past the column: they go under
      the bar with the rest of it. */
   box-shadow: -16px 0 var(--kt-bg), 16px 0 var(--kt-bg);
 }
-.kt-share-nav::-webkit-scrollbar { display: none; }
+.kt-share-names {
+  display: flex;
+  gap: 24px;
+  width: max-content;
+}
+/* Where the names do not all fit they are only measured, and make the page no wider. */
+.kt-share-measured {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
 .kt-share-nav button {
   flex: none;
   min-height: 48px;
@@ -608,37 +616,45 @@ html:has(.kt-share-page) body {
 .kt-share-nav button.is-active {
   color: var(--kt-ink);
 }
-/* Ask stays at the end of the bar when the names before it do not all fit: it is the
-   only Ask on screen once the top of the page has gone. */
+/* At the right end, in ink, a finger wide: it is something to do, not a fifth section. */
 .kt-share-nav button.is-action {
-  position: sticky;
-  right: 0;
-  /* At the right end, in ink, a finger wide: it is something to do, not a fifth section. */
   min-width: 44px;
   margin-left: auto;
   padding-left: 10px;
-  background: var(--kt-bg);
   color: var(--kt-ink);
   text-align: right;
 }
-/* When the names do not fit, one runs out under Ask: it has ground of its own to its
-   left there, and the name fades out before it, which also says there is more. */
-.kt-share-nav.is-over button.is-action {
-  margin-left: -16px;
-  padding-left: 16px;
+.kt-share-menu > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 16px;
 }
-.kt-share-nav.is-over button.is-action::before {
-  content: '';
+.kt-share-menu svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.kt-share-menu [aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.kt-share-menu ul {
   position: absolute;
-  top: 0;
-  right: 100%;
-  bottom: 0;
-  width: 28px;
-  background: linear-gradient(to right, transparent, var(--kt-bg));
-  pointer-events: none;
+  top: 100%;
+  right: -16px;
+  left: -16px;
+  margin: 0;
+  padding: 0 16px 12px;
+  border-bottom: 1px solid var(--kt-line);
+  background: var(--kt-bg);
+  list-style: none;
+}
+.kt-share-menu li button {
+  width: 100%;
+  text-align: left;
 }
 @media (max-width: 400px) {
-  .kt-share-nav {
+  .kt-share-names {
     gap: 16px;
   }
 }

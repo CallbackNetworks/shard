@@ -6,7 +6,7 @@ import { qk } from '../api/queryKeys'
 
 import GateScene from '../components/GateScene'
 import ShareScene from '../components/share/ShareScene'
-import ShareScrollNav, { SECTIONS } from '../components/share/ShareScrollNav'
+import ShareScrollNav, { SECTIONS, scrollToSection } from '../components/share/ShareScrollNav'
 import ShareWork from '../components/share/ShareWork'
 import ShareDecisions from '../components/share/ShareDecisions'
 import ShareStructure, { readStructure } from '../components/share/ShareStructure'
@@ -254,7 +254,7 @@ function SharePage() {
   )
 
   const alone = projects.length === 1 ? projects[0] : null
-  const go = key => () => (stage ? openPanel(key) : document.getElementById(`share-section-${key}`)?.scrollIntoView({ behavior: 'smooth' }))
+  const go = key => () => (stage ? openPanel(key) : scrollToSection(key))
   const doors = [
     // A share of one project has no mountain to choose between, so its work is a door.
     alone && alone.tasks?.length > 0 && {
@@ -276,7 +276,6 @@ function SharePage() {
           <ShareScrollNav
             activeSection={activeSection}
             activeAction={askOpen ? 'ask' : null}
-            color={color}
             sections={navSections}
             onAction={() => setAskOpen(true)}
           />

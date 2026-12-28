@@ -1,11 +1,11 @@
 // How often each project was updated, week by week: the pure half of the share page's
 // rows (ADR-0197). A week is seven days ending today, as the pile above them counts it.
-// Days are the server's, so they are UTC here too.
+// Days are the reader's, as the server was asked to count them.
+
+import { DAY, readerDay } from './readerDay'
 
 /** Half a year, unless the work is younger than that. */
 export const WEEKS = 26
-const DAY = 86400000
-const dayOf = moment => Math.floor(moment / DAY)
 
 /**
  * `[{ id, name, days: [{ date, count }] }]` as rows, the one updated last first. `weeks` is
@@ -17,12 +17,12 @@ const dayOf = moment => Math.floor(moment / DAY)
  * keeps two weeks of one day each alike, whichever weekday it was.
  */
 export function projectWeeks(projects, now = Date.now(), count = WEEKS) {
-  const today = dayOf(now)
+  const today = readerDay(now)
   const rows = projects.map(({ id, name, days = [] }) => {
     const each = Array.from({ length: 7 }, () => new Array(count).fill(0))
     let ago = Infinity
     for (const d of days) {
-      const age = Math.max(0, today - dayOf(Date.parse(`${d.date}T00:00:00Z`)))
+      const age = Math.max(0, today - readerDay(d.date))
       const week = count - 1 - Math.floor(age / 7)
       if (week < 0 || !d.count) continue
       each[6 - age % 7][week] += d.count
@@ -39,7 +39,7 @@ export function projectWeeks(projects, now = Date.now(), count = WEEKS) {
 
 /** The first and the last day of a week, `count` of them ending today. */
 export function weekSpan(week, now = Date.now(), count = WEEKS) {
-  const last = dayOf(now) - (count - 1 - week) * 7
+  const last = readerDay(now) - (count - 1 - week) * 7
   return [new Date((last - 6) * DAY), new Date(last * DAY)]
 }
 

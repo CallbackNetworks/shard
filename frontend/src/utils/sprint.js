@@ -1,20 +1,6 @@
 // A sprint on a share page (ADR-0198), from what it took on and when each task was finished.
 
-const DAY = 86400000
-
-/** A day as a whole number: a date as it is written, a moment by the reader's own clock. */
-function dayOf(value) {
-  if (typeof value === 'string' && value.length === 10) return Date.parse(value) / DAY
-  const d = new Date(value)
-  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY
-}
-
-/** What `dayOf` made, as a date to read; the year where a day and a month could be another's. */
-export function dateOf(day, lang) {
-  const far = Math.abs(day - dayOf(Date.now())) > 182
-  const said = new Date(day * DAY).toLocaleDateString(lang, { month: 'short', day: 'numeric', ...(far && { year: 'numeric' }), timeZone: 'UTC' })
-  return said.replaceAll(' ', '\u00a0') // never broken over two lines
-}
+import { readerDay } from './readerDay'
 
 /**
  * `seen` is what was left at the end of each day from the first to today, past the end of a
@@ -22,8 +8,8 @@ export function dateOf(day, lang) {
  * it has none. `behind` is how many more are unfinished than an even pace would have left.
  */
 export function readSprint({ start, end, total, done }, now = Date.now()) {
-  const first = dayOf(start), today = dayOf(now), last = end ? Math.max(dayOf(end), first) : null
-  const finished = done.map(dayOf)
+  const first = readerDay(start), today = readerDay(now), last = end ? Math.max(readerDay(end), first) : null
+  const finished = done.map(readerDay)
   const seen = Array.from({ length: Math.max(0, today - first + 1) }, (_, i) => total - finished.filter(d => d <= first + i).length)
   const pace = i => (last == null || last === first ? null : Math.max(0, total * (1 - i / (last - first))))
   const left = last == null ? null : last - today
