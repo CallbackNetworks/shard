@@ -9,8 +9,11 @@ function dayOf(value) {
   return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY
 }
 
-/** What `dayOf` made, as a date to read. */
-export const dateOf = (day, lang) => new Date(day * DAY).toLocaleDateString(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' })
+/** What `dayOf` made, as a date to read; the year where it is not this one. */
+export function dateOf(day, lang) {
+  const at = new Date(day * DAY), other = at.getUTCFullYear() !== new Date().getFullYear()
+  return at.toLocaleDateString(lang, { month: 'short', day: 'numeric', ...(other && { year: 'numeric' }), timeZone: 'UTC' })
+}
 
 /**
  * `seen` is what was left at the end of each day from the first to today, past the end of a

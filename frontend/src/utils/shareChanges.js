@@ -18,8 +18,8 @@ function outcome(events) {
 /**
  * `{ events, cut }` as `[{ day, part, groups: [{ kind, items }] }]`, the newest day first.
  * `day` is where the reader is, not where the server is. A list that was cut short ends in
- * the middle of a day, and that day would be told wrong, so it is left out; when it is the
- * only one it stays and is `part`, so that nothing counts what was not sent.
+ * the middle of a day, which is left out where the days after it make a screen of news.
+ * Where they do not it stays and is `part`, so that nothing counts what was not sent.
  */
 export function changeDays(changes) {
   const days = new Map()
@@ -29,14 +29,13 @@ export function changeDays(changes) {
     const tasks = days.get(day)
     tasks.set(e.id, [...(tasks.get(e.id) || []), e])
   }
-  const all = [...days].sort(([a], [b]) => b - a)
-  const part = !!changes?.cut && all.length === 1
-  if (changes?.cut && !part) all.pop()
-  return all.map(([day, tasks]) => {
+  const all = [...days].sort(([a], [b]) => b - a).map(([day, tasks], i) => {
     const told = [...tasks.values()].map(outcome)
     const groups = KINDS.map(kind => ({ kind, items: told.filter(e => e.kind === kind) })).filter(g => g.items.length)
-    return { day, part, groups }
+    return { day, part: !!changes.cut && i === days.size - 1, groups }
   })
+  if (changes?.cut && all.slice(0, -1).reduce((sum, d) => sum + rowsOf(d), 0) >= SCREEN) all.pop()
+  return all
 }
 
 /** At most this many of one kind in a day before the rest are a number. */
@@ -44,11 +43,15 @@ export const EACH = 5
 /** One more is shown rather than counted: "1 more" takes the room it would have saved. */
 export const cutTo = (items, most = EACH) => (items.length > most + 1 ? items.slice(0, most) : items)
 
-/** How many days, each of them whole, make so many screens of news. */
-export function daysFor(days, screens, rows = 10) {
+/** About as many tasks as a screen holds. */
+const SCREEN = 10
+const rowsOf = day => day.groups.reduce((sum, g) => sum + cutTo(g.items).length, 0)
+
+/** How many days, none of them split, make so many screens of news. */
+export function daysFor(days, screens) {
   let n = 0
   for (let i = 0; i < screens; i++) {
-    for (let seen = 0; n < days.length && seen < rows; n++) seen += days[n].groups.reduce((sum, g) => sum + cutTo(g.items).length, 0)
+    for (let seen = 0; n < days.length && seen < SCREEN; n++) seen += rowsOf(days[n])
   }
   return n
 }

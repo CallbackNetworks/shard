@@ -54,13 +54,16 @@ export default function ShareChanges({ changes, projects }) {
   const names = projects.length > 1 ? new Map(projects.map(p => [p.id, p.name])) : null
   // Closing a long list pulls the button up, perhaps past the top of the screen.
   // Opening more puts the reader at the first day of it, where the button was.
-  const root = useRef(null), more = useRef(null), was = useRef(shown)
+  const root = useRef(null), more = useRef(null), pressed = useRef(null)
   useEffect(() => {
-    if (was.current > shown) more.current?.scrollIntoView?.({ block: 'nearest' })
-    if (was.current < shown) root.current?.querySelectorAll('h3')[was.current]?.focus({ preventScroll: true })
-    was.current = shown
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the button moves the reader, not a day that came in
+    if (pressed.current === 'less') more.current?.scrollIntoView?.({ block: 'nearest' })
+    else if (pressed.current != null) root.current?.querySelectorAll('h3')[pressed.current]?.focus({ preventScroll: true })
+    pressed.current = null
   }, [screens])
+  const press = () => {
+    pressed.current = all ? 'less' : shown
+    setScreens(all ? 1 : screens + 1)
+  }
   return (
     <div ref={root} className={s.changes}>
       {days.slice(0, shown).map(d => (
@@ -69,7 +72,7 @@ export default function ShareChanges({ changes, projects }) {
           <dl>{d.groups.map(g => <Group key={g.kind} kind={g.kind} items={g.items} names={names} part={d.part} />)}</dl>
         </section>
       ))}
-      {daysFor(days, 1) < days.length && <button ref={more} type="button" className={s.more} aria-expanded={screens > 1} onClick={() => setScreens(all ? 1 : screens + 1)}>{all ? t('share.changes.less') : t('share.changes.more')}</button>}
+      {daysFor(days, 1) < days.length && <button ref={more} type="button" className={s.more} aria-expanded={screens > 1} onClick={press}>{all ? t('share.changes.less') : t('share.changes.more')}</button>}
     </div>
   )
 }

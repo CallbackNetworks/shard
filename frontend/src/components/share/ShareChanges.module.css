@@ -6,6 +6,7 @@
   border-top: 1px solid var(--kt-line);
 }
 .changes h3 {
+  place-self: start;
   margin: 0;
   color: var(--kt-ink);
   font-size: 16px;
@@ -71,12 +72,14 @@
   cursor: pointer;
 }
 .changes dd button {
+  margin-top: 6px;
   padding: 4px 0;
   color: var(--kt-muted);
 }
 .changes button:hover {
   color: var(--kt-ink);
 }
+.changes h3:focus-visible,
 .changes button:focus-visible {
   outline: 2px solid var(--kt-ink);
   outline-offset: 2px;

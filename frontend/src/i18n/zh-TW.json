@@ -1533,7 +1533,7 @@
   "share.hero.done": "已完成 {{done}} / {{count}} 項任務",
   "share.hero.across": "，分布在 {{count}} 個專案。",
   "share.hero.overdue": "{{count}} 項逾期。",
-  "share.hero.nothingOverdue": "沒有逾期的工作。",
+  "share.hero.nothingOverdue": "沒有任務超過期限。",
   "share.hero.failed": "{{count}} 項失敗。",
   "share.hero.sections": "區段",
   "share.analytics.activity": "每天的更新",
