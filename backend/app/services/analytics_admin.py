@@ -194,12 +194,11 @@ def cycle_facts(db: Session, cycle_id: str) -> dict | None:
     if not task_ids:
         return None
     tasks = db.query(Node).filter(graph.task_type_filter(db), Node.id.in_(task_ids)).all()
+    start, end = ensure_aware(cycle.start_date), ensure_aware(cycle.end_date)
     return {
         # A date where one was set, or else the moment the sprint was made.
-        "start": cycle.start_date.date().isoformat()
-        if cycle.start_date
-        else ensure_aware(cycle.created_at).isoformat(),
-        "end": cycle.end_date.date().isoformat() if cycle.end_date else None,
+        "start": start.astimezone(UTC).date().isoformat() if start else ensure_aware(cycle.created_at).isoformat(),
+        "end": end.astimezone(UTC).date().isoformat() if end else None,
         "total": len(tasks),
         "done": [d.isoformat() for d in sorted(_done_dates(db, tasks))],
     }

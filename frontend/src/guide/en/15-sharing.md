@@ -41,10 +41,12 @@ follow one another down the page):
   page, and it is there only when there is something to say.
 - **Analytics** — how much was left unfinished week by week, as on your own Analytics
   page; when several projects are shared, how often each was updated, one line each, with
-  a layer in it for every day that had updates; each day's updates, up to a year back; a
-  sprint's burndown and velocity. Point at or tap a week in the first two to read it. Each
-  is shown only when it has something to show.
-- **Activity** — what people did lately.
+  a layer in it for every day that had updates; each day's updates, up to a year back; how each
+  sprint stands: what is done, the days left, how many tasks it is behind, and what the
+  sprints before it finished. Point at or tap a week or a day to read it. Each is shown only
+  when it has something to show.
+- **Activity** — by day, which tasks were finished, failed, were started or are new, and
+  which were commented on if you allow guest notes. It does not say who did it.
 
 Decisions are on the public page for a reason. The one person most likely to ask
 "why is it like this?" is the person who was not in the room, and that is exactly

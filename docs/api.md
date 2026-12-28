@@ -1114,7 +1114,15 @@ If the share link has expired, returns `410 Gone`.
     }
   ],
   "land": { "basis": "due", "start": 1780000000000 },
-  "recent_activity": [...],
+  "changes": {
+    "events": [{ "at": "ISO 8601", "kind": "done", "id": "uuid", "title": "string", "project_id": "uuid" }],
+    "cut": false
+  },
+  "analytics": {
+    "sprints": [{ "id": "project uuid", "project": "string", "name": "Sprint 1", "start": "2026-12-01",
+      "end": "2026-12-14", "total": 5, "done": ["ISO 8601"] }],
+    "velocity": [...], "pile": {...}, "by_project": [...], "heatmap": [...]
+  },
   "summary": {
     "total_projects": 3, "total_tasks": 25, "done_tasks": 18,
     "overdue_tasks": 1, "overall_progress": 72.0,
@@ -1123,6 +1131,11 @@ If the share link has expired, returns `410 Gone`.
   "meta": { "generated_at": "ISO 8601", "requires_pin": false }
 }
 ```
+
+`changes` is what became of the work, newest first, 80 at most (`cut` says there was more).
+`kind` is `todo`, `in_progress`, `done`, `failed`, `created` or `commented`, the last only when
+guest notes are on. It names tasks still on the link, and never who made the change (ADR-0198).
+A sprint's `start` is a date, or a moment when no date was set; `end` may be `null`.
 
 `decisions` carries the project's decision records with their supersession chain and the
 work each governs (ADR-0120). The share assistant (ADR-0098) is fed this payload verbatim,

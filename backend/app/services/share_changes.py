@@ -50,9 +50,8 @@ def read(db: Session, project_ids: list[str], *, comments: bool) -> dict:
 
     found = [(n.created_at, "created", n.id) for n in nodes if n.created_at and n.id not in old]
     moves = db.query(ActivityLog).filter(ActivityLog.task_id.in_(home), ActivityLog.action.in_(_STATUS_ACTIONS))
-    for e in moves.order_by(ActivityLog.created_at.desc()).limit(MOST + 1):
-        if (status := new_status(e)) in STATUSES:
-            found.append((e.created_at, status, e.task_id))
+    moves = moves.order_by(ActivityLog.created_at.desc()).limit(MOST + 1).all()
+    found += [(e.created_at, status, e.task_id) for e in moves if (status := new_status(e)) in STATUSES]
     if comments:
         said = db.query(Comment.created_at, Comment.task_id).filter(Comment.task_id.in_(home))
         found += [(at, "commented", tid) for at, tid in said.order_by(Comment.created_at.desc()).limit(MOST + 1)]
@@ -62,5 +61,5 @@ def read(db: Session, project_ids: list[str], *, comments: bool) -> dict:
             {"at": _utc(at).isoformat(), "kind": kind, "id": tid, "title": titles.get(tid), "project_id": home[tid]}
             for at, kind, tid in found[:MOST]
         ],
-        "cut": len(found) > MOST,
+        "cut": len(found) > MOST or len(moves) > MOST,
     }

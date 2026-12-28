@@ -21,6 +21,15 @@ which `docker compose up -d --build` on its own does not — see
   those weeks, each of them has a row under it, the one updated last first: a line for how
   often it was updated each week, with a layer in it for every day that had updates. Point
   at or tap a week to read it. They replace the status flow and the timeline.
+- **Activity on a share page names the work** (ADR-0198). It says by day which tasks were
+  finished, failed, were started, are new or were commented on. It used to show the lines of
+  the log, some of them an event's internal name. **The page's data no longer carries who made
+  a change**, which could name an API key or an agent.
+- **Sprints on a share page say how they stand** (ADR-0198): how much is done, the days left
+  and how many tasks behind, over a line of what was left each day. One that ran past its end
+  is shown up to today with the work finished late. The sprints before it are a dash a task.
+  They replace the burndown and velocity charts.
+- The top of a share page says that no task is past its due date only when a task has one.
 - **The year of days on a share page holds still**, its month names keep apart on a phone,
   and it says the same numbers at every width. An automatic escalation no longer counts as
   an update there.

@@ -141,3 +141,30 @@ describe('the Structure door', () => {
     })
   })
 })
+
+describe('what the top of the page says of late work', () => {
+  const shared = (due_date, overdue_tasks = 0) => ({
+    ...payload, projects: [{ id: 'p1', name: 'Relay', status: 'active', decisions: [], land: { z: 3, anchors: [] }, tasks: [{ id: 't1', title: 'A', status: 'todo', priority: 'medium', subtasks: [], blocked_by: [], blocking: [], due_date }] }],
+    land: { basis: 'added', start: Date.UTC(2026, 10, 1) }, summary: { total_projects: 1, total_tasks: 1, done_tasks: 0, overdue_tasks },
+  })
+
+  it.each([[null, false], ['2099-01-01T00:00:00+00:00', true]])('with a due date of %s, says that none has passed: %s', async (due, says) => {
+    getShareData.mockResolvedValueOnce(shared(due))
+    open()
+    await screen.findByRole('heading', { name: 'Relay' })
+    expect(!!screen.queryByText(/No task is past its due date/)).toBe(says)
+  })
+})
+
+describe('the Activity door', () => {
+  it('is there when something changed, and not on the word of an older server', async () => {
+    const event = { at: new Date().toISOString(), kind: 'done', id: 't1', title: 'Ship it', project_id: 'p1' }
+    getShareData.mockResolvedValueOnce({ ...payload, recent_activity: [{ action: 'task.done' }] })
+    open()
+    await screen.findByRole('heading', { name: 'Relay' })
+    expect(screen.queryByText('Activity')).toBeNull()
+    getShareData.mockResolvedValueOnce({ ...payload, changes: { events: [event], cut: false } })
+    await again()
+    expect(screen.getAllByText('Activity').length).toBeGreaterThan(0)
+  })
+})
