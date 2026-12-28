@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { landFrom } from '../../scene/terrain'
 import useRidge, { named } from '../../scene/useRidge'
 import { ShareLangSwitch, useShareT } from './shareLang'
+import { whole } from './utils'
 import s from '../overview/OverviewScene.module.css'
 import own from './ShareScene.module.css'
 
@@ -59,11 +60,11 @@ export default function ShareScene({ identity, projects, range, summary, now, do
           <h1 className={title.length > 26 ? s.long : undefined}>{title}</h1>
           <p className={own.lede}>
             {t('share.hero.done', { done: summary.done_tasks, count: summary.total_tasks })}
-            {projects.length > 1 ? t('share.hero.across', { count: summary.total_projects }) : t('scene.stop')}
+            {projects.length > 1 ? whole(t('share.hero.across', { count: summary.total_projects })) : t('scene.stop')}
             {summary.overdue_tasks > 0
-              ? <>{gap}<span className={s.late}>{t('share.hero.overdue', { count: summary.overdue_tasks })}</span></>
+              ? <>{gap}<span className={s.late}>{whole(t('share.hero.overdue', { count: summary.overdue_tasks }))}</span></>
               : dated && <>{gap}{t('share.hero.nothingOverdue')}</>}
-            {summary.failed_tasks > 0 && <>{gap}<span className={s.failed}>{t('share.hero.failed', { count: summary.failed_tasks })}</span></>}
+            {summary.failed_tasks > 0 && <>{gap}<span className={s.failed}>{whole(t('share.hero.failed', { count: summary.failed_tasks }))}</span></>}
           </p>
           {identity?.description && <p className={own.about}>{identity.description}</p>}
         </div>

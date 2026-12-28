@@ -1,15 +1,19 @@
 """What a share link says changed lately, and what it says of a sprint (ADR-0198)."""
 
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from app.models import ActivityLog, Comment
+from app.routers.share import reader_zone
 from app.services import graph, share_changes
 from app.services.rate_limiter import _share_limiter
 from tests.factories import make_project, make_task
 
 NOW = datetime.now(UTC).replace(microsecond=0)
+#: Yesterday at noon: hours either side of it are the same day in UTC.
+NOON = (NOW - timedelta(days=1)).replace(hour=12, minute=0, second=0)
 
 
 @pytest.fixture(autouse=True)
@@ -40,9 +44,18 @@ def _moved(db, task, project, status, *, days_ago, action="task.status_changed")
     db.flush()
 
 
-def _told(db, *projects, comments=False):
-    found = share_changes.read(db, [p.id for p in projects], comments=comments)
-    return [(e["kind"], e["title"]) for e in found["events"]]
+def _read(db, *projects, comments=False, zone=UTC):
+    return share_changes.read(db, [p.id for p in projects], comments=comments, zone=zone)
+
+
+def _told(db, *projects, **how):
+    return [(n.kind, n.title) for n in _read(db, *projects, **how)]
+
+
+def _at(db, task, project, *moves):
+    """Moves of one task, each ``(hours from noon yesterday, status)``."""
+    for hours, status in moves:
+        _moved(db, task, project, status, days_ago=(NOW - NOON) / timedelta(days=1) - hours / 24)
 
 
 def test_says_what_became_of_which_task_newest_first(db, sample_project):
@@ -68,7 +81,7 @@ def test_the_page_is_not_told_who_or_how(client, db, sample_project):
     assert "Secret Agent" not in page.text
     body = page.json()
     assert "recent_activity" not in body
-    assert set(body["changes"]["events"][0]) == {"at", "kind", "id", "title", "project_id"}
+    assert set(body["changes"]["events"][0]) == {"at", "day", "kind", "id", "title", "project_id"}
 
 
 def test_only_work_still_on_the_link_is_named(db, sample_project):
@@ -111,11 +124,100 @@ def test_says_when_the_list_was_cut_short(db, sample_project, monkeypatch):
     monkeypatch.setattr(share_changes, "MOST", 3)
     for i in range(3):
         _task(db, sample_project, f"T{i}", days_ago=i)
-    assert share_changes.read(db, [sample_project.id], comments=False)["cut"] is False
+    assert share_changes.newest(_read(db, sample_project))["cut"] is False
     _task(db, sample_project, "One more", days_ago=8)
-    found = share_changes.read(db, [sample_project.id], comments=False)
+    found = share_changes.newest(_read(db, sample_project))
     assert found["cut"] is True
     assert [e["title"] for e in found["events"]] == ["T0", "T1", "T2"]
+
+
+@pytest.mark.parametrize(
+    ("moves", "told"),
+    [
+        ([(-3, "in_progress"), (1, "done")], "done"),
+        ([(-3, "done"), (1, "todo")], "todo"),
+        ([(-3, "failed"), (1, "done"), (2, "in_progress")], "in_progress"),
+    ],
+)
+def test_a_day_says_a_task_once_by_where_it_was_left(db, sample_project, moves, told):
+    task = _task(db, sample_project, "A")
+    _at(db, task, sample_project, *moves)
+    db.add(Comment(task_id=task.id, body="Hello", author="Ada", created_at=NOON + timedelta(hours=5)))
+    db.flush()
+    assert _told(db, sample_project, comments=True) == [(told, "A"), ("created", "A")]
+
+
+def test_new_work_is_new_until_it_moves(db, sample_project):
+    back, begun = _task(db, sample_project, "Back"), _task(db, sample_project, "Begun")
+    back.created_at = begun.created_at = NOON - timedelta(hours=6)
+    _at(db, back, sample_project, (1, "todo"))
+    _at(db, begun, sample_project, (2, "in_progress"))
+    assert _told(db, sample_project) == [("in_progress", "Begun"), ("created", "Back")]
+
+
+def test_one_restless_task_does_not_crowd_the_others_out(db, sample_project, monkeypatch):
+    monkeypatch.setattr(share_changes, "MOST", 3)
+    restless = _task(db, sample_project, "Restless")
+    _at(db, restless, sample_project, *[(i / 60, ("in_progress", "todo")[i % 2]) for i in range(20)])
+    _task(db, sample_project, "Quiet", days_ago=4)
+    found = share_changes.newest(_read(db, sample_project))
+    assert [e["title"] for e in found["events"]] == ["Restless", "Quiet", "Restless"]
+    assert found["cut"] is False
+
+
+def test_a_day_is_the_readers(db, sample_project):
+    task = _task(db, sample_project, "A", days_ago=30)
+    # Ten at night in London is the next morning in Taipei, and still the afternoon in Denver.
+    _at(db, task, sample_project, (10, "in_progress"))
+    late = NOON.date().isoformat()
+    after = (NOON.date() + timedelta(days=1)).isoformat()
+    for name, day in (("Asia/Taipei", after), ("UTC", late), ("America/Denver", late)):
+        zone = ZoneInfo(name)
+        news = _read(db, sample_project, zone=zone)
+        assert news[0].day == day
+        assert share_changes.per_day(news, zone, days=7) == {(sample_project.id, day): 1}
+
+
+def test_the_pictures_count_what_activity_lists(client, db, sample_project):
+    a, gone = _task(db, sample_project, "A", days_ago=6), _task(db, sample_project, "Gone", days_ago=3)
+    _at(db, a, sample_project, (-4, "in_progress"), (-2, "todo"), (3, "done"))
+    _at(db, gone, sample_project, (0, "in_progress"))
+    db.delete(gone)
+    db.commit()
+    for zone in ("Asia/Taipei", "America/Los_Angeles", "Asia/Calcutta"):
+        body = client.get(f"/share/node/{sample_project.share_token}", params={"tz": zone}).json()
+        listed = [e["day"] for e in body["changes"]["events"]]
+        assert [e["title"] for e in body["changes"]["events"]] == ["A"] * len(listed)
+        [row] = body["analytics"]["by_project"]
+        for picture in (body["analytics"]["heatmap"], row["days"]):
+            assert {d["date"]: d["count"] for d in picture} == {day: listed.count(day) for day in listed}
+
+
+def test_a_page_behind_a_pin_is_told_the_same_days(client, db, sample_project):
+    task = _task(db, sample_project, "A", days_ago=30)
+    _at(db, task, sample_project, (10, "in_progress"))
+    db.commit()
+    link, zone = f"/share/node/{sample_project.share_token}", {"tz": "Asia/Taipei"}
+    open_page = client.get(link, params=zone).json()
+    assert client.post(f"/api/nodes/{sample_project.id}/share/set-pin", json={"pin": "4321"}).status_code == 200
+    assert "changes" not in client.get(link, params=zone).json()
+    page = client.post(f"{link}/verify", params=zone, json={"pin": "4321"}).json()
+    assert page["changes"] == open_page["changes"]
+    assert page["analytics"]["heatmap"] == open_page["analytics"]["heatmap"]
+
+
+def test_knows_the_zones_browsers_name():
+    # The old names are what Chromium still says for India, Vietnam and Ukraine.
+    for name in ("Asia/Taipei", "Asia/Calcutta", "Asia/Saigon", "Europe/Kiev", "America/Buenos_Aires"):
+        assert reader_zone(name) == ZoneInfo(name)
+
+
+@pytest.mark.parametrize("name", [None, "", "Etc/Nowhere", "../../etc/passwd", "/etc/localtime", "a\0b", "a/" * 2000])
+def test_a_zone_nobody_knows_turns_no_visitor_away(client, db, sample_project, name):
+    db.commit()
+    assert reader_zone(name) is UTC
+    page = client.get(f"/share/node/{sample_project.share_token}", params={"tz": name} if name else {})
+    assert page.status_code == 200
 
 
 def test_a_sprint_counts_work_finished_after_its_end(client, db, sample_project):

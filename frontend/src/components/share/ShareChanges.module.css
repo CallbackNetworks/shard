@@ -1,7 +1,7 @@
 /* What changed lately: a day, what happened on it, and to which tasks. */
 .changes section {
   display: grid;
-  grid-template-columns: 128px minmax(0, 1fr);
+  grid-template-columns: 140px minmax(0, 1fr);
   padding: 18px 0;
   border-top: 1px solid var(--kt-line);
 }
@@ -57,6 +57,12 @@
   font-size: 14px;
   line-height: 24px;
   overflow-wrap: anywhere;
+}
+.changes p {
+  margin: 18px 0 8px;
+  color: var(--kt-muted);
+  font-size: 15px;
+  line-height: 24px;
 }
 .changes button {
   padding: 10px 0;

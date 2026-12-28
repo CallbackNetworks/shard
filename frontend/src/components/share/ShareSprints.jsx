@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import useWidth from '../../hooks/useWidth'
-import { dateOf } from '../../utils/sprint'
+import { dateOf } from '../../utils/readerDay'
 import SprintLine from './SprintLine'
 import { useShareT } from './shareLang'
 import { whole } from './utils'

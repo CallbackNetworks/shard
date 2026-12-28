@@ -43,7 +43,6 @@ def heatmap(
     start: datetime | None = None,
     end: datetime | None = None,
     project_ids: list[str] | None = None,
-    exclude_actions: tuple[str, ...] = (),
 ) -> list[dict]:
     """Activity rows per day, default the last year. ``project_ids=None`` is unscoped."""
     end = end or datetime.now(UTC)
@@ -55,29 +54,8 @@ def heatmap(
     )
     if project_ids is not None:
         q = q.filter(ActivityLog.project_id.in_(project_ids))
-    if exclude_actions:
-        q = q.filter(ActivityLog.action.notin_(exclude_actions))
     rows = q.group_by(day_col).order_by(day_col).all()
     return [{"date": str(r.day), "count": r.count} for r in rows]
-
-
-def heatmap_by_project(
-    db: Session, project_ids: list[str], *, days: int = 182, exclude_actions: tuple[str, ...] = ()
-) -> dict[str, list[dict]]:
-    """``heatmap`` split by project: one daily series per project id, quiet projects
-    included as empty lists so the caller can draw a flat line rather than nothing."""
-    start = datetime.now(UTC) - timedelta(days=days)
-    day_col = func.date(ActivityLog.created_at).label("day")
-    q = db.query(ActivityLog.project_id, day_col, func.count(ActivityLog.id).label("count")).filter(
-        ActivityLog.created_at >= start,
-        ActivityLog.project_id.in_(project_ids),
-    )
-    if exclude_actions:
-        q = q.filter(ActivityLog.action.notin_(exclude_actions))
-    out: dict[str, list[dict]] = {pid: [] for pid in project_ids}
-    for pid, day, count in q.group_by(ActivityLog.project_id, day_col).order_by(day_col).all():
-        out[pid].append({"date": str(day), "count": count})
-    return out
 
 
 #: The states the trend splits a day into, as ``TaskView`` reads them.

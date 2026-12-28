@@ -70,7 +70,8 @@ one a day is not drawn as busy.
 ### 5. An alarm is not an update
 An automatic escalation (`task.sla_escalated`) no longer counts as an update on a share page.
 It is written because nobody touched the task, and counting it said a project that had stood
-still for a week was updated today. Visits were already left out.
+still for a week was updated today. Visits were already left out. Since ADR-0199 an update is
+what Activity lists, which holds neither.
 
 ## Consequences
 - `StatusFlow`, `TerrainChart` and their tests are removed, and so is `recent_updates` on a
@@ -84,6 +85,6 @@ still for a week was updated today. Visits were already left out.
 - With more than about ten updates in one project's busiest week the day layers of a slower
   project close into a band on an ordinary screen. Heights and words stay right.
 - A single empty week between two active ones touches the ground without a visible gap.
-- Left as they were: tapping a day in the strip on a phone shows nothing; the burndown and
-  velocity charts keep their old look.
+- Left as they were: tapping a day in the strip on a phone shows nothing (ADR-0199); the
+  burndown and velocity charts keep their old look (ADR-0198).
 - Follows ADR-0184 (the pile), ADR-0195 and ADR-0196 (the share page).

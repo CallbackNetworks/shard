@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import GateScene from '../GateScene'
+import { readerZone } from '../../utils/readerDay'
 import { ShareLangSwitch, useShareT } from './shareLang'
 
 // One verify door for every shareable node, whichever page the visitor is on
 // (ADR-0070, ADR-0071). It resolves the token and dispatches on the node's type, so a
 // project unlocks here exactly like an identity does — the scope-to-prefix map this
 // replaced silently fell back to the identity path for anything it did not list.
-const VERIFY_URL = (token) => `/share/node/${token}/verify`
+const VERIFY_URL = (token) => `/share/node/${token}/verify?${new URLSearchParams({ tz: readerZone() })}`
 
 export default function SharePinGate({ identity, token, onVerified }) {
   const { t, lang } = useShareT()

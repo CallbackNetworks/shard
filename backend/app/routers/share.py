@@ -4,8 +4,10 @@ import json
 import logging
 import os
 import secrets
-from datetime import UTC, datetime
+from collections import Counter
+from datetime import UTC, datetime, tzinfo
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
@@ -112,11 +114,14 @@ def _serialize_comment(c: Comment):
     }
 
 
-# What the share page draws as charts, computed by the same service the analytics page
-# reads (one answer per question), scoped to the shared projects. A visit is not work, and
-# neither is the alarm about work nobody has touched: counted, it would say a project that
-# has stood still for a week was updated today.
-_NOT_WORK = ("share.viewed", "task.sla_escalated")
+def reader_zone(tz: str | None = None) -> tzinfo:
+    """Where the reader is, by the name their browser gives it: a day on the page is theirs.
+    A name this server does not know is no reason to turn a visitor away, nor is one too long
+    to be a name: ``ZoneInfo`` follows every slash in it."""
+    try:
+        return ZoneInfo(tz) if tz and len(tz) <= 64 else UTC
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        return UTC
 
 
 def _plain(value):
@@ -130,7 +135,7 @@ def _plain(value):
     return value
 
 
-def _share_analytics(db: Session, projects: list[dict]) -> dict:
+def _share_analytics(db: Session, projects: list[dict], news: list[share_changes.News], zone: tzinfo) -> dict:
     # The page draws active projects only; a chart counting the others would disagree
     # with every card beneath it.
     projects = [p for p in projects if p["status"] == "active"]
@@ -138,9 +143,15 @@ def _share_analytics(db: Session, projects: list[dict]) -> dict:
     if not ids:
         return {"heatmap": [], "by_project": [], "pile": None, "sprints": [], "velocity": []}
     now = datetime.now(UTC)
-    series = analytics_admin.heatmap_by_project(db, ids, exclude_actions=_NOT_WORK)
+    # An update is what Activity lists, so no picture here counts a day differently.
+    series: dict[str, list[dict]] = {pid: [] for pid in ids}
+    for (pid, day), count in sorted(share_changes.per_day(news, zone, days=182).items()):
+        series[pid].append({"date": day, "count": count})
+    year: Counter[str] = Counter()
+    for (_, day), count in share_changes.per_day(news, zone, days=365).items():
+        year[day] += count
     return {
-        "heatmap": analytics_admin.heatmap(db, project_ids=ids, exclude_actions=_NOT_WORK),
+        "heatmap": [{"date": day, "count": year[day]} for day in sorted(year)],
         "by_project": [{"id": p["id"], "name": p["name"], "days": series[p["id"]]} for p in projects],
         # Is it getting done: the owner's own first answer about it (ADR-0184), for this work.
         "pile": _plain({**work_history.pile_of(db, ids, now=now), "now": now}),
@@ -304,7 +315,12 @@ def _serialize_project(p: graph.ProjectView, db: Session, include_notes: bool):
 
 
 def _build_payload(
-    owner: dict, source_projects: list[graph.ProjectView], db: Session, scope: str, include_notes: bool = False
+    owner: dict,
+    source_projects: list[graph.ProjectView],
+    db: Session,
+    zone: tzinfo,
+    scope: str,
+    include_notes: bool = False,
 ):
     projects = []
     project_ids = []
@@ -331,6 +347,7 @@ def _build_payload(
 
     total_tasks = sum(p["total_tasks"] for p in projects)
     done_tasks = sum(p["done_tasks"] for p in projects)
+    news = share_changes.read(db, project_ids, comments=include_notes, zone=zone)
 
     return {
         "identity": {
@@ -338,8 +355,8 @@ def _build_payload(
         },
         "projects": projects,
         "land": {"basis": placed["basis"], "start": placed["start"]},
-        "changes": share_changes.read(db, project_ids, comments=include_notes),
-        "analytics": _share_analytics(db, projects),
+        "changes": share_changes.newest(news),
+        "analytics": _share_analytics(db, projects, news, zone),
         "summary": {
             "total_projects": len(projects),
             "total_tasks": total_tasks,
@@ -365,7 +382,7 @@ def _build_payload(
     }
 
 
-def _build_response(identity: graph.IdentityView, db: Session):
+def _build_response(identity: graph.IdentityView, db: Session, zone: tzinfo):
     projects = graph.projects_for_identity(db, identity.id)
     owner = {
         "id": identity.id,
@@ -374,10 +391,10 @@ def _build_response(identity: graph.IdentityView, db: Session):
         "avatar": identity.avatar,
         "description": identity.description,
     }
-    return _build_payload(owner, projects, db, scope="identity", include_notes=identity.allow_guest_notes)
+    return _build_payload(owner, projects, db, zone, scope="identity", include_notes=identity.allow_guest_notes)
 
 
-def _build_project_response(project: graph.ProjectView, db: Session):
+def _build_project_response(project: graph.ProjectView, db: Session, zone: tzinfo):
     idents = graph.identities_for_project(db, project.id)
     identity = idents[0] if idents else None
     owner = {
@@ -387,7 +404,7 @@ def _build_project_response(project: graph.ProjectView, db: Session):
         "avatar": project.name[:1].upper(),
         "description": project.description,
     }
-    return _build_payload(owner, [project], db, scope="project", include_notes=project.allow_guest_notes)
+    return _build_payload(owner, [project], db, zone, scope="project", include_notes=project.allow_guest_notes)
 
 
 def _maybe_log_share_view(db: Session, *, meta_key: str, entity_id: str, detail: str, ip_hash: str) -> None:
@@ -428,7 +445,7 @@ def _maybe_log_share_view(db: Session, *, meta_key: str, entity_id: str, detail:
 # Not a route (ADR-0071): an identity is served through the one public door,
 # /share/node/{token}, which dispatches here. Kept as a function because the
 # owns aggregation an identity page needs is genuinely its own.
-def get_share_identity(token: str, request: Request, db: Session = Depends(get_db)):
+def get_share_identity(token: str, request: Request, db: Session, zone: tzinfo):
     identity = _load_identity(db, token)
     if not identity:
         raise HTTPException(status_code=404, detail="Share link not found")
@@ -456,13 +473,13 @@ def get_share_identity(token: str, request: Request, db: Session = Depends(get_d
         ip_hash=ip_hash,
     )
 
-    return _build_response(identity, db)
+    return _build_response(identity, db, zone)
 
 
 # Not a route (ADR-0073), like get_share_identity above: a project is served through
 # the one public door, /share/node/{token}, which dispatches here. The dedicated
 # serialization stays — a project page is genuinely its own shape.
-def get_share_project(token: str, request: Request, db: Session = Depends(get_db)):
+def get_share_project(token: str, request: Request, db: Session, zone: tzinfo):
     project = _load_project(db, token)
     if not project or project.status != "active":
         raise HTTPException(status_code=404, detail="Share link not found")
@@ -491,10 +508,10 @@ def get_share_project(token: str, request: Request, db: Session = Depends(get_db
         ip_hash=ip_hash,
     )
 
-    return _build_project_response(project, db)
+    return _build_project_response(project, db, zone)
 
 
-def _build_container_response(node, view: graph.ProjectView, db: Session):
+def _build_container_response(node, view: graph.ProjectView, db: Session, zone: tzinfo):
     """Share payload for any shareable container node (ADR-0039).
 
     Mirrors ``_build_project_response`` but for a generic container: the node's
@@ -510,11 +527,11 @@ def _build_container_response(node, view: graph.ProjectView, db: Session):
         "avatar": (view.name[:1].upper() if view.name else "?"),
         "description": view.description,
     }
-    return _build_payload(owner, [view], db, scope="node", include_notes=view.allow_guest_notes)
+    return _build_payload(owner, [view], db, zone, scope="node", include_notes=view.allow_guest_notes)
 
 
 @router.get("/node/{token}", dependencies=[Depends(share_rate_limit)])
-def get_share_node(token: str, request: Request, db: Session = Depends(get_db)):
+def get_share_node(token: str, request: Request, db: Session = Depends(get_db), zone: tzinfo = Depends(reader_zone)):
     """Generic share facade for any ``is_shareable`` node (ADR-0039).
 
     Dispatches: identity and project delegate to their existing handlers so
@@ -525,9 +542,9 @@ def get_share_node(token: str, request: Request, db: Session = Depends(get_db)):
     if not node:
         raise HTTPException(status_code=404, detail="Share link not found")
     if node.type == graph.NODE_IDENTITY:
-        return get_share_identity(token, request, db)
+        return get_share_identity(token, request, db, zone)
     if node.type == graph.NODE_PROJECT:
-        return get_share_project(token, request, db)
+        return get_share_project(token, request, db, zone)
 
     data = node.data or {}
     expires = data.get("share_expires_at")
@@ -558,7 +575,7 @@ def get_share_node(token: str, request: Request, db: Session = Depends(get_db)):
         ip_hash=_hash_ip(request.client.host if request.client else "unknown"),
     )
 
-    return _build_container_response(node, view, db)
+    return _build_container_response(node, view, db, zone)
 
 
 class PinVerifyRequest(BaseModel):
@@ -566,7 +583,13 @@ class PinVerifyRequest(BaseModel):
 
 
 @router.post("/node/{token}/verify", dependencies=[Depends(share_rate_limit)])
-def verify_share_node_pin(token: str, body: PinVerifyRequest, response: Response, db: Session = Depends(get_db)):
+def verify_share_node_pin(
+    token: str,
+    body: PinVerifyRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+    zone: tzinfo = Depends(reader_zone),
+):
     """Verify a PIN for a generic shareable node and mint a session cookie (ADR-0039)."""
     node = graph.find_node_by_share_token(db, token)
     if not node:
@@ -605,17 +628,17 @@ def verify_share_node_pin(token: str, body: PinVerifyRequest, response: Response
         identity = graph.get_identity(db, node.id)
         if not identity:
             raise HTTPException(status_code=404, detail="Share link not found")
-        return _build_response(identity, db)
+        return _build_response(identity, db, zone)
     if node.type == graph.NODE_PROJECT:
         project = graph.get_project(db, node.id)
         if not project or project.status != "active":
             raise HTTPException(status_code=404, detail="Share link not found")
-        return _build_project_response(project, db)
+        return _build_project_response(project, db, zone)
 
     view = graph.container_view(db, node.id)
     if not view or view.status != "active":
         raise HTTPException(status_code=404, detail="Share link not found")
-    return _build_container_response(node, view, db)
+    return _build_container_response(node, view, db, zone)
 
 
 # ── Guest notes ──────────────────────────────────────────────────
@@ -829,7 +852,13 @@ def _log_share_chat(
 
 
 @router.post("/node/{token}/chat", dependencies=[Depends(share_rate_limit), Depends(share_chat_rate_limit)])
-async def share_chat(token: str, body: ShareChatRequest, request: Request, db: Session = Depends(get_db)):
+async def share_chat(
+    token: str,
+    body: ShareChatRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    zone: tzinfo = Depends(reader_zone),
+):
     """Answer a visitor's question using nothing but the same data ``GET /share/node/{token}``
     already returns them (ADR-0098). No tools, no dispatch: the payload this call injects
     into the system prompt *is* ``get_share_node``'s own return value, so there is exactly
@@ -838,7 +867,7 @@ async def share_chat(token: str, body: ShareChatRequest, request: Request, db: S
 
     Reachable directly by API, not only through the page's widget, same as every other
     ``/share/*`` endpoint (token [+ PIN] is the credential, not the calling client)."""
-    payload = get_share_node(token, request, db)
+    payload = get_share_node(token, request, db, zone)
     if payload.get("meta", {}).get("requires_pin"):
         raise HTTPException(status_code=403, detail="PIN verification required")
     node_id = payload["identity"]["id"]

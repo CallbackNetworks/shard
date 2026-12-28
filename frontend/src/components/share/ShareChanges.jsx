@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { dateOf, readerDay } from '../../utils/readerDay'
 import { changeDays, cutTo, daysFor } from '../../utils/shareChanges'
 import { useShareT } from './shareLang'
 import s from './ShareChanges.module.css'
-
-const DAY = 86400000
 
 function kindWord(kind, t) {
   switch (kind) {
@@ -17,12 +16,10 @@ function kindWord(kind, t) {
 }
 
 function dayWord(day, t, lang) {
-  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  const ago = Math.round((today - day) / DAY)
+  const ago = readerDay(Date.now()) - day
   if (ago === 0) return t('share.changes.today')
   if (ago === 1) return t('share.changes.yesterday')
-  // As in Sprints: the year where a day and a month could be another's.
-  return new Date(day).toLocaleDateString(lang, { month: 'short', day: 'numeric', ...(ago > 182 && { year: 'numeric' }) })
+  return dateOf(day, lang)
 }
 
 function Group({ kind, items, names, part }) {
@@ -72,7 +69,8 @@ export default function ShareChanges({ changes, projects }) {
           <dl>{d.groups.map(g => <Group key={g.kind} kind={g.kind} items={g.items} names={names} part={d.part} />)}</dl>
         </section>
       ))}
-      {daysFor(days, 1) < days.length && <button ref={more} type="button" className={s.more} aria-expanded={screens > 1} onClick={press}>{all ? t('share.changes.less') : t('share.changes.more')}</button>}
+      {all && changes.cut && <p>{t('share.changes.cut')}</p>}
+      {daysFor(days, 1) < days.length && <button ref={more} type="button" aria-expanded={screens > 1} onClick={press}>{all ? t('share.changes.less') : t('share.changes.more')}</button>}
     </div>
   )
 }

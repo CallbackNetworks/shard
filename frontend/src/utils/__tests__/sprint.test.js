@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { dateOf, readSprint, sprintOrder } from '../sprint'
+import { dateOf } from '../readerDay'
+import { readSprint, sprintOrder } from '../sprint'
 
 // By the reader's own clock, wherever the test runs.
 const at = (day, hour = 12) => new Date(2026, 5, day, hour)

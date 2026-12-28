@@ -1,0 +1,53 @@
+/* The months stand off the line above, or they read as its second one. */
+.strip {
+  position: relative;
+  margin-top: 12px;
+}
+.strip svg {
+  display: block;
+}
+.strip text {
+  fill: var(--kt-muted);
+}
+.day {
+  fill: var(--kt-ink);
+}
+.today,
+.held {
+  fill: none;
+  stroke: var(--kt-ink);
+  stroke-width: 0.8;
+  stroke-opacity: 0.6;
+}
+.held {
+  stroke-width: 1.6;
+  stroke-opacity: 1;
+}
+/* Over the days and nothing else, so where it is pressed is a day. */
+.slide {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  /* Brought into view with its sentence, clear of the strip at the top. */
+  scroll-margin: 150px 0 60px;
+  touch-action: pan-y;
+  user-select: none;
+}
+.slide:focus-visible {
+  outline: 2px solid var(--kt-ink);
+  outline-offset: 4px;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 10px;
+  color: var(--kt-muted);
+  font-size: 13px;
+}
+.legend i {
+  width: 8px;
+  height: 8px;
+  background: var(--kt-ink);
+}

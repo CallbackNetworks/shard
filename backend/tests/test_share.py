@@ -42,11 +42,14 @@ def test_get_project_share_only_returns_that_project(client, db, sample_identity
 
 def test_share_analytics_counts_work_not_visits_or_alarms(client, db, sample_project):
     now = datetime.now(UTC)
-    for days_ago, action in [(0, "task.created"), (0, "task.done"), (3, "task.created"), (400, "task.created")]:
-        db.add(ActivityLog(action=action, project_id=sample_project.id, created_at=now - timedelta(days=days_ago)))
+    for days_ago in (0, 3, 200, 400):
+        task = make_task(db, project_id=sample_project.id, title=f"t{days_ago}")
+        task.created_at = now - timedelta(days=days_ago)
     db.add(ActivityLog(action="share.viewed", project_id=sample_project.id, created_at=now))
-    # The alarm about a task nobody has touched is not somebody touching it.
-    db.add(ActivityLog(action="task.sla_escalated", project_id=sample_project.id, created_at=now))
+    # The alarm about a task nobody has touched is not somebody touching it, and a new title
+    # is not the work moving.
+    for action in ("task.sla_escalated", "task.updated"):
+        db.add(ActivityLog(action=action, project_id=sample_project.id, task_id=task.id, created_at=now))
     db.commit()
 
     analytics = client.get(f"/share/node/{sample_project.share_token}").json()["analytics"]
@@ -54,18 +57,16 @@ def test_share_analytics_counts_work_not_visits_or_alarms(client, db, sample_pro
     assert sum(d["count"] for d in analytics["heatmap"]) == 3
     [series] = analytics["by_project"]
     assert series["id"] == sample_project.id
-    assert sum(d["count"] for d in series["days"]) == 3
+    assert sum(d["count"] for d in series["days"]) == 2
 
 
 def test_share_analytics_agrees_with_the_analytics_page(client, db, sample_project):
     make_task(db, project_id=sample_project.id, title="t1", status="done")
     make_task(db, project_id=sample_project.id, title="t2", status="todo")
-    db.add(ActivityLog(action="task.created", project_id=sample_project.id))
     db.commit()
 
     shared = client.get(f"/share/node/{sample_project.share_token}").json()["analytics"]
     page = client.get(f"/api/analytics/work-history?project_id={sample_project.id}").json()["pile"]
-    heat = client.get(f"/api/analytics/heatmap?project_id={sample_project.id}").json()
 
     # The same sum over the same weeks; only the moment each was asked for differs.
     moments = ("from", "now", "first", "weeks")
@@ -73,7 +74,6 @@ def test_share_analytics_agrees_with_the_analytics_page(client, db, sample_proje
         k: v for k, v in page.items() if k not in moments
     }
     assert [{**w, "to": None} for w in shared["pile"]["weeks"]] == [{**w, "to": None} for w in page["weeks"]]
-    assert shared["heatmap"] == heat
 
 
 def test_get_share_invalid_token(client):

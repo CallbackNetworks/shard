@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import { changeDays, cutTo, daysFor } from '../shareChanges'
 
-const at = (day, hour = 12) => new Date(2026, 5, day, hour).toISOString()
-const event = (day, kind, id, hour) => ({ at: at(day, hour), kind, id, title: id, project_id: 'p' })
+const event = (day, kind, id) => ({ day: `2026-06-0${day}`, kind, id, title: id, project_id: 'p' })
+const date = d => new Date(d.day * 86400000).getUTCDate()
 const many = (day, n, kind = 'created') => Array.from({ length: n }, (_, i) => event(day, kind, `${day}-${i}`))
-const told = days => days.map(d => [new Date(d.day).getDate(), ...d.groups.map(g => `${g.kind} ${g.items.map(e => e.id).join('+')}`)])
+const told = days => days.map(d => [date(d), ...d.groups.map(g => `${g.kind} ${g.items.map(e => e.id).join('+')}`)])
 
 describe('changeDays', () => {
-  it('folds the news into the days of the reader, what came of the work first', () => {
+  it('lays the news out by the day the server gives it, what came of the work first', () => {
     const events = [event(9, 'commented', 'c'), event(9, 'created', 'b'), event(9, 'failed', 'x'), event(9, 'done', 'a'), event(7, 'in_progress', 'a')]
     expect(told(changeDays({ events, cut: false }))).toEqual([
       [9, 'done a', 'failed x', 'created b', 'commented c'],
@@ -16,19 +16,9 @@ describe('changeDays', () => {
     ])
   })
 
-  it('tells a task once a day, by where the day left it', () => {
-    const events = [event(9, 'commented', 'a', 18), event(9, 'done', 'a', 17), event(9, 'in_progress', 'a', 10), event(9, 'created', 'a', 9)]
-    expect(told(changeDays({ events }))).toEqual([[9, 'done a']])
-  })
-
-  it('calls new work new, not work that went back to be done', () => {
-    expect(told(changeDays({ events: [event(9, 'todo', 'a', 10), event(9, 'created', 'a', 9)] }))).toEqual([[9, 'created a']])
-    expect(told(changeDays({ events: [event(9, 'todo', 'a')] }))).toEqual([[9, 'todo a']])
-  })
-
   it('leaves out the day the list was cut in, where the days after it fill a screen', () => {
     const events = [...many(9, 6, 'done'), ...many(8, 6), ...many(7, 3)]
-    expect(changeDays({ events, cut: true }).map(d => new Date(d.day).getDate())).toEqual([9, 8])
+    expect(changeDays({ events, cut: true }).map(date)).toEqual([9, 8])
     expect(changeDays({ events, cut: false })).toHaveLength(3)
   })
 

@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { globalAddToast } from '../context/ToastContext'
 import { enqueue } from './offlineQueue'
+import { readerZone } from '../utils/readerDay'
 
 // Internal API is namespaced under /api (ADR-0036) so backend paths never collide
 // with SPA page routes. Public share calls below use plain axios and stay at root.
@@ -480,9 +481,10 @@ export const getEstimateSuggestion = (rawEstimate, projectId) => api.get('/analy
 // Share (public, no auth — uses plain axios to avoid the auth interceptor).
 // One door for every shareable node (ADR-0073); the server dispatches on the token's
 // node type. `/share/node/...` is the *data* path — the page it feeds is /share/n/:token
-// and the two must stay distinct (ADR-0071).
+// and the two must stay distinct (ADR-0071). `tz` is where the reader is: the days it counts
+// updates by are theirs (ADR-0199).
 export const getShareData = (token) =>
-  axios.get(`/share/node/${token}`, { withCredentials: true }).then(r => r.data)
+  axios.get(`/share/node/${token}`, { params: { tz: readerZone() }, withCredentials: true }).then(r => r.data)
 export const postShareProjectNote = (token, payload) =>
   axios.post(`/share/node/${token}/notes`, payload, { withCredentials: true }).then(r => r.data)
 export const postShareTaskNote = (token, taskId, payload) =>
@@ -491,7 +493,7 @@ export const postShareTaskNote = (token, taskId, payload) =>
 // response body stream. `credentials: 'include'` carries the PIN session cookie, same as
 // the rest of this door; no Authorization header — the token (+ PIN) is the credential.
 export async function streamShareChatMessage(token, messages, onEvent) {
-  const resp = await fetch(`/share/node/${token}/chat`, {
+  const resp = await fetch(`/share/node/${token}/chat?${new URLSearchParams({ tz: readerZone() })}`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },

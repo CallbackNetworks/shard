@@ -43,10 +43,12 @@ follow one another down the page):
   page; when several projects are shared, how often each was updated, one line each, with
   a layer in it for every day that had updates; each day's updates, up to a year back; how each
   sprint stands: what is done, the days left, how many tasks it is behind, and what the
-  sprints before it finished. Point at or tap a line to read a week or a day of it. Each is
+  sprints before it finished. Point at or tap a chart to read a week or a day of it. Each is
   shown only when it has something to show.
 - **Activity** — by day, which tasks were finished, failed, were started, were put back or
   are new, and which were commented on if you allow guest notes. It does not say who did it.
+  It lists the latest of them. Analytics counts the same updates up to a year back, each
+  task once a day, by the visitor's time zone.
 
 Decisions are on the public page for a reason. The one person most likely to ask
 "why is it like this?" is the person who was not in the room, and that is exactly
@@ -56,9 +58,10 @@ The page is read in the visitor's language, not yours, and they can switch it at
 top.
 
 There is also a read-only assistant: **Ask**, at the end of the top line, and at the
-end of the bar of sections once the top has scrolled away. It can answer questions about
-the project, and it can only see what the page already shows. It cannot create
-anything.
+end of the bar of sections once the top has scrolled away. Where the names of the
+sections do not all fit, that bar shows only the one being read; tap it for the others.
+The assistant can answer questions about the project, and it can only see what the page
+already shows. It cannot create anything.
 
 ## Practical notes
 

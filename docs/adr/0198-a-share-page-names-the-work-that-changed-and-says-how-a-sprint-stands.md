@@ -76,6 +76,7 @@ date. It used to say that nothing was overdue above a sprint that had run over.
   who made a change.
 - `bulletin.new_status` is public, since two services now read a status off a log line.
 - Updates by project (ADR-0197) counts what was done to tasks that were later deleted, and
-  Activity does not name them, so a row can say "3 days ago" where Activity has nothing.
+  Activity does not name them, so a row can say "3 days ago" where Activity has nothing. Since
+  ADR-0199 both read one list, folded into days by the server.
 - A row does not open its task.
 - Follows ADR-0179 (whose hand an `actor` is), ADR-0184, ADR-0195 and ADR-0197.

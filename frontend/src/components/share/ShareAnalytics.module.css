@@ -42,6 +42,10 @@
   --fail-ink: var(--kt-failed);
   position: relative;
 }
+.pile > div {
+  /* As in the other drawings: brought into view with its sentence. */
+  scroll-margin: 150px 0 60px;
+}
 .pile > div:focus-visible {
   outline: 2px solid var(--kt-ink);
   outline-offset: 4px;
