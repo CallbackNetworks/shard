@@ -52,7 +52,8 @@
   stroke: color-mix(in srgb, var(--kt-muted) 65%, var(--kt-bg));
 }
 .ground {
-  stroke: var(--kt-line);
+  /* The grey the pile above stands on. */
+  stroke: color-mix(in srgb, var(--kt-ink) 16%, var(--kt-bg));
 }
 .fill {
   fill: color-mix(in srgb, var(--kt-ink) 7%, transparent);
