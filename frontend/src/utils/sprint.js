@@ -9,10 +9,10 @@ function dayOf(value) {
   return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY
 }
 
-/** What `dayOf` made, as a date to read; the year where it is not this one. */
+/** What `dayOf` made, as a date to read; the year where a day and a month could be another's. */
 export function dateOf(day, lang) {
-  const at = new Date(day * DAY), other = at.getUTCFullYear() !== new Date().getFullYear()
-  return at.toLocaleDateString(lang, { month: 'short', day: 'numeric', ...(other && { year: 'numeric' }), timeZone: 'UTC' })
+  const far = Math.abs(day - dayOf(Date.now())) > 182
+  return new Date(day * DAY).toLocaleDateString(lang, { month: 'short', day: 'numeric', ...(far && { year: 'numeric' }), timeZone: 'UTC' })
 }
 
 /**
