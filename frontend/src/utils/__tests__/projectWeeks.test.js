@@ -16,7 +16,9 @@ describe('projectWeeks', () => {
   it('builds a week up a day at a time, and knows how many of its days had any', () => {
     // The last week from its first day (six ago) to today: 2, nothing, 5, nothing, nothing, nothing, 1.
     const { rows: [row] } = projectWeeks([project('a', [6, 2], [4, 5], [0, 1], [9, 3])], NOW)
-    expect(row.layers.map(layer => layer.at(-1))).toEqual([2, 2, 7, 7, 7, 7, 8])
+    expect(row.layers.map(layer => layer.at(-1))).toEqual([2, 7, 8, 8, 8, 8, 8])
+    // One day's work is whole from the first layer on, so it is drawn with nothing inside it.
+    expect(row.layers.map(layer => layer.at(-2))).toEqual([3, 3, 3, 3, 3, 3, 3])
     expect(row.layers.at(-1)).toEqual(row.weeks)
     expect(row.active.slice(-3)).toEqual([0, 1, 3])
   })

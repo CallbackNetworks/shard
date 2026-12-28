@@ -25,19 +25,28 @@ describe('softLine', () => {
 
 describe('softLayers', () => {
   const across = ys => ys.map((y, i) => [i * 10, y])
-  // They meet at the two points in the middle, and on its own the lower one would bulge above the upper on the way.
-  const top = across([40, 40, 15, 0]), low = across([55, 40, 15, 15])
+  // On its own the lower one would bulge above the upper between the two points in the middle.
+  const top = across([40, 40, 15, 0]), low = across([55, 42, 17, 17])
 
   it('leaves the top line as it is, and every line on its values', () => {
-    const [first, second] = softLayers([top, low])
+    const [first, second] = softLayers([top, low], 90)
     expect(first).toBe(softLine(top))
     expect(numbers(second).map(p => p.slice(-2))).toEqual(low)
   })
 
   it('never lets a line cross the one above it', () => {
     const over = (a, b) => numbers(a).some((p, i) => p.some((n, k) => k % 2 && n > numbers(b)[i][k] + 0.11))
-    const [first, second] = softLayers([top, low])
+    const [first, second] = softLayers([top, low], 90)
     expect(over(first, softLine(low))).toBe(true)
     expect(over(first, second)).toBe(false)
+  })
+
+  it('draws nothing along the floor, nor along the line above', () => {
+    const [first, second] = softLayers([across([9, 9, 5, 9, 9]), across([9, 9, 7, 9, 9])], 9)
+    expect([first, second].map(path => numbers(path)[0])).toEqual([[10, 9], [10, 9]])
+    expect([first, second].map(path => path.split('C').length)).toEqual([3, 3])
+    expect(softLayers([across([5, 2, 5]), across([5, 2, 5])], 9)[1]).toBe('')
+    // Two hills with rest between them are two strokes.
+    expect(softLayers([across([5, 9, 9, 5])], 9)[0].match(/M/g)).toHaveLength(2)
   })
 })

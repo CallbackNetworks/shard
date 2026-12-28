@@ -17,10 +17,11 @@
   grid-template-columns: minmax(0, 1fr) var(--ago);
   align-items: end;
   column-gap: var(--gap);
-  padding-top: 8px;
+  /* Wider than from a name to its own line, or it reads as a caption of the one above. */
+  padding-top: 24px;
 }
 .weeks li:first-child {
-  padding-top: 6px;
+  padding-top: 8px;
 }
 .weeks b {
   grid-column: 1 / -1;
@@ -48,7 +49,7 @@
 }
 .day {
   /* Solid, so two layers that meet are no brighter than one. */
-  stroke: color-mix(in srgb, var(--kt-muted) 55%, var(--kt-bg));
+  stroke: color-mix(in srgb, var(--kt-muted) 65%, var(--kt-bg));
 }
 .ground {
   stroke: var(--kt-line);
@@ -139,7 +140,7 @@
   outline-offset: 2px;
 }
 
-/* On a phone the bars take the whole width, and the age stands beside the name. */
+/* On a phone the lines take the whole width, and the age stands beside the name. */
 @media (max-width: 720px) {
   .weeks {
     --ago: 0px;

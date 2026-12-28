@@ -9,9 +9,10 @@ const dayOf = moment => Math.floor(moment / DAY)
 /**
  * `[{ id, name, days: [{ date, count }] }]` as rows, the one updated last first. `weeks` is
  * oldest first and `ago` the days since its last update; a project with none is left out.
- * `layers` is the same weeks built up a day at a time: `layers[0]` holds what each week's
- * first day brought, `layers[1]` its first two together, and the last one is `weeks`.
- * `active` is how many days of each week had any.
+ * `active` is how many days of each week had any, and `layers` the same weeks built up one
+ * such day at a time: `layers[0]` holds what each week's first one brought, `layers[1]` its
+ * first two together, and the last is `weeks`. Counting only the days with something in them
+ * keeps two weeks of one day each alike, whichever weekday it was.
  */
 export function projectWeeks(projects, now = Date.now()) {
   const today = dayOf(now)
@@ -25,8 +26,9 @@ export function projectWeeks(projects, now = Date.now()) {
       each[6 - age % 7][week] += d.count
       ago = Math.min(ago, age)
     }
-    const layers = each.reduce((all, day) => [...all, day.map((n, w) => n + (all.at(-1)?.[w] || 0))], [])
-    const weeks = layers[6], active = weeks.map((_, w) => each.filter(day => day[w]).length)
+    const busy = each[0].map((_, w) => each.map(day => day[w]).filter(Boolean))
+    const layers = each.map((_, k) => busy.map(days => days.slice(0, k + 1).reduce((a, b) => a + b, 0)))
+    const weeks = layers.at(-1), active = busy.map(days => days.length)
     return { id, name, weeks, layers, active, ago, total: weeks.reduce((a, b) => a + b, 0) }
   }).filter(r => r.total)
   rows.sort((a, b) => a.ago - b.ago || b.total - a.total || a.name.localeCompare(b.name))

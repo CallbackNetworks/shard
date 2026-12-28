@@ -20,10 +20,14 @@ function leansOf(points) {
   return lean
 }
 
-function draw(points, lean) {
-  let path = `M${f(points[0][0])} ${f(points[0][1])}`
+/** The curve itself, lifted over each stretch between two points that are both `idle`. */
+function draw(points, lean, idle = () => false) {
+  let path = '', down = false
   for (let i = 0; i < points.length - 1; i++) {
+    if (idle(i) && idle(i + 1)) { down = false; continue }
     const [x0, y0] = points[i], [x1, y1] = points[i + 1], third = (x1 - x0) / 3
+    if (!down) path += `M${f(x0)} ${f(y0)}`
+    down = true
     path += `C${f(x0 + third)} ${f(y0 + lean[i] * third)} ${f(x1 - third)} ${f(y1 - lean[i + 1] * third)} ${f(x1)} ${f(y1)}`
   }
   return path
@@ -37,22 +41,23 @@ export function softLine(points) {
 }
 
 /**
- * Paths for lines stacked on one another, the top one first: the same soft lines, except
- * that none crosses the one above it on the way from one point to the next. All of them
- * have their points (three or more) at the same places across.
+ * Paths for lines stacked on one another over `floor`, the top one first: the same soft
+ * lines, except that none crosses the one above it on the way from one point to the next.
+ * Nothing is drawn where the top one lies on the floor, nor where another lies on the one
+ * above it. All of them have their points (three or more) at the same places across.
  */
-export function softLayers(lines) {
+export function softLayers(lines, floor) {
   let above = null
   return lines.map(points => {
+    const over = above, gap = i => (over ? points[i][1] - over.points[i][1] : floor - points[i][1])
     const lean = leansOf(points).map((own, i) => {
-      if (!above) return own
-      const [x, y] = points[i]
+      if (!over) return own
       // A cubic stays on one side of another when each of its control points does.
-      const third = Math.max(x - (points[i - 1]?.[0] ?? x), (points[i + 1]?.[0] ?? x) - x) / 3
-      const play = third ? Math.max(0, y - above.points[i][1]) / third : 0
-      return Math.min(above.lean[i] + play, Math.max(above.lean[i] - play, own))
+      const third = Math.max(points[i][0] - (points[i - 1] ?? points[i])[0], (points[i + 1] ?? points[i])[0] - points[i][0]) / 3
+      const play = third ? Math.max(0, gap(i)) / third : 0
+      return Math.min(over.lean[i] + play, Math.max(over.lean[i] - play, own))
     })
     above = { points, lean }
-    return draw(points, lean)
+    return draw(points, lean, i => gap(i) < 0.01)
   })
 }
