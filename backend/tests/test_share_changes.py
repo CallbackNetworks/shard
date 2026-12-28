@@ -193,6 +193,19 @@ def test_the_pictures_count_what_activity_lists(client, db, sample_project):
             assert {d["date"]: d["count"] for d in picture} == {day: listed.count(day) for day in listed}
 
 
+def test_a_page_behind_a_pin_is_told_the_same_days(client, db, sample_project):
+    task = _task(db, sample_project, "A", days_ago=30)
+    _at(db, task, sample_project, (10, "in_progress"))
+    db.commit()
+    link, zone = f"/share/node/{sample_project.share_token}", {"tz": "Asia/Taipei"}
+    open_page = client.get(link, params=zone).json()
+    assert client.post(f"/api/nodes/{sample_project.id}/share/set-pin", json={"pin": "4321"}).status_code == 200
+    assert "changes" not in client.get(link, params=zone).json()
+    page = client.post(f"{link}/verify", params=zone, json={"pin": "4321"}).json()
+    assert page["changes"] == open_page["changes"]
+    assert page["analytics"]["heatmap"] == open_page["analytics"]["heatmap"]
+
+
 def test_knows_the_zones_browsers_name():
     # The old names are what Chromium still says for India, Vietnam and Ukraine.
     for name in ("Asia/Taipei", "Asia/Calcutta", "Asia/Saigon", "Europe/Kiev", "America/Buenos_Aires"):
