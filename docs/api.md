@@ -1081,7 +1081,7 @@ No authentication required. Rate-limited.
 The one public share endpoint (ADR-0070, ADR-0071). Dispatches on the token's node type: an
 identity aggregates the projects it holds through `owns`, a project serves itself, any
 other shareable container serves its `contains` subtree. Returns public read-only data:
-projects, tasks, recent activity, and summary stats.
+projects, tasks, what changed lately, and summary stats.
 
 The **page** a visitor opens is `/share/n/{token}` — a different path on purpose. The SPA
 serves the page and fetches this endpoint; if the two shared a path the app would answer its

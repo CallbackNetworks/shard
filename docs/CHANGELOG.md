@@ -22,7 +22,7 @@ which `docker compose up -d --build` on its own does not — see
   often it was updated each week, with a layer in it for every day that had updates. Point
   at or tap a week to read it. They replace the status flow and the timeline.
 - **Activity on a share page names the work** (ADR-0198). It says by day which tasks were
-  finished, failed, were started, are new or were commented on. It used to show the lines of
+  finished, failed, were started, were put back, are new or were commented on. It used to show the lines of
   the log, some of them an event's internal name. **The page's data no longer carries who made
   a change**, which could name an API key or an agent.
 - **Sprints on a share page say how they stand** (ADR-0198): how much is done, the days left

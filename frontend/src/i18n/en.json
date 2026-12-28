@@ -1584,7 +1584,7 @@
   "share.changes.done": "Done",
   "share.changes.failed": "Failed",
   "share.changes.started": "Started",
-  "share.changes.reopened": "Back to to-do",
+  "share.changes.reopened": "Put back",
   "share.changes.created": "New",
   "share.changes.commented": "Comments",
   "share.changes.others_one": "{{count}} more",

@@ -57,4 +57,8 @@ describe('dateOf', () => {
     expect(dateOf(today + 7, 'en')).not.toMatch(/\d{4}/)
     expect(dateOf(today - 400, 'en')).toMatch(/\d{4}/)
   })
+
+  it('stays on one line', () => {
+    expect(dateOf(Math.floor(Date.now() / 86400000) - 400, 'en')).not.toContain(' ')
+  })
 })

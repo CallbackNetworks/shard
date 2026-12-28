@@ -12,7 +12,8 @@ function dayOf(value) {
 /** What `dayOf` made, as a date to read; the year where a day and a month could be another's. */
 export function dateOf(day, lang) {
   const far = Math.abs(day - dayOf(Date.now())) > 182
-  return new Date(day * DAY).toLocaleDateString(lang, { month: 'short', day: 'numeric', ...(far && { year: 'numeric' }), timeZone: 'UTC' })
+  const said = new Date(day * DAY).toLocaleDateString(lang, { month: 'short', day: 'numeric', ...(far && { year: 'numeric' }), timeZone: 'UTC' })
+  return said.replaceAll(' ', '\u00a0') // never broken over two lines
 }
 
 /**

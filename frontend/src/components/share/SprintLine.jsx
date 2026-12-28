@@ -31,6 +31,9 @@ export default function SprintLine({ sprint, width, height, narrow, at, onAt, sa
     at, steps: today, onAt, name: t('share.sprint.chart'), words: said,
     find: v => { const i = Math.round(v * width / w * span); return i >= today ? null : Math.max(0, i) },
   })
+  // The line only falls, so over its own point the number is clear of it, but where days are
+  // a few pixels each a fall just before it comes down through the number.
+  const steep = seen[Math.max(0, Math.round(point - 7 / w * span))] > left
   const line = softLine(seen.map((n, i) => [x(i), y(n)]))
   return (
     <div className={s.slide} {...slide}>
@@ -45,8 +48,7 @@ export default function SprintLine({ sprint, width, height, narrow, at, onAt, sa
         <path d={line} className={s.line} />
         <path d={`M${x(point)} ${y(left)}V${base}`} className={s.reading} />
         <rect x={x(point) - 3.5} y={y(left) - 3.5} width="7" height="7" className={s.point} />
-        {/* The line only falls, so over its own point the number is clear of it. */}
-        <text x={x(point) - 3.5} y={y(left) - 13} className={s.count}>{left}</text>
+        <text x={x(point) + (steep ? 6 : -3.5)} y={y(left) - 13} className={s.count}>{left}</text>
         {before > wide(from) && <text x="0" y={height - 4}>{from}</text>}
         {to && <text x={end} y={height - 4} textAnchor={early ? 'start' : 'end'}>{to}</text>}
         {w - after > wide(now) && <text x={w} y={height - 4} textAnchor="end">{now}</text>}

@@ -48,3 +48,12 @@ describe('ShareChanges', () => {
     expect(days()).toHaveLength(3)
   })
 })
+
+describe('the date of a day', () => {
+  it('carries its year only where the day and month could be another\'s', () => {
+    show([event(20, 'done', 'Lately'), event(400, 'done', 'Long ago')])
+    const [near, far] = screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)
+    expect(near).not.toMatch(/\d{4}/)
+    expect(far).toMatch(/\d{4}/)
+  })
+})

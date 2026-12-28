@@ -21,8 +21,8 @@ function dayWord(day, t, lang) {
   const ago = Math.round((today - day) / DAY)
   if (ago === 0) return t('share.changes.today')
   if (ago === 1) return t('share.changes.yesterday')
-  const at = new Date(day)
-  return at.toLocaleDateString(lang, { month: 'short', day: 'numeric', ...(at.getFullYear() !== now.getFullYear() && { year: 'numeric' }) })
+  // As in Sprints: the year where a day and a month could be another's.
+  return new Date(day).toLocaleDateString(lang, { month: 'short', day: 'numeric', ...(ago > 182 && { year: 'numeric' }) })
 }
 
 function Group({ kind, items, names, part }) {

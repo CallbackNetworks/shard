@@ -15,8 +15,9 @@ Forty lines were sent, automation's included, under a count of them and a line o
 each day was. The payload also carried each line's `actor` and `detail`, which name
 API keys and agents, to anybody holding the link.
 
-**Burndown and velocity** were small pictures with 9px words in a grey nobody could read. They
-said nothing in words, and a sprint past its end was not drawn at all.
+**Burndown and velocity** were small pictures with words of 9 to 11px in a grey nobody could
+read. They said nothing in words. A sprint past its end stopped there: work finished late was
+never counted, and one that had moved nothing by then was not drawn at all.
 
 The prototype went through two rounds with three reviewers (somebody sent a link, an art
 director, an interface designer) before the owner approved it.
@@ -35,7 +36,9 @@ opened before the change shows no section rather than a wrong one.
   moved to another project is no longer this visitor's to read.
 - Work that was over when it was written down is not new, as in the pile (ADR-0184).
 - Comments are listed only where the page shows them (guest notes on).
-- Decisions are not listed: most are proposals, and the page has a section for them.
+- Decisions are not listed: a proposal would read as decided, and the page has a section for
+  them.
+- A status given back is told too ("Put back").
 
 `utils/shareChanges.js` folds the list into the reader's own days. A task is told once a day,
 under where that day left it. `ShareChanges` draws a day, what happened, and the titles; five
@@ -53,13 +56,14 @@ finished task of it was finished (`analytics_admin.cycle_facts`), in place of `b
 - One sentence: "Sprint 13: 8 of 13 tasks done, 7 days left, 3 tasks behind." Behind is how
   many more are unfinished than an even pace would have left.
 - Under it the line of what was left, in the style of the pile, with the pace that ends it on
-  time. A line that never moved is not drawn.
+  time. A line that never moved, or has fewer than three days, is not drawn.
 - A sprint that ran over counts the work finished after its end and goes on to today, with a
   notch at the end date. Before, its count disagreed with the project's own.
-- The sprints before it are a row each, a dash a task, six at most. Above 60 tasks a row is
-  one bar in two parts.
-- Several projects stand in two columns, those with a picture first, each put into the
-  shorter one. The sprint that ends next comes first.
+- The sprints before it are a row each, a dash a task, six at most. Where one of them took on
+  more than 60 tasks, that project's rows are bars in two parts.
+- Several projects are in the order of what ends next, then what ran over, has no end, or has not
+  begun. On a wide page they stand in two columns, each put into the shorter one, and those
+  with a picture come before those without.
 
 ### 3. Nothing late is said only where something could be
 "No task is past its due date" is on the top of the page only when a shared task has a due
