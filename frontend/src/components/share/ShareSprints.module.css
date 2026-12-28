@@ -1,13 +1,19 @@
 /* The sprint under way as a line, and the ones before it as a row each. */
 .all {
-  display: grid;
-  gap: 40px 32px;
+  margin-top: -8px;
 }
-/* Several side by side, so each is read against the others. */
-@media (min-width: 721px) {
-  .all[data-many] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.all[data-many] {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  column-gap: 32px;
+  margin-top: 10px;
+}
+.side {
+  display: grid;
+  align-content: start;
+  row-gap: 40px;
+  min-width: 0;
 }
 .sprints {
   min-width: 0;
@@ -21,11 +27,12 @@
 }
 .said {
   display: grid;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   color: var(--kt-soft);
   font-size: 15px;
   line-height: 1.5;
   overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 .said::before {
   content: attr(data-rest);
@@ -44,7 +51,7 @@
 }
 .slide:focus-visible {
   outline: 2px solid var(--kt-ink);
-  outline-offset: 2px;
+  outline-offset: 6px;
 }
 .slide svg {
   display: block;
@@ -59,11 +66,13 @@
   stroke: var(--kt-bg);
   stroke-width: 4px;
   paint-order: stroke;
-  font-size: 20px;
+  font-size: 22px;
+  font-weight: 500;
 }
 .ground,
 .line,
 .pace,
+.notch,
 .reading {
   fill: none;
 }
@@ -73,6 +82,9 @@
 .line {
   stroke: var(--kt-ink);
   stroke-width: 1.25;
+}
+.notch {
+  stroke: var(--kt-muted);
 }
 .pace {
   stroke: var(--kt-muted);
@@ -87,7 +99,7 @@
 .key {
   display: flex;
   gap: 20px;
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   color: var(--kt-muted);
   font-size: 14px;
 }
@@ -96,16 +108,23 @@
   display: inline-block;
   width: 20px;
   margin-right: 8px;
-  border-top: 1.5px solid var(--kt-ink);
+  border-top: 1px solid var(--kt-ink);
   vertical-align: middle;
 }
 .key span + span::before {
-  border-top: 1.5px dotted var(--kt-muted);
+  height: 1px;
+  border: 0;
+  background: repeating-linear-gradient(90deg, var(--kt-muted) 0 2px, transparent 2px 7px);
 }
 .sprints ul {
-  margin: 28px 0 0;
+  /* As wide as the picture over them. */
+  margin: 28px var(--out) 0 0;
   padding: 0;
   list-style: none;
+}
+/* With no sprint under way they stand under the project's name. */
+.sprints h4 + ul {
+  margin-top: 12px;
 }
 .sprints li {
   display: grid;
@@ -125,13 +144,18 @@
   color: var(--kt-muted);
   font-size: 14px;
 }
-.sprints li > i {
+.sprints i {
   grid-column: 1 / -1;
+  display: flex;
+  gap: 4px;
+  width: calc((100% + 4px) * var(--share) - 4px);
   height: 2px;
+}
+.sprints i b {
+  flex: 1 1 0;
+  max-width: 24px;
   background: color-mix(in srgb, var(--kt-ink) 16%, var(--kt-bg));
 }
-.sprints li > i > i {
-  display: block;
-  height: 100%;
+.sprints i b[data-done] {
   background: var(--kt-muted);
 }

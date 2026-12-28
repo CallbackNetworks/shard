@@ -15,8 +15,9 @@ from sqlalchemy.orm import Session
 from app.models import ActivityLog, Comment, Node
 from app.services import graph
 from app.services.bulletin import new_status
+from app.services.goal_outlook import closed_at
 
-# Weeks of news for most links; the share assistant reads this as text too, so not a log.
+# Weeks of news for most links. The share assistant reads this as text too, so not a log.
 MOST = 80
 
 _STATUS_ACTIONS = ("task.status_changed", "task.done", "task.failed")
@@ -27,52 +28,39 @@ def _utc(value: datetime) -> datetime:
     return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
 
 
-def read(db: Session, project_ids: list[str], *, decisions: dict[str, list[dict]], comments: bool) -> dict:
+def read(db: Session, project_ids: list[str], *, comments: bool) -> dict:
     """``{"events": [...], "cut": bool}``, newest first. ``kind`` is the status a task was
-    given, or ``created`` / ``commented`` / ``decided``. Only work that is still on the
-    link is named: a deleted task has nothing left to open, and one moved elsewhere is no
-    longer this visitor's to read. ``decisions`` are the ones the page shows, by project;
-    ``comments`` is whether the page shows comments at all."""
+    given, or ``created`` / ``commented``. Only work that is still on the link is named: a
+    deleted task has nothing left to open, and one moved elsewhere is no longer this
+    visitor's to read. ``comments`` is whether the page shows comments at all."""
     home: dict[str, str] = {}
     for pid in project_ids:
         for tid in graph.subtree_task_ids(db, pid):
             home.setdefault(tid, pid)
+    if not home:
+        return {"events": [], "cut": False}
 
-    found = []
-    if home:
-        nodes = db.query(Node.id, Node.title, Node.created_at).filter(Node.id.in_(home)).all()
-        titles = {n.id: n.title for n in nodes}
-        found += [(n.created_at, "created", n.id, n.title, home[n.id]) for n in nodes if n.created_at]
-        log = (
-            db.query(ActivityLog)
-            .filter(ActivityLog.task_id.in_(home), ActivityLog.action.in_(_STATUS_ACTIONS))
-            .order_by(ActivityLog.created_at.desc())
-            .limit(MOST + 1)
-        )
-        found += [
-            (e.created_at, status, e.task_id, titles.get(e.task_id), home[e.task_id])
-            for e in log
-            if (status := new_status(e)) in STATUSES
-        ]
-        if comments:
-            said = (
-                db.query(Comment.created_at, Comment.task_id)
-                .filter(Comment.task_id.in_(home))
-                .order_by(Comment.created_at.desc())
-                .limit(MOST + 1)
-            )
-            found += [(at, "commented", tid, titles.get(tid), home[tid]) for at, tid in said]
-    found += [
-        (datetime.fromisoformat(d["created_at"]), "decided", d["id"], d["name"], pid)
-        for pid, held in decisions.items()
-        for d in held
-        if d["created_at"]
-    ]
+    nodes = db.query(Node.id, Node.title, Node.status, Node.created_at).filter(Node.id.in_(home)).all()
+    titles = {n.id: n.title for n in nodes}
+    # Written down when it was already over: it is no new work, as in the pile (ADR-0184).
+    old: set[str] = set()
+    for status in ("done", "failed"):
+        ids = [n.id for n in nodes if n.status == status]
+        old |= set(ids) - closed_at(db, ids, status).keys()
+
+    found = [(n.created_at, "created", n.id) for n in nodes if n.created_at and n.id not in old]
+    moves = db.query(ActivityLog).filter(ActivityLog.task_id.in_(home), ActivityLog.action.in_(_STATUS_ACTIONS))
+    for e in moves.order_by(ActivityLog.created_at.desc()).limit(MOST + 1):
+        if (status := new_status(e)) in STATUSES:
+            found.append((e.created_at, status, e.task_id))
+    if comments:
+        said = db.query(Comment.created_at, Comment.task_id).filter(Comment.task_id.in_(home))
+        found += [(at, "commented", tid) for at, tid in said.order_by(Comment.created_at.desc()).limit(MOST + 1)]
     found.sort(key=lambda f: _utc(f[0]), reverse=True)
     return {
         "events": [
-            {"at": _utc(at).isoformat(), "kind": kind, "id": nid, "title": title, "project_id": pid}
-            for at, kind, nid, title, pid in found[:MOST]
+            {"at": _utc(at).isoformat(), "kind": kind, "id": tid, "title": titles.get(tid), "project_id": home[tid]}
+            for at, kind, tid in found[:MOST]
         ],
         "cut": len(found) > MOST,
     }

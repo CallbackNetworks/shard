@@ -3,13 +3,11 @@ import Pile from '../analytics/Pile'
 import { pileWords, weekSaid } from '../analytics/words'
 import useWidth from '../../hooks/useWidth'
 import { useShareT } from './shareLang'
+import { whole } from './utils'
 import s from './ShareAnalytics.module.css'
 
 /** The same four weeks the server's sum is over (`work_history.RECENT`). */
 const RECENT = 28 * 86400000
-
-/** A line that breaks between two counts, never between a count and what was counted. */
-const whole = said => said.replace(/\d+(?: \p{L}+)+/gu, count => count.replaceAll(' ', '\u00a0')).replace(/(\p{Script=Han}) (?=\d)/gu, '$1\u00a0')
 
 /**
  * Is it getting done (ADR-0197): the owner's own picture of it, for the work on this link,

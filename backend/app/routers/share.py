@@ -136,7 +136,7 @@ def _share_analytics(db: Session, projects: list[dict]) -> dict:
     projects = [p for p in projects if p["status"] == "active"]
     ids = [p["id"] for p in projects]
     if not ids:
-        return {"heatmap": [], "by_project": [], "pile": None, "burndown": [], "velocity": []}
+        return {"heatmap": [], "by_project": [], "pile": None, "sprints": [], "velocity": []}
     now = datetime.now(UTC)
     series = analytics_admin.heatmap_by_project(db, ids, exclude_actions=_NOT_WORK)
     return {
@@ -144,19 +144,15 @@ def _share_analytics(db: Session, projects: list[dict]) -> dict:
         "by_project": [{"id": p["id"], "name": p["name"], "days": series[p["id"]]} for p in projects],
         # Is it getting done: the owner's own first answer about it (ADR-0184), for this work.
         "pile": _plain({**work_history.pile_of(db, ids, now=now), "now": now}),
-        "burndown": [
-            {
-                "id": p["id"],
-                "project": p["name"],
-                "cycle": p["active_cycle"]["name"],
-                "end": p["active_cycle"]["end_date"],
-                "days": analytics_admin.burndown(db, cid),
-            }
+        "sprints": [
+            {"id": p["id"], "project": p["name"], "name": p["active_cycle"]["name"], **facts}
             for p in projects
-            if p["active_cycle"] and (cid := p["active_cycle"].get("id"))
+            if p["active_cycle"] and (facts := analytics_admin.cycle_facts(db, p["active_cycle"]["id"]))
         ],
         "velocity": [
-            {"id": p["id"], "project": p["name"], "cycles": v} for p in projects if (v := analytics_admin.velocity(db, p["id"]))
+            {"id": p["id"], "project": p["name"], "cycles": v}
+            for p in projects
+            if (v := analytics_admin.velocity(db, p["id"]))
         ],
     }
 
@@ -342,9 +338,7 @@ def _build_payload(
         },
         "projects": projects,
         "land": {"basis": placed["basis"], "start": placed["start"]},
-        "changes": share_changes.read(
-            db, project_ids, decisions={p["id"]: p["decisions"] for p in projects}, comments=include_notes
-        ),
+        "changes": share_changes.read(db, project_ids, comments=include_notes),
         "analytics": _share_analytics(db, projects),
         "summary": {
             "total_projects": len(projects),

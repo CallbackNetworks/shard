@@ -185,6 +185,26 @@ def burndown(db: Session, cycle_id: str) -> list[dict]:
     return result
 
 
+def cycle_facts(db: Session, cycle_id: str) -> dict | None:
+    """What a sprint took on, and when each task of it that is done was finished. No days
+    and no last day: whoever draws it knows which day it is where they are, and work
+    finished after the sprint's end was finished all the same."""
+    cycle = graph.get_cycle(db, cycle_id)
+    task_ids = graph.task_ids_in_cycle(db, cycle_id) if cycle else []
+    if not task_ids:
+        return None
+    tasks = db.query(Node).filter(graph.task_type_filter(db), Node.id.in_(task_ids)).all()
+    return {
+        # A date where one was set, or else the moment the sprint was made.
+        "start": cycle.start_date.date().isoformat()
+        if cycle.start_date
+        else ensure_aware(cycle.created_at).isoformat(),
+        "end": cycle.end_date.date().isoformat() if cycle.end_date else None,
+        "total": len(tasks),
+        "done": [d.isoformat() for d in sorted(_done_dates(db, tasks))],
+    }
+
+
 def _done_dates(db: Session, tasks: list[Node]) -> list[datetime]:
     """When each task that is done now was marked done.
 

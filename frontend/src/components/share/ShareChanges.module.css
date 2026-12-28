@@ -24,7 +24,7 @@
   grid-template-columns: 112px minmax(0, 1fr);
 }
 .group + .group {
-  margin-top: 12px;
+  margin-top: 20px;
 }
 .group dt {
   color: var(--kt-muted);
@@ -46,7 +46,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .group li + li {
-  margin-top: 4px;
+  margin-top: 8px;
 }
 .group li span {
   overflow-wrap: anywhere;
@@ -82,6 +82,11 @@
   outline-offset: 2px;
 }
 
+@media (pointer: coarse) {
+  .changes button {
+    min-height: 44px;
+  }
+}
 @media (max-width: 720px) {
   .changes section {
     grid-template-columns: minmax(0, 1fr);
@@ -93,16 +98,10 @@
   .group li {
     grid-template-columns: minmax(0, 1fr);
   }
-  .group + .group {
-    margin-top: 20px;
-  }
   .group li + li {
     margin-top: 10px;
   }
   .group small {
     line-height: 20px;
-  }
-  .changes dd button {
-    padding: 12px 0;
   }
 }

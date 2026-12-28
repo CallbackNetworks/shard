@@ -39,3 +39,6 @@ export function relativeTime(dateStr, t = null) {
   if (mins > 0) return say(mins, 'm')
   return tr('share.time.justNow')
 }
+
+/** A line that breaks between two counts, never between a count and what was counted. */
+export const whole = said => said.replace(/\d+(?: \p{L}+)+/gu, count => count.replaceAll(' ', '\u00a0')).replace(/(\p{Script=Han}) (?=\d)/gu, '$1\u00a0')

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { changeDays, cutTo, firstDays } from '../../utils/shareChanges'
+import { changeDays, cutTo, daysFor } from '../../utils/shareChanges'
 import { useShareT } from './shareLang'
 import s from './ShareChanges.module.css'
 
@@ -12,7 +12,6 @@ function kindWord(kind, t) {
     case 'in_progress': return t('share.changes.started')
     case 'todo': return t('share.changes.reopened')
     case 'created': return t('share.changes.created')
-    case 'decided': return t('share.changes.decided')
     default: return t('share.changes.commented')
   }
 }
@@ -26,7 +25,7 @@ function dayWord(day, t, lang) {
   return at.toLocaleDateString(lang, { month: 'short', day: 'numeric', ...(at.getFullYear() !== now.getFullYear() && { year: 'numeric' }) })
 }
 
-function Group({ kind, items, names }) {
+function Group({ kind, items, names, part }) {
   const { t } = useShareT()
   const [all, setAll] = useState(false)
   const few = cutTo(items), shown = all ? items : few
@@ -37,7 +36,7 @@ function Group({ kind, items, names }) {
         <ul>
           {shown.map(e => <li key={e.id}><span>{e.title}</span>{names && <small>{names.get(e.project_id)}</small>}</li>)}
         </ul>
-        {few.length < items.length && <button type="button" aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('share.changes.less') : t('share.changes.others', { count: items.length - few.length })}</button>}
+        {few.length < items.length && <button type="button" aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('share.changes.less') : part ? t('share.changes.unnumbered') : t('share.changes.others', { count: items.length - few.length })}</button>}
       </dd>
     </div>
   )
@@ -50,24 +49,27 @@ function Group({ kind, items, names }) {
  */
 export default function ShareChanges({ changes, projects }) {
   const { t, lang } = useShareT()
-  const [all, setAll] = useState(false)
-  const days = changeDays(changes), first = firstDays(days)
+  const [screens, setScreens] = useState(1)
+  const days = changeDays(changes), shown = daysFor(days, screens), all = shown === days.length
   const names = projects.length > 1 ? new Map(projects.map(p => [p.id, p.name])) : null
   // Closing a long list pulls the button up, perhaps past the top of the screen.
-  const more = useRef(null), was = useRef(all)
+  // Opening more puts the reader at the first day of it, where the button was.
+  const root = useRef(null), more = useRef(null), was = useRef(shown)
   useEffect(() => {
-    if (was.current && !all) more.current?.scrollIntoView?.({ block: 'nearest' })
-    was.current = all
-  }, [all])
+    if (was.current > shown) more.current?.scrollIntoView?.({ block: 'nearest' })
+    if (was.current < shown) root.current?.querySelectorAll('h3')[was.current]?.focus({ preventScroll: true })
+    was.current = shown
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the button moves the reader, not a day that came in
+  }, [screens])
   return (
-    <div className={s.changes}>
-      {(all ? days : days.slice(0, first)).map(d => (
+    <div ref={root} className={s.changes}>
+      {days.slice(0, shown).map(d => (
         <section key={d.day}>
-          <h3>{dayWord(d.day, t, lang)}</h3>
-          <dl>{d.groups.map(g => <Group key={g.kind} kind={g.kind} items={g.items} names={names} />)}</dl>
+          <h3 tabIndex={-1}>{dayWord(d.day, t, lang)}</h3>
+          <dl>{d.groups.map(g => <Group key={g.kind} kind={g.kind} items={g.items} names={names} part={d.part} />)}</dl>
         </section>
       ))}
-      {first < days.length && <button ref={more} type="button" className={s.more} aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('share.changes.less') : t('share.changes.more')}</button>}
+      {daysFor(days, 1) < days.length && <button ref={more} type="button" className={s.more} aria-expanded={screens > 1} onClick={() => setScreens(all ? 1 : screens + 1)}>{all ? t('share.changes.less') : t('share.changes.more')}</button>}
     </div>
   )
 }
