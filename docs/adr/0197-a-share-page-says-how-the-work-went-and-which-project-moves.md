@@ -77,7 +77,8 @@ still for a week was updated today. Visits were already left out.
   shared task, which cost a query per project for a map that no longer exists.
 - On the owner's Analytics page too: a press elsewhere or Escape lets go of a week, and the
   number over a point is moved up, by 48px at most, to keep clear of the line.
-- A project last updated before the weeks shown has no row. The page still names it.
+- A project last updated before the weeks shown has no row. The Structure section still
+  names it while anything on the link is unfinished.
 - The Activity section still lists escalations: it lists events, not updates, so its newest
   line can be later than a row's "3 days ago".
 - With more than about ten updates in one project's busiest week the day layers of a slower
