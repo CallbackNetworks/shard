@@ -40,17 +40,5 @@ export function relativeTime(dateStr, t = null) {
   return tr('share.time.justNow')
 }
 
-// Which door a change came through ("via API", "by workflow rule") is the owner's
-// plumbing; a visitor reads what changed.
-const SOURCE = /\s+(via (API|bulk update|webhook|assistant|graph API|import|issue sync)|by (pull request|recurrence|workflow rule|cycle duplication))$/
-// ... and neither is the key or agent it was signed with ("by api:<key>").
-const MACHINE = /\s+by (api|visitor|rule|agent|webhook|mcp):[^"]*$/
-export function plainDetail(detail) {
-  return detail ? detail.replace(MACHINE, '').replace(SOURCE, '') : detail
-}
-
-// Who did it, when that is a person's name. Machine actors ("api:<key>:<agent>",
-// "visitor:…", "rule:…") name keys and agents the visitor has no reason to see.
-export function personOf(actor) {
-  return actor && !actor.includes(':') ? actor : null
-}
+/** A line that breaks between two counts, never between a count and what was counted. */
+export const whole = said => said.replace(/\d+(?: \p{L}+)+/gu, count => count.replaceAll(' ', '\u00a0')).replace(/(\p{Script=Han}) (?=\d)/gu, '$1\u00a0')

@@ -18,7 +18,7 @@ from app.models import (
     Comment,
     ShareChatLog,
 )
-from app.services import analytics_admin, graph, land, work_history, work_units
+from app.services import analytics_admin, graph, land, share_changes, work_history, work_units
 from app.services.activity import log_activity
 from app.services.llm import get_provider
 from app.services.pin_utils import check_pin, hash_pin, needs_rehash
@@ -136,7 +136,7 @@ def _share_analytics(db: Session, projects: list[dict]) -> dict:
     projects = [p for p in projects if p["status"] == "active"]
     ids = [p["id"] for p in projects]
     if not ids:
-        return {"heatmap": [], "by_project": [], "pile": None, "burndown": [], "velocity": []}
+        return {"heatmap": [], "by_project": [], "pile": None, "sprints": [], "velocity": []}
     now = datetime.now(UTC)
     series = analytics_admin.heatmap_by_project(db, ids, exclude_actions=_NOT_WORK)
     return {
@@ -144,13 +144,15 @@ def _share_analytics(db: Session, projects: list[dict]) -> dict:
         "by_project": [{"id": p["id"], "name": p["name"], "days": series[p["id"]]} for p in projects],
         # Is it getting done: the owner's own first answer about it (ADR-0184), for this work.
         "pile": _plain({**work_history.pile_of(db, ids, now=now), "now": now}),
-        "burndown": [
-            {"project": p["name"], "cycle": p["active_cycle"]["name"], "days": analytics_admin.burndown(db, cid)}
+        "sprints": [
+            {"id": p["id"], "project": p["name"], "name": p["active_cycle"]["name"], **facts}
             for p in projects
-            if p["active_cycle"] and (cid := p["active_cycle"].get("id"))
+            if p["active_cycle"] and (facts := analytics_admin.cycle_facts(db, p["active_cycle"]["id"]))
         ],
         "velocity": [
-            {"project": p["name"], "cycles": v} for p in projects if (v := analytics_admin.velocity(db, p["id"]))
+            {"id": p["id"], "project": p["name"], "cycles": v}
+            for p in projects
+            if (v := analytics_admin.velocity(db, p["id"]))
         ],
     }
 
@@ -327,32 +329,6 @@ def _build_payload(
     for p in projects:
         p["land"] = placed["rows"][p["id"]]
 
-    recent_activity = []
-    if project_ids:
-        logs = (
-            db.query(ActivityLog)
-            .filter(
-                ActivityLog.project_id.in_(project_ids),
-                ActivityLog.action != "share.viewed",
-            )
-            .order_by(ActivityLog.created_at.desc())
-            # Enough for the activity matrix to show a shape: at 15 the tail was often one
-            # afternoon of rule runs, and the chart had a single column.
-            .limit(40)
-            .all()
-        )
-        for log in logs:
-            recent_activity.append(
-                {
-                    "action": log.action,
-                    "detail": log.detail,
-                    "project_id": log.project_id,
-                    "task_id": log.task_id,
-                    "actor": log.actor,
-                    "created_at": log.created_at.isoformat() if log.created_at else None,
-                }
-            )
-
     total_tasks = sum(p["total_tasks"] for p in projects)
     done_tasks = sum(p["done_tasks"] for p in projects)
 
@@ -362,7 +338,7 @@ def _build_payload(
         },
         "projects": projects,
         "land": {"basis": placed["basis"], "start": placed["start"]},
-        "recent_activity": recent_activity,
+        "changes": share_changes.read(db, project_ids, comments=include_notes),
         "analytics": _share_analytics(db, projects),
         "summary": {
             "total_projects": len(projects),

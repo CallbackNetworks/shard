@@ -61,6 +61,7 @@ picture on screen. Any spreadsheet opens it.
 ## Where the other charts are
 
 Burndown is about a cycle, so it is on a project's **Cycles** tab, where two cycles can also
-be compared. A shared project page draws the velocity over all its cycles. What happened day by day is on **Activity**. What is late is on the **Overview**. The critical path,
-the chain of dependent tasks that decides the earliest a project can finish, is there for the
+be compared. A shared project page says how each current cycle stands and what the last six
+before it finished. What happened day by day is on **Activity**. What is late is on the
+**Overview**. The critical path, the chain of dependent tasks that decides the earliest a project can finish, is there for the
 API and for AI agents.

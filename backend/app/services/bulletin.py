@@ -80,7 +80,7 @@ def _is_news(entry: ActivityLog) -> bool:
     return not (entry.action == "rule.executed" and (entry.meta or {}).get("effect_count") == 0)
 
 
-def _new_status(entry: ActivityLog) -> str | None:
+def new_status(entry: ActivityLog) -> str | None:
     if entry.action == "task.status_changed":
         return (entry.meta or {}).get("new_status")
     return {"task.done": "done", "task.failed": "failed"}.get(entry.action)
@@ -116,7 +116,7 @@ def _state_story(node: Node, events: list[ActivityLog], *, is_task: bool) -> tup
             )
         return "changed", "created" if actions & {"node.created", "project.created"} else "updated"
 
-    outcomes = [_new_status(e) for e in events if _new_status(e)]
+    outcomes = [new_status(e) for e in events if new_status(e)]
     if node.status == "failed" and "failed" in outcomes:
         return "needs_you", "failed"
     if node.status == "done" and "done" in outcomes:
@@ -146,7 +146,7 @@ def _event_out(entry: ActivityLog, subject: str | None, titles: dict) -> dict:
         "name": name,
         "action": entry.action,
         "detail": entry.detail,
-        "status": _new_status(entry),
+        "status": new_status(entry),
         "subject_id": subject,
         "title": titles.get(subject),
         "project_id": entry.project_id,
@@ -167,7 +167,7 @@ def _work(events: list[ActivityLog], nodes: dict, now: datetime) -> list[dict]:
         span = spans.setdefault(key, {"name": name, "subject_id": e.task_id, "start": at, "end": at, "open": False})
         if not span.get("closed"):
             span["end"] = at
-        if _new_status(e) in ("done", "failed"):
+        if new_status(e) in ("done", "failed"):
             span["closed"] = True
     for (_, task_id), span in spans.items():
         node = nodes.get(task_id)
@@ -190,7 +190,7 @@ def finished_by_day(db: Session, *, now: datetime, tz_offset: int, scope: set[st
     )
     last: dict[tuple, tuple] = {}
     for e in query:
-        if _new_status(e) != "done" or not e.task_id or (scope is not None and e.task_id not in scope):
+        if new_status(e) != "done" or not e.task_id or (scope is not None and e.task_id not in scope):
             continue
         last[((_utc(e.created_at) + shift).date(), e.task_id)] = hand(e.actor)
     days = [{"date": first + timedelta(days=i), "you": 0, "agents": 0, "others": 0} for i in range(DAYS)]
@@ -260,7 +260,7 @@ def compute(
             group, kind = "needs_you", "late"
         else:
             group, kind = _state_story(node, events, is_task=is_task)
-        closing = next((e for e in reversed(events) if _new_status(e) in ("done", "failed")), None)
+        closing = next((e for e in reversed(events) if new_status(e) in ("done", "failed")), None)
         told = closing if kind in ("done", "failed") else events[-1] if events else None
         at = _utc(late[subject].due_date) if kind == "late" else _utc(told.created_at)
         who, name = hand(told.actor) if told is not None else ("automation", "")
@@ -276,7 +276,7 @@ def compute(
                 "hand": who,
                 "name": name,
                 "project_id": project_id if is_task else subject,
-                "failures": sum(1 for e in events if _new_status(e) == "failed"),
+                "failures": sum(1 for e in events if new_status(e) == "failed"),
                 "comments": sum(1 for e in events if e.action in ("comment.created", "task.commented")),
                 "events": len(events),
             }
