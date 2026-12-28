@@ -20,7 +20,6 @@ import b from '../components/bulletin/Bulletin.module.css'
 import s from '../components/analytics/Analytics.module.css'
 
 const VIEWS = ['pile', 'time', 'guess']
-const RECENT = 28 * 864e5
 // A row of the estimates needs this much height, and no more than that.
 const ROW = 26, TALL = 56, HEAD = 40
 const MOST = 14, MOST_NARROW = 8
@@ -120,7 +119,7 @@ export default function Analytics({ onNewTask }) {
   const everything = focusTarget ? focusTarget.name : t('analytics.everything')
   const name = data?.project?.name
   const words = data && {
-    pile: () => pileWords(pile, { t, lang, since: Date.parse(data.now) - RECENT }),
+    pile: () => pileWords(pile, { t, lang }),
     time: () => timeWords(time, { t }),
     guess: () => guessWords(guess, { t, name }),
   }[view]()
@@ -195,7 +194,7 @@ export default function Analytics({ onNewTask }) {
               ref={board} className={`${s.board} ${view === 'guess' ? s.list : ''}`} data-tour="analytics-chart"
               style={view === 'guess' ? { '--tall': `${HEAD + Math.min(MOST, guess.rows.length) * TALL}px` } : undefined}
             >
-              {view === 'pile' && <Pile pile={pile} now={data.now} width={width} height={height} narrow={narrow} at={at} onAt={onAt} />}
+              {view === 'pile' && <Pile pile={pile} width={width} height={height} narrow={narrow} at={at} onAt={onAt} />}
               {view === 'time' && <Time time={time} width={width} height={height} narrow={narrow} at={at} onAt={onAt} />}
               {view === 'guess' && <Guess rows={guesses} />}
             </div>

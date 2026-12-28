@@ -12,7 +12,7 @@ out of both sides rather than counted as work that came in and never left.
 
 from bisect import bisect_right
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta, tzinfo
 from math import log
 
 from sqlalchemy.orm import Session
@@ -23,11 +23,11 @@ from app.services.errors import NotFound
 from app.services.goal_outlook import closed_at
 
 DAY = timedelta(days=1)
-#: How far back the first two angles look, in weeks of seven days ending now.
+#: How far back the first two angles look, in weeks of seven days ending today.
 WEEKS = 26
 DAYS = WEEKS * 7
 #: What "lately" means here: the last four of those weeks.
-RECENT = 28
+RECENT = 4
 #: An age past which an open task is said to be old.
 MONTH = 30
 #: Below this many tasks nothing is drawn or judged; they are written out one by one.
@@ -81,29 +81,48 @@ class Piece:
 # ---- one: is it piling up ----
 
 
-def _moved(pieces: list[Piece], after: float, until: float) -> dict:
-    """What came in and what left between two days. Everything here is one subtraction:
-    open afterwards = open before + came in - finished - failed."""
-    left = [p for p in pieces if p.gone is not None and after < p.gone <= until]
+def week_ends(now: datetime, zone: tzinfo) -> list[datetime]:
+    """Where the ``WEEKS`` weeks begin and end, one more moment than there are weeks. A week
+    is seven of the reader's whole days and the last one ends with today, so what is counted
+    "since Dec 1" is what a list of those days adds up to, at whatever hour it is read."""
+    tomorrow = now.astimezone(zone).date() + DAY
+    return [
+        datetime.combine(tomorrow - timedelta(weeks=back), time(), zone).astimezone(UTC)
+        for back in range(WEEKS, -1, -1)
+    ]
+
+
+def _day_of(moment: datetime, now: datetime) -> float:
+    """A moment in days from the start of the window. Everything goes through here, so what
+    happened on the stroke of midnight is the same number as that midnight."""
+    return (moment - (now - DAYS * DAY)) / DAY
+
+
+def _moved(pieces: list[Piece], start: float, end: float) -> dict:
+    """What came in and what left from one midnight up to another. Everything here is one
+    subtraction: open afterwards = open before + came in - finished - failed."""
+    left = [p for p in pieces if p.gone is not None and start <= p.gone < end]
     return {
-        "came_in": sum(1 for p in pieces if after < p.born <= until),
+        "came_in": sum(1 for p in pieces if start <= p.born < end),
         "finished": sum(1 for p in left if p.done),
         "failed": sum(1 for p in left if p.failed),
     }
 
 
 def _open_at(pieces: list[Piece], day: float) -> int:
-    return sum(1 for p in pieces if p.born <= day and (p.gone is None or p.gone > day))
+    return sum(1 for p in pieces if p.born < day and (p.gone is None or p.gone >= day))
 
 
-def pile(pieces: list[Piece], since: datetime) -> dict:
-    """``since`` is day 0, the start of the window. ``state`` is ``empty``, ``few`` (too few to tell), ``still`` (nothing moved in four
-    weeks), ``even``, ``up`` or ``down``."""
+def pile(pieces: list[Piece], now: datetime, zone: tzinfo = UTC) -> dict:
+    """``state`` is ``empty``, ``few`` (too few to tell), ``still`` (nothing moved in four
+    weeks), ``even``, ``up`` or ``down``. ``zone`` is where the reader's days begin."""
+    ends = week_ends(now, zone)
+    days = [_day_of(e, now) for e in ends]
     # A young log starts where it starts, not at half a year of nothing.
     first = min((p.born for p in pieces), default=0)
-    begin = 0 if first <= 0 else min(DAYS - RECENT, int(first // 7) * 7)
-    lately = _moved(pieces, DAYS - RECENT, DAYS)
-    now_open = _open_at(pieces, DAYS)
+    begin = min(WEEKS - RECENT, max(0, bisect_right(days, first) - 1))
+    lately = _moved(pieces, days[-1 - RECENT], days[-1])
+    now_open = _open_at(pieces, days[-1])
     net = lately["came_in"] - lately["finished"] - lately["failed"]
     if not pieces:
         state = "empty"
@@ -123,12 +142,18 @@ def pile(pieces: list[Piece], since: datetime) -> dict:
         "failed": sum(1 for p in pieces if p.failed),
         "net": net,
         "recent": lately,
-        "from": since + begin * DAY,
-        "open_before": _open_at(pieces, begin),
-        "first": since + first * DAY if first > 0 else None,
+        "recent_from": ends[-1 - RECENT],
+        "from": ends[begin],
+        "open_before": _open_at(pieces, days[begin]),
+        "first": now - (DAYS - first) * DAY if first >= days[0] else None,
         "weeks": [
-            {"to": since + (day + 7) * DAY, **_moved(pieces, day, day + 7), "open": _open_at(pieces, day + 7)}
-            for day in range(begin, DAYS, 7)
+            {
+                # A moment of its last day, so that it is read as that day and not the next.
+                "to": min(now, ends[i + 1] - timedelta(seconds=1)),
+                **_moved(pieces, days[i], days[i + 1]),
+                "open": _open_at(pieces, days[i + 1]),
+            }
+            for i in range(begin, WEEKS)
         ],
     }
 
@@ -299,7 +324,7 @@ def guess(own: list[dict], every: list[dict]) -> dict:
 # ---- reading it ----
 
 
-def _pieces(tasks: dict, projects: dict[str, list[str]], start: datetime, now: datetime, dates: dict) -> list[Piece]:
+def _pieces(tasks: dict, projects: dict[str, list[str]], now: datetime, dates: dict) -> list[Piece]:
     out = []
     for tid, task in tasks.items():
         born = ensure_aware(task.created_at)
@@ -312,16 +337,14 @@ def _pieces(tasks: dict, projects: dict[str, list[str]], start: datetime, now: d
                 title=task.title,
                 projects=tuple(projects[tid]),
                 status=task.status,
-                born=(born - start) / DAY,
-                gone=None if gone is None else (max(gone, born) - start) / DAY,
+                born=_day_of(born, now),
+                gone=None if gone is None else _day_of(max(gone, born), now),
             )
         )
     return out
 
 
-def _gather(
-    db: Session, views: dict[str, list], start: datetime, now: datetime
-) -> tuple[dict, dict, dict, dict, list[Piece]]:
+def _gather(db: Session, views: dict[str, list], now: datetime) -> tuple[dict, dict, dict, dict, list[Piece]]:
     """The work held by ``views`` (tasks per container): every task once, which containers
     hold it, the top-level ones, when each of those was closed, and the pieces they make."""
     every = {t.id: t for tasks in views.values() for t in tasks}
@@ -334,16 +357,15 @@ def _gather(
     dates: dict = {}
     for status in ("done", "failed"):
         dates.update(closed_at(db, [tid for tid, t in top.items() if t.status == status], status))
-    return every, held, top, dates, _pieces(top, held, start, now, dates)
+    return every, held, top, dates, _pieces(top, held, now, dates)
 
 
-def pile_of(db: Session, container_ids: list[str], *, now: datetime | None = None) -> dict:
+def pile_of(db: Session, container_ids: list[str], *, now: datetime | None = None, zone: tzinfo = UTC) -> dict:
     """The first answer alone, for the containers named, whatever their type: what a share
     link shows of them (ADR-0197). The same sum ``read`` gives a project."""
     now = now or datetime.now(UTC)
-    start = now - DAYS * DAY
     views = {cid: graph.subtree_task_views(db, cid) for cid in container_ids}
-    return pile(_gather(db, views, start, now)[-1], start)
+    return pile(_gather(db, views, now)[-1], now, zone)
 
 
 def read(
@@ -352,10 +374,12 @@ def read(
     project_id: str | None = None,
     within: list[str] | None = None,
     now: datetime | None = None,
+    zone: tzinfo = UTC,
 ) -> dict:
     """The whole report. ``project_id`` narrows the three answers to one project, active
     or not; the ``projects`` rows always cover every active one, so one can be read
-    against the rest. ``within`` keeps only those projects (a scoped key, a focus)."""
+    against the rest. ``within`` keeps only those projects (a scoped key, a focus).
+    ``zone`` is where the days of the weeks begin."""
     now = now or datetime.now(UTC)
     start = now - DAYS * DAY
     within = None if within is None else set(within)
@@ -366,7 +390,7 @@ def read(
     shown = active + ([chosen] if chosen and chosen.id not in {p.id for p in active} else [])
 
     views = {p.id: graph.subtree_task_views(db, p.id) for p in shown}
-    every, held, top, dates, pieces = _gather(db, views, start, now)
+    every, held, top, dates, pieces = _gather(db, views, now)
 
     names = {p.id: p.name for p in shown}
     # Every finished estimate is a guess of its own, a subtask's included.
@@ -388,6 +412,8 @@ def read(
     own_pieces = [p for p in pieces if chosen.id in p.projects] if chosen else all_pieces
     own_said = [r for r in said if chosen.id in held[r["id"]]] if chosen else all_said
 
+    ends = week_ends(now, zone)
+    lately, today = _day_of(ends[-1 - RECENT], now), _day_of(ends[-1], now)
     rows = []
     for p in active:
         own = [x for x in pieces if p.id in x.projects]
@@ -396,8 +422,8 @@ def read(
                 {
                     "id": p.id,
                     "name": p.name,
-                    "recent": _moved(own, DAYS - RECENT, DAYS),
-                    "open": _open_at(own, DAYS),
+                    "recent": _moved(own, lately, today),
+                    "open": _open_at(own, today),
                     "finished": sum(1 for x in own if x.done),
                     "past_month": sum(1 for x in own if x.open and x.age > MONTH),
                 }
@@ -415,7 +441,7 @@ def read(
             for tid, t in top.items()
             if graph.is_closed(t.status) and tid not in dates and set(held[tid]) & ({chosen.id} if chosen else live)
         ),
-        "pile": pile(own_pieces, start),
+        "pile": pile(own_pieces, now, zone),
         "time": lasting(own_pieces),
         "guess": guess(own_said, all_said),
         "projects": rows,

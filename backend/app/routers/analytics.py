@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -28,10 +28,12 @@ def get_finished_by_project(
 def get_work_history(
     project_id: str | None = Query(None, description="Answer for this project alone"),
     within: list[str] | None = Query(None, description="Only these projects: what the reader's focus reaches"),
+    tz_offset: int = Query(0, ge=-840, le=840, description="Minutes east of UTC; decides what counts as a day"),
     db: Session = Depends(get_db),
 ):
     """The Analytics page: is it piling up, how long does it take, are the estimates right."""
-    return work_history.read(db, project_id=project_id, within=within)
+    zone = timezone(timedelta(minutes=tz_offset))
+    return work_history.read(db, project_id=project_id, within=within, zone=zone)
 
 
 @router.get("/heatmap")

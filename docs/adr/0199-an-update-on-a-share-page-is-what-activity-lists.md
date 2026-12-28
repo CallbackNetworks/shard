@@ -71,8 +71,15 @@ to about 480 wide with every section there, Chinese below about 310.
 - Every load of a share page reads the whole history of the tasks on it, three columns of it.
   5,000 tasks with 40,000 log lines took 0.55 s; the test data, 108 tasks, took about as long
   as before.
-- The pile's "Since Nov 30: 6 came in, 9 finished" is not part of this: it counts top-level
-  tasks over exactly 28 days, so it can differ by a few from adding Activity up.
+- The pile's "Since Nov 30: 6 came in, 9 finished" was left out of this at first: it counted
+  28 times 24 hours back from the moment it was read, so part of Nov 30 was missing from it and
+  Activity listed one more of each. Its weeks are now seven of the reader's whole days, the
+  last one ending today, and the sentence names the first day counted (`week_ends` and
+  `recent_from` in `work_history.py`). The Analytics page, both doors and MCP read the same
+  sum, so they count this way too; a door that is not told a `tz_offset` counts days in UTC.
+- What still sets the pile apart from Activity is on purpose: it counts top-level tasks, a
+  project's own size (ADR-0068), and a task once, by when it was last finished. Activity also
+  names subtasks, and a task again on another day.
 - A row in Activity still does not open its task, and a day in the strip does not lead to it.
 - At 400% zoom the sentence over the first pictures stands under the bar when they get the
   keyboard: picture and sentence are taller than the room there is.

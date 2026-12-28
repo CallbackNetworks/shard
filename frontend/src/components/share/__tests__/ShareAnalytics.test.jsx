@@ -7,7 +7,7 @@ const day = (n, count = 1) => ({ date: at(n).slice(0, 10), count })
 const week = (came_in, finished, failed, open) => ({ to: at(0), came_in, finished, failed, open })
 const pile = (over = {}) => ({
   state: 'up', tasks: 9, open: 4, finished: 4, failed: 1, net: 1, recent: { came_in: 5, finished: 3, failed: 1 },
-  from: at(182), now: at(0), open_before: 3, first: null, weeks: [week(5, 3, 1, 4)], ...over,
+  recent_from: at(27), from: at(182), now: at(0), open_before: 3, first: null, weeks: [week(5, 3, 1, 4)], ...over,
 })
 const named = (n, days) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `Project ${i}`, days: days(i) }))
 
@@ -16,6 +16,11 @@ describe('ShareAnalytics', () => {
     render(<ShareAnalytics analytics={{ pile: pile() }} bp="desktop" />)
     expect(screen.getByText('Unfinished work')).toBeTruthy()
     expect(screen.getByText(/5 came in, 3 finished, 1 failed/)).toBeTruthy()
+  })
+
+  it('names the first day that was counted', () => {
+    render(<ShareAnalytics analytics={{ pile: pile({ recent_from: new Date(2026, 11, 1).toISOString() }) }} bp="desktop" />)
+    expect(screen.getByText(/^Since Dec\s1: /)).toBeTruthy()
   })
 
   it('says the week being read on the same line, and goes back to the four weeks', () => {

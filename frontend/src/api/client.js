@@ -471,7 +471,7 @@ export const restoreServerBackup = (filename) => {
 // `within` is what the reader's focus reaches. An empty one still has to be said, or a focus
 // that reaches nothing would read as no focus at all.
 export const getWorkHistory = ({ project, within } = {}) => api.get('/analytics/work-history', {
-  params: { project_id: project || undefined, within: within && (within.length ? within : ['']) }, paramsSerializer: { indexes: null },
+  params: { project_id: project || undefined, within: within && (within.length ? within : ['']), tz_offset: -new Date().getTimezoneOffset() }, paramsSerializer: { indexes: null },
 }).then(r => r.data)
 export const getFinishedByProject = () =>
   api.get('/analytics/finished-by-project', { params: { tz_offset: -new Date().getTimezoneOffset() } }).then(r => r.data)

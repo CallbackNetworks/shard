@@ -2,7 +2,7 @@
 External API v1 — Analytics endpoints.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -71,19 +71,22 @@ def api_finished_by_project(
         "as long as it has waited (Kaplan-Meier), and how many are open past a month. `guess`: time taken "
         "against time estimated, and what to plan for the next time. `projects` has a row for every active "
         "project. `project_id` narrows the three answers to one project. Tasks closed before the activity "
-        "log began have no date and are only counted in `left_out`. Requires `read` scope."
+        "log began have no date and are only counted in `left_out`. A week is seven whole days and the last "
+        "one ends today; `tz_offset` is minutes east of UTC. Requires `read` scope."
     ),
     responses={**_auth_errors, 404: {"description": "Project not found"}},
 )
 def api_work_history(
     project_id: str | None = Query(None, description="Answer for this project alone"),
+    tz_offset: int = Query(0, ge=-840, le=840),
     db: Session = Depends(get_db),
     api_key: ApiKey = Depends(_get_api_key),
 ):
     _require_scope(api_key, "read")
     if project_id is not None:
         _check_project_access(db, api_key, project_id)
-    return work_history.read(db, project_id=project_id, within=_project_ids_in_scope(db, api_key))
+    zone = timezone(timedelta(minutes=tz_offset))
+    return work_history.read(db, project_id=project_id, within=_project_ids_in_scope(db, api_key), zone=zone)
 
 
 @sub_router.get(

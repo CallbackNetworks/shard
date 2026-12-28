@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { monthStarts, roomFor } from '../../utils/workHistory'
+import { DAY } from '../../utils/readerDay'
 import { softLine } from '../../utils/softLine'
 import useSlide from './useSlide'
 import { weekSaid } from './words'
@@ -9,11 +10,11 @@ import s from './Analytics.module.css'
  * How many were left unfinished, week by week, and under it what came in and what left
  * (ADR-0184). The line and the dashes are the same sum: up by one above, down by one below.
  */
-export default function Pile({ pile, now, width, height, narrow, at, onAt }) {
+export default function Pile({ pile, width, height, narrow, at, onAt }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const { weeks } = pile, n = weeks.length
-  const from = Date.parse(pile.from), to = Date.parse(now)
+  const from = Date.parse(pile.from), to = from + n * 7 * DAY
   const margin = narrow ? 0 : 96, strip = narrow ? 64 : 84, under = narrow ? 52 : 34, top = 26
   const w = (width - margin) * roomFor(n, narrow)
   const base = Math.max(top + 60, height - strip - under)
