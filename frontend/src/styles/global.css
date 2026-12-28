@@ -605,8 +605,13 @@ html:has(.kt-share-page) body {
 .kt-share-nav button {
   flex: none;
   min-height: 48px;
-  padding: 0;
+  /* Room for the focus frame beside the letters. */
+  margin: 0 -6px;
+  padding: 0 6px;
+  /* The bar is always on screen: reaching a name on it moves nothing. */
+  scroll-margin-top: -56px;
   border: 0;
+  -webkit-tap-highlight-color: transparent;
   background: none;
   color: var(--kt-muted);
   cursor: pointer;
@@ -615,12 +620,16 @@ html:has(.kt-share-page) body {
 .kt-share-nav button:hover,
 .kt-share-nav button.is-active {
   color: var(--kt-ink);
+  transform: none;
+}
+.kt-share-nav button:focus-visible {
+  outline: 2px solid var(--kt-ink);
+  outline-offset: -2px;
 }
 /* At the right end, in ink, a finger wide: it is something to do, not a fifth section. */
 .kt-share-nav button.is-action {
   min-width: 44px;
   margin-left: auto;
-  padding-left: 10px;
   color: var(--kt-ink);
   text-align: right;
 }
@@ -628,7 +637,6 @@ html:has(.kt-share-page) body {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-right: 16px;
 }
 .kt-share-menu svg {
   fill: none;
@@ -644,13 +652,20 @@ html:has(.kt-share-page) body {
   right: -16px;
   left: -16px;
   margin: 0;
-  padding: 0 16px 12px;
-  border-bottom: 1px solid var(--kt-line);
+  padding: 0 16px;
+  /* Brought into view by its foot alone: its head is under the bar. */
+  scroll-margin-top: -56px;
+  /* On a very short screen the list scrolls, as the page under it does not move it. */
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: solid var(--kt-line);
+  border-width: 1px 0;
   background: var(--kt-bg);
   list-style: none;
 }
 .kt-share-menu li button {
-  width: 100%;
+  width: calc(100% + 12px);
   text-align: left;
 }
 @media (max-width: 400px) {
@@ -660,7 +675,10 @@ html:has(.kt-share-page) body {
 }
 .kt-share-section {
   padding-top: 48px;
+  /* Its top goes under the bar, so the bar over the first one is at the top of the page. */
+  scroll-margin-top: -8px;
 }
+#share-section-overview:focus,
 .kt-share-section:focus {
   outline: none;
 }

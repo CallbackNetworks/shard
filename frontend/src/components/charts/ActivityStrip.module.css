@@ -28,6 +28,8 @@
   position: absolute;
   right: 0;
   bottom: 4px;
+  /* Brought into view with its sentence, clear of the strip at the top. */
+  scroll-margin: 150px 0 60px;
   touch-action: pan-y;
   user-select: none;
 }

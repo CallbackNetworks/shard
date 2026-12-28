@@ -134,7 +134,7 @@ def _plain(value):
     return value
 
 
-def _share_analytics(db: Session, projects: list[dict], news: list[dict], zone: tzinfo) -> dict:
+def _share_analytics(db: Session, projects: list[dict], news: list[share_changes.News], zone: tzinfo) -> dict:
     # The page draws active projects only; a chart counting the others would disagree
     # with every card beneath it.
     projects = [p for p in projects if p["status"] == "active"]
@@ -346,7 +346,7 @@ def _build_payload(
 
     total_tasks = sum(p["total_tasks"] for p in projects)
     done_tasks = sum(p["done_tasks"] for p in projects)
-    news = share_changes.read(db, project_ids, comments=include_notes)
+    news = share_changes.read(db, project_ids, comments=include_notes, zone=zone)
 
     return {
         "identity": {

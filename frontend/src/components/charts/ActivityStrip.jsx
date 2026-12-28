@@ -40,6 +40,8 @@ const drawn = label => widthOf(label, { size: LABEL })
 // be before a name that ends with the strip.
 const APART = 10
 const TIGHT = 6
+/** The least a day is tall. */
+const TALL = 15
 // The fewest updates a day needs to be drawn at full ink, however quiet the rest are.
 const FULL = 4
 
@@ -72,7 +74,8 @@ export function monthLabels(days, step, lang, wide = drawn) {
  * reader's own days.
  */
 export default function ActivityStrip({ data = [], width: given = 720 }) {
-  const [at, setAt] = useState(null)
+  // The day and not its place: how many weeks are drawn goes with the width.
+  const [read, setRead] = useState(null)
   // Drawn at the width it is given on the page, so a label is the size it says. `width`
   // only stands in until that is known.
   const [box, seen] = useWidth()
@@ -96,15 +99,18 @@ export default function ActivityStrip({ data = [], width: given = 720 }) {
     const max = Math.max(FULL, ...all.map(c => c.count))
     const total = all.reduce((n, c) => n + c.count, 0)
     const last30 = cells.slice(-30).reduce((n, c) => n + c.count, 0)
-    return { cells, weeks, max, total, last30, streak: streak(counts, end) }
+    return { cells, weeks, max, total, last30, streak: streak(counts, end), first: start / DAY }
   }, [data, width, today])
 
   const W = width
   const cell = (W - left) / model.weeks - gap
+  // On a phone a day is as wide as half a year leaves it, and taller than that: a finger
+  // finds its row.
+  const tall = Math.max(cell, TALL)
   const top = 20
-  const H = top + 7 * (cell + gap) + 4
+  const H = top + 7 * (tall + gap) + 4
   const x = w => left + w * (cell + gap)
-  const y = r => top + r * (cell + gap)
+  const y = r => top + r * (tall + gap)
 
   const months = monthLabels(Array.from({ length: model.weeks }, (_, w) => model.cells[w * 7]?.day), cell + gap, lang)
 
@@ -113,20 +119,21 @@ export default function ActivityStrip({ data = [], width: given = 720 }) {
     // One day is not a row of days.
     model.streak > 1 ? t('share.chart.streak', { n: model.streak }) : null,
     t('share.chart.last30', { n: model.last30 }),
-  ].filter(Boolean).join('  ·  '))
-  const dayRead = c => whole(`${dateOf(c.day / DAY, lang)}  ·  ${t('share.chart.updates', { count: c.count })}`)
+  ].filter(Boolean).join(t('share.chart.comma')) + t('scene.stop'))
+  const dayRead = c => whole(t('share.chart.read', { date: dateOf(c.day / DAY, lang), count: c.count }) + t('scene.stop'))
 
   const last = model.cells.length - 1
-  const held = model.cells[at] // none at rest, or once a narrower strip no longer has it
+  const at = read != null && read >= model.first ? read - model.first : null
+  const held = at == null ? null : model.cells[at]
   const now = held ? dayRead(held) : readout
   const slide = useSlide({
-    at: held ? at : null, steps: last + 1, rows: 7, onAt: setAt, name: t('share.analytics.activity'), words: now,
+    at, steps: last + 1, rows: 7, onAt: i => setRead(i == null ? null : model.first + i), name: t('share.analytics.activity'), words: now,
     find: (across, down) => {
       const inside = (v, of) => Math.min(of - 1, Math.max(0, Math.floor(v * of)))
       return Math.min(last, inside(across, model.weeks) * 7 + inside(down, 7))
     },
   })
-  const frame = (c, held) => <rect className={held ? s.held : s.today} x={x(c.w) - 1.5} y={y(c.r) - 1.5} width={cell + 3} height={cell + 3} />
+  const frame = (c, held) => <rect className={held ? s.held : s.today} x={x(c.w) - 1.5} y={y(c.r) - 1.5} width={cell + 3} height={tall + 3} />
 
   return (
     <div>
@@ -137,10 +144,10 @@ export default function ActivityStrip({ data = [], width: given = 720 }) {
             <text key={m.w} x={m.end ? W - gap : x(m.w)} y={12} fontSize={LABEL} textAnchor={m.end ? 'end' : 'start'}>{m.label}</text>
           ))}
           {ROWS.map((label, r) => label && (
-            <text key={r} x={left - 6} y={y(r) + cell / 2} fontSize={LABEL} textAnchor="end" dominantBaseline="central">{label}</text>
+            <text key={r} x={left - 6} y={y(r) + tall / 2} fontSize={LABEL} textAnchor="end" dominantBaseline="central">{label}</text>
           ))}
           {/* One ink, more of it for a busier day. */}
-          {model.cells.map((c, i) => <rect key={i} className={s.day} x={x(c.w)} y={y(c.r)} width={cell} height={cell} fillOpacity={c.count ? 0.15 + 0.85 * c.count / model.max : 0.05} />)}
+          {model.cells.map((c, i) => <rect key={i} className={s.day} x={x(c.w)} y={y(c.r)} width={cell} height={tall} fillOpacity={c.count ? 0.15 + 0.85 * c.count / model.max : 0.05} />)}
           {frame(model.cells[last])}
           {held && frame(held, true)}
         </svg>

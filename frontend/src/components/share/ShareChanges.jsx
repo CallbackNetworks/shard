@@ -72,7 +72,8 @@ export default function ShareChanges({ changes, projects }) {
           <dl>{d.groups.map(g => <Group key={g.kind} kind={g.kind} items={g.items} names={names} part={d.part} />)}</dl>
         </section>
       ))}
-      {daysFor(days, 1) < days.length && <button ref={more} type="button" className={s.more} aria-expanded={screens > 1} onClick={press}>{all ? t('share.changes.less') : t('share.changes.more')}</button>}
+      {all && changes.cut && <p>{t('share.changes.cut')}</p>}
+      {daysFor(days, 1) < days.length && <button ref={more} type="button" aria-expanded={screens > 1} onClick={press}>{all ? t('share.changes.less') : t('share.changes.more')}</button>}
     </div>
   )
 }

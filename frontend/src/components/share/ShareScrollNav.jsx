@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { stillNow } from '../../hooks/useStillMotion'
 import useWidth from '../../hooks/useWidth'
 import { useShareT } from './shareLang'
@@ -30,10 +30,15 @@ function sectionLabel(section, t) {
   }
 }
 
-export const scrollToSection = key => document.getElementById(`share-section-${key}`)?.scrollIntoView({ behavior: stillNow() ? 'auto' : 'smooth', block: 'start' })
+/** To a section, and the keyboard with the page: the next Tab goes on from there. */
+export function scrollToSection(key) {
+  const section = document.getElementById(`share-section-${key}`)
+  section?.focus({ preventScroll: true })
+  section?.scrollIntoView({ behavior: stillNow() ? 'auto' : 'smooth', block: 'start' })
+}
 
-/** The least room Ask takes at the end of the bar, the space before it included. */
-const ASK = 44
+/** Ask at the end of the bar, and enough before it that it is no section of the page. */
+const ASK = 60
 
 /** The one section being read, as a button that opens the names of them all. */
 function SectionMenu({ sections, active }) {
@@ -44,20 +49,29 @@ function SectionMenu({ sections, active }) {
     if (!open) return undefined
     // The bar may stand at the foot of the first screen, with no room under it.
     list.current.scrollIntoView?.({ block: 'nearest' })
-    const away = e => { if (!root.current.contains(e.target)) setOpen(false) }
+    const away = e => { if (!root.current?.contains(e.target)) setOpen(false) }
+    // Reading on is an answer too: the list does not ride along over the page.
+    const from = window.scrollY
+    const read = () => {
+      if (Math.abs(window.scrollY - from) <= 48) return
+      if (list.current.contains(document.activeElement)) button.current.focus({ preventScroll: true })
+      setOpen(false)
+    }
     const key = e => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
       e.preventDefault()
       setOpen(false)
-      button.current.focus()
+      button.current.focus({ preventScroll: true })
     }
     document.addEventListener('pointerdown', away)
     document.addEventListener('focusin', away)
     document.addEventListener('keydown', key)
+    window.addEventListener('scroll', read, { passive: true })
     return () => {
       document.removeEventListener('pointerdown', away)
       document.removeEventListener('focusin', away)
       document.removeEventListener('keydown', key)
+      window.removeEventListener('scroll', read)
     }
   }, [open])
   const pick = key => {
@@ -96,16 +110,23 @@ export default function ShareScrollNav({ activeSection, activeAction, sections =
   const [names, needed] = useWidth()
   const fits = needed + ASK <= width || !width
   const places = sections.filter(s => !s.action), actions = sections.filter(s => s.action)
+  // A bar that changes shape keeps the keyboard: the name it was on is gone from the page.
+  const within = useRef(false)
+  useLayoutEffect(() => {
+    if (within.current) bar.current.querySelector(fits ? '[aria-current]' : '[aria-expanded]')?.focus({ preventScroll: true })
+  }, [fits, bar])
+  const onFocus = e => { within.current = !e.target.classList.contains('is-action') }
+  const onBlur = () => { within.current = false }
   return (
-    <div ref={bar} className="kt-share-nav">
+    <nav ref={bar} className="kt-share-nav" aria-label={t('share.hero.sections')} onFocus={onFocus} onBlur={onBlur}>
       <div className={fits ? undefined : 'kt-share-measured'}>
         <div ref={names} className="kt-share-names">
-          {places.map(s => <button key={s.key} type="button" className={activeSection === s.key ? 'is-active' : ''} onClick={() => scrollToSection(s.key)}>{sectionLabel(s, t)}</button>)}
+          {places.map(s => <button key={s.key} type="button" className={activeSection === s.key ? 'is-active' : ''} aria-current={activeSection === s.key || undefined} onClick={() => scrollToSection(s.key)}>{sectionLabel(s, t)}</button>)}
         </div>
       </div>
       {!fits && <SectionMenu sections={places} active={activeSection} />}
       {actions.map(s => <button key={s.key} type="button" className={activeAction === s.key ? 'is-action is-active' : 'is-action'} onClick={() => onAction?.(s.key)}>{sectionLabel(s, t)}</button>)}
-    </div>
+    </nav>
   )
 }
 
