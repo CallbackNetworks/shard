@@ -95,22 +95,47 @@ describe('the plain', () => {
   })
 })
 
-describe('the height of the words under the picture', () => {
-  it('is kept while they change, until the window or the land does', () => {
+describe('the band of words under the picture', () => {
+  function banded(start) {
     const root = document.createElement('div')
     root.innerHTML = '<div id="host"></div><div data-band></div>'
     root.setAttribute('data-scene-root', '')
-    let tall = 282
-    Object.defineProperty(root.querySelector('[data-band]'), 'offsetHeight', { get: () => tall })
-    const s = Object.create(RidgeStage.prototype)
-    Object.assign(s, { host: root.querySelector('#host'), land: {} })
-    const at = { width: 900, height: 754 }
-    expect(s.bandHeight(at)).toBe(282)
-    tall = 353
-    expect(s.bandHeight(at)).toBe(282)
-    expect(s.bandHeight({ ...at, width: 800 })).toBe(353)
-    tall = 300
-    s.land = {}
-    expect(s.bandHeight({ ...at, width: 800 })).toBe(300)
+    const band = root.querySelector('[data-band]'), host = root.querySelector('#host')
+    const now = { words: start, width: 900, height: 754 }
+    // A band is as tall as its words, or as it is held.
+    Object.defineProperty(band, 'offsetHeight', { get: () => Math.max(now.words, parseFloat(band.style.minHeight) || 0) })
+    host.getBoundingClientRect = () => ({ width: now.width, height: now.height })
+    const s = stage([front, behind])
+    Object.assign(s, { host, kick: () => {} })
+    s.box.foot = s.box.h - s.bandHeight(now)
+    s.settle()
+    return { s, now, band }
+  }
+
+  it('does not shrink while the window keeps its size', () => {
+    const { s, now, band } = banded(302)
+    now.words = 252
+    expect(s.bandHeight(now)).toBe(302)
+    expect(band.offsetHeight).toBe(302)
+  })
+
+  it('is measured again in a window of another size', () => {
+    const { s, now, band } = banded(302)
+    now.words = 252
+    now.width = 1100
+    expect(s.bandHeight(now)).toBe(252)
+    expect(band.offsetHeight).toBe(252)
+  })
+
+  it('takes the mountains up with it when the words need more room', () => {
+    const { s, now, band } = banded(282)
+    const { foot } = s.box
+    now.words = 353
+    s.grow()
+    expect(s.box.foot).toBe(foot - 71)
+    expect(band.offsetHeight).toBe(353)
+    // A glide from where they stood, not a jump.
+    expect(s.edgeFrom).toBe(foot)
+    expect(s.span).toBeGreaterThanOrEqual(600)
   })
 })
