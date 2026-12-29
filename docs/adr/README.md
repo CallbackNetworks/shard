@@ -201,3 +201,4 @@
 | [0197](0197-a-share-page-says-how-the-work-went-and-which-project-moves.md) | 分享頁的分析區重做：先畫未完成的工作（和自己的分析頁同一張圖），再一個專案一列畫每週更新次數，線底下一層代表一天；熱度圖不再閃、總數只出現一次；自動升級提醒不算更新 | Accepted | 2026-12-28 |
 | [0198](0198-a-share-page-names-the-work-that-changed-and-says-how-a-sprint-stands.md) | 分享頁的動態改成按日期列出哪些任務完成、失敗、開始、退回待辦、新增或有留言，不再送出操作者和系統紀錄；燃盡圖和速度圖換成一句話加一條線，超過結束日的衝刺算到今天 | Accepted | 2026-12-28 |
 | [0199](0199-an-update-on-a-share-page-is-what-activity-lists.md) | 分享頁的更新次數和「動態」讀同一份清單：連結上還在的任務，一天算一次，按訪客的日期；每天的更新可以用手指和鍵盤讀；分段列放不下時只寫目前這一段，按下去列出全部 | Accepted | 2026-12-28 |
+| [0200](0200-lines-make-the-plain-and-the-lit-name-stands-clear.md) | 首頁和分享頁的平地也有淡線，和山的線是同一條；被選的專案名稱抬到後面的山之上，用細線連回山頂 | Accepted | 2026-12-29 |

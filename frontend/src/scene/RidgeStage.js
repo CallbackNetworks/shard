@@ -1,8 +1,11 @@
 import { AXIS, GRID, findPeak } from './terrain'
 import { AXIS_Z, DIST, camera, mix, project as toScreen, stand } from './camera'
-import { createRenderer } from './renderer'
+import { createRenderer, plainStep } from './renderer'
 
 const SMALL = '(max-width: 768px)'
+// The flat ground the range stands on: from before the first month to past today, and from
+// behind the furthest mountain to the axis.
+const PLAIN = { from: -1.6, to: AXIS + 1.6, far: -1.5, near: AXIS_Z }
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
 
@@ -155,7 +158,11 @@ export class RidgeStage {
     this.labels = labels
     // The page can change language under a picture that is already up.
     this.axis?.forEach(([e, , t]) => { e.textContent = this.monthName(t) })
-    if (this.ready) { this.dress(); this.settle() }
+    if (!this.ready) return
+    this.dress()
+    // Another language is another width, and so another piece of sky for the name.
+    if (this.box) this.aim()
+    this.settle()
   }
 
   /** `wide` frames the whole range; otherwise the camera leans towards the choice. */
@@ -170,6 +177,8 @@ export class RidgeStage {
     this.aim()
     this.from = from
     this.footFrom = this.foot
+    // Another name is another height: it starts at its own, not where the last one was.
+    this.liftFrom = this.before === next ? this.lift : this.liftTo
     this.began = performance.now()
     const parked = this.before === next && from.x === this.to.x && from.az === this.to.az
     this.span = this.still || parked ? 1 : 1500
@@ -235,6 +244,7 @@ export class RidgeStage {
     this.view = { ...this.to }
     this.footFrom = this.footTo
     this.foot = this.footTo
+    this.liftFrom = this.lift = this.liftTo
     this.span = 1
     this.began = 0
     this.kick()
@@ -245,12 +255,21 @@ export class RidgeStage {
     this.box.look = this.lookFor(this.box.small)
     this.to = stand(p.peak, { small: this.box.small, project: this.box.project, look: this.box.look, wide: this.wide })
     if (this.box.small && this.mode === 'range' && this.labels.nameless) this.whole(p)
+    if (this.mode === 'range') {
+      // Counted from where the whole range is seen, the same for every mountain, so that
+      // no line of the plain comes or goes while the camera travels.
+      const home = this.labels.nameless ? this.to : stand(p.peak, { small: this.box.small, wide: true })
+      this.every = plainStep(camera(home, this.box), PLAIN.near)
+    }
     if (this.box.look?.top) this.frameUp(p)
     if (this.box.project && this.box.small) this.duck(p)
     if (this.box.project && !this.box.small) this.shy()
     const a = p.xs[0], b = p.xs[p.xs.length - 1]
     this.footTo = [Math.max(a, p.peak[0] - 1.3) - 0.62, Math.min(b, p.peak[0] + 1.3) + 0.62, p.z + 0.45, p.peak[1]]
-    this.open = this.mode === 'range' ? this.chooseLabels() : {}
+    // The lit name is dressed first: how wide it is decides what stands behind it.
+    this.open = { [p.id]: true }
+    this.dress()
+    if (this.mode === 'range') this.open = this.chooseLabels()
     this.dress()
   }
 
@@ -360,32 +379,66 @@ export class RidgeStage {
     if (this.today) this.today.textContent = this.labels.today || ''
   }
 
+  textWidth(el) {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    return range.getBoundingClientRect?.().width || 0
+  }
+
+  nameGap() { return this.box.small ? 20 : 24 }
+
+  nameLeft(x, wide) {
+    const { box } = this
+    return Math.max(box.small ? 6 : box.inset, Math.min(x - wide / 2, box.w - wide - 8))
+  }
+
   // Names go up only where there is sky behind them and no other name in the way.
   chooseLabels() {
     const { box } = this, c = camera(this.to, box), open = {}, taken = []
     const columns = new Float32Array(Math.ceil(box.w / 8) + 1).fill(1e4)
+    // The plain has lines of its own, and no name stands over those either.
+    const [x0, y0] = toScreen(c, PLAIN.from, 0, PLAIN.far + 0.8), [x1, y1] = toScreen(c, PLAIN.to, 0, PLAIN.far + 0.8)
+    for (let i = 0; i < columns.length; i++) {
+      const t = (i * 8 - x0) / (x1 - x0)
+      if (t > 0 && t < 1) columns[i] = mix(y0, y1, t)
+    }
     for (let j = 0; j < GRID.H; j += 7) for (let i = 0; i < GRID.W; i += 5) {
       const y = this.ground[4 * (j * GRID.W + i)]
       if (y < 0.15) continue
       const q = toScreen(c, GRID.X0 + i * GRID.C, y, GRID.Z0 + j * GRID.C), b = q[0] / 8 | 0
       if (b >= 0 && b < columns.length && q[1] < columns[b]) columns[b] = q[1]
     }
+    // The points taken above can miss the very tip of a sharp summit.
+    for (const r of this.land.rows) {
+      const q = toScreen(c, ...r.peak), b = q[0] / 8 | 0
+      if (b >= 0 && b < columns.length && q[1] < columns[b]) columns[b] = q[1]
+    }
     const clear = (a, b, y) => {
       for (let i = Math.max(0, a / 8 | 0); i <= b / 8 && i < columns.length; i++) if (y > columns[i] - 6) return false
       return true
     }
-    const [sx, sy] = toScreen(c, ...this.shown.peak), sw = this.shown.name.length * 11 + 20
-    taken.push([sx - sw / 2, sy - 84, sx + sw / 2, sy - 14])
+    // The lit name stands over its summit, and where a higher mountain is behind it, over
+    // that one too: lines behind letters cannot be read through.
+    const [sx, sy] = toScreen(c, ...this.shown.peak), name = this.tag[this.shown.id]
+    this.countWide = this.textWidth(name.lastElementChild)
+    const left = this.nameLeft(sx, name.offsetWidth), right = left + name.offsetWidth, foot = sy - this.nameGap()
+    let sky = foot
+    for (let i = Math.max(0, left / 8 | 0); i <= right / 8 && i < columns.length; i++) sky = Math.min(sky, columns[i] - 2)
+    this.liftTo = this.labels.nameless ? 0 : Math.max(0, Math.min(foot - sky, foot - name.offsetHeight - 8))
+    taken.push([left, foot - this.liftTo - name.offsetHeight, right, sy - 14])
     open[this.shown.id] = true
     if (box.small) return open
     let n = 0
     for (const r of [...this.land.rows].sort((a, b) => b.xs.length - a.xs.length)) {
       if (r === this.shown || n >= 4) continue
-      const [x, y] = toScreen(c, ...r.peak), q = [x + 4, y - 24, x + r.name.length * 7.1 + 34, y]
-      if (q[0] < box.inset + 10 || q[2] > box.w - 10 || !clear(q[0] + 8, q[2], q[3] - 4)) continue
-      if (taken.some(o => q[0] < o[2] + 8 && q[2] + 8 > o[0] && q[1] < o[3] + 4 && q[3] + 4 > o[1])) continue
-      taken.push(q)
-      open[r.id] = true
+      const [x, y] = toScreen(c, ...r.peak), wide = r.name.length * 7.1 + 34
+      const fits = (a, b, from, to) => a >= box.inset + 10 && b <= box.w - 10 && clear(from, to, y - 4)
+        && !taken.some(o => a < o[2] + 8 && b + 8 > o[0] && y - 24 < o[3] + 4 && y + 4 > o[1])
+      // After its summit, or before it where something stands in the way.
+      const side = fits(x + 4, x + wide, x + 12, x + wide) ? 'after' : fits(x - wide, x - 4, x - wide, x - 12) ? 'before' : null
+      if (!side) continue
+      taken.push(side === 'after' ? [x + 4, y - 24, x + wide, y] : [x - wide, y - 24, x - 4, y])
+      open[r.id] = side
       n++
     }
     return open
@@ -400,6 +453,7 @@ export class RidgeStage {
     const k = this.span ? Math.min(1, (now - this.began) / this.span) : 1, e = ease(k)
     for (const n of ['x', 'az', 'k']) this.view[n] = mix(this.from[n], this.to[n], e)
     this.foot = this.footTo.map((v, i) => mix(this.footFrom[i], v, e))
+    this.lift = mix(this.liftFrom || 0, this.liftTo || 0, e)
     const age = (now - this.born) / 1700
     const rise = this.still ? 1 : 1 - Math.pow(1 - Math.min(1, Math.max(0, age)), 4)
     this.lead.now[0] += (this.lead.to[0] - this.lead.now[0]) * 0.08
@@ -413,6 +467,7 @@ export class RidgeStage {
       // Where the land has words standing in front of it, it fades out around them.
       quiet: this.mode === 'bare' ? this.wordBoxes('[data-keep]') : [],
       spots: lit.xs.map(x => [x, lit.z]), solo: this.box.project ? 1 : 0,
+      plain: this.mode === 'range' ? { ...PLAIN, every: this.every, left: this.box.small ? -Infinity : this.box.inset } : null,
     })
     if (this.box.project) this.drawPeak(c)
     else if (this.mode === 'range') this.drawRange(c, rise, same ? Math.min(1, rise) : Math.max(0, (k - 0.45) / 0.55))
@@ -456,14 +511,23 @@ export class RidgeStage {
     for (const r of this.land.rows) {
       const on = r === this.shown, dot = !on && !this.open[r.id], b = this.tag[r.id]
       const q = toScreen(c, r.peak[0], r.peak[1] * rise, r.peak[2]), by = this.cover ? lean(r.peak[0], r.peak[1] * rise, r.peak[2]) : 0
-      const wide = b.offsetWidth, left = on ? Math.max(box.small ? 6 : box.inset, Math.min(q[0] - wide / 2, box.w - wide - 8)) : q[0] + (dot ? 0 : 2)
+      const wide = b.offsetWidth, left = on ? this.nameLeft(q[0], wide) : dot ? q[0] : this.open[r.id] === 'before' ? q[0] - wide - 2 : q[0] + 2
       // A summit's mark goes with its name.
       const lost = cut(left + by, wide) || cut(q[0] + by - 3, 6)
       if ((!box.small || on) && !lost) {
         const z = dot ? 3 : 5
         g += `<rect x="${q[0] - z / 2}" y="${q[1] - z / 2}" width="${z}" height="${z}" fill="${on ? mark : 'var(--sc-soft, #d8dcdf)'}" fill-opacity="${dot ? 0.3 : 1}"/>`
       }
-      at(b, left, on ? q[1] - b.offsetHeight - (box.small ? 20 : 24) : q[1] - (dot ? 0 : 24))
+      const foot = q[1] - this.nameGap() - this.lift * rise
+      // A name that had to go up is tied to its summit by a line.
+      const stem = Math.floor(q[0]) + 0.5
+      if (on && this.lift > 6 && !lost) line([stem, foot + 2], [stem, q[1] - 8], 'stroke="var(--sc-top, #fff)" stroke-opacity=".5"')
+      // The edge of the picture can push a long name aside. Its count stays over the summit.
+      if (on) {
+        const count = b.lastElementChild, room = Math.max(0, (wide - 17 - this.countWide) / 2)
+        count.style.transform = `translateX(${Math.max(-room, Math.min(room, q[0] - left - wide / 2)).toFixed(1)}px)`
+      }
+      at(b, left, on ? foot - b.offsetHeight : q[1] - (dot ? 0 : 24))
       b.style.visibility = (box.small && !on) || this.labels.nameless || lost ? 'hidden' : 'visible'
     }
 
