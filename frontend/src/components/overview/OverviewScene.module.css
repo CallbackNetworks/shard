@@ -300,6 +300,12 @@
     height: 56vh;
     min-height: 340px;
   }
+  /* Room for a finger around a small name. */
+  .tags :global(.ridge-tag)::after {
+    content: '';
+    position: absolute;
+    inset: -7px 0;
+  }
   .band,
   :global([data-theme="light"]) .band {
     position: relative;
