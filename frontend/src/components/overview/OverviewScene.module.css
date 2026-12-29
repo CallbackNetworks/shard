@@ -411,3 +411,16 @@
     font-size: 30px;
   }
 }
+/* The smallest phones: a line of the title still shows whole. */
+@media (max-height: 340px) and (min-width: 560px) {
+  .inDesk .canvas,
+  .inDesk .lines,
+  .inDesk .tags {
+    height: 226px;
+  }
+  .inDesk .band,
+  :global([data-theme="light"]) .inDesk .band {
+    margin-top: 226px;
+    padding-top: 10px;
+  }
+}
