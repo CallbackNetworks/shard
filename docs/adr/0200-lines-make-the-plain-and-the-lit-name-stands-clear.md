@@ -13,7 +13,7 @@ Two things about the picture on the Overview and on a share page.
 over its own summit. With a higher mountain behind it, that mountain's lines ran through the
 name and the count, against ADR-0180's rule that no line stands behind words. The rule was
 kept for a project's page and for scenes with no names, never for this name. It was reported
-from a phone; of 14 projects, 5 had it on a desktop and 3 on a phone.
+from a phone; of 14 projects, 5 had it on a desktop and at least 3 on a phone.
 
 **The plain was empty.** ADR-0180 drew a slice only where the land rises, so a mountain
 ended in a ragged edge and seemed to float over the time axis. The owner asked whether the
@@ -41,8 +41,8 @@ mountain, and flat again (`lay` in `scene/renderer.js`).
 - **Even on an ordinary screen.** Seen straight on, the lines are laid on whole rows of
   pixels; between rows some came out twice as heavy as others.
 
-A project's page, Activity, Goals and the scenes with no names keep an empty plain: there
-one mountain is seen close, or words stand on that ground.
+A project's page and the bare scenes (Activity, Goals, login) keep an empty plain: there one
+mountain is seen close, or words stand on that ground.
 
 ### 2. The lit name goes up until nothing is behind it
 `chooseLabels` measures the skyline under the name: the land, every summit, and the plain's
