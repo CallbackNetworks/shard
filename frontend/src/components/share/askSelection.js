@@ -27,10 +27,16 @@ export function selectionOf(box, candidates) {
 
 /** Everything on screen right now that can be asked about. */
 export function askCandidates(root = document) {
+  const sheet = root.querySelector('.kt-share-peek'), over = sheet?.getBoundingClientRect()
+  const under = ({ el, rect }) => {
+    const x = (rect.left + rect.right) / 2, y = (rect.top + rect.bottom) / 2
+    return over && !sheet.contains(el) && x > over.left && x < over.right && y > over.top && y < over.bottom
+  }
   return [...root.querySelectorAll('[data-ask]')]
     .map(el => ({ el, ask: el.getAttribute('data-ask'), rect: el.getBoundingClientRect() }))
-    // A folded panel still has a box; what cannot be seen cannot be pointed at.
-    .filter(c => c.rect.width > 0 && c.rect.height > 0 && getComputedStyle(c.el).visibility !== 'hidden')
+    // A folded panel still has a box, and so has what an open one stands over; what cannot
+    // be seen cannot be pointed at.
+    .filter(c => !under(c) && c.rect.width > 0 && c.rect.height > 0 && getComputedStyle(c.el).visibility !== 'hidden')
 }
 
 /** What the question is sent with: one line naming the selection, then the question. */

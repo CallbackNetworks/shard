@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { MAX_ABOUT, selectionOf, withAbout } from '../askSelection'
+import { MAX_ABOUT, askCandidates, selectionOf, withAbout } from '../askSelection'
 
 const at = (ask, left, top, w = 40, h = 20) => ({ ask, rect: { left, top, right: left + w, bottom: top + h } })
 const box = (left, top, right, bottom) => ({ left, top, right, bottom })
@@ -42,5 +42,31 @@ describe('withAbout', () => {
 
   it('asks something sensible when only a selection was given', () => {
     expect(withAbout([{ kind: 'task', name: 'Wire it up' }], '')).toContain('What should I know about this?')
+  })
+})
+
+describe('askCandidates', () => {
+  const put = (parent, attrs, left) => {
+    const el = parent.appendChild(document.createElement('div'))
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v)
+    el.getBoundingClientRect = () => ({ left, right: left + 40, top: 10, bottom: 30, width: 40, height: 20 })
+    return el
+  }
+
+  it('is what stands for something, not the box that asks', () => {
+    const root = document.createElement('div')
+    put(root, { 'data-ask-box': '' }, 0)
+    put(root, { 'data-ask': 'task:Wire it up' }, 0)
+    expect(askCandidates(root).map(c => c.ask)).toEqual(['task:Wire it up'])
+  })
+
+  it('leaves out what an open side panel stands over', () => {
+    const root = document.createElement('div')
+    put(root, { 'data-ask': 'project:In sight' }, 0)
+    put(root, { 'data-ask': 'project:Behind' }, 100)
+    const sheet = put(root, { class: 'kt-share-peek' }, 90)
+    sheet.getBoundingClientRect = () => ({ left: 90, right: 400, top: 0, bottom: 400, width: 310, height: 400 })
+    put(sheet, { 'data-ask': 'task:In the panel' }, 100)
+    expect(askCandidates(root).map(c => c.ask)).toEqual(['project:In sight', 'task:In the panel'])
   })
 })

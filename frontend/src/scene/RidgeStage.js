@@ -408,6 +408,8 @@ export class RidgeStage {
     for (const r of this.land.rows) {
       const b = el('button')
       b.type = 'button'
+      // On a share page a mountain can be asked about (ADR-0168).
+      b.dataset.ask = `project:${r.name}`
       b.onclick = () => this.onPick?.(r.id, r === this.lit)
       this.tag[r.id] = b
       this.tags.append(b)

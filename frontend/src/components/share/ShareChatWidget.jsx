@@ -33,6 +33,7 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
   const [missed, setMissed] = useState(false)
   const listRef = useRef(null)
   const inputRef = useRef(null)
+  const cancelRef = useRef(null)
 
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
@@ -68,6 +69,12 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
     // is there the key is its own: a chart being read under it keeps its reading. And while
     // a word is being composed, the key belongs to the input method.
     const onKey = (e) => {
+      // The page is behind the cover while a part of it is being chosen.
+      if (e.key === 'Tab' && picking) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        cancelRef.current?.focus()
+      }
       if (e.key !== 'Escape') return
       e.stopImmediatePropagation()
       if (e.isComposing) return
@@ -103,6 +110,10 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
     e.preventDefault()
     const content = withAbout(about, input.trim())
     if (!content || busy) return
+    // The button is about to go dead, and with it the keyboard's place. On a phone the
+    // keyboard goes instead, off the answer.
+    if (window.matchMedia?.('(pointer: coarse)').matches) inputRef.current?.blur()
+    else inputRef.current?.focus()
     const nextMessages = [...messages, { role: 'user', content }]
     setMessages(nextMessages)
     setInput('')
@@ -132,7 +143,7 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
 
   if (!open) {
     return (
-      <button type="button" data-ask ref={launcher} className={s.launcher} onClick={() => onOpenChange(true)} aria-label={t('share.chat.askAboutPage')}>
+      <button type="button" data-ask-box ref={launcher} className={s.launcher} onClick={() => onOpenChange(true)} aria-label={t('share.chat.askAboutPage')}>
         <span>{t('share.chat.launcher')}</span>
         {messages.length > 0 && <b>{asked}</b>}
       </button>
@@ -144,18 +155,18 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
     return (
       // The whole window, above the page: the drag belongs to the selection and never
       // reaches the map under it, which would otherwise pan.
-      <div data-ask className={s.picker} onMouseDown={startBox} onMouseMove={moveBox} onMouseUp={endBox} role="application" aria-label={t('share.chat.dragHint')}>
+      <div data-ask-box className={s.picker} onMouseDown={startBox} onMouseMove={moveBox} onMouseUp={endBox} role="application" aria-label={t('share.chat.dragHint')}>
         {r && <div className={s.box} style={r} />}
         <div className={s.pickerHint}>
           {t('share.chat.dragHint')}
-          <button type="button" autoFocus onMouseDown={e => e.stopPropagation()} onClick={() => setPicking(false)}>{t('share.chat.cancel')}</button>
+          <button type="button" autoFocus ref={cancelRef} onMouseDown={e => e.stopPropagation()} onClick={() => setPicking(false)}>{t('share.chat.cancel')}</button>
         </div>
       </div>
     )
   }
 
   return (
-    <div data-ask className={s.dock} role="dialog" aria-label={t('share.chat.askAboutPage')} onClick={e => e.stopPropagation()}>
+    <div data-ask-box className={s.dock} role="dialog" aria-label={t('share.chat.askAboutPage')} onClick={e => e.stopPropagation()}>
       <div className={s.head}>
         <span>{t('share.chat.title')}</span>
         <button type="button" onClick={() => onOpenChange(false)} aria-label={t('share.close')}><X size={14} /></button>
@@ -183,7 +194,7 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
           {about.map(a => (
             <b key={`${a.kind}:${a.name}`} title={a.name}>{a.name}</b>
           ))}
-          <button type="button" onClick={() => setAbout([])} aria-label={t('share.chat.clearSelection')}><X size={12} /></button>
+          <button type="button" onClick={() => { setAbout([]); inputRef.current?.focus() }} aria-label={t('share.chat.clearSelection')}><X size={12} /></button>
         </div>
       )}
       {missed && <div className={s.hint}>{t('share.chat.missed')}</div>}

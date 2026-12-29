@@ -108,6 +108,25 @@ describe('ShareChatWidget', () => {
     await waitFor(() => expect(input.readOnly).toBe(false))
   })
 
+  it('takes the part of the page a box is drawn over, and gives the keyboard back when it is cleared', () => {
+    const task = document.body.appendChild(document.createElement('p'))
+    task.dataset.ask = 'task:Wire it up'
+    task.getBoundingClientRect = () => ({ left: 10, right: 90, top: 10, bottom: 30, width: 80, height: 20 })
+    try {
+      render(<ShareChatWidget token="tok123" open onOpenChange={() => {}} />)
+      fireEvent.click(screen.getByLabelText('Select part of the page to ask about'))
+      const cover = screen.getByRole('application')
+      cover.getBoundingClientRect = () => ({ left: 0, right: 900, top: 0, bottom: 900, width: 900, height: 900 })
+      fireEvent.mouseDown(cover, { clientX: 5, clientY: 5 })
+      fireEvent.mouseMove(cover, { clientX: 60, clientY: 40 })
+      fireEvent.mouseUp(cover)
+      expect(screen.getByTitle('Wire it up')).toBeTruthy()
+      expect(screen.queryByTitle('true')).toBeNull()
+      fireEvent.click(screen.getByLabelText('Clear the selection'))
+      expect(document.activeElement).toBe(screen.getByLabelText('Ask a question'))
+    } finally { task.remove() }
+  })
+
   it('sends a question and renders the streamed reply', async () => {
     mockFetchStream([
       { type: 'text', text: 'The project is ' },

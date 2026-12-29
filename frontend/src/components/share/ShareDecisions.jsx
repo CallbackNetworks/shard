@@ -65,7 +65,7 @@ export default function ShareDecisions({ projects = [] }) {
         onToggle={id => setOpenId(prev => (prev === id ? null : id))}
         onJump={jump}
         renderOpen={d => (
-          <div className={s.body} data-ask={`decision:${d.name}`}>
+          <div className={s.body}>
             <Body text={d.description || ''} />
             {relation(t('share.decisions.decides'), d.governs)}
             {relation(t('share.decisions.restsOn'), d.requires)}

@@ -102,6 +102,10 @@
   background: rgba(var(--sc-lo, 10, 11, 13), 0.86);
   z-index: 1;
 }
+/* The other small names give way to it: there was no clear sky for both. */
+.tags:has(:global(.is-dot):is(:hover, :focus-visible)) :global(.ridge-tag:not(.is-on, :hover, :focus-visible)) {
+  opacity: 0;
+}
 .tags :global(.ridge-ax) {
   position: absolute;
   left: 0;
@@ -257,8 +261,8 @@
   color: var(--ink);
 }
 .scene :focus-visible {
-  outline: 1px solid var(--ink);
-  outline-offset: 3px;
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 /* As tall as its five rows from the start. Where they wrap to more, the picture holds the
