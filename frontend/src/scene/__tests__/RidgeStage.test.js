@@ -94,3 +94,23 @@ describe('the plain', () => {
     }
   })
 })
+
+describe('the height of the words under the picture', () => {
+  it('is kept while they change, until the window or the land does', () => {
+    const root = document.createElement('div')
+    root.innerHTML = '<div id="host"></div><div data-band></div>'
+    root.setAttribute('data-scene-root', '')
+    let tall = 282
+    Object.defineProperty(root.querySelector('[data-band]'), 'offsetHeight', { get: () => tall })
+    const s = Object.create(RidgeStage.prototype)
+    Object.assign(s, { host: root.querySelector('#host'), land: {} })
+    const at = { width: 900, height: 754 }
+    expect(s.bandHeight(at)).toBe(282)
+    tall = 353
+    expect(s.bandHeight(at)).toBe(282)
+    expect(s.bandHeight({ ...at, width: 800 })).toBe(353)
+    tall = 300
+    s.land = {}
+    expect(s.bandHeight({ ...at, width: 800 })).toBe(300)
+  })
+})

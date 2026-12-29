@@ -197,13 +197,12 @@ export class RidgeStage {
     const small = !!window.matchMedia?.(SMALL).matches
     const rail = small ? null : document.querySelector('.kt-mini-rail')?.getBoundingClientRect()
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    const band = this.host.closest('[data-scene-root]')?.querySelector('[data-band]')
     this.box = {
       w: rect.width, h: rect.height, small, project: this.mode === 'peak', hero: rect.height,
       // With no rail the picture keeps the page's own margin instead.
       inset: rail ? Math.max(0, rail.right - rect.left) : 43,
       look: this.lookFor(small),
-      foot: this.lookFor(small)?.foot ? rect.height * this.lookFor(small).foot : rect.height - (band && !small ? band.offsetHeight : small ? 14 : 0),
+      foot: this.lookFor(small)?.foot ? rect.height * this.lookFor(small).foot : rect.height - (small ? 14 : this.bandHeight(rect)),
     }
     this.canvas.width = rect.width * dpr
     this.canvas.height = rect.height * dpr
@@ -215,6 +214,17 @@ export class RidgeStage {
     }
     this.aim()
     this.settle()
+  }
+
+  // The words under the picture change with the choice, and can wrap to another height.
+  // The picture stands on the height they had when this land and this size first came up:
+  // a new theme or a panel is no reason for the mountains to move.
+  bandHeight({ width, height }) {
+    const { band } = this
+    if (band && band.land === this.land && band.width === width && band.height === height) return band.tall
+    const tall = this.host.closest('[data-scene-root]')?.querySelector('[data-band]')?.offsetHeight || 0
+    this.band = { land: this.land, width, height, tall }
+    return tall
   }
 
   // A phone has no room beside the picture, so a look applies there only through its

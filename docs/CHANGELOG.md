@@ -151,6 +151,12 @@ which `docker compose up -d --build` on its own does not — see
   `/api/v1/projects/{id}/tasks?assigned_to=`.
 
 ### Fixed
+- **The mountains on the Overview no longer jump.** With a project chosen, the first change of
+  theme or window size moved the picture 30px down, up to 90px in a narrow window. The band
+  of words under it now keeps its height whichever project is chosen, and the picture
+  measures it once per window size.
+- On the Overview between 769 and 900px wide, the words under the picture left room for the
+  menu twice and were squeezed into the right half.
 - On a share page, a project's name or a month in the picture is no longer cut in two by
   the edge of an open panel, Tab stays in an open panel and on Ask, Escape closes Ask
   before the panel under it, and a folded row in the Structure list says it is closed to
