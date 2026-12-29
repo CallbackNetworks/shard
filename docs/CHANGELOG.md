@@ -155,6 +155,8 @@ which `docker compose up -d --build` on its own does not — see
   theme or window size moved the picture 30px down, up to 90px in a narrow window. The band
   of words under it no longer shrinks when another project is chosen. Where longer words need
   more room, the mountains glide up with its edge, and no month name is covered.
+- With reduced motion on, choosing a mountain threw the whole picture off the screen for one
+  frame, seen as a flicker.
 - On the Overview between 769 and 900px wide, the words under the picture left room for the
   menu twice and were squeezed into the right half.
 - On a share page, a project's name or a month in the picture is no longer cut in two by

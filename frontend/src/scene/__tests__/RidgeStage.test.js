@@ -139,3 +139,17 @@ describe('the band of words under the picture', () => {
     expect(s.span).toBeGreaterThanOrEqual(600)
   })
 })
+
+describe('a frame', () => {
+  it('stamped before the choice it draws still stands where the camera was', () => {
+    const s = stage([front, behind])
+    Object.assign(s, { kick: () => {}, renderer: { draw: () => {} }, drawRange: () => {}, lead: { now: [0, 0], to: [0, 0] }, born: 0, still: true, host: { dataset: {} } })
+    s.settle()
+    s.select('behind', { wide: false })
+    const { from } = s
+    s.frame(s.began - 12)
+    expect(s.view).toEqual(from)
+    s.frame(s.began + 5)
+    expect(s.view).toEqual(s.to)
+  })
+})

@@ -490,7 +490,8 @@ export class RidgeStage {
   frame(now) {
     this.raf = 0
     if (this.dead) return
-    const k = this.span ? Math.min(1, (now - this.began) / this.span) : 1, e = ease(k)
+    // A frame is stamped with when it began, which can be before the choice it draws.
+    const k = this.span ? Math.max(0, Math.min(1, (now - this.began) / this.span)) : 1, e = ease(k)
     for (const n of ['x', 'az', 'k']) this.view[n] = mix(this.from[n], this.to[n], e)
     this.foot = this.footTo.map((v, i) => mix(this.footFrom[i], v, e))
     this.lift = mix(this.liftFrom || 0, this.liftTo || 0, e)
