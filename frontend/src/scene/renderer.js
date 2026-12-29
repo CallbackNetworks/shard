@@ -21,6 +21,9 @@ const LEVELS = 8
 const PLAIN = { dark: 0.08, paper: 0.13 }
 // Its lines run at the height where a slope's own line begins, so the two are one line.
 const PLAIN_Y = 0.027
+// How strong the slopes are while no mountain is lit: between one that is and the rest, or
+// the whole range would look chosen.
+const EVEN = 0.5
 // How far apart two of its lines stand on screen, in CSS pixels, over the nearer half:
 // closer, they run together into a grey board.
 const PLAIN_GAP = 4
@@ -242,8 +245,8 @@ export function createRenderer(canvas) {
         const f0 = foot(0), f1 = foot(n - 1), bottom = Math.max(f0[1], f1[1])
         if (bottom < -20) continue
         const weigh = i => {
-          const lit = r.spot ? r.spot[i] : 0, rest = 1 + (dim - 1) * ss(0.03, 0.30, r.h[i])
-          return 1 + (rest + (1.34 - rest) * lit - 1) * sel
+          const lit = r.spot ? r.spot[i] : 0, up = ss(0.03, 0.30, r.h[i]), rest = 1 + (dim - 1) * up, even = 1 + (EVEN - 1) * up
+          return even + (rest + (1.34 - rest) * lit - even) * sel
         }
         g.beginPath()
         g.moveTo(f0[0], f0[1])

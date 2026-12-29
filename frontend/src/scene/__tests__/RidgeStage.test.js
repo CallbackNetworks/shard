@@ -143,7 +143,7 @@ describe('the band of words under the picture', () => {
 describe('a frame', () => {
   it('stamped before the choice it draws still stands where the camera was', () => {
     const s = stage([front, behind])
-    Object.assign(s, { kick: () => {}, renderer: { draw: () => {} }, drawRange: () => {}, lead: { now: [0, 0], to: [0, 0] }, born: 0, still: true, host: { dataset: {} } })
+    Object.assign(s, { kick: () => {}, renderer: { draw: () => {} }, drawRange: () => {}, lead: { now: [0, 0], to: [0, 0] }, born: -1e5, still: true, host: { dataset: {} } })
     s.settle()
     s.select('behind', { wide: false })
     const { from } = s
@@ -151,5 +151,54 @@ describe('a frame', () => {
     expect(s.view).toEqual(from)
     s.frame(s.began + 5)
     expect(s.view).toEqual(s.to)
+  })
+})
+
+describe('a project with no mountain', () => {
+  const far = { id: 'far', x: 2.5, z: 1, top: 1.4 }
+
+  it('lights no other in its place, and gives the light back after', () => {
+    const s = stage([front, behind, far])
+    s.kick = () => {}
+    s.settle()
+    s.select('all of it failed')
+    expect(s.lit).toBeNull()
+    expect(s.tag.front.className).not.toContain('is-on')
+    expect(Object.values(s.open)).not.toContain(true)
+    s.select('far')
+    expect(s.lit.id).toBe('far')
+    expect(s.tag.far.className).toContain('is-on')
+  })
+
+  it('leaves every mountain in the same light once the last one has faded', () => {
+    const drawn = [], s = stage([front, behind, far])
+    Object.assign(s, { kick: () => {}, renderer: { draw: d => drawn.push(d) }, drawRange: () => {}, lead: { now: [0, 0], to: [0, 0] }, born: -1e5, host: { dataset: {} } })
+    s.settle()
+    s.select('all of it failed')
+    for (const part of [0, 0.2, 0.5, 1]) s.frame(s.began + s.span * part)
+    expect(drawn.map(d => d.sel)).toEqual([1, 0.5, 0, 0])
+    expect(s.before).toBeNull()
+  })
+
+  it('shows the latest months on a phone, wherever the light was, with two names at most', () => {
+    const near = { id: 'near', x: 10.6, z: 1, top: 1.4 }, s = stage([front, behind, far, near], { small: true })
+    s.kick = () => {}
+    s.settle()
+    for (const id of ['far', 'front']) {
+      s.select(id)
+      s.select('all of it failed')
+      expect(s.at(12, 0, 7.5)[0]).toBeCloseTo(390 - 36, 0)
+      const named = Object.keys(s.open)
+      expect(named.length).toBeGreaterThan(0)
+      expect(named.length).toBeLessThanOrEqual(2)
+    }
+  })
+
+  it('leaves the picture as it was where nothing was asked for', () => {
+    const s = stage([front, behind])
+    s.kick = () => {}
+    s.settle()
+    s.select(null)
+    expect(s.lit.id).toBe('front')
   })
 })
