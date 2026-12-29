@@ -151,6 +151,9 @@ which `docker compose up -d --build` on its own does not — see
   `/api/v1/projects/{id}/tasks?assigned_to=`.
 
 ### Fixed
+- **The Overview on a phone held sideways.** The land takes a strip instead of the whole
+  height, so the task that needs you is on the first screen; everything along the top is one
+  line, and no mountain's name stands behind it. The same goes for any window under 500px high.
 - **Asking about a part of a share page works again.** Drawing a box over the page had come
   to select the Ask box itself, so every question went out about "true". It takes the
   projects, tasks and decisions it is drawn over, mountains and closed decisions included,

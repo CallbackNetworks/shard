@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GRID } from '../terrain'
+import { AXIS, GRID } from '../terrain'
 import { camera, project } from '../camera'
 import { RidgeStage } from '../RidgeStage'
 
@@ -9,7 +9,7 @@ const { W, H, X0, Z0, C } = GRID
  * A stage with its land up and nothing drawn: pointed hills of a given height at given places,
  * and names as wide as they are long.
  */
-function stage(hills, { shown = hills[0].id, small = false, nameless = false } = {}) {
+function stage(hills, { shown = hills[0].id, small = false, short = false, nameless = false } = {}) {
   const ground = new Float32Array(W * H * 4)
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     let y = 0
@@ -23,6 +23,8 @@ function stage(hills, { shown = hills[0].id, small = false, nameless = false } =
     labels: { nameless, rows: Object.fromEntries(rows.map(r => [r.id, { name: r.name, count: 5, note: '5 open' }])) },
     box: small
       ? { w: 390, h: 473, small: true, project: false, inset: 43, foot: 459 }
+      : short
+      ? { w: 644, h: 252, small: false, short, project: false, inset: 0, foot: 238 }
       : { w: 1440, h: 900, small: false, project: false, inset: 43, foot: 640 },
     nameWidths: {},
     tag: Object.fromEntries(rows.map(r => {
@@ -215,5 +217,25 @@ describe('where a mountain can be asked about', () => {
     expect(on(4, 0.3)).toBe(true)
     expect(on(6.5, 0.05)).toBe(false)
     expect(on(4, 1.2)).toBe(false)
+  })
+})
+
+describe('a strip, as on a phone held sideways', () => {
+  const far = { id: 'far', x: 2.5, z: 1, top: 2.3 }
+
+  it('has the whole range in it, and the lit name under the line along the top, however high the land', () => {
+    for (const hill of [far, behind, front]) {
+      const s = stage([far, behind, front], { shown: hill.id, short: true }), row = s.shown
+      expect(s.at(...row.peak)[1] - 24 - s.liftTo - 33).toBeGreaterThanOrEqual(53)
+      expect(s.at(0, 0, 7.5)[0]).toBeGreaterThan(0)
+      expect(s.at(AXIS, 0, 7.5)[0]).toBeLessThan(644)
+    }
+  })
+
+  it('keeps the months over the words under it, whichever mountain is lit', () => {
+    for (const hill of [far, behind, front]) {
+      const s = stage([far, behind, front], { shown: hill.id, short: true })
+      for (const x of [0, AXIS]) expect(s.at(x, 0, 7.5)[1] + 9 + 18).toBeLessThan(252)
+    }
   })
 })

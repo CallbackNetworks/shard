@@ -153,7 +153,7 @@ export default function Dashboard({ onNewTask }) {
         </p>
       )}
       {(alone || focusTarget) && (
-        <p className={s.focus}>{t('overview.focused', { name: (alone || focusTarget).name })}<button type="button" onClick={alone ? everyProject : unfocus}>{t('overview.unfocus')}</button></p>
+        <p className={s.focus}><span>{t('overview.focused', { name: (alone || focusTarget).name })}</span><button type="button" onClick={alone ? everyProject : unfocus}>{t('overview.unfocus')}</button></p>
       )}
 
       {isLoading && <p className={b.sr} role="status">{t('loading')}</p>}

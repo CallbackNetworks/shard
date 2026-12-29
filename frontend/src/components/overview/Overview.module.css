@@ -538,3 +538,73 @@
     top: 88px;
   }
 }
+/* A phone on its side: everything along the top is one line, between the app's own buttons,
+   and the land has the rest. With a focus to name, the way out of it takes the sentence's
+   place, as above. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .sum.onNow {
+    top: 7px;
+    right: 108px;
+    display: flex;
+    gap: 18px;
+    padding: 0;
+    line-height: 44px;
+  }
+  .sum.onNow:has(~ .focus) {
+    display: none;
+  }
+  .sum.onNow ~ .focus {
+    top: 4px;
+    left: calc(var(--left) + 200px);
+    right: 108px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    line-height: 44px;
+    white-space: nowrap;
+  }
+  .sum.onNow ~ .focus span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sum.onNow ~ .focus button {
+    flex: none;
+  }
+}
+@media (max-height: 500px) and (min-width: 560px) and (max-width: 880px) {
+  .sum.onNow {
+    top: 8px;
+    display: block;
+    line-height: 22px;
+  }
+}
+@media (max-height: 500px) and (min-width: 560px) and (max-width: 768px) {
+  .sum.onNow,
+  .sum.onNow ~ .focus {
+    right: 150px;
+  }
+  .sum.onNow ~ .focus {
+    left: 262px;
+  }
+}
+/* Too narrow for both beside the tabs: the name goes over its way out, which is as tall as
+   the two of them. */
+@media (max-height: 500px) and (min-width: 560px) and (max-width: 660px) {
+  .sum.onNow ~ .focus {
+    line-height: 22px;
+  }
+  .sum.onNow ~ .focus span {
+    position: absolute;
+    top: 3px;
+    right: 0;
+    max-width: 100%;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .sum.onNow ~ .focus button {
+    height: 50px;
+    margin-left: 0;
+    padding: 22px 0 6px;
+  }
+}

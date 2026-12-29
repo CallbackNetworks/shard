@@ -974,3 +974,32 @@
     min-height: 44px;
   }
 }
+/* The Overview's first page on a phone held sideways (`OverviewScene.module.css`). */
+@media (max-height: 500px) and (min-width: 560px) {
+  .scene[data-segment='now'] {
+    min-height: 100vh;
+  }
+  .scene[data-segment='now'] .tabs {
+    top: 2px;
+    padding: 5px 0;
+    gap: 22px;
+    right: auto;
+  }
+}
+@media (max-height: 500px) and (min-width: 560px) and (max-width: 768px) {
+  .scene[data-segment='now'] .tabs {
+    left: 64px;
+  }
+}
+@media (max-height: 500px) and (min-width: 769px) and (max-width: 900px) {
+  .scene[data-segment='now'] .tabs {
+    left: 16px;
+  }
+}
+@media (max-height: 500px) and (min-width: 901px) {
+  .scene[data-segment='now'] {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+}
