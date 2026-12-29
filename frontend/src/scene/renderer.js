@@ -16,6 +16,23 @@ const GAP = 6
 // line at the mountain's foot, which says nothing and reads as a contour.
 const MIN_TOP = 0.1
 const LEVELS = 8
+// The plain: the slices run on across the flat ground, fainter than any slope, so that
+// lines alone make the surface the mountains stand on. In light on the dark, in ink on paper.
+const PLAIN = { dark: 0.08, paper: 0.13 }
+// Its lines run at the height where a slope's own line begins, so the two are one line.
+const PLAIN_Y = 0.027
+// How far apart two of its lines stand on screen, in CSS pixels, over the nearer half:
+// closer, they run together into a grey board.
+const PLAIN_GAP = 4
+
+/** Every how many slices the plain has a line, seen from camera `c` across to `near`. */
+export function plainStep(c, near) {
+  const y = z => {
+    const d = [0, -c.pos[1], z - c.pos[2]], dot = v => d[1] * v[1] + d[2] * v[2]
+    return -dot(c.up) / dot(c.f) * c.F
+  }
+  return Math.max(1, Math.ceil(PLAIN_GAP / ((y(near) - y(near - 4)) / (4 / (STEP * GRID.C)))))
+}
 const INK = '236,238,240'
 // On paper the same land is drawn in ink (ADR-0187).
 const PAPER_INK = '27,29,32'
@@ -27,8 +44,8 @@ const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); retur
 /**
  * Cut the baked ground into slices. Pure: the same ground gives the same slices.
  *
- * A slice is drawn only where the land stands above the plain, so flat ground stays
- * empty. `base` is how bright each point of the line is before any selection: facing
+ * A run is the part of a slice that stands above the plain; a slice with none is all
+ * flat ground, and only the plain is drawn there. `base` is how bright each point of the line is before any selection: facing
  * the sun and out of shadow is bright, and a line thins out as the land flattens, so
  * it has no hard end.
  *
@@ -65,7 +82,7 @@ export function cutSlices(ground, slope) {
       }
       if (h[top] >= MIN_TOP) runs.push({ a: from, n, h, base, top, spot: null })
     }
-    if (runs.length) slices.push({ j, z: Z0 + j * C, runs })
+    slices.push({ j, n: slices.length, z: Z0 + j * C, runs })
   }
   return slices
 }
@@ -141,7 +158,7 @@ export function createRenderer(canvas) {
     }
   }
 
-  const draw = ({ camera: c, distance = 0, spots = [], sel = 0, rise = 1, solo = 0, quiet = [] }) => {
+  const draw = ({ camera: c, distance = 0, spots = [], sel = 0, rise = 1, solo = 0, quiet = [], plain = null }) => {
     const { width, height } = canvas
     if (!width || !height) return
     const paper = onPaper(canvas), ink = paper ? PAPER_INK : INK
@@ -158,7 +175,43 @@ export function createRenderer(canvas) {
     const dim = solo ? 0.055 : 0.30
     g.lineWidth = 1.1 * k
     g.lineJoin = 'bevel'
+    // Where a point of the plain is on screen, in canvas pixels.
+    // Seen straight on, its lines are level, and each is laid on whole pixels: between
+    // two rows some would come out heavier than others.
+    const straight = Math.abs(rz) < 0.004, oy = PLAIN_Y * rise - py
+    const flat = (x, z) => {
+      const dx = x - px, dz = z - pz, q = dx * fx + oy * fy + dz * fz
+      const y = (c.cy - (dx * ux + oy * uy + dz * uz) / q * c.F) * k
+      return [(c.cx + (dx * rx + oy * ry + dz * rz) / q * c.F) * k, straight ? Math.floor(y) + 0.5 : y]
+    }
+    let sheet = null
+    const thin = z => (paper ? PLAIN.paper : PLAIN.dark) * ss(plain.far, plain.far + 3, z) * rise
+    // The time axis is the plain's front edge: no other line stands right behind it.
+    const front = plain ? plain.near - STEP * C * plain.every * 0.7 : 0
+    // One line of the plain, from the left edge to the right, broken where the land rises.
+    const lay = s => {
+      const v = plain && s.n % plain.every === 0 && s.z <= front ? thin(s.z) : 0
+      if (v <= 0.002) return false
+      // Each line fades out at its own two ends, so the plain has no edge, and starts
+      // clear of the menu on the left, whose words stand over the picture.
+      sheet = g.createLinearGradient(Math.max(flat(plain.from, s.z)[0], plain.left * k), 0, flat(plain.to, s.z)[0], 0)
+      for (const [t, o] of [[0, 0], [0.16, 1], [0.84, 1], [1, 0]]) sheet.addColorStop(t, `rgba(${ink},${o})`)
+      g.globalAlpha = v
+      g.strokeStyle = sheet
+      g.beginPath()
+      let x = plain.from
+      for (const r of s.runs) {
+        const a = X0 + r.a * C, b = a + (r.n - 1) * C
+        if (a > x) { g.moveTo(...flat(x, s.z)); g.lineTo(...flat(a, s.z)) }
+        x = Math.max(x, b)
+      }
+      if (x < plain.to) { g.moveTo(...flat(x, s.z)); g.lineTo(...flat(plain.to, s.z)) }
+      g.stroke()
+      g.globalAlpha = 1
+      return true
+    }
     for (const s of slices) {
+      const laid = lay(s)
       const dz = s.z - pz, fz0 = dz * fz, rz0 = dz * rz, uz0 = dz * uz
       for (const r of s.runs) {
         const n = r.n
@@ -211,6 +264,17 @@ export function createRenderer(canvas) {
           )
           level[i] = v
           if (v > most) most = v
+        }
+        // The line of the plain goes on up to where the slope's own line begins.
+        if (laid) {
+          g.beginPath()
+          for (let i = 0, open = false; i < m - 1; i++) {
+            open = !level[i] && !level[i + 1] ? (open || g.moveTo(X[i], Y[i]), g.lineTo(X[i + 1], Y[i + 1]), true) : false
+          }
+          g.globalAlpha = thin(s.z)
+          g.strokeStyle = sheet
+          g.stroke()
+          g.globalAlpha = 1
         }
         for (let l = 1; l <= most; l++) {
           let open = false, any = false

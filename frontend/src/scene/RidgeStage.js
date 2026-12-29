@@ -1,8 +1,11 @@
 import { AXIS, GRID, findPeak } from './terrain'
 import { AXIS_Z, DIST, camera, mix, project as toScreen, stand } from './camera'
-import { createRenderer } from './renderer'
+import { createRenderer, plainStep } from './renderer'
 
 const SMALL = '(max-width: 768px)'
+// The flat ground the range stands on: from before the first month to past today, and from
+// behind the furthest mountain to the axis.
+const PLAIN = { from: -1.6, to: AXIS + 1.6, far: -1.5, near: AXIS_Z }
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
 
@@ -252,6 +255,12 @@ export class RidgeStage {
     this.box.look = this.lookFor(this.box.small)
     this.to = stand(p.peak, { small: this.box.small, project: this.box.project, look: this.box.look, wide: this.wide })
     if (this.box.small && this.mode === 'range' && this.labels.nameless) this.whole(p)
+    if (this.mode === 'range') {
+      // Counted from where the whole range is seen, the same for every mountain, so that
+      // no line of the plain comes or goes while the camera travels.
+      const home = this.labels.nameless ? this.to : stand(p.peak, { small: this.box.small, wide: true })
+      this.every = plainStep(camera(home, this.box), PLAIN.near)
+    }
     if (this.box.look?.top) this.frameUp(p)
     if (this.box.project && this.box.small) this.duck(p)
     if (this.box.project && !this.box.small) this.shy()
@@ -387,6 +396,12 @@ export class RidgeStage {
   chooseLabels() {
     const { box } = this, c = camera(this.to, box), open = {}, taken = []
     const columns = new Float32Array(Math.ceil(box.w / 8) + 1).fill(1e4)
+    // The plain has lines of its own, and no name stands over those either.
+    const [x0, y0] = toScreen(c, PLAIN.from, 0, PLAIN.far + 0.8), [x1, y1] = toScreen(c, PLAIN.to, 0, PLAIN.far + 0.8)
+    for (let i = 0; i < columns.length; i++) {
+      const t = (i * 8 - x0) / (x1 - x0)
+      if (t > 0 && t < 1) columns[i] = mix(y0, y1, t)
+    }
     for (let j = 0; j < GRID.H; j += 7) for (let i = 0; i < GRID.W; i += 5) {
       const y = this.ground[4 * (j * GRID.W + i)]
       if (y < 0.15) continue
@@ -447,6 +462,7 @@ export class RidgeStage {
       // Where the land has words standing in front of it, it fades out around them.
       quiet: this.mode === 'bare' ? this.wordBoxes('[data-keep]') : [],
       spots: lit.xs.map(x => [x, lit.z]), solo: this.box.project ? 1 : 0,
+      plain: this.mode === 'range' ? { ...PLAIN, every: this.every, left: this.box.small ? -Infinity : this.box.inset } : null,
     })
     if (this.box.project) this.drawPeak(c)
     else if (this.mode === 'range') this.drawRange(c, rise, same ? Math.min(1, rise) : Math.max(0, (k - 0.45) / 0.55))
