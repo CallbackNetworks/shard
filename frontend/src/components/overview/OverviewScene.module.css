@@ -261,6 +261,19 @@
   outline-offset: 3px;
 }
 
+/* As tall as its five rows from the start. Where they wrap to more, the picture holds the
+   band at the tallest it has been (`bandHeight` in RidgeStage). */
+@media (min-width: 769px) {
+  .inDesk .band {
+    min-height: 282px;
+  }
+}
+/* The desk stands beside the rail here, not under it: in line with the tabs above. */
+@media (min-width: 769px) and (max-width: 900px) {
+  .inDesk .band {
+    padding-left: 16px;
+  }
+}
 @media (max-width: 900px) {
   .scene.inDesk {
     position: relative;

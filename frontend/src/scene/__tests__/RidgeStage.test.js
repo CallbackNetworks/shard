@@ -94,3 +94,62 @@ describe('the plain', () => {
     }
   })
 })
+
+describe('the band of words under the picture', () => {
+  function banded(start) {
+    const root = document.createElement('div')
+    root.innerHTML = '<div id="host"></div><div data-band></div>'
+    root.setAttribute('data-scene-root', '')
+    const band = root.querySelector('[data-band]'), host = root.querySelector('#host')
+    const now = { words: start, width: 900, height: 754 }
+    // A band is as tall as its words, or as it is held.
+    Object.defineProperty(band, 'offsetHeight', { get: () => Math.max(now.words, parseFloat(band.style.minHeight) || 0) })
+    host.getBoundingClientRect = () => ({ width: now.width, height: now.height })
+    const s = stage([front, behind])
+    Object.assign(s, { host, kick: () => {} })
+    s.box.foot = s.box.h - s.bandHeight(now)
+    s.settle()
+    return { s, now, band }
+  }
+
+  it('does not shrink while the window keeps its size', () => {
+    const { s, now, band } = banded(302)
+    now.words = 252
+    expect(s.bandHeight(now)).toBe(302)
+    expect(band.offsetHeight).toBe(302)
+  })
+
+  it('is measured again in a window of another size', () => {
+    const { s, now, band } = banded(302)
+    now.words = 252
+    now.width = 1100
+    expect(s.bandHeight(now)).toBe(252)
+    expect(band.offsetHeight).toBe(252)
+  })
+
+  it('takes the mountains up with it when the words need more room', () => {
+    const { s, now, band } = banded(282)
+    const { foot } = s.box
+    now.words = 353
+    s.grow()
+    expect(s.box.foot).toBe(foot - 71)
+    expect(band.offsetHeight).toBe(353)
+    // A glide from where they stood, not a jump.
+    expect(s.edgeFrom).toBe(foot)
+    expect(s.span).toBeGreaterThanOrEqual(600)
+  })
+})
+
+describe('a frame', () => {
+  it('stamped before the choice it draws still stands where the camera was', () => {
+    const s = stage([front, behind])
+    Object.assign(s, { kick: () => {}, renderer: { draw: () => {} }, drawRange: () => {}, lead: { now: [0, 0], to: [0, 0] }, born: 0, still: true, host: { dataset: {} } })
+    s.settle()
+    s.select('behind', { wide: false })
+    const { from } = s
+    s.frame(s.began - 12)
+    expect(s.view).toEqual(from)
+    s.frame(s.began + 5)
+    expect(s.view).toEqual(s.to)
+  })
+})

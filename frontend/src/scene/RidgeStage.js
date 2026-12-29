@@ -98,6 +98,7 @@ export class RidgeStage {
     clearTimeout(this.soon)
     this.worker?.stop()
     this.watch?.disconnect()
+    this.words?.disconnect()
     this.theme?.disconnect()
     this.renderer?.destroy()
     this.canvas.remove()
@@ -177,6 +178,7 @@ export class RidgeStage {
     this.aim()
     this.from = from
     this.footFrom = this.foot
+    this.edgeFrom = this.edge
     // Another name is another height: it starts at its own, not where the last one was.
     this.liftFrom = this.before === next ? this.lift : this.liftTo
     this.began = performance.now()
@@ -197,14 +199,15 @@ export class RidgeStage {
     const small = !!window.matchMedia?.(SMALL).matches
     const rail = small ? null : document.querySelector('.kt-mini-rail')?.getBoundingClientRect()
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    const band = this.host.closest('[data-scene-root]')?.querySelector('[data-band]')
     this.box = {
       w: rect.width, h: rect.height, small, project: this.mode === 'peak', hero: rect.height,
       // With no rail the picture keeps the page's own margin instead.
       inset: rail ? Math.max(0, rail.right - rect.left) : 43,
       look: this.lookFor(small),
-      foot: this.lookFor(small)?.foot ? rect.height * this.lookFor(small).foot : rect.height - (band && !small ? band.offsetHeight : small ? 14 : 0),
+      foot: this.lookFor(small)?.foot ? rect.height * this.lookFor(small).foot : rect.height - (small ? 14 : this.bandHeight(rect)),
     }
+    if (small && this.band) { this.bandEl.style.minHeight = ''; this.band = null }
+    if (this.band) this.box.rest = rect.height - this.band.rest
     this.canvas.width = rect.width * dpr
     this.canvas.height = rect.height * dpr
     // The words can change size with no resize of the window (another language, a
@@ -215,6 +218,42 @@ export class RidgeStage {
     }
     this.aim()
     this.settle()
+  }
+
+  // The band of words under the picture is as tall as what it says. While the window keeps
+  // its size the band only ever grows, so that choosing a project, a new theme or a panel
+  // moves neither its edge nor the mountains that stand on it.
+  bandHeight(rect) {
+    const el = this.bandEl ||= this.host.closest('[data-scene-root]')?.querySelector('[data-band]')
+    if (!el) return 0
+    if (this.band?.width !== rect.width || this.band.height !== rect.height) {
+      el.style.minHeight = ''
+      this.band = { width: rect.width, height: rect.height, rest: el.offsetHeight, tall: 0 }
+    }
+    this.band.tall = Math.max(this.band.tall, el.offsetHeight)
+    el.style.minHeight = `${this.band.tall}px`
+    if (!this.words && typeof ResizeObserver !== 'undefined') {
+      this.words = new ResizeObserver(() => this.grow())
+      this.words.observe(el)
+    }
+    return this.band.tall
+  }
+
+  // The words need more room than any before them: the mountains go up with the edge.
+  grow() {
+    const { box, band } = this
+    if (this.dead || !this.ready || !box || box.small || this.mode !== 'range') return
+    const { width, height } = this.host.getBoundingClientRect()
+    if (width !== band.width || height !== band.height || this.bandEl.offsetHeight <= band.tall) return
+    box.foot = box.h - this.bandHeight(band)
+    this.edgeFrom = this.edge
+    this.from = { ...this.view }
+    this.liftFrom = this.lift
+    this.footFrom = this.foot
+    this.aim()
+    this.began = performance.now()
+    this.span = this.still ? 1 : Math.max(600, this.span)
+    this.kick()
   }
 
   // A phone has no room beside the picture, so a look applies there only through its
@@ -245,6 +284,7 @@ export class RidgeStage {
     this.footFrom = this.footTo
     this.foot = this.footTo
     this.liftFrom = this.lift = this.liftTo
+    this.edgeFrom = this.edge = this.box.foot
     this.span = 1
     this.began = 0
     this.kick()
@@ -259,7 +299,7 @@ export class RidgeStage {
       // Counted from where the whole range is seen, the same for every mountain, so that
       // no line of the plain comes or goes while the camera travels.
       const home = this.labels.nameless ? this.to : stand(p.peak, { small: this.box.small, wide: true })
-      this.every = plainStep(camera(home, this.box), PLAIN.near)
+      this.every = plainStep(camera(home, { ...this.box, foot: this.box.rest ?? this.box.foot }), PLAIN.near)
     }
     if (this.box.look?.top) this.frameUp(p)
     if (this.box.project && this.box.small) this.duck(p)
@@ -450,14 +490,16 @@ export class RidgeStage {
   frame(now) {
     this.raf = 0
     if (this.dead) return
-    const k = this.span ? Math.min(1, (now - this.began) / this.span) : 1, e = ease(k)
+    // A frame is stamped with when it began, which can be before the choice it draws.
+    const k = this.span ? Math.max(0, Math.min(1, (now - this.began) / this.span)) : 1, e = ease(k)
     for (const n of ['x', 'az', 'k']) this.view[n] = mix(this.from[n], this.to[n], e)
     this.foot = this.footTo.map((v, i) => mix(this.footFrom[i], v, e))
     this.lift = mix(this.liftFrom || 0, this.liftTo || 0, e)
+    this.edge = mix(this.edgeFrom, this.box.foot, e)
     const age = (now - this.born) / 1700
     const rise = this.still ? 1 : 1 - Math.pow(1 - Math.min(1, Math.max(0, age)), 4)
     this.lead.now[0] += (this.lead.to[0] - this.lead.now[0]) * 0.08
-    const c = camera({ ...this.view, az: this.view.az + this.lead.now[0] }, { ...this.box, fold: this.fold })
+    const c = camera({ ...this.view, az: this.view.az + this.lead.now[0] }, { ...this.box, foot: this.edge, fold: this.fold })
     // Changing mountain: the light leaves one before it lands on the next.
     const same = this.before === this.shown
     const sel = same ? Math.min(1, Math.max(0, this.still ? 1 : age)) : k < 0.4 ? 1 - k * 2.5 : Math.min(1, Math.max(0, k * 1.6 - 0.6))
