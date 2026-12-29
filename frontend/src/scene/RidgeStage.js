@@ -6,6 +6,8 @@ const SMALL = '(max-width: 768px)'
 // The flat ground the range stands on: from before the first month to past today, and from
 // behind the furthest mountain to the axis.
 const PLAIN = { from: -1.6, to: AXIS + 1.6, far: -1.5, near: AXIS_Z }
+// How far down the line along the top reaches where the picture is a strip.
+const STRIP_TOP = 54
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
 
@@ -209,17 +211,19 @@ export class RidgeStage {
     if (!this.ready) return
     const rect = this.host.getBoundingClientRect()
     if (!rect.width) return
-    const small = !!window.matchMedia?.(SMALL).matches
+    // A strip rather than a screen (a phone on its side): the page says so in its stylesheet.
+    const short = this.mode === 'range' && !!parseInt(getComputedStyle(this.host).getPropertyValue('--ridge-short'), 10)
+    const small = !short && !!window.matchMedia?.(SMALL).matches
     const rail = small ? null : document.querySelector('.kt-mini-rail')?.getBoundingClientRect()
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     this.box = {
-      w: rect.width, h: rect.height, small, project: this.mode === 'peak', hero: rect.height,
+      w: rect.width, h: rect.height, small, short, project: this.mode === 'peak', hero: rect.height,
       // With no rail the picture keeps the page's own margin instead.
       inset: rail ? Math.max(0, rail.right - rect.left) : 43,
       look: this.lookFor(small),
-      foot: this.lookFor(small)?.foot ? rect.height * this.lookFor(small).foot : rect.height - (small ? 14 : this.bandHeight(rect)),
+      foot: this.lookFor(small)?.foot ? rect.height * this.lookFor(small).foot : rect.height - (small || short ? 14 : this.bandHeight(rect)),
     }
-    if (small && this.band) { this.bandEl.style.minHeight = ''; this.band = null }
+    if ((small || short) && this.band) { this.bandEl.style.minHeight = ''; this.band = null }
     if (this.band) this.box.rest = rect.height - this.band.rest
     this.canvas.width = rect.width * dpr
     this.canvas.height = rect.height * dpr
@@ -255,7 +259,7 @@ export class RidgeStage {
   // The words need more room than any before them: the mountains go up with the edge.
   grow() {
     const { box, band } = this
-    if (this.dead || !this.ready || !box || box.small || this.mode !== 'range') return
+    if (this.dead || !this.ready || !box || box.small || box.short || this.mode !== 'range') return
     const { width, height } = this.host.getBoundingClientRect()
     if (width !== band.width || height !== band.height || this.bandEl.offsetHeight <= band.tall) return
     box.foot = box.h - this.bandHeight(band)
@@ -306,7 +310,7 @@ export class RidgeStage {
   aim() {
     const p = this.shown
     this.box.look = this.lookFor(this.box.small)
-    this.to = stand(p.peak, { small: this.box.small, project: this.box.project, look: this.box.look, wide: this.wide || this.unlit })
+    this.to = stand(p.peak, { small: this.box.small, short: this.box.short, project: this.box.project, look: this.box.look, wide: this.wide || this.unlit })
     if (this.box.small && this.mode === 'range' && this.labels.nameless) this.whole(p)
     if (this.box.small && this.unlit) this.lately()
     if (this.mode === 'range') {
@@ -315,6 +319,7 @@ export class RidgeStage {
       const home = this.labels.nameless ? this.to : stand(p.peak, { small: this.box.small, wide: true })
       this.every = plainStep(camera(home, { ...this.box, foot: this.box.rest ?? this.box.foot }), PLAIN.near)
     }
+    if (this.box.short) this.headroom()
     if (this.box.look?.top) this.frameUp(p)
     if (this.box.project && this.box.small) this.duck(p)
     if (this.box.project && !this.box.small) this.shy()
@@ -351,6 +356,17 @@ export class RidgeStage {
     for (let n = 0; n < 2; n++) {
       const c = camera(this.to, this.box), wide = toScreen(c, b, 0, p.z)[0] - toScreen(c, a, 0, p.z)[0]
       this.to.k *= Math.min(1, (this.box.w - 24) / wide)
+    }
+  }
+
+  // In a strip a name goes over any summit and still under the line along the top, so the
+  // highest mountain says how far back to stand.
+  headroom() {
+    const room = STRIP_TOP + 34 + this.nameGap()
+    for (let n = 0; n < 2; n++) {
+      const c = camera(this.to, this.box), y = p => toScreen(c, ...p)[1], foot = y([this.to.x, 0, AXIS_Z])
+      const top = Math.min(...this.land.rows.map(r => y(r.peak)))
+      if (top < room) this.to.k *= (foot - room) / (foot - top)
     }
   }
 
@@ -479,7 +495,7 @@ export class RidgeStage {
     const left = this.nameLeft(sx, name.offsetWidth), right = left + name.offsetWidth, foot = sy - this.nameGap()
     let sky = foot
     for (let i = Math.max(0, left / 8 | 0); i <= right / 8 && i < columns.length; i++) sky = Math.min(sky, columns[i] - 2)
-    if (!this.labels.nameless) this.liftTo = Math.max(0, Math.min(foot - sky, foot - name.offsetHeight - 8))
+    if (!this.labels.nameless) this.liftTo = Math.max(0, Math.min(foot - sky, foot - name.offsetHeight - (this.box.short ? STRIP_TOP : 8)))
     return [left, foot - this.liftTo - name.offsetHeight, right, sy - 14]
   }
 
@@ -591,7 +607,7 @@ export class RidgeStage {
     const cut = (left, wide) => left < edge && left + wide > edge - 60
     for (const [e, x] of this.axis) {
       const p = toScreen(c, x, 0, AXIS_Z)
-      e.style.opacity = p[0] > (box.small ? 14 : box.inset - 20) && p[0] < end[0] - 34 && !(shown && p[0] + 22 > word - half) && !cut(p[0] + lean(x, 0, AXIS_Z) - 22, 44) ? 1 : 0
+      e.style.opacity = p[0] > (box.small ? 14 : Math.max(18, box.inset - 20)) && p[0] < end[0] - 34 && !(shown && p[0] + 22 > word - half) && !cut(p[0] + lean(x, 0, AXIS_Z) - 22, 44) ? 1 : 0
       at(e, p[0], p[1] + 9, mid)
     }
     const gone = cut(word + lean(AXIS, 0, AXIS_Z) - half, half * 2)

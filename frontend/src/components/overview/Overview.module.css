@@ -538,3 +538,38 @@
     top: 88px;
   }
 }
+/* A phone on its side: everything along the top is one line, between the app's own buttons,
+   and the land has the rest. With a focus to name, the way out of it takes the sentence's
+   place, as above. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .sum.onNow {
+    top: 7px;
+    right: 108px;
+    display: flex;
+    gap: 18px;
+    padding: 0;
+    line-height: 44px;
+  }
+  .sum.onNow:has(~ .focus) {
+    display: none;
+  }
+  .sum.onNow ~ .focus {
+    top: 4px;
+    left: auto;
+    right: 108px;
+    line-height: 44px;
+  }
+}
+@media (max-height: 500px) and (min-width: 560px) and (max-width: 880px) {
+  .sum.onNow {
+    top: 8px;
+    display: block;
+    line-height: 22px;
+  }
+}
+@media (max-height: 500px) and (min-width: 560px) and (max-width: 768px) {
+  .sum.onNow,
+  .sum.onNow ~ .focus {
+    right: 150px;
+  }
+}

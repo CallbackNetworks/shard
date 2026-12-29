@@ -21,7 +21,7 @@ const HOME_X = 6.15
  *             `shift` moves a project's mountain right, out from behind its words
  */
 export function camera(view, box) {
-  const { w, foot, inset, small, project, look, fold = 0, hero, shift = 0 } = box
+  const { w, foot, inset, small, short, project, look, fold = 0, hero, shift = 0 } = box
   const at = [view.x, 0.55, 4]
   const pos = [
     at[0] + DIST * Math.cos(TILT) * Math.sin(view.az),
@@ -32,9 +32,9 @@ export function camera(view, box) {
   const left = small ? 20 : inset + 5, avail = w - left - (small ? 20 : 48)
   // A project's header is short on purpose; its mountain is sized by the width alone.
   const wide = small ? avail / 6.6 : avail / 13.75
-  let F = (project ? wide : Math.min(wide, (foot - 90) / (small ? 4.2 : 5.1))) * DIST * view.k
+  let F = (project ? wide : Math.min(wide, (foot - (short ? 98 : 90)) / (small ? 4.2 : short ? 3.75 : 5.1))) * DIST * view.k
   let cx = small ? w / 2 : left + avail * 0.51
-  let cy = foot - (small ? 34 : 78)
+  let cy = foot - (small ? 34 : short ? 26 : 78)
   if (look) {
     // The view follows the lit mountain, so `at` is where that mountain stands.
     F *= look.zoom
@@ -55,12 +55,14 @@ export function project(c, x, y, z) {
 }
 
 /** Where to stand for a given mountain. `wide` frames the whole range. */
-export function stand(peak, { small, project, look, wide }) {
+export function stand(peak, { small, short, project, look, wide }) {
   if (look && !look.wide && !small) return { x: peak[0], az: 0, k: 1 }
   if (project) return { x: peak[0], az: 0.1, k: small ? 1.05 : 1.27 }
   if (small) return { x: peak[0], az: 0, k: 1 }
   if (wide) return { x: HOME_X, az: 0, k: 1 }
-  return { x: HOME_X + (peak[0] - HOME_X) * 0.16, az: (HOME_X - peak[0]) * 0.034 + (peak[2] < 3 ? 0.03 : -0.02), k: 1.1 }
+  // In a strip there is no room under the axis for it to lean far.
+  const lean = (HOME_X - peak[0]) * 0.034 + (peak[2] < 3 ? 0.03 : -0.02)
+  return { x: HOME_X + (peak[0] - HOME_X) * 0.16, az: short ? lean * 0.3 : lean, k: 1.1 }
 }
 
 export { AXIS, DIST }

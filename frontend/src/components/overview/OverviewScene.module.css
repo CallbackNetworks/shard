@@ -340,3 +340,47 @@
 :global(:root[data-motion="reduced"]) .wipe {
   animation: none;
 }
+/* A phone on its side: as short as this, the picture gives up its height so that what the
+   page has to say is on the first screen too. The stage reads `--ridge-short` and draws the
+   whole range in that strip, with its names under the line along the top. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .scene.inDesk {
+    --ridge-short: 1;
+    height: auto;
+    min-height: 0;
+  }
+  .canvas,
+  .lines,
+  .tags {
+    height: 252px;
+    min-height: 0;
+  }
+  .tags :global(.ridge-tag.is-on) {
+    font-size: 18px;
+  }
+  .tags :global(.ridge-tag.is-on span) {
+    display: inline;
+    margin-left: 8px;
+  }
+  .band,
+  .inDesk .band,
+  :global([data-theme="light"]) .band {
+    position: relative;
+    inset: auto;
+    min-height: 0;
+    margin-top: 252px;
+    padding-top: 14px;
+    padding-bottom: 24px;
+    /* The assistant's button stands in the corner. */
+    padding-right: 60px;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 36px;
+  }
+}
+@media (max-height: 500px) and (min-width: 560px) and (max-width: 768px) {
+  .band,
+  .inDesk .band,
+  :global([data-theme="light"]) .band {
+    padding-right: 16px;
+  }
+}
