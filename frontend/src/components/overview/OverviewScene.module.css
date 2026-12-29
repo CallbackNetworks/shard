@@ -95,12 +95,23 @@
 .tags :global(.ridge-tag.is-dot:focus-visible) {
   width: auto;
   height: auto;
-  margin: -31px 0 0 -4px;
+  /* As far aside as the edge of the picture asks (`--aside` in RidgeStage). */
+  margin: -31px 0 0 calc(-4px - var(--aside, 0px));
   padding: 3px 8px;
+  overflow: visible;
   opacity: 1;
   text-indent: 0;
   background: rgba(var(--sc-lo, 10, 11, 13), 0.86);
   z-index: 1;
+}
+/* The summit stays part of it, or the pointer that brought the name up would lose it. */
+.tags :global(.ridge-tag.is-dot:is(:hover, :focus-visible))::after {
+  content: '';
+  position: absolute;
+  top: 18px;
+  left: calc(var(--aside, 0px) - 9px);
+  width: 26px;
+  height: 26px;
 }
 /* The other small names give way to it: there was no clear sky for both. */
 .tags:has(:global(.is-dot):is(:hover, :focus-visible)) :global(.ridge-tag:not(.is-on, :hover, :focus-visible)) {
@@ -164,9 +175,10 @@
   text-decoration-color: currentColor;
 }
 .statement h1 {
-  margin: 8px 0 0 -2px;
-  padding-bottom: 0.12em;
-  max-width: 19ch;
+  /* What it clips leaves room for the outline of the link in it. */
+  margin: 4px 0 0 -6px;
+  padding: 4px 4px max(0.12em, 4px);
+  max-width: calc(19ch + 8px);
   font-size: clamp(34px, 3.55vw, 60px);
   line-height: 1.08;
   letter-spacing: -0.03em;
@@ -178,7 +190,7 @@
 }
 .statement h1.long {
   font-size: clamp(28px, 2.6vw, 44px);
-  max-width: 25ch;
+  max-width: calc(25ch + 8px);
 }
 .statement h1 a {
   color: inherit;

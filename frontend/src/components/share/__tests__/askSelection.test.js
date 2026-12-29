@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { MAX_ABOUT, askCandidates, selectionOf, withAbout } from '../askSelection'
 
-const at = (ask, left, top, w = 40, h = 20) => ({ ask, rect: { left, top, right: left + w, bottom: top + h } })
+const at = (ask, left, top, w = 40, h = 20) => ({ ask, rects: [{ left, top, right: left + w, bottom: top + h }] })
 const box = (left, top, right, bottom) => ({ left, top, right, bottom })
 
 describe('selectionOf', () => {
@@ -58,6 +58,18 @@ describe('askCandidates', () => {
     put(root, { 'data-ask-box': '' }, 0)
     put(root, { 'data-ask': 'task:Wire it up' }, 0)
     expect(askCandidates(root).map(c => c.ask)).toEqual(['task:Wire it up'])
+  })
+
+  it('has a mountain where it is drawn as well as where its name is', () => {
+    const root = document.body.appendChild(document.createElement('div'))
+    put(root, { 'data-ask': 'project:Alpha' }, 0).askArea = () => [{ left: 200, right: 220, top: 100, bottom: 160 }]
+    expect(selectionOf(box(205, 120, 215, 130), askCandidates(root))).toEqual([{ kind: 'project', name: 'Alpha' }])
+    expect(selectionOf(box(100, 120, 150, 130), askCandidates(root))).toEqual([])
+    // With its name not shown, it is only where it is drawn.
+    root.firstChild.style.visibility = 'hidden'
+    expect(selectionOf(box(205, 120, 215, 130), askCandidates(root))).toHaveLength(1)
+    expect(selectionOf(box(5, 12, 20, 20), askCandidates(root))).toEqual([])
+    root.remove()
   })
 
   it('leaves out what an open side panel stands over', () => {

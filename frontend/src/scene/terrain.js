@@ -19,7 +19,7 @@ export const SUN = (() => {
 })()
 
 const DAY = 864e5
-const SX = 0.36
+export const SX = 0.36
 const SZ = 0.4
 // Below this many dated tasks the due dates describe nothing, so the land falls
 // back to when each open task was written down.

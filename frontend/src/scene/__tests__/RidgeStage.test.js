@@ -24,6 +24,7 @@ function stage(hills, { shown = hills[0].id, small = false, nameless = false } =
     box: small
       ? { w: 390, h: 473, small: true, project: false, inset: 43, foot: 459 }
       : { w: 1440, h: 900, small: false, project: false, inset: 43, foot: 640 },
+    nameWidths: {},
     tag: Object.fromEntries(rows.map(r => {
       const b = document.createElement('button')
       Object.defineProperty(b, 'offsetWidth', { value: r.name.length * 11 + 17 })
@@ -176,7 +177,8 @@ describe('a project with no mountain', () => {
     s.settle()
     s.select('all of it failed')
     for (const part of [0, 0.2, 0.5, 1]) s.frame(s.began + s.span * part)
-    expect(drawn.map(d => d.sel)).toEqual([1, 0.5, 0, 0])
+    // The clock it started at is a fraction, so a half can come out a hair off.
+    expect(drawn.map(d => +d.sel.toFixed(6))).toEqual([1, 0.5, 0, 0])
     expect(s.before).toBeNull()
   })
 
@@ -200,5 +202,17 @@ describe('a project with no mountain', () => {
     s.settle()
     s.select(null)
     expect(s.lit.id).toBe('front')
+  })
+})
+
+describe('where a mountain can be asked about', () => {
+  it('is from its ridge to its foot, and not the gap between two of its hills', () => {
+    const s = stage([{ ...front, x: 4 }, behind]), row = s.land.rows[0]
+    row.xs = [4, 9]
+    Object.assign(s, { view: s.to, edge: s.box.foot, fold: 0, tags: { getBoundingClientRect: () => ({ left: 100, top: 50 }) } })
+    const on = (x, y) => { const p = s.at(x, y, row.z); return s.bodyOf(row).some(r => p[0] + 100 > r.left && p[0] + 100 < r.right && p[1] + 50 > r.top && p[1] + 50 < r.bottom) }
+    expect(on(4, 0.3)).toBe(true)
+    expect(on(6.5, 0.05)).toBe(false)
+    expect(on(4, 1.2)).toBe(false)
   })
 })

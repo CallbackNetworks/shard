@@ -155,6 +155,9 @@ which `docker compose up -d --build` on its own does not — see
   to select the Ask box itself, so every question went out about "true". It takes the
   projects, tasks and decisions it is drawn over, mountains and closed decisions included,
   and nothing that is behind an open side panel.
+- **Names over the mountains hold still.** The name a mountain shows under the pointer no
+  longer flickers on the lower half of the summit, stays inside the picture at its right
+  edge, and the other small names make room for it.
 - **Asking on a share page with a keyboard.** The keyboard is back in the question after
   choosing a part of the page, and stays there while an answer comes. Escape closes one thing
   at a time: it no longer also lets go of a chart being read behind the box, and while a word
