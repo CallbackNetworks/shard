@@ -408,6 +408,11 @@ export class RidgeStage {
       const q = toScreen(c, GRID.X0 + i * GRID.C, y, GRID.Z0 + j * GRID.C), b = q[0] / 8 | 0
       if (b >= 0 && b < columns.length && q[1] < columns[b]) columns[b] = q[1]
     }
+    // The points taken above can miss the very tip of a sharp summit.
+    for (const r of this.land.rows) {
+      const q = toScreen(c, ...r.peak), b = q[0] / 8 | 0
+      if (b >= 0 && b < columns.length && q[1] < columns[b]) columns[b] = q[1]
+    }
     const clear = (a, b, y) => {
       for (let i = Math.max(0, a / 8 | 0); i <= b / 8 && i < columns.length; i++) if (y > columns[i] - 6) return false
       return true

@@ -25,14 +25,6 @@ const PLAIN_Y = 0.027
 // closer, they run together into a grey board.
 const PLAIN_GAP = 4
 
-/** Every how many slices the plain has a line, seen from camera `c` across to `near`. */
-export function plainStep(c, near) {
-  const y = z => {
-    const d = [0, -c.pos[1], z - c.pos[2]], dot = v => d[1] * v[1] + d[2] * v[2]
-    return -dot(c.up) / dot(c.f) * c.F
-  }
-  return Math.max(1, Math.ceil(PLAIN_GAP / ((y(near) - y(near - 4)) / (4 / (STEP * GRID.C)))))
-}
 const INK = '236,238,240'
 // On paper the same land is drawn in ink (ADR-0187).
 const PAPER_INK = '27,29,32'
@@ -41,13 +33,22 @@ const onPaper = canvas => getComputedStyle(canvas).getPropertyValue('--sc-paper'
 
 const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
 
+/** Every how many slices the plain has a line, seen from camera `c` across to `near`. */
+export function plainStep(c, near) {
+  const y = z => {
+    const d = [0, -c.pos[1], z - c.pos[2]], dot = v => d[1] * v[1] + d[2] * v[2]
+    return -dot(c.up) / dot(c.f) * c.F
+  }
+  return Math.max(1, Math.ceil(PLAIN_GAP / ((y(near) - y(near - 4)) / (4 / (STEP * GRID.C)))))
+}
+
 /**
  * Cut the baked ground into slices. Pure: the same ground gives the same slices.
  *
  * A run is the part of a slice that stands above the plain; a slice with none is all
- * flat ground, and only the plain is drawn there. `base` is how bright each point of the line is before any selection: facing
- * the sun and out of shadow is bright, and a line thins out as the land flattens, so
- * it has no hard end.
+ * flat ground, and only the plain is drawn there. `base` is how bright each point of the
+ * line is before any selection: facing the sun and out of shadow is bright, and a line
+ * thins out as the land flattens, so it has no hard end.
  *
  * @returns {{j:number, z:number, runs:{a:number, n:number, h:Float32Array, base:Float32Array, top:number, spot:Float32Array|null}[]}[]}
  */
@@ -175,9 +176,9 @@ export function createRenderer(canvas) {
     const dim = solo ? 0.055 : 0.30
     g.lineWidth = 1.1 * k
     g.lineJoin = 'bevel'
-    // Where a point of the plain is on screen, in canvas pixels.
-    // Seen straight on, its lines are level, and each is laid on whole pixels: between
-    // two rows some would come out heavier than others.
+    // Where a point of the plain is on screen, in canvas pixels. Seen straight on, its
+    // lines are level, and each is laid on whole pixels: between two rows some would come
+    // out heavier than others.
     const straight = Math.abs(rz) < 0.004, oy = PLAIN_Y * rise - py
     const flat = (x, z) => {
       const dx = x - px, dz = z - pz, q = dx * fx + oy * fy + dz * fz

@@ -15,6 +15,12 @@ which `docker compose up -d --build` on its own does not — see
 ## [Unreleased]
 
 ### Changed
+- **The mountains stand on a plain** (ADR-0200), on the Overview and on a share page. The
+  lines that draw a mountain run on across the flat ground, fainter, and fade out at the
+  edges.
+- **The name of the chosen project is clear of the hills behind it** (ADR-0200). Where a
+  higher mountain is behind it, the name stands over that one too, tied to its own summit by
+  a line. Other names go to the left of their summit when there is no room on the right.
 - **The Analytics section of a share page says how the work went** (ADR-0197). It opens
   with the picture on your own Analytics page: how much was left unfinished over up to 26
   weeks, and what came in and left. When two or more of the shared projects were updated in

@@ -1,7 +1,7 @@
 # ADR-0180: 山用切片畫，不用打光的網格
 
 ## Status
-Accepted
+Accepted (point 3, that the plain has no lines, is replaced on the Overview and the share page by ADR-0200)
 
 ## Date
 2026-12-22
