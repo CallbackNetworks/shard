@@ -176,8 +176,9 @@ describe('a project with no mountain', () => {
     Object.assign(s, { kick: () => {}, renderer: { draw: d => drawn.push(d) }, drawRange: () => {}, lead: { now: [0, 0], to: [0, 0] }, born: -1e5, host: { dataset: {} } })
     s.settle()
     s.select('all of it failed')
-    for (const part of [0, 0.2, 0.5, 1]) s.frame(s.began + s.span * part)
-    // The clock it started at is a fraction, so a half can come out a hair off.
+    // From nought and not from the clock, whose fractions leave the last frame a hair short.
+    s.began = 0
+    for (const part of [0, 0.2, 0.5, 1]) s.frame(s.span * part)
     expect(drawn.map(d => +d.sel.toFixed(6))).toEqual([1, 0.5, 0, 0])
     expect(s.before).toBeNull()
   })
