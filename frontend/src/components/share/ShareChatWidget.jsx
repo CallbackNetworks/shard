@@ -43,13 +43,14 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
   const opener = useRef(null), wasOpen = useRef(open)
   if (open && !wasOpen.current) opener.current = document.activeElement
   useEffect(() => {
-    if (open) inputRef.current?.focus()
-    else if (wasOpen.current) {
+    if (!open && wasOpen.current) {
       const back = opener.current?.isConnected && opener.current !== document.body ? opener.current : launcher.current
       back?.focus?.({ preventScroll: true })
     }
     wasOpen.current = open
   }, [open])
+  // On opening, and again when choosing a part of the page is over, the next thing is to type.
+  useEffect(() => { if (open && !picking) inputRef.current?.focus() }, [open, picking])
 
   // The line along the top makes room for the word and the count after it, however wide.
   const launcher = useRef(null)
@@ -63,10 +64,19 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
 
   useEffect(() => {
     if (!open) return undefined
-    // Escape leaves the nearest thing first: the selection mode, then the dock.
-    const onKey = (e) => { if (e.key === 'Escape') (picking ? setPicking(false) : onOpenChange(false)) }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    // Escape leaves the nearest thing first: the selection mode, then the dock. While either
+    // is there the key is its own: a chart being read under it keeps its reading. And while
+    // a word is being composed, the key belongs to the input method.
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      e.stopImmediatePropagation()
+      if (e.isComposing) return
+      e.preventDefault()
+      if (picking) setPicking(false)
+      else onOpenChange(false)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [open, onOpenChange, picking])
 
   const startBox = (e) => {
@@ -138,7 +148,7 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
         {r && <div className={s.box} style={r} />}
         <div className={s.pickerHint}>
           {t('share.chat.dragHint')}
-          <button type="button" onMouseDown={e => e.stopPropagation()} onClick={() => setPicking(false)}>{t('share.chat.cancel')}</button>
+          <button type="button" autoFocus onMouseDown={e => e.stopPropagation()} onClick={() => setPicking(false)}>{t('share.chat.cancel')}</button>
         </div>
       </div>
     )
@@ -185,7 +195,7 @@ export default function ShareChatWidget({ token, open, onOpenChange }) {
           placeholder={about.length ? t('share.chat.placeholderSelection') : t('share.chat.placeholder')}
           maxLength={4000}
           aria-label={t('share.chat.inputLabel')}
-          disabled={busy}
+          readOnly={busy}
         />
         {/* Pointing needs a pointer and room to drag; a phone asks in words. */}
         {window.innerWidth >= 800 && (

@@ -59,6 +59,55 @@ describe('ShareChatWidget', () => {
     } finally { other.remove() }
   })
 
+  describe('Escape', () => {
+    // Whatever else on the page listens for it, as a chart being read does.
+    const under = vi.fn()
+    beforeEach(() => {
+      under.mockClear()
+      document.addEventListener('keydown', under)
+      return () => document.removeEventListener('keydown', under)
+    })
+
+    it('closes the box and nothing under it', () => {
+      const onOpenChange = vi.fn()
+      render(<ShareChatWidget token="tok123" open onOpenChange={onOpenChange} />)
+      fireEvent.keyDown(screen.getByLabelText('Ask a question'), { key: 'Escape' })
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+      expect(under).not.toHaveBeenCalled()
+    })
+
+    it('leaves the choosing first, and puts the keyboard back in the question', () => {
+      const onOpenChange = vi.fn()
+      render(<ShareChatWidget token="tok123" open onOpenChange={onOpenChange} />)
+      fireEvent.click(screen.getByLabelText('Select part of the page to ask about'))
+      expect(document.activeElement).toBe(screen.getByText('Cancel'))
+      fireEvent.keyDown(document.activeElement, { key: 'Escape' })
+      expect(onOpenChange).not.toHaveBeenCalled()
+      expect(document.activeElement).toBe(screen.getByLabelText('Ask a question'))
+    })
+
+    it('belongs to the input method while a word is being composed', () => {
+      const onOpenChange = vi.fn()
+      render(<ShareChatWidget token="tok123" open onOpenChange={onOpenChange} />)
+      fireEvent.keyDown(screen.getByLabelText('Ask a question'), { key: 'Escape', isComposing: true })
+      expect(onOpenChange).not.toHaveBeenCalled()
+    })
+  })
+
+  it('keeps the keyboard in the question while the answer comes', async () => {
+    let end
+    global.fetch = vi.fn(() => new Promise(resolve => { end = () => resolve({ ok: true, body: { getReader: () => ({ read: async () => ({ done: true }) }) } }) }))
+    render(<ShareChatWidget token="tok123" open onOpenChange={() => {}} />)
+    const input = screen.getByLabelText('Ask a question')
+    fireEvent.change(input, { target: { value: 'How is it going?' } })
+    fireEvent.submit(input.closest('form'))
+    await waitFor(() => expect(input.readOnly).toBe(true))
+    expect(input.disabled).toBe(false)
+    expect(document.activeElement).toBe(input)
+    end()
+    await waitFor(() => expect(input.readOnly).toBe(false))
+  })
+
   it('sends a question and renders the streamed reply', async () => {
     mockFetchStream([
       { type: 'text', text: 'The project is ' },
