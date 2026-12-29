@@ -1,4 +1,4 @@
-import { AXIS, GRID, findPeak } from './terrain'
+import { AXIS, GRID, SX, findPeak } from './terrain'
 import { AXIS_Z, DIST, camera, mix, project as toScreen, stand } from './camera'
 import { createRenderer, plainStep } from './renderer'
 
@@ -63,6 +63,7 @@ export class RidgeStage {
     this.ready = false
     this.fold = 0
     this.dots = []
+    this.nameWidths = {}
     this.hot = null
     this.labels = {}
     this.cover = 0
@@ -410,6 +411,9 @@ export class RidgeStage {
       b.type = 'button'
       b.onclick = () => this.onPick?.(r.id, r === this.lit)
       this.tag[r.id] = b
+      // On a share page a mountain can be asked about (ADR-0168), by its name or its body.
+      b.dataset.ask = `project:${r.name}`
+      b.askArea = () => this.bodyOf(r)
       this.tags.append(b)
     }
     // At most eight month names: past that they run into each other.
@@ -435,8 +439,23 @@ export class RidgeStage {
       b.className = `ridge-tag${on ? ` is-on${info.calm ? ' is-calm' : ''}` : this.open?.[r.id] ? '' : ' is-dot'}`
       b.setAttribute('aria-label', info.full || r.name)
       b.replaceChildren(info.name || r.name, el('span', '', on ? info.note || '' : ` ${info.count ?? ''}`))
+      this.nameWidths[r.id] = this.textWidth(b)
     }
     if (this.today) this.today.textContent = this.labels.today || ''
+  }
+
+  // Where a mountain is in the window, as upright slices from its ridge to its foot: only
+  // where its own work raised the ground, not in the gaps between or on another's slopes.
+  bodyOf(r) {
+    const c = camera(this.view, { ...this.box, foot: this.edge, fold: this.fold }), { left, top } = this.tags.getBoundingClientRect()
+    const wide = 0.2, slices = [], end = r.xs[r.xs.length - 1] + 0.6, j = Math.round((r.z - GRID.Z0) / GRID.C)
+    for (let x = r.xs[0] - 0.6; x < end; x += wide) {
+      const mid = x + wide / 2, own = r.xs.reduce((sum, q) => sum + Math.exp(-((mid - q) ** 2) / (2 * SX * SX)), 0)
+      if (own < 0.6) continue
+      const a = toScreen(c, x, this.ground[4 * (j * GRID.W + Math.round((mid - GRID.X0) / GRID.C))] || 0, r.z), d = toScreen(c, x + wide, 0, r.z + 0.3)
+      slices.push({ left: left + a[0], top: top + a[1], right: left + d[0], bottom: top + d[1] })
+    }
+    return slices
   }
 
   textWidth(el) {
@@ -599,6 +618,8 @@ export class RidgeStage {
         const count = b.lastElementChild, room = Math.max(0, (wide - 17 - this.countWide) / 2)
         count.style.transform = `translateX(${Math.max(-room, Math.min(room, q[0] - left - wide / 2)).toFixed(1)}px)`
       }
+      // Brought up by the pointer or the keyboard, a name near the edge stands further in.
+      if (dot) b.style.setProperty('--aside', `${Math.max(0, Math.min(q[0] - 12, q[0] + this.nameWidths[r.id] + 20 - box.w)).toFixed(1)}px`)
       at(b, left, on ? foot - b.offsetHeight : q[1] - (dot ? 0 : 24))
       b.style.visibility = (box.small && dot) || this.labels.nameless || lost ? 'hidden' : 'visible'
     }

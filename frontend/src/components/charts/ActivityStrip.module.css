@@ -35,7 +35,8 @@
 }
 .slide:focus-visible {
   outline: 2px solid var(--kt-ink);
-  outline-offset: 4px;
+  /* Clear of the days written beside it. */
+  outline-offset: 1px;
 }
 .legend {
   display: flex;

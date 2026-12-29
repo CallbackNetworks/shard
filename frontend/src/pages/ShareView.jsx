@@ -71,7 +71,7 @@ function SharePage() {
       if (e.key !== 'Tab') return undefined
       // The keyboard stays in the panel and on Ask beside it: the rest of the page is
       // under the panel or behind it.
-      const stops = [...document.querySelectorAll('.kt-share-peek, [data-ask]')]
+      const stops = [...document.querySelectorAll('.kt-share-peek, [data-ask-box]')]
         .flatMap(el => [...(el.matches(FOCUSABLE) ? [el] : []), ...el.querySelectorAll(FOCUSABLE)])
         .filter(el => el.getClientRects().length)
       if (!stops.length) return undefined

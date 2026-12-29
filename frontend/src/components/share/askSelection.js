@@ -11,12 +11,12 @@ export const MAX_ABOUT = 12
 
 const touches = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
 
-/** `candidates`: [{ ask, rect }] in page order. Returns [{ kind, name }], each once. */
+/** `candidates`: [{ ask, rects }] in page order. Returns [{ kind, name }], each once. */
 export function selectionOf(box, candidates) {
   const seen = new Set()
   const out = []
   for (const c of candidates) {
-    if (!c.ask || seen.has(c.ask) || !touches(box, c.rect)) continue
+    if (!c.ask || seen.has(c.ask) || !c.rects.some(r => touches(box, r))) continue
     seen.add(c.ask)
     const cut = c.ask.indexOf(':')
     out.push({ kind: c.ask.slice(0, cut), name: c.ask.slice(cut + 1) })
@@ -25,12 +25,26 @@ export function selectionOf(box, candidates) {
   return out
 }
 
-/** Everything on screen right now that can be asked about. */
+/**
+ * Everything on screen right now that can be asked about, and where it is. An element that
+ * names something drawn elsewhere, as a mountain is, says where with `askArea()`.
+ */
 export function askCandidates(root = document) {
+  const sheet = root.querySelector('.kt-share-peek'), over = sheet?.getBoundingClientRect()
+  // A folded panel still has a box, and so has what an open one stands over; what cannot
+  // be seen cannot be pointed at.
+  const seen = el => r => {
+    const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2
+    const under = over && !sheet.contains(el) && x > over.left && x < over.right && y > over.top && y < over.bottom
+    return !under && r.right > r.left && r.bottom > r.top
+  }
   return [...root.querySelectorAll('[data-ask]')]
-    .map(el => ({ el, ask: el.getAttribute('data-ask'), rect: el.getBoundingClientRect() }))
-    // A folded panel still has a box; what cannot be seen cannot be pointed at.
-    .filter(c => c.rect.width > 0 && c.rect.height > 0 && getComputedStyle(c.el).visibility !== 'hidden')
+    .map(el => {
+      // A mountain whose name is not shown is still there to be pointed at.
+      const own = getComputedStyle(el).visibility === 'hidden' ? [] : [el.getBoundingClientRect()]
+      return { ask: el.getAttribute('data-ask'), rects: [...own, ...(el.askArea?.() || [])].filter(seen(el)) }
+    })
+    .filter(c => c.rects.length)
 }
 
 /** What the question is sent with: one line naming the selection, then the question. */

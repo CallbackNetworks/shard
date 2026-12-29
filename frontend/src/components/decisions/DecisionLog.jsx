@@ -139,6 +139,7 @@ export default function DecisionLog({ decisions, variant = 'history', projectMap
             {head}
             <article
               id={`decision-${d.id}`}
+              data-ask={`decision:${d.name}`}
               ref={el => { if (el) rows.current.set(d.id, el); else rows.current.delete(d.id) }}
               className={`${s.row} ${open ? s.open : ''} ${retired(d) ? s.retired : ''}`}
               data-chain={chain.get(d.id)}

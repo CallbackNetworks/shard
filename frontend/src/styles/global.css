@@ -753,6 +753,15 @@ html:has(.kt-share-page) body {
 .kt-share-chat-form input:focus {
   border-color: var(--kt-faint);
 }
+.kt-share-page ::placeholder {
+  color: var(--kt-muted);
+  opacity: 1;
+}
+/* What the keyboard is on, wherever a part of the page does not say it in its own way. */
+.kt-share-page :where(a, button):focus-visible {
+  outline: 2px solid var(--kt-ink);
+  outline-offset: 2px;
+}
 .kt-share-note-form input:first-child {
   flex: none;
   width: 130px;
