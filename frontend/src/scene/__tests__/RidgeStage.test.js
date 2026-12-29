@@ -153,3 +153,38 @@ describe('a frame', () => {
     expect(s.view).toEqual(s.to)
   })
 })
+
+describe('a project with no mountain', () => {
+  const far = { id: 'far', x: 2.5, z: 1, top: 1.4 }
+
+  it('lights no other in its place, and gives the light back after', () => {
+    const s = stage([front, behind, far])
+    s.kick = () => {}
+    s.settle()
+    s.select('all of it failed')
+    expect(s.lit).toBeNull()
+    expect(s.tag.front.className).not.toContain('is-on')
+    expect(Object.values(s.open)).not.toContain(true)
+    s.select('far')
+    expect(s.lit.id).toBe('far')
+    expect(s.tag.far.className).toContain('is-on')
+  })
+
+  it('leaves every mountain in the same light once the last one has faded', () => {
+    const drawn = [], s = stage([front, behind, far])
+    Object.assign(s, { kick: () => {}, renderer: { draw: d => drawn.push(d) }, drawRange: () => {}, lead: { now: [0, 0], to: [0, 0] }, born: 0, host: { dataset: {} } })
+    s.settle()
+    s.select('all of it failed')
+    for (const part of [0, 0.2, 0.5, 1]) s.frame(s.began + s.span * part)
+    expect(drawn.map(d => d.sel)).toEqual([1, 0.5, 0, 0])
+    expect(s.before).toBeNull()
+  })
+
+  it('leaves the picture as it was where nothing was asked for', () => {
+    const s = stage([front, behind])
+    s.kick = () => {}
+    s.settle()
+    s.select(null)
+    expect(s.lit.id).toBe('front')
+  })
+})

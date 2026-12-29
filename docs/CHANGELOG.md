@@ -151,6 +151,9 @@ which `docker compose up -d --build` on its own does not — see
   `/api/v1/projects/{id}/tasks?assigned_to=`.
 
 ### Fixed
+- **The Overview no longer lights the wrong mountain.** A project whose tasks have all failed
+  has no open work and so no mountain. When the sentence was about such a project, the
+  picture lit another one and put its name over it. Now none is lit.
 - **The mountains on the Overview no longer jump.** With a project chosen, the first change of
   theme or window size moved the picture 30px down, up to 90px in a narrow window. The band
   of words under it no longer shrinks when another project is chosen. Where longer words need

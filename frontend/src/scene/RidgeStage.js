@@ -133,8 +133,8 @@ export class RidgeStage {
       }
       for (const r of land.rows) r.peak = findPeak(r, heightAt)
       this.ready = true
-      this.shown = land.rows.find(r => r.id === this.wanted) || land.rows[land.rows.length - 1]
-      this.before = this.shown
+      this.shown = this.find(this.wanted) || land.rows[land.rows.length - 1]
+      this.before = this.lit
       this.build()
       if (first) this.born = performance.now()
       this.resize()
@@ -166,23 +166,35 @@ export class RidgeStage {
     this.settle()
   }
 
+  // The row of a project, if it has a mountain. One without open work has none, and on the
+  // Overview the words can still be about it: then no mountain is lit, for any other would
+  // answer for it.
+  find(id) {
+    const row = this.land.rows.find(r => r.id === id)
+    this.unlit = this.mode === 'range' && id != null && !row
+    return row
+  }
+
+  /** The mountain the light is on. */
+  get lit() { return this.unlit ? null : this.shown }
+
   /** `wide` frames the whole range; otherwise the camera leans towards the choice. */
   select(id, { wide = true } = {}) {
     this.wanted = id
     this.wide = wide
     if (!this.ready || !this.box) return
-    const next = this.land.rows.find(r => r.id === id) || this.shown
-    this.before = this.shown
-    this.shown = next
+    this.before = this.lit
+    this.shown = this.find(id) || this.shown
+    const same = this.before === this.lit
     const from = { ...this.view }
     this.aim()
     this.from = from
-    this.footFrom = this.foot
+    this.footFrom = this.before ? this.foot : this.footTo
     this.edgeFrom = this.edge
     // Another name is another height: it starts at its own, not where the last one was.
-    this.liftFrom = this.before === next ? this.lift : this.liftTo
+    this.liftFrom = same ? this.lift : this.liftTo
     this.began = performance.now()
-    const parked = this.before === next && from.x === this.to.x && from.az === this.to.az
+    const parked = same && from.x === this.to.x && from.az === this.to.az
     this.span = this.still || parked ? 1 : 1500
     this.dress()
     this.kick()
@@ -293,7 +305,7 @@ export class RidgeStage {
   aim() {
     const p = this.shown
     this.box.look = this.lookFor(this.box.small)
-    this.to = stand(p.peak, { small: this.box.small, project: this.box.project, look: this.box.look, wide: this.wide })
+    this.to = stand(p.peak, { small: this.box.small, project: this.box.project, look: this.box.look, wide: this.wide || this.unlit })
     if (this.box.small && this.mode === 'range' && this.labels.nameless) this.whole(p)
     if (this.mode === 'range') {
       // Counted from where the whole range is seen, the same for every mountain, so that
@@ -307,7 +319,7 @@ export class RidgeStage {
     const a = p.xs[0], b = p.xs[p.xs.length - 1]
     this.footTo = [Math.max(a, p.peak[0] - 1.3) - 0.62, Math.min(b, p.peak[0] + 1.3) + 0.62, p.z + 0.45, p.peak[1]]
     // The lit name is dressed first: how wide it is decides what stands behind it.
-    this.open = { [p.id]: true }
+    this.open = this.unlit ? {} : { [p.id]: true }
     this.dress()
     if (this.mode === 'range') this.open = this.chooseLabels()
     this.dress()
@@ -388,7 +400,7 @@ export class RidgeStage {
     for (const r of this.land.rows) {
       const b = el('button')
       b.type = 'button'
-      b.onclick = () => this.onPick?.(r.id, r === this.shown)
+      b.onclick = () => this.onPick?.(r.id, r === this.lit)
       this.tag[r.id] = b
       this.tags.append(b)
     }
@@ -411,7 +423,7 @@ export class RidgeStage {
   dress() {
     if (this.mode !== 'range' || !this.tag) return
     for (const r of this.land.rows) {
-      const b = this.tag[r.id], on = r === this.shown, info = this.labels.rows?.[r.id] || {}
+      const b = this.tag[r.id], on = r === this.lit, info = this.labels.rows?.[r.id] || {}
       b.className = `ridge-tag${on ? ` is-on${info.calm ? ' is-calm' : ''}` : this.open?.[r.id] ? '' : ' is-dot'}`
       b.setAttribute('aria-label', info.full || r.name)
       b.replaceChildren(info.name || r.name, el('span', '', on ? info.note || '' : ` ${info.count ?? ''}`))
@@ -430,6 +442,18 @@ export class RidgeStage {
   nameLeft(x, wide) {
     const { box } = this
     return Math.max(box.small ? 6 : box.inset, Math.min(x - wide / 2, box.w - wide - 8))
+  }
+
+  // The lit name stands over its summit, and where a higher mountain is behind it, over
+  // that one too: lines behind letters cannot be read through. Returns the room it takes.
+  placeName(c, columns) {
+    const [sx, sy] = toScreen(c, ...this.lit.peak), name = this.tag[this.lit.id]
+    this.countWide = this.textWidth(name.lastElementChild)
+    const left = this.nameLeft(sx, name.offsetWidth), right = left + name.offsetWidth, foot = sy - this.nameGap()
+    let sky = foot
+    for (let i = Math.max(0, left / 8 | 0); i <= right / 8 && i < columns.length; i++) sky = Math.min(sky, columns[i] - 2)
+    if (!this.labels.nameless) this.liftTo = Math.max(0, Math.min(foot - sky, foot - name.offsetHeight - 8))
+    return [left, foot - this.liftTo - name.offsetHeight, right, sy - 14]
   }
 
   // Names go up only where there is sky behind them and no other name in the way.
@@ -457,20 +481,15 @@ export class RidgeStage {
       for (let i = Math.max(0, a / 8 | 0); i <= b / 8 && i < columns.length; i++) if (y > columns[i] - 6) return false
       return true
     }
-    // The lit name stands over its summit, and where a higher mountain is behind it, over
-    // that one too: lines behind letters cannot be read through.
-    const [sx, sy] = toScreen(c, ...this.shown.peak), name = this.tag[this.shown.id]
-    this.countWide = this.textWidth(name.lastElementChild)
-    const left = this.nameLeft(sx, name.offsetWidth), right = left + name.offsetWidth, foot = sy - this.nameGap()
-    let sky = foot
-    for (let i = Math.max(0, left / 8 | 0); i <= right / 8 && i < columns.length; i++) sky = Math.min(sky, columns[i] - 2)
-    this.liftTo = this.labels.nameless ? 0 : Math.max(0, Math.min(foot - sky, foot - name.offsetHeight - 8))
-    taken.push([left, foot - this.liftTo - name.offsetHeight, right, sy - 14])
-    open[this.shown.id] = true
+    this.liftTo = 0
+    if (this.lit) {
+      open[this.lit.id] = true
+      taken.push(this.placeName(c, columns))
+    }
     if (box.small) return open
     let n = 0
     for (const r of [...this.land.rows].sort((a, b) => b.xs.length - a.xs.length)) {
-      if (r === this.shown || n >= 4) continue
+      if (r === this.lit || n >= 4) continue
       const [x, y] = toScreen(c, ...r.peak), wide = r.name.length * 7.1 + 34
       const fits = (a, b, from, to) => a >= box.inset + 10 && b <= box.w - 10 && clear(from, to, y - 4)
         && !taken.some(o => a < o[2] + 8 && b + 8 > o[0] && y - 24 < o[3] + 4 && y + 4 > o[1])
@@ -501,9 +520,10 @@ export class RidgeStage {
     this.lead.now[0] += (this.lead.to[0] - this.lead.now[0]) * 0.08
     const c = camera({ ...this.view, az: this.view.az + this.lead.now[0] }, { ...this.box, foot: this.edge, fold: this.fold })
     // Changing mountain: the light leaves one before it lands on the next.
-    const same = this.before === this.shown
-    const sel = same ? Math.min(1, Math.max(0, this.still ? 1 : age)) : k < 0.4 ? 1 - k * 2.5 : Math.min(1, Math.max(0, k * 1.6 - 0.6))
-    const lit = !same && k < 0.4 ? this.before : this.shown
+    const same = this.before === this.lit, on = !same && k < 0.4 ? this.before : this.lit
+    // With no mountain lit, all of them stand in the same light.
+    const sel = !on ? 0 : same ? Math.min(1, Math.max(0, this.still ? 1 : age)) : k < 0.4 ? 1 - k * 2.5 : Math.min(1, Math.max(0, k * 1.6 - 0.6))
+    const lit = on || this.shown
     this.renderer.draw({
       camera: c, distance: DIST, rise, sel,
       // Where the land has words standing in front of it, it fades out around them.
@@ -514,7 +534,7 @@ export class RidgeStage {
     if (this.box.project) this.drawPeak(c)
     else if (this.mode === 'range') this.drawRange(c, rise, same ? Math.min(1, rise) : Math.max(0, (k - 0.45) / 0.55))
     if (k < 1 || rise < 0.9995 || Math.abs(this.lead.to[0] - this.lead.now[0]) > 0.0002) this.kick()
-    else if (!same) this.before = this.shown
+    else if (!same) this.before = this.lit
     this.host.dataset.settled = this.raf ? '' : '1'
   }
 
@@ -551,7 +571,7 @@ export class RidgeStage {
     at(this.today, word, end[1] + 9, mid)
 
     for (const r of this.land.rows) {
-      const on = r === this.shown, dot = !on && !this.open[r.id], b = this.tag[r.id]
+      const on = r === this.lit, dot = !on && !this.open[r.id], b = this.tag[r.id]
       const q = toScreen(c, r.peak[0], r.peak[1] * rise, r.peak[2]), by = this.cover ? lean(r.peak[0], r.peak[1] * rise, r.peak[2]) : 0
       const wide = b.offsetWidth, left = on ? this.nameLeft(q[0], wide) : dot ? q[0] : this.open[r.id] === 'before' ? q[0] - wide - 2 : q[0] + 2
       // A summit's mark goes with its name.
@@ -573,6 +593,7 @@ export class RidgeStage {
       b.style.visibility = (box.small && !on) || this.labels.nameless || lost ? 'hidden' : 'visible'
     }
 
+    if (!this.lit) { this.svg.innerHTML = g; return }
     // A mountain on its own needs no pointing out.
     const alone = this.land.rows.length === 1
     const [x0, x1, z, top] = this.foot, a = toScreen(c, x0, 0, z), d = toScreen(c, x1, 0, z)
