@@ -38,7 +38,9 @@ export default function ShareScene({ identity, projects, range, summary, now, do
   const worst = [...projects].sort((a, b) => (b.late_tasks || 0) - (a.late_tasks || 0))[0]
   const { host, svg, tags } = useRidge({
     given, mode: 'range', look: null, labels,
-    selected: worst?.id ?? null, wide: true, cover, onPick: onProject,
+    // Nothing on this page speaks of one project, so without a mountain of its own the
+    // latest one is lit.
+    selected: given.land.rows.some(r => r.id === worst?.id) ? worst.id : null, wide: true, cover, onPick: onProject,
   })
 
   const title = identity?.name || t('share.loading')

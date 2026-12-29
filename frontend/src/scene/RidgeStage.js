@@ -307,6 +307,7 @@ export class RidgeStage {
     this.box.look = this.lookFor(this.box.small)
     this.to = stand(p.peak, { small: this.box.small, project: this.box.project, look: this.box.look, wide: this.wide || this.unlit })
     if (this.box.small && this.mode === 'range' && this.labels.nameless) this.whole(p)
+    if (this.box.small && this.unlit) this.lately()
     if (this.mode === 'range') {
       // Counted from where the whole range is seen, the same for every mountain, so that
       // no line of the plain comes or goes while the camera travels.
@@ -350,6 +351,13 @@ export class RidgeStage {
       const c = camera(this.to, this.box), wide = toScreen(c, b, 0, p.z)[0] - toScreen(c, a, 0, p.z)[0]
       this.to.k *= Math.min(1, (this.box.w - 24) / wide)
     }
+  }
+
+  // A phone sees a part of the range, and with no mountain lit that is the latest part:
+  // today at the right, as on a wide screen, wherever the light was before.
+  lately() {
+    const c = camera(this.to, this.box), at = x => toScreen(c, x, 0, AXIS_Z)[0]
+    this.to.x += (at(AXIS) - (this.box.w - 36)) / (at(AXIS) - at(AXIS - 1))
   }
 
   // On a phone the project's sentence sits above its mountain: stand further back
@@ -486,12 +494,14 @@ export class RidgeStage {
       open[this.lit.id] = true
       taken.push(this.placeName(c, columns))
     }
-    if (box.small) return open
+    // A phone has room for the lit name alone, or for two small ones.
+    if (box.small && this.lit) return open
+    const most = box.small ? 2 : 4, edge = box.small ? 0 : box.inset
     let n = 0
     for (const r of [...this.land.rows].sort((a, b) => b.xs.length - a.xs.length)) {
-      if (r === this.lit || n >= 4) continue
+      if (r === this.lit || n >= most) continue
       const [x, y] = toScreen(c, ...r.peak), wide = r.name.length * 7.1 + 34
-      const fits = (a, b, from, to) => a >= box.inset + 10 && b <= box.w - 10 && clear(from, to, y - 4)
+      const fits = (a, b, from, to) => a >= edge + 10 && b <= box.w - 10 && clear(from, to, y - 4)
         && !taken.some(o => a < o[2] + 8 && b + 8 > o[0] && y - 24 < o[3] + 4 && y + 4 > o[1])
       // After its summit, or before it where something stands in the way.
       const side = fits(x + 4, x + wide, x + 12, x + wide) ? 'after' : fits(x - wide, x - 4, x - wide, x - 12) ? 'before' : null
@@ -576,7 +586,7 @@ export class RidgeStage {
       const wide = b.offsetWidth, left = on ? this.nameLeft(q[0], wide) : dot ? q[0] : this.open[r.id] === 'before' ? q[0] - wide - 2 : q[0] + 2
       // A summit's mark goes with its name.
       const lost = cut(left + by, wide) || cut(q[0] + by - 3, 6)
-      if ((!box.small || on) && !lost) {
+      if ((!box.small || !dot) && !lost) {
         const z = dot ? 3 : 5
         g += `<rect x="${q[0] - z / 2}" y="${q[1] - z / 2}" width="${z}" height="${z}" fill="${on ? mark : 'var(--sc-soft, #d8dcdf)'}" fill-opacity="${dot ? 0.3 : 1}"/>`
       }
@@ -590,7 +600,7 @@ export class RidgeStage {
         count.style.transform = `translateX(${Math.max(-room, Math.min(room, q[0] - left - wide / 2)).toFixed(1)}px)`
       }
       at(b, left, on ? foot - b.offsetHeight : q[1] - (dot ? 0 : 24))
-      b.style.visibility = (box.small && !on) || this.labels.nameless || lost ? 'hidden' : 'visible'
+      b.style.visibility = (box.small && dot) || this.labels.nameless || lost ? 'hidden' : 'visible'
     }
 
     if (!this.lit) { this.svg.innerHTML = g; return }
