@@ -346,25 +346,25 @@
 @media (max-height: 500px) and (min-width: 560px) {
   .scene.inDesk {
     --ridge-short: 1;
+    flex: none;
     height: auto;
     min-height: 0;
   }
-  .canvas,
-  .lines,
-  .tags {
+  .inDesk .canvas,
+  .inDesk .lines,
+  .inDesk .tags {
     height: 252px;
     min-height: 0;
   }
-  .tags :global(.ridge-tag.is-on) {
+  .inDesk .tags :global(.ridge-tag.is-on) {
     font-size: 18px;
   }
-  .tags :global(.ridge-tag.is-on span) {
+  .inDesk .tags :global(.ridge-tag.is-on span) {
     display: inline;
     margin-left: 8px;
   }
-  .band,
   .inDesk .band,
-  :global([data-theme="light"]) .band {
+  :global([data-theme="light"]) .inDesk .band {
     position: relative;
     inset: auto;
     min-height: 0;
@@ -376,11 +376,38 @@
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     gap: 36px;
   }
+  /* One line, whatever the project is called: its whole name is on its mountain. */
+  .inDesk .why {
+    display: flex;
+    align-items: baseline;
+    white-space: nowrap;
+  }
+  .inDesk .why span {
+    flex: none;
+  }
+  .inDesk .where {
+    min-width: 0;
+    overflow: hidden;
+    margin-bottom: -5px;
+    padding-bottom: 5px;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-height: 500px) and (min-width: 901px) {
+  /* The bar along the bottom stands over the end of the page. */
+  .scene.inDesk {
+    position: relative;
+    inset: auto;
+    margin-bottom: 46px;
+  }
 }
 @media (max-height: 500px) and (min-width: 560px) and (max-width: 768px) {
-  .band,
   .inDesk .band,
-  :global([data-theme="light"]) .band {
+  :global([data-theme="light"]) .inDesk .band {
     padding-right: 16px;
+  }
+  .inDesk .statement h1,
+  .inDesk .statement h1.long {
+    font-size: 30px;
   }
 }
