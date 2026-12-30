@@ -477,34 +477,41 @@
   background: var(--sc-bg, #090a0c);
 }
 /* The number is at the end of every row. What is late or failed besides is under the name,
-   and after it wherever the list, not the window, has the room. */
+   and after it wherever the list, not the window, has the room and the name leaves some. */
 .list .map {
   container-type: inline-size;
 }
-.page.list .at[data-row] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  row-gap: 0;
+.named {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  min-width: 0;
+}
+.list .named b {
+  margin-right: 0;
 }
 .besides {
   display: flex;
+  flex: 1 0 100%;
   flex-wrap: wrap;
-  grid-column: 1 / -1;
-  gap: 0 8px;
+  column-gap: 8px;
+}
+/* Held, only what is beside the name moves clear of its plate. The name keeps its weight:
+   a bolder one can need another line, and move the rows under a finger. */
+.list .at[data-row] em {
+  margin-left: 0;
+}
+.page.list .at[data-row][aria-pressed='true'] b {
+  font-weight: 400;
 }
 @container (min-width: 440px) {
-  .page.list .at[data-row] {
-    display: flex;
-  }
-  .list .at[data-row] b {
-    margin-right: 0;
-  }
-  .list .at[data-row] > em {
-    order: 1;
-    margin-left: auto;
-  }
   .besides {
     flex: none;
+  }
+  .at[aria-pressed='true'] .named {
+    column-gap: 13px;
   }
 }
 /* The list in a panel of somebody else's page (a share page, ADR-0195): it is as tall as
