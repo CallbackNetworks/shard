@@ -52,6 +52,9 @@
 }
 .band h1 {
   margin-top: 0;
+  /* A name cut after three lines shows the top of a fourth in the room under it. The lines do
+     not end on whole pixels: the last one is the next line's too. */
+  clip-path: inset(0 0 calc(max(0.12em, 4px) + 1px));
 }
 .lede {
   margin: 14px 0 0;
@@ -90,7 +93,7 @@
     overflow-wrap: anywhere;
   }
 }
-@media (max-width: 935px) {
+@media (max-width: 935.98px) {
   .beside .statement,
   .beside .kicker {
     opacity: 0;

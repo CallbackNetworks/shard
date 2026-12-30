@@ -61,7 +61,7 @@ export default function ShareScene({ identity, projects, range, summary, now, do
         <div className={`${s.statement} ${own.statement}`}>
           <h1 className={title.length > 26 ? s.long : undefined}>{title}</h1>
           <p className={own.lede}>
-            {t('share.hero.done', { done: summary.done_tasks, count: summary.total_tasks })}
+            {t('share.hero.done', { done: summary.done_tasks, count: summary.total_tasks }).replace(/\d+ \/ \d+ (?=\p{Script=Han})/gu, n => n.replaceAll(' ', '\u00a0'))}
             {projects.length > 1 ? whole(t('share.hero.across', { count: summary.total_projects })) : t('scene.stop')}
             {summary.overdue_tasks > 0
               ? <>{gap}<span className={s.late}>{whole(t('share.hero.overdue', { count: summary.overdue_tasks }))}</span></>

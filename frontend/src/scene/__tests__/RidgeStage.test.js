@@ -149,11 +149,26 @@ describe('the band of words under the picture', () => {
     now.words = 379
     s.grow()
     expect(s.box.foot).toBe(foot)
+    // The names of the months keep out of its way.
+    expect(s.raised).toBe(97)
     now.words = 282
     s.setCover(0)
     s.grow()
     expect(s.box.foot).toBe(foot)
+    expect(s.raised).toBe(0)
     expect(band.offsetHeight).toBe(282)
+  })
+
+  it('takes them up when a panel closes on words that grew meanwhile', () => {
+    const { s, now } = banded(282)
+    const { foot } = s.box
+    s.setCover(500)
+    now.words = 353
+    s.grow()
+    expect(s.box.foot).toBe(foot)
+    s.setCover(0)
+    expect(s.box.foot).toBe(foot - 71)
+    expect(s.raised).toBe(0)
   })
 
   it('is measured again when a panel closes over a window that changed size meanwhile', () => {

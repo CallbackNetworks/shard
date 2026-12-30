@@ -29,7 +29,7 @@ which `docker compose up -d --build` on its own does not — see
   Where there are too many for that, a project's lines are one band.
 - **A panel on a share page no longer covers the sentence under the mountains.** The name and the
   words wrap in what the panel leaves of the page; where that is too narrow for them, they are not
-  drawn.
+  drawn. A name longer than three lines no longer shows the top of a fourth.
 - **The mountains stand on a plain** (ADR-0200), on the Overview and on a share page. The
   lines that draw a mountain run on across the flat ground, fainter, and fade out at the
   edges.

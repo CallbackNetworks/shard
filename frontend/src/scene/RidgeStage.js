@@ -69,6 +69,7 @@ export class RidgeStage {
     this.hot = null
     this.labels = {}
     this.cover = 0
+    this.raised = 0
     this.lead = { now: [0, 0], to: [0, 0] }
     this.onResize = () => (this.ready ? this.resize() : this.drawSky())
     // The land is drawn in the theme's ink, so a change of theme is a redraw.
@@ -155,9 +156,12 @@ export class RidgeStage {
   setCover(cover) {
     if (cover === this.cover) return
     this.cover = cover
+    if (!cover) this.raised = 0
     if (!this.ready) return
     // Measured beside a panel, the band is as tall as words that were short of room.
     if (!cover && this.band?.beside) { this.band = null; this.resize() }
+    // And words that came while it was open may need more room than there was before.
+    else if (!cover && this.band) this.grow()
     this.kick()
   }
 
@@ -260,12 +264,14 @@ export class RidgeStage {
   }
 
   // The words need more room than any before them: the mountains go up with the edge. Not
-  // for words that wrap beside a panel: they have their room back when it closes.
+  // for words that wrap beside a panel, which have their room back when it closes: there
+  // the band goes up over the picture, by `raised`.
   grow() {
     const { box, band } = this
-    if (this.dead || this.cover || !this.ready || !box || box.small || box.short || this.mode !== 'range') return
+    if (this.dead || !this.ready || !box || box.small || box.short || this.mode !== 'range') return
     const { width, height } = this.host.getBoundingClientRect()
-    if (width !== band.width || height !== band.height || this.bandEl.offsetHeight <= band.tall) return
+    if (width !== band.width || height !== band.height || this.bandEl.offsetHeight <= band.tall && !this.raised) return
+    if (this.cover) { this.raised = Math.max(0, this.bandEl.offsetHeight - band.tall); return this.kick() }
     box.foot = box.h - this.bandHeight(band)
     this.edgeFrom = this.edge
     this.from = { ...this.view }
@@ -609,12 +615,14 @@ export class RidgeStage {
     const rest = this.cover ? camera(this.view, { ...box, fold: this.fold }) : c
     const lean = (x, y, z) => toScreen(rest, x, y, z)[0] - toScreen(c, x, y, z)[0]
     const cut = (left, wide) => left < edge && left + wide > edge - 60
+    // Nor one the band beside the panel has come up to.
+    const under = this.raised && end[1] + 34 > box.foot - this.raised
     for (const [e, x] of this.axis) {
       const p = toScreen(c, x, 0, AXIS_Z)
-      e.style.opacity = p[0] > (box.small ? 14 : Math.max(18, box.inset - 20)) && p[0] < end[0] - 34 && !(shown && p[0] + 22 > word - half) && !cut(p[0] + lean(x, 0, AXIS_Z) - 22, 44) ? 1 : 0
+      e.style.opacity = !under && p[0] > (box.small ? 14 : Math.max(18, box.inset - 20)) && p[0] < end[0] - 34 && !(shown && p[0] + 22 > word - half) && !cut(p[0] + lean(x, 0, AXIS_Z) - 22, 44) ? 1 : 0
       at(e, p[0], p[1] + 9, mid)
     }
-    const gone = cut(word + lean(AXIS, 0, AXIS_Z) - half, half * 2)
+    const gone = under || cut(word + lean(AXIS, 0, AXIS_Z) - half, half * 2)
     if (!gone) g += `<rect x="${end[0] - 2.5}" y="${end[1] - 2.5}" width="5" height="5" fill="var(--sc-ink, #eceeef)"/>`
     this.today.style.opacity = shown && !gone ? 1 : 0
     at(this.today, word, end[1] + 9, mid)
