@@ -30,11 +30,11 @@ function weave(all, room) {
 
 /**
  * A row's lines where there is no gap between them on their way to the names: one shape, as
- * so many curves side by side show ribs. It starts at `from`, or where the lines end.
+ * so many curves side by side show ribs.
  */
-function sheet(first, last, tip, half, from) {
+function sheet(first, last, tip, half, top) {
   const l = last.x - half, r = first.x + half, b = last.y + half, t = first.y - half, turn = x => Math.min(tip - 5, x + 12)
-  return `M${f2(l)} ${f2(from ?? b - 12)}V${f2(b - 12)}C${f2(l)} ${f2(b - 3)} ${f2(l + 4)} ${f2(b)} ${f2(turn(l))} ${f2(b)}H${tip}V${f2(t)}H${f2(turn(r))}C${f2(r + 4)} ${f2(t)} ${f2(r)} ${f2(t - 3)} ${f2(r)} ${f2(t - 12)}${from == null ? '' : `V${f2(from)}`}Z`
+  return `M${f2(l)} ${f2(top)}V${f2(b - 12)}C${f2(l)} ${f2(b - 3)} ${f2(l + 4)} ${f2(b)} ${f2(turn(l))} ${f2(b)}H${tip}V${f2(t)}H${f2(turn(r))}C${f2(r + 4)} ${f2(t)} ${f2(r)} ${f2(t - 3)} ${f2(r)} ${f2(t - 12)}V${f2(top)}Z`
 }
 
 /** How the lines leave the bundle at the side, one group of them for each row. */
@@ -58,11 +58,11 @@ function loom(rows, at, gutter, px, { pitch: apiece, share, apart, fit }) {
     if (top != null) used.set(row.path[0], before + (share ? band + apart : n * pitch / px))
     // Lines on the same pixels are drawn once: twice, they would stand out from the rest.
     const once = (some, way) => some.filter((p, k) => p[way] !== some[k + 1]?.[way])
-    const full = step < 2 * px - 1e-6 && top != null
+    const tight = step < 2 * px - 1e-6, full = tight && top != null
     strands.push({
-      row, bold,
-      sheet: full ? sheet(paths[0], paths.at(-1), tip, px / 2, share ? top : null) : '',
-      stem: full && share ? '' : once(paths, 'x').map(p => p.stem).join(''),
+      row, bold, tight,
+      sheet: full ? sheet(paths[0], paths.at(-1), tip, px / 2, top) : '',
+      stem: full ? '' : once(paths, 'x').map(p => p.stem).join(''),
       d: full ? '' : once(paths, 'y').map(p => p.d).join(''),
       ends: ['var(--ink)', 'var(--fail-ink)', 'var(--late)'].map(color => ({ color, d: once(paths.filter(p => p.tone === color), 'y').map(p => p.end).join('') })).filter(x => x.d),
     })
@@ -107,11 +107,11 @@ export default function WhereList({ rows, work, lit, chosen, copy, unit = false,
   return (
     <div className={s.map} ref={list} style={{ '--gut': `${gutter}px` }} data-tour="structure-map">
       <svg aria-hidden="true">
-        {strands.map(({ row, sheet, stem, d, ends, bold }) => (
+        {strands.map(({ row, tight, sheet, stem, d, ends, bold }) => (
           <g key={row.key} className={dim(lit?.way(row, row.path))}>
             {sheet && <path d={sheet} style={{ fill: 'var(--sc-top, #fff)' }} fillOpacity={ink(row, true)} />}
             {stem && <path d={stem} stroke="var(--sc-top, #fff)" strokeOpacity={ink(row, run.share)} strokeWidth={f2(thick)} />}
-            {d && <path d={d} stroke="var(--sc-top, #fff)" strokeOpacity={run.share ? '.3' : '.4'} strokeWidth={f2(thick)} />}
+            {d && <path d={d} stroke="var(--sc-top, #fff)" strokeOpacity={tight ? ink(row, true) : run.share ? '.3' : '.4'} strokeWidth={f2(thick)} />}
             {ends.map(end => <path key={end.color} d={end.d} stroke={end.color} strokeWidth={f2(bold)} />)}
           </g>
         ))}
