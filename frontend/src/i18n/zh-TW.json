@@ -1589,6 +1589,8 @@
   "share.changes.unnumbered": "顯示更多",
   "share.changes.more": "顯示更早的",
   "share.changes.cut": "更早的變動沒有列出。",
+  "share.changes.now": "目前：{{status}}",
+  "share.changes.partOf": "屬於：{{title}}",
   "share.changes.less": "收合",
   "share.sprint.done": "{{name}}：已完成 {{done}} / {{count}} 項任務",
   "share.sprint.starts": "{{date}}開始",

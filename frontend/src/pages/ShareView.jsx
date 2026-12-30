@@ -221,7 +221,7 @@ function SharePage() {
     },
     activity: changes?.events.length > 0 && {
       title: t('share.section.activity'), blurb: t('share.section.activityBlurb'),
-      body: <ShareChanges changes={changes} projects={projects} />,
+      body: <ShareChanges changes={changes} projects={projects} token={token} guestNotesEnabled={guestNotes} />,
     },
   }
   const order = ['decisions', 'graph', 'analytics', 'activity'].filter(k => bodies[k])

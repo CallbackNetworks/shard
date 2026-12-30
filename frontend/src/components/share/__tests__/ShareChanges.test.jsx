@@ -70,3 +70,60 @@ describe('the date of a day', () => {
     expect(far).toMatch(/\d{4}/)
   })
 })
+
+describe('a row and its task', () => {
+  const late = new Date(Date.now() - 3 * 86400000).toISOString()
+  const tasks = [
+    { id: '0-Ship it', title: 'Ship it', status: 'done', description: 'Why it matters', subtasks: [{ id: '0-Pack', title: 'Pack', status: 'todo' }] },
+    { id: '0-Plain', title: 'Plain', status: 'done', due_date: late },
+    { id: '1-Back again', title: 'Back again', status: 'in_progress', due_date: late },
+  ]
+  const events = [event(0, 'done', 'Ship it'), event(0, 'done', 'Plain'), event(0, 'done', 'Pack'), event(1, 'done', 'Back again')]
+  const open = (props = {}, news = events) => render(<ShareChanges changes={{ events: news, cut: false }} projects={[{ ...one[0], tasks }]} token="t" {...props} />)
+  const press = name => fireEvent.click(screen.getByRole('button', { name }))
+
+  it('opens in place to what the link says about the task', () => {
+    open()
+    expect(screen.queryByText('Why it matters')).toBeNull()
+    press('Ship it')
+    expect(screen.getByRole('button', { name: 'Ship it' }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('Why it matters')).toBeTruthy()
+    expect(screen.queryByText(/Now/)).toBeNull()
+    press('Ship it')
+    expect(screen.queryByText('Why it matters')).toBeNull()
+  })
+
+  it('says how the task stands now where that is something else, and that it is late', () => {
+    const { container } = open()
+    press('Back again')
+    expect(container.textContent).toContain('Now: In progress, 3 days late')
+  })
+
+  it('names the task a subtask is part of', () => {
+    const { container } = open()
+    press('Pack')
+    expect(container.textContent).toContain('Now: To doPart of: Ship it')
+  })
+
+  it('leaves a row alone that has nothing more to say, or only how it stands now', () => {
+    open({}, [event(0, 'done', 'Plain'), event(0, 'created', 'Plain')])
+    expect(screen.queryByRole('button', { name: 'Plain' })).toBeNull()
+  })
+
+  it('takes a note on every task where the link takes notes, and none on a subtask', () => {
+    open({ guestNotesEnabled: true })
+    press('Pack')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    press('Plain')
+    expect(screen.getAllByRole('textbox').length).toBeGreaterThan(0)
+  })
+
+  it('keeps a day that is being read when news of today comes in', () => {
+    const before = [...many(1, 5), ...many(2, 4), event(3, 'done', 'Back again')]
+    const at = [{ ...one[0], tasks: [{ ...tasks[2], id: '3-Back again' }] }]
+    const { rerender } = render(<ShareChanges changes={{ events: before, cut: false }} projects={at} token="t" />)
+    press('Back again')
+    rerender(<ShareChanges changes={{ events: [...many(0, 5), ...before], cut: false }} projects={at} token="t" />)
+    expect(screen.getByRole('button', { name: 'Back again' }).getAttribute('aria-expanded')).toBe('true')
+  })
+})

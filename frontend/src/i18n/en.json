@@ -1592,6 +1592,8 @@
   "share.changes.unnumbered": "Show more",
   "share.changes.more": "Show earlier",
   "share.changes.cut": "Earlier changes are not listed.",
+  "share.changes.now": "Now: {{status}}",
+  "share.changes.partOf": "Part of: {{title}}",
   "share.changes.less": "Show less",
   "share.sprint.done_one": "{{name}}: {{done}} of {{count}} task done",
   "share.sprint.done_other": "{{name}}: {{done}} of {{count}} tasks done",

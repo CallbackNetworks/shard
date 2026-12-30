@@ -81,7 +81,7 @@ to about 480 wide with every section there, Chinese below about 310.
   project's own size (ADR-0068), and a task once, by when it was last finished. Activity also
   names subtasks, and a task again on another day. A task written down and finished on one day
   is one that came in and one finished here, and stands only under Done there.
-- A row in Activity still does not open its task, and a day in the strip does not lead to it.
+- A day in the strip does not lead to its rows in Activity. A row opens its task (ADR-0198).
 - At 400% zoom the sentence over the first pictures stands under the bar when they get the
   keyboard: picture and sentence are taller than the room there is.
 - Replaces the fading name (`is-over`) of ADR-0196, section 5 of ADR-0197 and the fold of

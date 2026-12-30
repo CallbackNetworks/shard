@@ -762,6 +762,13 @@ html:has(.kt-share-page) body {
   outline: 2px solid var(--kt-ink);
   outline-offset: 2px;
 }
+.kt-share-note-form {
+  flex-wrap: wrap;
+}
+/* The note goes under the name where there is no room to write one beside it. */
+.kt-share-note-form input {
+  flex-basis: 120px;
+}
 .kt-share-note-form input:first-child {
   flex: none;
   width: 130px;

@@ -78,5 +78,8 @@ date. It used to say that nothing was overdue above a sprint that had run over.
 - Updates by project (ADR-0197) counts what was done to tasks that were later deleted, and
   Activity does not name them, so a row can say "3 days ago" where Activity has nothing. Since
   ADR-0199 both read one list, folded into days by the server.
-- A row does not open its task.
+- A row did not open its task at first. It opens in place now, to what the link already said
+  about that task in its project (`TaskDetails`), and how it stands where that is no longer
+  what the row says. A row with nothing more behind it is not a button. A subtask says which
+  task it is part of, and no more of it is sent than before.
 - Follows ADR-0179 (whose hand an `actor` is), ADR-0184, ADR-0195 and ADR-0197.
