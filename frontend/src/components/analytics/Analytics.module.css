@@ -46,11 +46,9 @@
   font-size: clamp(28px, 2.9vw, 42px);
 }
 /* Chinese has no spaces to break at: a line ends where a clause does, not inside a word. */
-.clause {
-  display: inline-block;
-}
+.clause,
 .whole {
-  white-space: nowrap;
+  display: inline-block;
 }
 .desk h1:focus {
   outline: none;
@@ -58,6 +56,9 @@
 /* Room for the longest thing the line can say, so reading a curve moves nothing. */
 .hold {
   display: grid;
+  /* With the letters at twice their size a clause is wider than a phone, and breaks. */
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   align-items: center;
 }
 .hold::before,
@@ -432,6 +433,7 @@
     /* What scrolls also clips: the room round it is for the outline of a curve. */
     margin: -10px -10px 0;
     padding: 10px 10px 0;
+    scroll-padding-top: 10px;
     overflow: hidden auto;
     scrollbar-width: none;
   }
