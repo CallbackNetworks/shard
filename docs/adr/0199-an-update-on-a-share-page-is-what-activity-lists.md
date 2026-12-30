@@ -84,7 +84,7 @@ to about 480 wide with every section there, Chinese below about 310.
 - A day in the strip leads to its rows in Activity. A day that is pressed, or reached with the
   keyboard, stays read and offers "See this day in Activity" under the strip; a mouse passing
   over reads and offers nothing, or the button would go as the mouse went for it. Activity
-  lists the newest 80, so an older day says "Not listed in Activity".
+  lists the newest 80, so an older day says how far it goes back.
 - At 400% zoom a picture and its sentence are taller than the room there is, and the sentence
   used to go under the bar. While a place is read off a picture (`data-reading`) its sentence
   stays in sight under the bar, or under the strip of the side panel.

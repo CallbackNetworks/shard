@@ -43,9 +43,10 @@
   align-items: center;
   margin-top: 10px;
 }
-/* As the ones in Activity. Its room to be pressed takes none from the page. */
+/* As the ones in Activity. It is no taller to the page than the legend beside it, so nothing
+   moves as it comes and goes. */
 .foot button {
-  margin: -12px -8px;
+  margin: -16px -8px;
   padding: 12px 8px;
   border: 0;
   background: none;
@@ -63,7 +64,7 @@
   outline-offset: -6px;
 }
 .foot p {
-  margin: 0;
+  margin: -4px 0;
   color: var(--kt-muted);
   font-size: 13px;
   line-height: 20px;

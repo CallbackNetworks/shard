@@ -1,5 +1,4 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { stillNow } from '../../hooks/useStillMotion'
 import { dateOf, readerDay } from '../../utils/readerDay'
 import { isOverdue, daysLate } from '../../utils/overdue'
 import { changeDays, cutTo, daysFor, tasksOnLink } from '../../utils/shareChanges'
@@ -89,21 +88,21 @@ function Group({ kind, items, names, part, tasks, share, isOpen, toggle, close }
  * was begun and what is new, each by its name. No picture: when it was busy is the strip of
  * days in Analytics. A row opens in place, to what the link says about its task. Which are
  * open is the page's to keep (`opened`, as `day/task`: a task is a row on every day that moved
- * it), since a resize takes this list out of a panel and puts it into the page. `goTo` is a
- * day the reader asked for elsewhere: the list goes there once and says so (`onGone`).
+ * it), since a resize takes this list out of a panel and puts it into the page. `aim`
+ * is a day the reader asked for elsewhere, `{ day, going }`: the list goes there once, the
+ * way `going` says, and goes on showing it. The page keeps that too.
  */
-export default function ShareChanges({ changes, projects, token, guestNotesEnabled, opened, setOpened, goTo = null, onGone }) {
+export default function ShareChanges({ changes, projects, token, guestNotesEnabled, opened, setOpened, aim = null, setAim }) {
   const { t, lang } = useShareT()
   const [screens, setScreens] = useState(1)
   // The page reads its data again every half minute, and what is new can move any row. The
   // list stands still while a row is open or the keyboard is in it, and takes the news with
   // the first render after that: the page has one a minute at least.
   const [told, setTold] = useState(changes)
-  const [came, setCame] = useState(null)
   const days = changeDays(told)
   // A day with an open row is shown wherever the list is laid out anew, as after a resize.
   const read = days.findLastIndex(d => d.groups.some(g => g.items.some(e => opened.has(`${d.day}/${e.id}`))))
-  const at = came ? days.findIndex(d => d.day === came.day) : -1
+  const at = aim ? days.findIndex(d => d.day === aim.day) : -1
   // A screen more than the day asked for, so that it can stand at the top of one.
   const after = at < 0 ? 0 : at + daysFor(days.slice(at), 2)
   const shown = Math.max(daysFor(days, screens), read + 1, after), all = shown === days.length
@@ -132,7 +131,7 @@ export default function ShareChanges({ changes, projects, token, guestNotesEnabl
     pressed.current = all ? 'less' : shown
     if (all) {
       setOpened(new Set())
-      setCame(null)
+      if (aim) setAim(null)
     }
     // Past what is shown, which an open row or a day that was asked for may have led to.
     let next = screens + 1
@@ -140,28 +139,25 @@ export default function ShareChanges({ changes, projects, token, guestNotesEnabl
     setScreens(all ? 1 : next)
   }
   useEffect(() => {
-    if (goTo == null) return
-    setTold(changes)
-    setCame({ day: goTo })
-    onGone()
-  }, [goTo, changes, onGone])
-  useEffect(() => {
-    const day = came && root.current?.querySelector(`[data-day='${came.day}']`)
+    if (!aim?.going) return
+    // It may be a day the list has not been told of yet.
+    if (told !== changes) return setTold(changes)
+    setAim({ day: aim.day })
+    const day = root.current.querySelector(`[data-day='${aim.day}']`)
     if (!day) return
     day.querySelector('h3').focus({ preventScroll: true })
-    // A panel opens at the day; the page goes there from where the reader was.
-    day.scrollIntoView?.({ block: 'start', behavior: stillNow() || day.closest('[role=dialog]') ? 'auto' : 'smooth' })
-  }, [came])
+    day.scrollIntoView?.({ block: 'start', behavior: aim.going })
+  }, [aim, setAim, told, changes])
   return (
     <div ref={root} className={s.changes}>
       {days.slice(0, shown).map(d => (
-        <section key={d.day} data-day={d.day} data-came={d.day === came?.day || undefined}>
+        <section key={d.day} data-day={`${d.day}`} data-came={d.day === aim?.day || undefined}>
           <h3 tabIndex={-1}>{dayWord(d.day, t, lang)}</h3>
           <dl>{d.groups.map(g => <Group key={g.kind} kind={g.kind} items={g.items} names={names} part={d.part} tasks={tasks} share={share} isOpen={id => opened.has(`${d.day}/${id}`)} toggle={id => toggle(`${d.day}/${id}`)} close={ids => close(ids.map(id => `${d.day}/${id}`))} />)}</dl>
         </section>
       ))}
       {all && told.cut && <p>{t('share.changes.cut')}</p>}
-      {daysFor(days, 1) < days.length && <button ref={more} type="button" aria-expanded={screens > 1} onClick={press}>{all ? t('share.changes.less') : t('share.changes.more')}</button>}
+      {daysFor(days, 1) < days.length && <button ref={more} type="button" aria-expanded={shown > daysFor(days, 1)} onClick={press}>{all ? t('share.changes.less') : t('share.changes.more')}</button>}
     </div>
   )
 }

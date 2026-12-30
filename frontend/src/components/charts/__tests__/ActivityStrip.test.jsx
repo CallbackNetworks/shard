@@ -185,7 +185,7 @@ describe('ActivityStrip', () => {
     it('says so where the day is not listed, and nothing of a day without updates', () => {
       show()
       for (const key of ['Home', 'End', 'ArrowLeft']) fireEvent.keyDown(strip(), { key })
-      expect(screen.queryByText('Not listed in Activity')).toBeNull()
+      expect(screen.queryByText(/^Activity goes back to/)).toBeNull()
       const steps = Number(strip().getAttribute('aria-valuemax'))
       fireEvent.keyDown(strip(), { key: 'End' })
       point('pointerDown')
@@ -193,7 +193,7 @@ describe('ActivityStrip', () => {
       expect(Number(strip().getAttribute('aria-valuenow'))).toBe(steps - 2)
       expect(said()).toBe(`${dated(1)}: 1 update.`)
       expect(way()).toBeNull()
-      expect(screen.getByText('Not listed in Activity')).toBeTruthy()
+      expect(screen.getByText(`Activity goes back to ${dated(0)}`)).toBeTruthy()
     })
   })
 

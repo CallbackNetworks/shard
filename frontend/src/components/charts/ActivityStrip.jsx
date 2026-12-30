@@ -139,7 +139,7 @@ export default function ActivityStrip({ data = [], width: given = 720, listed, o
   })
   const frame = (c, held) => <rect className={held ? s.held : s.today} x={x(c.w) - 1.5} y={y(c.r) - 1.5} width={cell + 3} height={tall + 3} />
 
-  const asks = kept && onDay && held?.count > 0, leads = asks && listed.has(read)
+  const leads = held != null && !!listed?.has(read), early = !leads && held?.count > 0 && listed?.size > 0
 
   return (
     <div ref={around}>
@@ -157,10 +157,10 @@ export default function ActivityStrip({ data = [], width: given = 720, listed, o
           {frame(model.cells[last])}
           {held && frame(held, true)}
         </svg>
-        <div className={s.slide} style={{ left, top }} {...slide} />
+        <div className={s.slide} style={{ left, top, cursor: leads ? 'pointer' : undefined }} {...slide} />
       </div>
       <div className={s.foot}>
-        {leads && (
+        {kept && leads && (
           <button
             type="button"
             onClick={() => onDay(read)}
@@ -173,7 +173,7 @@ export default function ActivityStrip({ data = [], width: given = 720, listed, o
             {t('share.chart.seeDay')}
           </button>
         )}
-        {asks && !leads && <p>{t('share.chart.unlisted')}</p>}
+        {kept && early && <p>{t('share.chart.unlisted', { date: dateOf(Math.min(...listed), lang) })}</p>}
         <div className={s.legend} aria-hidden="true">
           {t('share.chart.less')}
           {[0.05, 0.3, 0.55, 0.8, 1].map(o => <i key={o} style={{ opacity: o }} />)}
