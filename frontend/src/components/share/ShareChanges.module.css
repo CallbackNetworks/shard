@@ -112,6 +112,7 @@ button.row + div > p:last-child {
 }
 .changes > button,
 .changes dd > button {
+  -webkit-tap-highlight-color: transparent;
   padding: 10px 0;
   border: 0;
   background: none;

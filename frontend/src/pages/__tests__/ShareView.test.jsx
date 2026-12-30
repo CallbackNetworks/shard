@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ShareView from '../ShareView'
 import { getShareChanges, getShareData } from '../../api/client'
+import { readerDay, writtenDay } from '../../utils/readerDay'
 
 vi.mock('../../api/client', async (original) => ({ ...(await original()), getShareData: vi.fn(), getShareChanges: vi.fn() }))
 
@@ -185,6 +186,33 @@ describe('the Activity door', () => {
       expect(getShareChanges).toHaveBeenCalledWith('tok', '2026-06-02')
       await again()
       expect(screen.getByText('Plan it')).toBeTruthy()
+    })
+
+    it('is not shortened by an answer that comes late', async () => {
+      const ago = n => writtenDay(readerDay(Date.now()) - n)
+      const near = event(ago(1), 'Near'), far = event(ago(8), 'Far')
+      const come = {}
+      getShareChanges.mockImplementation((_, to) => new Promise(yes => { come[to] = yes }))
+      getShareData.mockResolvedValue({ ...payload, changes: { events: [near], cut: true, split: false }, analytics: { heatmap: [{ date: ago(8), count: 1 }], by_project: [], pile: null, sprints: [], velocity: [] } })
+      open()
+      const settle = doIt => act(async () => { doIt(); await new Promise(r => setTimeout(r, 20)) })
+      const more = await screen.findByRole('button', { name: 'Show earlier' })
+      await settle(() => more.click())
+      const strip = screen.getByRole('slider', { name: 'Updates by day' })
+      for (const key of ['ArrowLeft', 'ArrowLeft', 'ArrowUp']) fireEvent.keyDown(strip, { key })
+      const way = await screen.findByRole('button', { name: 'See this day in Activity' })
+      await settle(() => way.click())
+      await settle(() => come[ago(8)]({ events: [near, far], cut: true, split: false }))
+      expect(screen.getByText('Far')).toBeTruthy()
+      const at = document.activeElement
+      expect(at.tagName).toBe('H3')
+      await settle(() => come[ago(1)]({ events: [near], cut: true, split: false }))
+      expect(document.activeElement).toBe(at)
+      // With the keyboard out of it, the list takes what the page has.
+      await settle(() => at.blur())
+      getShareData.mockResolvedValue({ ...payload, changes: { events: [near], cut: true, split: false }, meta: { generated_at: 'later' } })
+      await again()
+      expect(screen.getByText('Far')).toBeTruthy()
     })
 
     it('asks for the PIN again where it was given too long ago', async () => {

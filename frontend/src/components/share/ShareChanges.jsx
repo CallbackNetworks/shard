@@ -139,8 +139,9 @@ export default function ShareChanges({ changes, projects, token, guestNotesEnabl
   const waits = { loading: t('share.loading'), failed: t('share.changes.failedLoad') }[load.state]
   const earlier = got => {
     const longer = goOn(told, got), list = changeDays(longer)
-    // All it brought may be the rest of the last day.
-    pressed.current = Math.min(shown, list.length - 1)
+    // Unless the reader went elsewhere meanwhile, to write or to ask. Some browsers give a
+    // pressed button no focus. All it brought may be the rest of the last day.
+    if ([more.current, document.body].includes(document.activeElement)) pressed.current = Math.min(shown, list.length - 1)
     setTold(longer)
     setScreens(further(list))
   }
@@ -158,10 +159,13 @@ export default function ShareChanges({ changes, projects, token, guestNotesEnabl
     // It may be a day the list has not been told of yet.
     if (told !== changes) return setTold(changes)
     setAim({ day: aim.day })
+    // What was asked for at the end of the list would put the reader there.
+    load.drop()
     const day = root.current.querySelector(`[data-day='${aim.day}']`)
     if (!day) return
     day.querySelector('h3').focus({ preventScroll: true })
     day.scrollIntoView?.({ block: 'start', behavior: aim.going })
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `load` only sets its own state
   }, [aim, setAim, told, changes])
   return (
     <div ref={root} className={s.changes}>

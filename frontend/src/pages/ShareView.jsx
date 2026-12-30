@@ -149,7 +149,8 @@ function SharePage() {
   const goBack = async to => {
     try {
       const got = await client.fetchQuery(older(to))
-      setBackTo(to)
+      // Never nearer again: an answer can come after that of a later, longer request.
+      setBackTo(was => (was && was < to ? was : to))
       return got
     } catch (refusal) {
       // The PIN was given too long ago: the page asks for it again.

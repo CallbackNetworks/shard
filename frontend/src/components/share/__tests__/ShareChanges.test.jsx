@@ -83,7 +83,13 @@ describe('ShareChanges', () => {
     const more = () => screen.getByRole('button', { name: 'Show earlier' })
     const brings = (told, got) => {
       const onEarlier = vi.fn(got)
-      render(<ShareChanges changes={{ events: told, cut: true, split: false }} projects={one} onEarlier={onEarlier} />)
+      // The page has the longer list from then on too.
+      function Page() {
+        const [changes, setChanges] = useState({ events: told, cut: true, split: false })
+        const ask = async day => { const longer = await onEarlier(day); setChanges(longer); return longer }
+        return <ShareChanges changes={changes} projects={one} onEarlier={ask} />
+      }
+      render(<Page />)
       return onEarlier
     }
 
@@ -100,6 +106,18 @@ describe('ShareChanges', () => {
       expect(days()).toHaveLength(7)
       expect(onEarlier).toHaveBeenCalledTimes(1)
       expect(screen.getByRole('button', { name: 'Show less' })).toBeTruthy()
+    })
+
+    it('leaves the keyboard where the reader took it meanwhile', async () => {
+      let come
+      brings(near, () => new Promise(yes => { come = yes }))
+      const elsewhere = document.body.appendChild(document.createElement('input'))
+      fireEvent.click(more())
+      elsewhere.focus()
+      await act(async () => come({ events: [...near, ...far], cut: false, split: false }))
+      expect(days()).toHaveLength(6)
+      expect(document.activeElement).toBe(elsewhere)
+      elsewhere.remove()
     })
 
     it('stays with the last day where the rest of it was all there was', async () => {
