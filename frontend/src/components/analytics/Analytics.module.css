@@ -566,7 +566,14 @@
 }
 /* The narrowest phones: what was said needs its unit beside it. */
 @media (max-width: 350px) {
+  .table header,
+  .row {
+    gap: 6px;
+  }
   .table.plan {
-    --cols: minmax(0, 1fr) 94px 84px;
+    --cols: minmax(0, 1fr) 95px 90px;
+  }
+  .page > nav {
+    gap: 12px;
   }
 }

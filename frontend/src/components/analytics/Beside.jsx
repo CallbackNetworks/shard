@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { projectRows } from '../../utils/workHistory'
-import { duration, kept } from './words'
+import { duration } from './words'
 import b from '../bulletin/Bulletin.module.css'
 import s from './Analytics.module.css'
 
@@ -45,7 +45,7 @@ export function Projects({ projects, view, chosen, onChoose, most }) {
             <button type="button" className={s.row} data-project={r.id} aria-pressed={chosen === r.id} onClick={() => onChoose(chosen === r.id ? null : r.id)}><b>{r.name}</b>{numbers(r)}</button>
           </li>
         ))}
-        {rest && <li><button type="button" className={`${s.row} ${s.others}`} aria-expanded="false" onClick={open}><b>{kept(t('analytics.rows.others', { count: rest.count }))}</b>{numbers(rest)}</button></li>}
+        {rest && <li><button type="button" className={`${s.row} ${s.others}`} aria-expanded="false" onClick={open}><b>{t('analytics.rows.others', { count: rest.count })}</b>{numbers(rest)}</button></li>}
         {whole && <li><button type="button" className={`${s.row} ${s.others}`} aria-expanded="true" onClick={close}><b>{t('analytics.rows.fewer')}</b></button></li>}
       </ol>
     </section>

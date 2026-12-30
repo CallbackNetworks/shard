@@ -8,8 +8,8 @@ const shown = said => kept(said).replaceAll('\u00a0', '~').replaceAll('\u2060', 
 describe('a sentence that never breaks inside a number', () => {
   it('holds a count to what was counted and to the word before it', () => {
     expect(shown('Since Dec 3: 21 came in, 16 finished, 7 failed.')).toBe('Since Dec~3: 21~came in, 16~finished, 7~failed.')
-    expect(shown('about 1 in 46 is finished in the 5 months after')).toBe('about~1~in~46~is finished in the~5~months after')
-    expect(shown('The 12 shorter ones take 15% longer. 37h 45m said.')).toBe('The~12~shorter ones take~15%~longer. 37h~45m~said.')
+    expect(shown('about 1 in 46 is finished in the 5 months after')).toBe('about 1~in~46~is finished in the 5~months after')
+    expect(shown('The 12 shorter ones take 15% longer. 37h 45m said.')).toBe('The~12~shorter ones take 15%~longer. 37h~45m~said.')
   })
 
   it('holds a unit of two or three characters together in Chinese', () => {

@@ -132,7 +132,7 @@ describe('the project follows you', () => {
     const many = Array.from({ length: 9 }, (_, i) => project(`p${i}`, `Project ${i}`))
     getWorkHistory.mockResolvedValue(report({ top: { projects: many } }))
     open()
-    const names = () => [...screen.getByRole('region', { name: 'By project' }).querySelectorAll('li b')].map(e => plain(e.textContent))
+    const names = () => [...screen.getByRole('region', { name: 'By project' }).querySelectorAll('li b')].map(e => e.textContent)
     const others = await screen.findByRole('button', { name: /other projects/ })
     const shown = names().length - 1
     expect(names().at(-1)).toBe(`${9 - shown} other projects`)
