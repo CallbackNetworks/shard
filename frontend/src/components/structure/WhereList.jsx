@@ -3,25 +3,49 @@ import { useTranslation } from 'react-i18next'
 import RowName, { StopName } from './RowName'
 import s from './Structure.module.css'
 
-const f1 = n => n.toFixed(1)
+const f2 = n => +n.toFixed(2)
 const tone = task => (task.late != null ? 'var(--late)' : task.failed ? 'var(--fail-ink)' : 'var(--ink)')
 
+/** The most lines there are side by side, and for how many rows. */
+function crowd(rows) {
+  const most = new Map()
+  for (const { path, tasks } of rows) if (path.length && tasks.length) { const was = most.get(path[0]) || [0, 0]; most.set(path[0], [was[0] + tasks.length, was[1] + 1]) }
+  return [...most.values()].reduce((a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1])], [8, 1])
+}
+
+/**
+ * How far apart the lines run, in whole pixels of the screen (`px` of ours each): a line
+ * between two of them is drawn as both, and a bundle of those has no gaps left in it. Where
+ * a pixel and a gap for every line is too much, only the rows' own lines are kept apart.
+ */
+function weave([lines, groups], room, px) {
+  const each = Math.min(4, room / lines)
+  if (each >= 2 * px - 1e-6) return { pitch: Math.floor(each / px + 1e-6) * px, apart: 0 }
+  const close = Math.min(px, room / (lines + groups))
+  return { pitch: close, apart: close }
+}
+
 /** How the lines leave the bundle at the side, one group of them for each row. */
-function loom(rows, at, gutter, pitch) {
+function loom(rows, at, gutter, px, { pitch, apart }) {
+  const thick = Math.max(px, Math.round(Math.min(1.1, pitch * 0.45) / px) * px)
+  // The middle of a line of this thickness, so that both its sides are on the edge of a pixel.
+  const on = (n, wide) => Math.round((n - wide / 2) / px) * px + wide / 2
   const strands = [], used = new Map()
   for (const row of rows) {
     const mid = at.rows.get(row.key), top = row.path.length ? at.stops.get(row.path[0]) : null, tip = gutter - 12, n = row.tasks.length
     if (mid == null || !n) continue
-    const before = used.get(row.path[0]) || 0, step = Math.min(pitch, 28 / n)
+    const before = used.get(row.path[0]) || 0, room = Math.min(Math.max(pitch, 2), 28 / n), step = room < px ? room : Math.floor(room / px + 1e-6) * px
+    const bold = Math.max(px, Math.min(Math.round(1.5 / px) * px, step - px))
+    const first = on(mid - (n - 1) / 2 * step, bold), side = on(gutter - 22, thick) - before
     const paths = row.tasks.map((task, k) => {
-      const y = mid + (k - (n - 1) / 2) * step, x = gutter - 22 - (before + k) * pitch
-      const d = top == null ? `M${gutter - 42} ${f1(y)}H${tip}` : `M${f1(x)} ${f1(top)}V${f1(y - 12)}C${f1(x)} ${f1(y - 3)} ${f1(x + 4)} ${f1(y)} ${f1(Math.min(tip - 5, x + 12))} ${f1(y)}H${tip}`
-      return { d, end: `M${tip - 7} ${f1(y)}H${tip}`, tone: tone(task) }
+      const y = first + k * step, x = side - k * pitch
+      const d = top == null ? `M${gutter - 42} ${f2(y)}H${tip}` : `M${f2(x)} ${f2(top)}V${f2(y - 12)}C${f2(x)} ${f2(y - 3)} ${f2(x + 4)} ${f2(y)} ${f2(Math.min(tip - 5, x + 12))} ${f2(y)}H${tip}`
+      return { d, end: `M${tip - 7} ${f2(y)}H${tip}`, tone: tone(task) }
     })
-    if (top != null) used.set(row.path[0], before + n)
-    strands.push({ row, d: paths.map(p => p.d).join(''), ends: ['var(--ink)', 'var(--fail-ink)', 'var(--late)'].map(color => ({ color, d: paths.filter(p => p.tone === color).map(p => p.end).join('') })).filter(x => x.d) })
+    if (top != null) used.set(row.path[0], before + n * pitch + apart)
+    strands.push({ row, bold, d: paths.map(p => p.d).join(''), ends: ['var(--ink)', 'var(--fail-ink)', 'var(--late)'].map(color => ({ color, d: paths.filter(p => p.tone === color).map(p => p.end).join('') })).filter(x => x.d) })
   }
-  return strands
+  return { strands, thick }
 }
 
 /**
@@ -33,37 +57,36 @@ function loom(rows, at, gutter, pitch) {
 export default function WhereList({ rows, work, lit, chosen, copy, unit = false, onPick, onOpen }) {
   const { t } = useTranslation()
   const list = useRef(null)
-  const [at, setAt] = useState({ rows: new Map(), stops: new Map() })
-  const gutter = Math.min(92, Math.max(40, work.total * 2 + 26))
-  const pitch = useMemo(() => {
-    const most = new Map()
-    for (const row of rows) if (row.path.length) most.set(row.path[0], (most.get(row.path[0]) || 0) + row.tasks.length)
-    return Math.min(4, (gutter - 26) / Math.max(8, ...most.values()))
-  }, [rows, gutter])
+  const [at, setAt] = useState({ rows: new Map(), stops: new Map(), width: 0, px: 1 })
+  const most = useMemo(() => crowd(rows), [rows])
+  // More than its usual room only where that gives every line a pixel and a gap.
+  const sharp = most[0] * 2 * at.px + 26
+  const gutter = Math.max(Math.min(92, Math.max(40, work.total * 2 + 26)), sharp <= at.width * 0.31 ? Math.ceil(sharp) : 0)
+  const run = useMemo(() => weave(most, gutter - 26, at.px), [most, gutter, at.px])
   useLayoutEffect(() => {
     const el = list.current
     const read = () => {
-      const top = el.getBoundingClientRect().top, next = { rows: new Map(), stops: new Map() }
+      const { top, width } = el.getBoundingClientRect(), next = { rows: new Map(), stops: new Map(), width, px: 1 / (window.devicePixelRatio || 1) }
       el.querySelectorAll('[data-row]').forEach(x => next.rows.set(x.dataset.row, x.getBoundingClientRect().top - top + 22))
       el.querySelectorAll('[data-top]').forEach(x => next.stops.set(x.dataset.top, x.getBoundingClientRect().top - top + 32))
       const same = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v)
-      setAt(was => (same(was.rows, next.rows) && same(was.stops, next.stops) ? was : next))
+      setAt(was => (same(was.rows, next.rows) && same(was.stops, next.stops) && was.width === next.width && was.px === next.px ? was : next))
     }
     read()
     if (typeof ResizeObserver === 'undefined') return undefined
     const watch = new ResizeObserver(read)
     watch.observe(el)
     return () => watch.disconnect()
-  }, [rows])
-  const strands = useMemo(() => loom(rows, at, gutter, pitch), [rows, at, gutter, pitch])
+  }, [rows, gutter])
+  const { strands, thick } = useMemo(() => loom(rows, at, gutter, at.px, run), [rows, at, gutter, run])
   const dim = on => (lit && !on ? s.dim : '')
   return (
     <div className={s.map} ref={list} style={{ '--gut': `${gutter}px` }} data-tour="structure-map">
       <svg aria-hidden="true">
-        {strands.map(({ row, d, ends }) => (
+        {strands.map(({ row, d, ends, bold }) => (
           <g key={row.key} className={dim(lit?.way(row, row.path))}>
-            <path d={d} stroke="var(--sc-top, #fff)" strokeOpacity=".45" strokeWidth={Math.min(1.1, Math.max(0.14, pitch * 0.45)).toFixed(2)} />
-            {ends.map(end => <path key={end.color} d={end.d} stroke={end.color} strokeWidth="1.5" />)}
+            <path d={d} stroke="var(--sc-top, #fff)" strokeOpacity={run.apart ? '.24' : '.45'} strokeWidth={f2(thick)} />
+            {ends.map(end => <path key={end.color} d={end.d} stroke={end.color} strokeWidth={f2(bold)} />)}
           </g>
         ))}
       </svg>

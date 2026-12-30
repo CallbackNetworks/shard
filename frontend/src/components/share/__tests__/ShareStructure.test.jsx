@@ -62,6 +62,16 @@ describe('ShareStructure', () => {
     expect(row('Alex Chen').textContent).toContain('3 unfinished')
   })
 
+  it('draws a line for each unfinished task, each on a pixel of its own with a gap beside it', () => {
+    const many = n => Array.from({ length: n }, (_, i) => task(`${n}-${i}`, `T${i}`))
+    const { container } = show(person([project('p1', 'Billing', many(9)), project('p2', 'Reports', many(6))]))
+    const lines = [...container.querySelectorAll('[data-tour="structure-map"] svg g > path:first-child')].flatMap(p => [...p.getAttribute('d').matchAll(/M([\d.]+) [\d.]+V/g)].map(m => +m[1])).sort((a, b) => a - b)
+    expect(lines).toHaveLength(15)
+    // A line a pixel wide is drawn as one only from the middle of a pixel.
+    expect(lines.every(x => x % 1 === 0.5)).toBe(true)
+    expect(lines.slice(1).every((x, i) => x - lines[i] >= 2)).toBe(true)
+  })
+
   it('leaves the orange out of the words when nothing is late', () => {
     show(person([project('p1', 'Billing', [task('t1', 'A')]), project('p2', 'Reports', [task('t4', 'B')])]))
     expect(screen.getByText('Each line is one unfinished task.')).toBeTruthy()

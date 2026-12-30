@@ -24,6 +24,9 @@ which `docker compose up -d --build` on its own does not — see
   number; what is late or failed besides is said with the name.
 - **A row pressed in the Hierarchy list stays under your finger.** The words over the list change
   length with what is picked, and the list used to move with them, or go behind them on a phone.
+- **The lines beside the Hierarchy list are lines on every screen.** On an ordinary screen a
+  bundle of them ran together into a grey block; each now has a pixel and a gap of its own, on a
+  share page too.
 - **The mountains stand on a plain** (ADR-0200), on the Overview and on a share page. The
   lines that draw a mountain run on across the flat ground, fainter, and fade out at the
   edges.
