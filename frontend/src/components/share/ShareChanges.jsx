@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { dateOf, readerDay } from '../../utils/readerDay'
 import { isOverdue, daysLate } from '../../utils/overdue'
-import { changeDays, cutTo, daysFor, tasksOnLink } from '../../utils/shareChanges'
+import useLoad from '../../hooks/useLoad'
+import { changeDays, cutTo, daysFor, goOn, tasksOnLink } from '../../utils/shareChanges'
 import TaskDetails, { hasDetails, statusWord } from './TaskDetails'
 import { useShareT } from './shareLang'
 import s from './ShareChanges.module.css'
@@ -90,9 +91,10 @@ function Group({ kind, items, names, part, tasks, share, isOpen, toggle, close }
  * open is the page's to keep (`opened`, as `day/task`: a task is a row on every day that moved
  * it), since a resize takes this list out of a panel and puts it into the page. `aim`
  * is a day the reader asked for elsewhere, `{ day, going }`: the list goes there once, the
- * way `going` says, and goes on showing it. The page keeps that too.
+ * way `going` says, and goes on showing it. The page keeps that too. Where the list was cut,
+ * `onEarlier(day)` brings one that goes further back than that day (ADR-0201).
  */
-export default function ShareChanges({ changes, projects, token, guestNotesEnabled, opened, setOpened, aim = null, setAim }) {
+export default function ShareChanges({ changes, projects, token, guestNotesEnabled, opened, setOpened, aim = null, setAim, onEarlier }) {
   const { t, lang } = useShareT()
   const [screens, setScreens] = useState(1)
   // The page reads its data again every half minute, and what is new can move any row. The
@@ -127,26 +129,43 @@ export default function ShareChanges({ changes, projects, token, guestNotesEnabl
   useEffect(() => {
     if (told !== changes && read < 0 && !root.current?.contains(document.activeElement)) setTold(changes)
   })
+  // Past what is shown, which an open row or a day that was asked for may have led to.
+  const further = list => {
+    let next = screens + 1
+    while (daysFor(list, next) <= shown && daysFor(list, next) < list.length) next += 1
+    return next
+  }
+  const load = useLoad()
+  const waits = { loading: t('share.loading'), failed: t('share.changes.failedLoad') }[load.state]
+  const earlier = got => {
+    const longer = goOn(told, got), list = changeDays(longer)
+    // Unless the reader went elsewhere meanwhile, to write or to ask. Some browsers give a
+    // pressed button no focus. All it brought may be the rest of the last day.
+    if ([more.current, document.body].includes(document.activeElement)) pressed.current = Math.min(shown, list.length - 1)
+    setTold(longer)
+    setScreens(further(list))
+  }
   const press = () => {
+    if (all && told.cut) return load.run(() => onEarlier(told.events.at(-1).day), earlier)
     pressed.current = all ? 'less' : shown
     if (all) {
       setOpened(new Set())
       if (aim) setAim(null)
     }
-    // Past what is shown, which an open row or a day that was asked for may have led to.
-    let next = screens + 1
-    while (daysFor(days, next) <= shown && daysFor(days, next) < days.length) next += 1
-    setScreens(all ? 1 : next)
+    setScreens(all ? 1 : further(days))
   }
   useEffect(() => {
     if (!aim?.going) return
     // It may be a day the list has not been told of yet.
     if (told !== changes) return setTold(changes)
     setAim({ day: aim.day })
+    // What was asked for at the end of the list would put the reader there.
+    load.drop()
     const day = root.current.querySelector(`[data-day='${aim.day}']`)
     if (!day) return
     day.querySelector('h3').focus({ preventScroll: true })
     day.scrollIntoView?.({ block: 'start', behavior: aim.going })
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `load` only sets its own state
   }, [aim, setAim, told, changes])
   return (
     <div ref={root} className={s.changes}>
@@ -156,8 +175,8 @@ export default function ShareChanges({ changes, projects, token, guestNotesEnabl
           <dl>{d.groups.map(g => <Group key={g.kind} kind={g.kind} items={g.items} names={names} part={d.part} tasks={tasks} share={share} isOpen={id => opened.has(`${d.day}/${id}`)} toggle={id => toggle(`${d.day}/${id}`)} close={ids => close(ids.map(id => `${d.day}/${id}`))} />)}</dl>
         </section>
       ))}
-      {all && told.cut && <p>{t('share.changes.cut')}</p>}
-      {daysFor(days, 1) < days.length && <button ref={more} type="button" aria-expanded={shown > daysFor(days, 1)} onClick={press}>{all ? t('share.changes.less') : t('share.changes.more')}</button>}
+      {(told.cut || daysFor(days, 1) < days.length) && <button ref={more} type="button" aria-expanded={shown > daysFor(days, 1)} onClick={press}>{waits || (all && !told.cut ? t('share.changes.less') : t('share.changes.more'))}</button>}
+      <span className="kt-sr-only" role="status">{waits}</span>
     </div>
   )
 }

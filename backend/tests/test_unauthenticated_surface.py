@@ -40,6 +40,7 @@ JUSTIFIED = {
     # A share link is for someone with no account. The token is the credential, and a PIN
     # may be required on top (ADR-0070→0073).
     ("GET", "/share/node/{token}"),
+    ("GET", "/share/node/{token}/changes"),
     ("POST", "/share/node/{token}/verify"),
     ("POST", "/share/node/{token}/notes"),
     ("POST", "/share/node/{token}/tasks/{task_id}/notes"),

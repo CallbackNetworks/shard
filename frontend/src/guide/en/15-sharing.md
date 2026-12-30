@@ -49,8 +49,8 @@ follow one another down the page):
 - **Activity** — by day, which tasks were finished, failed, were started, were put back or
   are new, and which were commented on if you allow guest notes. It does not say who did it.
   An underlined task opens in place, to its description, dates and notes.
-  It lists the latest of them. Analytics counts the same updates up to a year back, each
-  task once a day, by the visitor's time zone.
+  **Show earlier** goes back further. Analytics counts the same updates up to a year back,
+  each task once a day, by the visitor's time zone.
 
 Decisions are on the public page for a reason. The one person most likely to ask
 "why is it like this?" is the person who was not in the room, and that is exactly

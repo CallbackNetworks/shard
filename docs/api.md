@@ -1122,7 +1122,7 @@ If the share link has expired, returns `410 Gone`.
   "land": { "basis": "due", "start": 1780000000000 },
   "changes": {
     "events": [{ "at": "ISO 8601", "day": "2026-12-14", "kind": "done", "id": "uuid", "title": "string", "project_id": "uuid" }],
-    "cut": false
+    "cut": false, "split": false
   },
   "analytics": {
     "sprints": [{ "id": "project uuid", "project": "string", "name": "Sprint 1", "start": "2026-12-01",
@@ -1138,8 +1138,9 @@ If the share link has expired, returns `410 Gone`.
 }
 ```
 
-`changes` is what became of the work, newest first, 80 at most (`cut` says there was more). A
-task is in it once per `day` of the reader's, under where that day left it.
+`changes` is what became of the work, newest first, 80 at most. `cut` says there is
+more, `split` that the last day is not all there; `GET /share/node/{token}/changes` goes back
+further. A task is in it once per `day` of the reader's, under where that day left it.
 `kind` is `todo`, `in_progress`, `done`, `failed`, `created` or `commented`, the last only when
 guest notes are on. It names tasks still on the link, and never who made the change (ADR-0198).
 `by_project` (182 days, `[{ "id", "name", "days": [{ "date", "count" }] }]`) and `heatmap` (365
@@ -1169,6 +1170,16 @@ The owner-side share endpoints are the same six for every shareable type, and th
 `/api/v1` surface mirrors them exactly: `share/rotate-token`, `share/set-pin`,
 `share/pin` (DELETE), `share/set-expiry`, `share/set-guest-notes` (all `write` scope)
 and `share-views` (`read`).
+
+#### `GET /share/node/{token}/changes`
+The page's `changes`, going back further (ADR-0201). `back_to` (required, `2026-08-01`) is the
+day it has to reach, in the reader's zone (`tz`, as for the page). The list starts at the newest
+update, goes back through that day and 80 more, and ends where a day ends. `403` without the
+PIN of a protected link, `410` once the link has expired.
+
+```json
+{ "events": [...], "cut": true, "split": false }
+```
 
 #### `POST /share/node/{token}/verify`
 Verify the PIN for a protected share link. Sets a session cookie (15-minute TTL) and returns

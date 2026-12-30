@@ -74,6 +74,7 @@ export const qk = {
   savedFilters: key('saved-filters'),
   settings: key('settings'),
   share: key('share'),
+  shareChanges: key('share-changes'),
   templates: key('templates'),
   webhookConfig: key('webhook-config'),
   webhookEvents: key('webhook-events'),

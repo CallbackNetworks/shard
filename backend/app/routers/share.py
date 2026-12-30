@@ -5,7 +5,7 @@ import logging
 import os
 import secrets
 from collections import Counter
-from datetime import UTC, datetime, tzinfo
+from datetime import UTC, date, datetime, tzinfo
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -579,6 +579,21 @@ def get_share_node(token: str, request: Request, db: Session = Depends(get_db), 
     return _build_container_response(node, view, db, zone)
 
 
+@router.get("/node/{token}/changes", dependencies=[Depends(share_rate_limit)])
+def get_share_changes(
+    token: str,
+    back_to: date,
+    request: Request,
+    db: Session = Depends(get_db),
+    zone: tzinfo = Depends(reader_zone),
+):
+    """The page's ``changes``, back through the day ``back_to`` and a page further
+    (ADR-0201): the whole list from the newest on, so that it can stand in for the page's."""
+    projects, comments = _open_link(token, request, db)
+    news = share_changes.read(db, [p.id for p in projects], comments=comments, zone=zone)
+    return share_changes.newest(news, back_to)
+
+
 class PinVerifyRequest(BaseModel):
     pin: str = Field(..., min_length=4, max_length=6, pattern=r"^\d{4,6}$")
 
@@ -659,38 +674,10 @@ class GuestNoteIn(BaseModel):
         return v
 
 
-def _check_note_access(
-    *,
-    entity_id: str,
-    expires_at,
-    allow_guest_notes: bool,
-    pin_hash: str | None,
-    request: Request,
-) -> None:
-    """The three gates a guest note passes, whichever share it was written on."""
-    if expires_at and datetime.now(UTC) > _as_utc(expires_at):
-        raise HTTPException(status_code=410, detail="Share link has expired")
-    if not allow_guest_notes:
-        raise HTTPException(status_code=403, detail="Guest notes are disabled for this share link")
-    if pin_hash:
-        session_token = request.cookies.get("share_session")
-        if not session_token or not _verify_token(session_token, entity_id):
-            raise HTTPException(status_code=403, detail="PIN verification required")
-
-
-def _project_note_target(project: graph.ProjectView, request: Request) -> list[graph.ProjectView]:
-    _check_note_access(
-        entity_id=project.id,
-        expires_at=project.share_expires_at,
-        allow_guest_notes=project.allow_guest_notes,
-        pin_hash=project.share_pin_hash,
-        request=request,
-    )
-    return [project]
-
-
-def _resolve_note_target(token: str, request: Request, db: Session) -> list[graph.ProjectView]:
-    """Validate a guest-note write against a share token; return the projects it may write to.
+def _open_link(token: str, request: Request, db: Session) -> tuple[list[graph.ProjectView], bool]:
+    """What a share link holds, for a call beside the page's own, and whether visitors may
+    write on it. The gates are the page's: the link exists, has not run out, and its PIN was
+    given.
 
     Dispatches on the node's type exactly as ``GET /share/node/{token}`` does — an
     identity aggregates its ``owns`` projects, anything else stands for itself.
@@ -698,40 +685,34 @@ def _resolve_note_target(token: str, request: Request, db: Session) -> list[grap
     is only one door left to be read through (ADR-0071, ADR-0073).
     """
     node = graph.find_node_by_share_token(db, token)
-    if not node:
+    if node and node.type == graph.NODE_IDENTITY:
+        found = graph.get_identity(db, node.id)
+        projects = [p for p in graph.projects_for_identity(db, node.id) if p.status == "active"]
+    elif node:
+        found = graph.get_project(db, node.id) if node.type == graph.NODE_PROJECT else graph.container_view(db, node.id)
+        projects = [found]
+        if found and found.status != "active":
+            found = None
+    if not node or not found:
         raise HTTPException(status_code=404, detail="Share link not found")
 
-    if node.type == graph.NODE_PROJECT:
-        project = graph.get_project(db, node.id)
-        if not project or project.status != "active":
-            raise HTTPException(status_code=404, detail="Share link not found")
-        return _project_note_target(project, request)
-
-    if node.type == graph.NODE_IDENTITY:
-        identity = graph.get_identity(db, node.id)
-        if not identity:
-            raise HTTPException(status_code=404, detail="Share link not found")
-        _check_note_access(
-            entity_id=identity.id,
-            expires_at=identity.share_expires_at,
-            allow_guest_notes=identity.allow_guest_notes,
-            pin_hash=identity.share_pin_hash,
-            request=request,
-        )
-        return [p for p in graph.projects_for_identity(db, identity.id) if p.status == "active"]
-
-    view = graph.container_view(db, node.id)
-    if not view or view.status != "active":
-        raise HTTPException(status_code=404, detail="Share link not found")
     data = node.data or {}
-    _check_note_access(
-        entity_id=node.id,
-        expires_at=data.get("share_expires_at"),
-        allow_guest_notes=view.allow_guest_notes,
-        pin_hash=data.get("share_pin_hash"),
-        request=request,
-    )
-    return [view]
+    expires = data.get("share_expires_at")
+    if expires and datetime.now(UTC) > _as_utc(expires):
+        raise HTTPException(status_code=410, detail="Share link has expired")
+    if data.get("share_pin_hash"):
+        session_token = request.cookies.get("share_session")
+        if not session_token or not _verify_token(session_token, node.id):
+            raise HTTPException(status_code=403, detail="PIN verification required")
+    return projects, found.allow_guest_notes
+
+
+def _resolve_note_target(token: str, request: Request, db: Session) -> list[graph.ProjectView]:
+    """The projects a guest note may be written to."""
+    projects, writable = _open_link(token, request, db)
+    if not writable:
+        raise HTTPException(status_code=403, detail="Guest notes are disabled for this share link")
+    return projects
 
 
 def _enforce_note_quota(db: Session, ip_hash: str):

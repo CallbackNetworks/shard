@@ -485,6 +485,9 @@ export const getEstimateSuggestion = (rawEstimate, projectId) => api.get('/analy
 // updates by are theirs (ADR-0199).
 export const getShareData = (token) =>
   axios.get(`/share/node/${token}`, { params: { tz: readerZone() }, withCredentials: true }).then(r => r.data)
+// The page's `changes`, back through a day ("2026-08-01") and further (ADR-0201).
+export const getShareChanges = (token, backTo) =>
+  axios.get(`/share/node/${token}/changes`, { params: { tz: readerZone(), back_to: backTo }, withCredentials: true }).then(r => r.data)
 export const postShareProjectNote = (token, payload) =>
   axios.post(`/share/node/${token}/notes`, payload, { withCredentials: true }).then(r => r.data)
 export const postShareTaskNote = (token, taskId, payload) =>

@@ -65,12 +65,6 @@
   outline: 2px solid var(--kt-ink);
   outline-offset: -6px;
 }
-.foot p {
-  margin: -4px 0;
-  color: var(--kt-muted);
-  font-size: 13px;
-  line-height: 20px;
-}
 .legend {
   display: flex;
   flex: none;

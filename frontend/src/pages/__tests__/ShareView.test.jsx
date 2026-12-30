@@ -4,9 +4,10 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ShareView from '../ShareView'
-import { getShareData } from '../../api/client'
+import { getShareChanges, getShareData } from '../../api/client'
+import { readerDay, writtenDay } from '../../utils/readerDay'
 
-vi.mock('../../api/client', async (original) => ({ ...(await original()), getShareData: vi.fn() }))
+vi.mock('../../api/client', async (original) => ({ ...(await original()), getShareData: vi.fn(), getShareChanges: vi.fn() }))
 
 globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} }
 globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
@@ -27,7 +28,7 @@ function open() {
 }
 const again = () => act(async () => { client.refetchQueries(); await new Promise(r => setTimeout(r, 20)) })
 
-beforeEach(() => { getShareData.mockReset(); localStorage.setItem('share.lang', 'en') })
+beforeEach(() => { getShareData.mockReset(); getShareChanges.mockReset(); localStorage.setItem('share.lang', 'en') })
 
 describe('a share link that does not open', () => {
   it('says so, and keeps saying so while it is asked about again', async () => {
@@ -166,5 +167,60 @@ describe('the Activity door', () => {
     getShareData.mockResolvedValueOnce({ ...payload, changes: { events: [event], cut: false } })
     await again()
     expect(screen.getAllByText('Activity').length).toBeGreaterThan(0)
+  })
+
+  describe('with more than the page was sent', () => {
+    const event = (day, title) => ({ at: `${day}T12:00:00Z`, day, kind: 'done', id: title, title, project_id: 'p1' })
+    const newest = { events: [event('2026-06-02', 'Ship it')], cut: true, split: false }
+    const door = () => {
+      getShareData.mockResolvedValue({ ...payload, changes: newest })
+      open()
+      return screen.findByRole('button', { name: 'Show earlier' })
+    }
+
+    it('fetches it when asked, and keeps to the longer list', async () => {
+      getShareChanges.mockResolvedValue({ events: [...newest.events, event('2026-05-01', 'Plan it')], cut: false, split: false })
+      const more = await door()
+      expect(getShareChanges).not.toHaveBeenCalled()
+      await act(async () => { more.click(); await new Promise(r => setTimeout(r, 20)) })
+      expect(getShareChanges).toHaveBeenCalledWith('tok', '2026-06-02')
+      await again()
+      expect(screen.getByText('Plan it')).toBeTruthy()
+    })
+
+    it('is not shortened by an answer that comes late', async () => {
+      const ago = n => writtenDay(readerDay(Date.now()) - n)
+      const near = event(ago(1), 'Near'), far = event(ago(8), 'Far')
+      const come = {}
+      getShareChanges.mockImplementation((_, to) => new Promise(yes => { come[to] = yes }))
+      getShareData.mockResolvedValue({ ...payload, changes: { events: [near], cut: true, split: false }, analytics: { heatmap: [{ date: ago(8), count: 1 }], by_project: [], pile: null, sprints: [], velocity: [] } })
+      open()
+      const settle = doIt => act(async () => { doIt(); await new Promise(r => setTimeout(r, 20)) })
+      const more = await screen.findByRole('button', { name: 'Show earlier' })
+      await settle(() => more.click())
+      const strip = screen.getByRole('slider', { name: 'Updates by day' })
+      for (const key of ['ArrowLeft', 'ArrowLeft', 'ArrowUp']) fireEvent.keyDown(strip, { key })
+      const way = await screen.findByRole('button', { name: 'See this day in Activity' })
+      await settle(() => way.click())
+      await settle(() => come[ago(8)]({ events: [near, far], cut: true, split: false }))
+      expect(screen.getByText('Far')).toBeTruthy()
+      const at = document.activeElement
+      expect(at.tagName).toBe('H3')
+      await settle(() => come[ago(1)]({ events: [near], cut: true, split: false }))
+      expect(document.activeElement).toBe(at)
+      // With the keyboard out of it, the list takes what the page has.
+      await settle(() => at.blur())
+      getShareData.mockResolvedValue({ ...payload, changes: { events: [near], cut: true, split: false }, meta: { generated_at: 'later' } })
+      await again()
+      expect(screen.getByText('Far')).toBeTruthy()
+    })
+
+    it('asks for the PIN again where it was given too long ago', async () => {
+      getShareChanges.mockRejectedValue(answer(403))
+      const more = await door()
+      getShareData.mockResolvedValue({ identity: { name: 'Relay' }, meta: { requires_pin: true } })
+      await act(async () => { more.click(); await new Promise(r => setTimeout(r, 20)) })
+      expect(screen.queryByText('Ship it')).toBeNull()
+    })
   })
 })

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { readerDay } from '../../../utils/readerDay'
@@ -138,8 +138,7 @@ describe('ActivityStrip', () => {
   describe('the way to a day in Activity', () => {
     const way = () => screen.queryByRole('button')
     const went = vi.fn()
-    // Today has rows there, yesterday is not listed.
-    const show = () => render(<ActivityStrip data={[{ date: at(0), count: 2 }, { date: at(1), count: 1 }]} listed={new Set([readerDay(at(0))])} onDay={went} />)
+    const show = (reach = async () => {}) => render(<ActivityStrip data={[{ date: at(0), count: 2 }, { date: at(1), count: 1 }]} reach={reach} onDay={went} />)
     const today = { clientX: 699, clientY: 0 }
     const point = (type, more = {}) => {
       strip().getBoundingClientRect = () => ({ left: 0, top: 0, width: 700, height: 700 })
@@ -147,7 +146,7 @@ describe('ActivityStrip', () => {
       fireEvent[type](strip(), { ...today, clientY: row * 100 + 50, pointerType: 'mouse', ...more })
     }
 
-    it('is there once a day is pressed, and not while a mouse passes over it', () => {
+    it('is there once a day is pressed, and not while a mouse passes over it', async () => {
       show()
       point('pointerMove')
       expect(said()).toBe(`${dated(0)}: 2 updates.`)
@@ -160,7 +159,7 @@ describe('ActivityStrip', () => {
       fireEvent.pointerLeave(strip(), { pointerType: 'mouse' })
       expect(said()).toBe(`${dated(0)}: 2 updates.`)
       fireEvent.pointerDown(way())
-      fireEvent.click(way())
+      await act(async () => fireEvent.click(way()))
       expect(went).toHaveBeenCalledWith(readerDay(at(0)))
     })
 
@@ -184,18 +183,41 @@ describe('ActivityStrip', () => {
       expect(said()).toMatch(/^3 updates/)
     })
 
-    it('says so where the day is not listed, and nothing of a day without updates', () => {
+    it('is there for every day with updates, and not for one without', () => {
       show()
-      for (const key of ['Home', 'End', 'ArrowLeft']) fireEvent.keyDown(strip(), { key })
-      expect(screen.queryByText(/^Activity starts/)).toBeNull()
-      const steps = Number(strip().getAttribute('aria-valuemax'))
-      fireEvent.keyDown(strip(), { key: 'End' })
       point('pointerDown')
       fireEvent.keyDown(strip(), { key: 'ArrowUp' })
-      expect(Number(strip().getAttribute('aria-valuenow'))).toBe(steps - 2)
       expect(said()).toBe(`${dated(1)}: 1 update.`)
+      expect(way()).toBeTruthy()
+      fireEvent.keyDown(strip(), { key: 'ArrowUp' })
+      expect(said()).toMatch(/: 0 updates\.$/)
       expect(way()).toBeNull()
-      expect(screen.getByText(`Activity starts ${dated(0)}`)).toBeTruthy()
+    })
+
+    it('goes once the day has been fetched, and not after the reader has gone on', async () => {
+      went.mockClear()
+      let come
+      const reach = vi.fn(() => new Promise(yes => { come = yes }))
+      show(reach)
+      point('pointerDown')
+      fireEvent.click(way())
+      expect(reach).toHaveBeenCalledWith(readerDay(at(0)))
+      expect(went).not.toHaveBeenCalled()
+      await act(async () => come())
+      expect(went).toHaveBeenCalledTimes(1)
+      fireEvent.click(way())
+      fireEvent.keyDown(strip(), { key: 'ArrowUp' })
+      await act(async () => come())
+      expect(went).toHaveBeenCalledTimes(1)
+    })
+
+    it('says so where the day could not be fetched, and only of that day', async () => {
+      show(async () => { throw new Error('offline') })
+      point('pointerDown')
+      await act(async () => fireEvent.click(way()))
+      expect(way().textContent).toBe('Not loaded. Try again')
+      fireEvent.keyDown(strip(), { key: 'ArrowUp' })
+      expect(way().textContent).toBe('See this day in Activity')
     })
   })
 
