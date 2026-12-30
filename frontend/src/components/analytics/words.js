@@ -3,6 +3,17 @@
 // never disagree with the rows beside it.
 import { ageOf, hoursOf } from '../../utils/workHistory'
 
+// Chinese may break between any two characters: these are read as one.
+const JOINED = /(個月|小時)(以[上內])?|個專案/g
+/**
+ * A sentence that breaks between its numbers and never inside one: "5 months", "15% longer"
+ * and "37h 45m" stay on a line, with the word before them.
+ */
+export const kept = said => said
+  .replace(/(\p{L}) (?=\d)/gu, '$1\u00a0')
+  .replace(/(\d[hm%]?) (?=\p{L})/gu, '$1\u00a0')
+  .replace(JOINED, unit => [...unit].join('\u2060'))
+
 const said = ({ unit, count }, t) => t(`analytics.span.${unit}`, { count })
 export const span = (days, t) => said(ageOf(days), t)
 /** How long something has been open so far. */

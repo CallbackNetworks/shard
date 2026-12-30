@@ -426,6 +426,9 @@
    the desk scrolls. */
 @media (max-width: 1000px) and (min-width: 901px) {
   .stand {
+    /* What scrolls also clips: the room round it is for the outline of a curve. */
+    margin: -10px -10px 0;
+    padding: 10px 10px 0;
     overflow: hidden auto;
     scrollbar-width: none;
   }
@@ -448,9 +451,6 @@
   }
   .stand:not(.bare) .desk {
     margin-top: 0;
-  }
-  .curve:focus-visible {
-    outline-offset: -2px;
   }
   .page > nav span {
     display: none;
@@ -559,5 +559,11 @@
   }
   .page .file {
     min-height: 44px;
+  }
+}
+/* The narrowest phones: what was said needs its unit beside it. */
+@media (max-width: 350px) {
+  .table.plan {
+    --cols: minmax(0, 1fr) 94px 84px;
   }
 }

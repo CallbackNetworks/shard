@@ -15,7 +15,7 @@ import { Plan, Projects } from '../components/analytics/Beside'
 import Guess from '../components/analytics/Guess'
 import Pile from '../components/analytics/Pile'
 import Time from '../components/analytics/Time'
-import { ageSaid, guessWords, pileWords, soFar, span, timeWords, weekSaid } from '../components/analytics/words'
+import { ageSaid, guessWords, kept, pileWords, soFar, span, timeWords, weekSaid } from '../components/analytics/words'
 import b from '../components/bulletin/Bulletin.module.css'
 import s from '../components/analytics/Analytics.module.css'
 
@@ -118,16 +118,17 @@ export default function Analytics({ onNewTask }) {
 
   const everything = focusTarget ? focusTarget.name : t('analytics.everything')
   const name = data?.project?.name
-  const words = data && {
+  const say = data && {
     pile: () => pileWords(pile, { t, lang }),
     time: () => timeWords(time, { t }),
     guess: () => guessWords(guess, { t, name }),
   }[view]()
+  const words = say && { ...say, title: kept(say.title), line: kept(say.line) }
   // Reading the curve changes the line under the headline, never the headline, and the line
   // keeps room for the longest of them: a picture that moves under the pointer cannot be read.
   const readings = useMemo(() => {
-    if (view === 'pile') return pile?.weeks.map(week => weekSaid(week, t, lang)) || []
-    return view === 'time' && time?.curve ? ageStops(time.curve).map(point => ageSaid(point, t)) : []
+    if (view === 'pile') return pile?.weeks.map(week => kept(weekSaid(week, t, lang))) || []
+    return view === 'time' && time?.curve ? ageStops(time.curve).map(point => kept(ageSaid(point, t))) : []
   }, [view, pile, time, t, lang])
   const line = !drawn || !readings.length ? words?.line : (
     <span className={s.hold} data-rest={words.line} data-read={readings.reduce((a, c) => (c.length > a.length ? c : a), '')}><span>{at == null ? words.line : readings[at]}</span></span>
