@@ -88,6 +88,10 @@ button.row + div {
 button.row + div > p:last-child {
   margin-bottom: 0;
 }
+/* Whole, and still broken where it is longer than the line. */
+.mark {
+  display: inline-block;
+}
 .late {
   color: var(--kt-late);
 }
@@ -137,7 +141,8 @@ button.row + div > p:last-child {
   .changes dd > button {
     min-height: 44px;
   }
-  .group > dd > ul {
+  .group > dd > ul,
+  .group[data-alone] > dd > ul {
     --pad: 10px;
   }
   .changes dd > button {

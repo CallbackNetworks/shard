@@ -44,8 +44,10 @@ function Row({ item, name, found, share, open, onToggle }) {
   if (!task || !(guest || parent || waits || marks.length || hasDetails(task))) return <li><div className={s.row}>{line}</div></li>
   const same = task.status === item.kind || (item.kind === 'created' && task.status === 'todo')
   const said = [!same && t('share.changes.now', { status: statusWord(task.status, t) }), ...marks].filter(Boolean)
+  // The line ends after a comma and not inside a mark.
+  const comma = t('scene.comma'), sign = comma.trimEnd(), gap = comma.slice(sign.length)
   const lead = [
-    said.length > 0 && said.map((mark, i) => <Fragment key={i}>{i > 0 && t('scene.comma')}{mark}</Fragment>),
+    said.length > 0 && said.map((mark, i) => <Fragment key={i}><span className={s.mark}>{mark}{i < said.length - 1 && sign}</span>{i < said.length - 1 && gap}</Fragment>),
     parent && t('share.changes.partOf', { title: parent.title }),
   ].filter(Boolean)
   return (
@@ -58,10 +60,16 @@ function Row({ item, name, found, share, open, onToggle }) {
   )
 }
 
-function Group({ kind, items, names, part, tasks, share, isOpen, toggle }) {
+function Group({ kind, items, names, part, tasks, share, isOpen, toggle, close }) {
   const { t } = useShareT()
   const [all, setAll] = useState(false)
-  const few = cutTo(items), shown = all ? items : few
+  // A row that is open is not put away behind the number when more of its kind come in.
+  const cut = cutTo(items), few = items.slice(0, Math.max(cut.length, items.findLastIndex(e => isOpen(e.id)) + 1))
+  const shown = all ? items : few
+  const press = () => {
+    if (all) close(items.slice(cut.length).map(e => e.id))
+    setAll(!all)
+  }
   return (
     <div className={s.group} data-kind={kind} data-alone={names ? undefined : ''}>
       <dt>{kindWord(kind, t)}</dt>
@@ -69,7 +77,7 @@ function Group({ kind, items, names, part, tasks, share, isOpen, toggle }) {
         <ul>
           {shown.map(e => <Row key={e.id} item={e} name={names?.get(e.project_id)} found={tasks.get(e.id)} share={share} open={isOpen(e.id)} onToggle={() => toggle(e.id)} />)}
         </ul>
-        {few.length < items.length && <button type="button" aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('share.changes.less') : part ? t('share.changes.unnumbered') : t('share.changes.others', { count: items.length - few.length })}</button>}
+        {(all ? cut : few).length < items.length && <button type="button" aria-expanded={all} onClick={press}>{all ? t('share.changes.less') : part ? t('share.changes.unnumbered') : t('share.changes.others', { count: items.length - few.length })}</button>}
       </dd>
     </div>
   )
@@ -78,14 +86,17 @@ function Group({ kind, items, names, part, tasks, share, isOpen, toggle }) {
 /**
  * What became of the work lately (ADR-0198): by day, what was finished, what failed, what
  * was begun and what is new, each by its name. No picture: when it was busy is the strip of
- * days in Analytics. A row opens in place, to what the link says about its task.
+ * days in Analytics. A row opens in place, to what the link says about its task. Which are
+ * open is the page's to keep (`opened`, as `day/task`: a task is a row on every day that moved
+ * it), since a resize takes this list out of a panel and puts it into the page.
  */
-export default function ShareChanges({ changes, projects, token, guestNotesEnabled }) {
+export default function ShareChanges({ changes, projects, token, guestNotesEnabled, opened, setOpened }) {
   const { t, lang } = useShareT()
   const [screens, setScreens] = useState(1)
-  // Which rows are open, as `day/task`: a task is a row on every day that moved it.
-  const [opened, setOpened] = useState(() => new Set())
-  const days = changeDays(changes)
+  // While somebody writes a note the list stands still, however the task they write about moves.
+  const [held, setHeld] = useState(null)
+  const inForm = el => !!el?.closest?.('form')
+  const told = held || changes, days = changeDays(told)
   // The page reads its data again every half minute. News of today must not push out a day
   // that somebody is reading, or writing a note in.
   const read = days.findLastIndex(d => d.groups.some(g => g.items.some(e => opened.has(`${d.day}/${e.id}`))))
@@ -106,20 +117,27 @@ export default function ShareChanges({ changes, projects, token, guestNotesEnabl
     else if (pressed.current != null) root.current?.querySelectorAll('h3')[pressed.current]?.focus({ preventScroll: true })
     pressed.current = null
   }, [screens])
+  const close = keys => setOpened(was => new Set([...was].filter(key => !keys.includes(key))))
   const press = () => {
     pressed.current = all ? 'less' : shown
     if (all) setOpened(new Set())
     setScreens(all ? 1 : screens + 1)
   }
   return (
-    <div ref={root} className={s.changes}>
+    <div
+      ref={root}
+      className={s.changes}
+      onFocus={e => inForm(e.target) && setHeld(was => was || changes)}
+      onBlur={e => !inForm(e.relatedTarget) && setHeld(null)}
+      onSubmit={() => setHeld(null)}
+    >
       {days.slice(0, shown).map(d => (
         <section key={d.day}>
           <h3 tabIndex={-1}>{dayWord(d.day, t, lang)}</h3>
-          <dl>{d.groups.map(g => <Group key={g.kind} kind={g.kind} items={g.items} names={names} part={d.part} tasks={tasks} share={share} isOpen={id => opened.has(`${d.day}/${id}`)} toggle={id => toggle(`${d.day}/${id}`)} />)}</dl>
+          <dl>{d.groups.map(g => <Group key={g.kind} kind={g.kind} items={g.items} names={names} part={d.part} tasks={tasks} share={share} isOpen={id => opened.has(`${d.day}/${id}`)} toggle={id => toggle(`${d.day}/${id}`)} close={ids => close(ids.map(id => `${d.day}/${id}`))} />)}</dl>
         </section>
       ))}
-      {all && changes.cut && <p>{t('share.changes.cut')}</p>}
+      {all && told.cut && <p>{t('share.changes.cut')}</p>}
       {daysFor(days, 1) < days.length && <button ref={more} type="button" aria-expanded={screens > 1} onClick={press}>{all ? t('share.changes.less') : t('share.changes.more')}</button>}
     </div>
   )

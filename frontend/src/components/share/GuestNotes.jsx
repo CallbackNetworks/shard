@@ -5,6 +5,11 @@ import { useShareT } from './shareLang'
 
 const NAME_KEY = 'kt-share-guest-name'
 
+// What is written and not sent, by what it is about. The page reads its data again every
+// half minute and lays itself out anew when it is resized: a form can be taken away and put
+// back under somebody who is writing in it.
+const drafts = new Map()
+
 /**
  * Guest note thread + submit form for the public share page.
  * Attaches to a task when taskId is given, otherwise to the project.
@@ -12,8 +17,14 @@ const NAME_KEY = 'kt-share-guest-name'
 export default function GuestNotes({ token, projectId, taskId, notes }) {
   const { t } = useShareT()
   const [extra, setExtra] = useState([])
-  const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) || '')
-  const [body, setBody] = useState('')
+  const about = `${token}/${taskId || projectId}`
+  const [name, setName] = useState(() => drafts.get(about)?.name ?? (localStorage.getItem(NAME_KEY) || ''))
+  const [body, setBody] = useState(() => drafts.get(about)?.body ?? '')
+  const write = (as, note) => {
+    drafts.set(about, { name: as, body: note })
+    setName(as)
+    setBody(note)
+  }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -35,6 +46,7 @@ export default function GuestNotes({ token, projectId, taskId, notes }) {
         : await postShareProjectNote(token, payload)
       localStorage.setItem(NAME_KEY, trimmedName)
       setExtra(prev => [...prev, created])
+      drafts.delete(about)
       setBody('')
     } catch (err) {
       setError(err.response?.data?.detail || t('share.notes.sendFailed'))
@@ -58,14 +70,14 @@ export default function GuestNotes({ token, projectId, taskId, notes }) {
       <form onSubmit={submit} className="kt-share-note-form">
         <input
           value={name}
-          onChange={e => setName(e.target.value)}
+          onChange={e => write(e.target.value, body)}
           placeholder={t('share.notes.namePlaceholder')}
           maxLength={80}
           aria-label={t('share.notes.nameLabel')}
         />
         <input
           value={body}
-          onChange={e => setBody(e.target.value)}
+          onChange={e => write(name, e.target.value)}
           placeholder={t('share.notes.bodyPlaceholder')}
           maxLength={2000}
           aria-label={t('share.notes.bodyLabel')}

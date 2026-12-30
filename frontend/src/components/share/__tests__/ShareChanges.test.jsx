@@ -1,6 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import ShareChanges from '../ShareChanges'
+import List from '../ShareChanges'
+
+// The page keeps which rows are open.
+function ShareChanges(props) {
+  const [opened, setOpened] = useState(() => new Set())
+  return <List {...props} opened={opened} setOpened={setOpened} />
+}
 
 // The reader's own day, as the server writes it down.
 const on = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
@@ -125,5 +132,38 @@ describe('a row and its task', () => {
     press('Back again')
     rerender(<ShareChanges changes={{ events: [...many(0, 5), ...before], cut: false }} projects={at} token="t" />)
     expect(screen.getByRole('button', { name: 'Back again' }).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  describe('while the page reads its data again', () => {
+    const list = news => <ShareChanges changes={{ events: news, cut: false }} projects={[{ ...one[0], tasks }]} token="t" guestNotesEnabled />
+    const note = () => screen.getByRole('textbox', { name: 'Note' })
+    const started = [event(0, 'in_progress', 'Ship it')]
+
+    it('stands still under somebody who is writing, and keeps what they wrote', () => {
+      const { container, rerender } = render(list([event(0, 'done', 'Ship it')]))
+      press('Ship it')
+      note().focus()
+      fireEvent.change(note(), { target: { value: 'Half a' } })
+      const writing = note()
+      rerender(list(started))
+      expect(note()).toBe(writing)
+      expect(document.activeElement).toBe(writing)
+      expect(container.querySelector('dt').textContent).toBe('Done')
+      fireEvent.blur(writing)
+      expect(container.querySelector('dt').textContent).toBe('Started')
+      expect(note().value).toBe('Half a')
+    })
+
+    it('does not put an open row behind the number, and closes it with the rest', () => {
+      const four = Array.from({ length: 4 }, (_, i) => event(0, 'done', `Older ${i}`))
+      const { rerender } = render(list([...four, event(0, 'done', 'Plain')]))
+      press('Plain')
+      rerender(list([event(0, 'done', 'New 1'), event(0, 'done', 'New 2'), event(0, 'done', 'New 3'), ...four, event(0, 'done', 'Plain'), event(0, 'done', 'Last')]))
+      expect(screen.getByRole('button', { name: 'Plain' }).getAttribute('aria-expanded')).toBe('true')
+      press('1 more')
+      press('Show less')
+      expect(screen.queryByRole('button', { name: 'Plain' })).toBeNull()
+      expect(screen.getByRole('button', { name: '4 more' })).toBeTruthy()
+    })
   })
 })

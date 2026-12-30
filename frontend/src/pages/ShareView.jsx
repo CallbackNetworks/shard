@@ -42,6 +42,7 @@ function SharePage() {
   const [askOpen, setAskOpen] = useState(false)
   const [peek, setPeek] = useState(null)
   const [panel, setPanel] = useState(null)
+  const [openChanges, setOpenChanges] = useState(() => new Set())
   // One side panel at a time: a project (from a summit) or a section (from a door).
   // Whatever opened the side panel gets focus back when it closes; otherwise the
   // keyboard is left on <body>, at the top of the page (WCAG 2.4.3).
@@ -221,7 +222,7 @@ function SharePage() {
     },
     activity: changes?.events.length > 0 && {
       title: t('share.section.activity'), blurb: t('share.section.activityBlurb'),
-      body: <ShareChanges changes={changes} projects={projects} token={token} guestNotesEnabled={guestNotes} />,
+      body: <ShareChanges changes={changes} projects={projects} token={token} guestNotesEnabled={guestNotes} opened={openChanges} setOpened={setOpenChanges} />,
     },
   }
   const order = ['decisions', 'graph', 'analytics', 'activity'].filter(k => bodies[k])
