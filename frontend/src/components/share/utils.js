@@ -1,5 +1,3 @@
-export { formatMinutes } from '../../utils/formatTime'
-
 /**
  * Format a date string as short date ("Jun 5", "6月5日") in the share page's language.
  */

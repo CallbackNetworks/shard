@@ -1,6 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import ShareChanges from '../ShareChanges'
+import { readerDay } from '../../../utils/readerDay'
+import List from '../ShareChanges'
+
+// The page keeps which rows are open.
+function ShareChanges({ open = [], ...props }) {
+  const [opened, setOpened] = useState(() => new Set(open))
+  return <List {...props} opened={opened} setOpened={setOpened} />
+}
 
 // The reader's own day, as the server writes it down.
 const on = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
@@ -68,5 +76,105 @@ describe('the date of a day', () => {
     const [near, far] = screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)
     expect(near).not.toMatch(/\d{4}/)
     expect(far).toMatch(/\d{4}/)
+  })
+})
+
+describe('a row and its task', () => {
+  const late = new Date(Date.now() - 3 * 86400000).toISOString()
+  const tasks = [
+    { id: '0-Ship it', title: 'Ship it', status: 'done', description: 'Why it matters', subtasks: [{ id: '0-Pack', title: 'Pack', status: 'todo' }] },
+    { id: '0-Plain', title: 'Plain', status: 'done', due_date: late },
+    { id: '1-Back again', title: 'Back again', status: 'in_progress', due_date: late },
+  ]
+  const events = [event(0, 'done', 'Ship it'), event(0, 'done', 'Plain'), event(0, 'done', 'Pack'), event(1, 'done', 'Back again')]
+  const open = (props = {}, news = events) => render(<ShareChanges changes={{ events: news, cut: false }} projects={[{ ...one[0], tasks }]} token="t" {...props} />)
+  const press = name => fireEvent.click(screen.getByRole('button', { name }))
+
+  it('opens in place to what the link says about the task', () => {
+    open()
+    expect(screen.queryByText('Why it matters')).toBeNull()
+    press('Ship it')
+    expect(screen.getByRole('button', { name: 'Ship it' }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('Why it matters')).toBeTruthy()
+    expect(screen.queryByText(/Now/)).toBeNull()
+    press('Ship it')
+    expect(screen.queryByText('Why it matters')).toBeNull()
+  })
+
+  it('says how the task stands now where that is something else, and that it is late', () => {
+    const { container } = open()
+    press('Back again')
+    expect(container.textContent).toContain('Now: In progress, 3 days late')
+  })
+
+  it('names the task a subtask is part of', () => {
+    const { container } = open()
+    press('Pack')
+    expect(container.textContent).toContain('Now: To doPart of: Ship it')
+  })
+
+  it('leaves a row alone that has nothing more to say, or only how it stands now', () => {
+    open({}, [event(0, 'done', 'Plain'), event(0, 'created', 'Plain')])
+    expect(screen.queryByRole('button', { name: 'Plain' })).toBeNull()
+  })
+
+  it('takes a note on every task where the link takes notes, and none on a subtask', () => {
+    open({ guestNotesEnabled: true })
+    press('Pack')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    press('Plain')
+    expect(screen.getAllByRole('textbox').length).toBeGreaterThan(0)
+  })
+
+  it('shows the day of an open row wherever the list is laid out anew', () => {
+    const news = [...many(0, 5), ...many(1, 5), ...many(2, 4), event(3, 'done', 'Back again')]
+    const at = [{ ...one[0], tasks: [{ ...tasks[2], id: '3-Back again' }] }]
+    render(<ShareChanges open={[`${readerDay(on(3))}/3-Back again`]} changes={{ events: news, cut: false }} projects={at} token="t" />)
+    expect(screen.getByRole('button', { name: 'Back again' }).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  describe('while the page reads its data again', () => {
+    const list = (news, more) => <ShareChanges {...more} changes={{ events: news, cut: false }} projects={[{ ...one[0], tasks }]} token="t" guestNotesEnabled />
+    const note = () => screen.getByRole('textbox', { name: 'Note' })
+    const started = [event(0, 'in_progress', 'Ship it')]
+
+    it('stands still while a row is open or the keyboard is in it, and then takes the news', () => {
+      const { container, rerender } = render(list([event(0, 'done', 'Ship it')]))
+      press('Ship it')
+      note().focus()
+      fireEvent.change(note(), { target: { value: 'Half a' } })
+      const writing = note()
+      rerender(list(started))
+      expect(note()).toBe(writing)
+      expect(document.activeElement).toBe(writing)
+      expect(container.querySelector('dt').textContent).toBe('Done')
+      fireEvent.submit(writing.closest('form'))
+      writing.blur()
+      rerender(list(started))
+      expect(note()).toBe(writing)
+      const row = screen.getByRole('button', { name: 'Ship it' })
+      row.focus()
+      fireEvent.click(row)
+      rerender(list(started))
+      expect(document.activeElement).toBe(row)
+      expect(container.querySelector('dt').textContent).toBe('Done')
+      row.blur()
+      rerender(list(started))
+      expect(container.querySelector('dt').textContent).toBe('Started')
+      press('Ship it')
+      expect(note().value).toBe('Half a')
+    })
+
+    it('does not put an open row behind the number, and closes it with the rest', () => {
+      const four = Array.from({ length: 4 }, (_, i) => event(0, 'done', `Older ${i}`))
+      // Laid out anew, as after a resize, with the row still open.
+      const open = [`${readerDay(on(0))}/0-Plain`]
+      render(list([event(0, 'done', 'New 1'), event(0, 'done', 'New 2'), event(0, 'done', 'New 3'), ...four, event(0, 'done', 'Plain'), event(0, 'done', 'Last')], { open }))
+      expect(screen.getByRole('button', { name: 'Plain' }).getAttribute('aria-expanded')).toBe('true')
+      press('1 more')
+      press('Show less')
+      expect(screen.queryByRole('button', { name: 'Plain' })).toBeNull()
+      expect(screen.getByRole('button', { name: '4 more' })).toBeTruthy()
+    })
   })
 })

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import GuestNotes from './GuestNotes'
-import { relativeTime, formatMinutes, formatDate } from './utils'
+import TaskDetails, { hasDetails, statusWord } from './TaskDetails'
+import { relativeTime, formatDate } from './utils'
 import { isOverdue, daysLate } from '../../utils/overdue'
 import { useShareT } from './shareLang'
 import s from './ShareWork.module.css'
@@ -8,55 +9,15 @@ import s from './ShareWork.module.css'
 // What is open first, and what is finished last.
 const RANK = { in_progress: 0, todo: 1, failed: 2, done: 3 }
 
-function statusWord(status, t) {
-  switch (status) {
-    case 'done': return t('share.project.statusDone')
-    case 'in_progress': return t('share.project.statusActive')
-    case 'failed': return t('share.project.statusFailed')
-    case 'todo': return t('share.project.statusTodo')
-    // A status the page has no word for is printed as the data says it.
-    default: return status
-  }
-}
-
 function when(task, t) {
   if (!task.due_date || task.status === 'done' || task.status === 'failed') return null
   if (!isOverdue(task)) return relativeTime(task.due_date, t)
   return t('share.work.lateBy', { count: daysLate(task) })
 }
 
-function Details({ task, share }) {
-  const { t, lang } = useShareT()
-  const facts = [
-    task.start_date && `${t('share.project.start')} ${formatDate(task.start_date, lang)}`,
-    task.due_date && `${t('share.project.due')} ${formatDate(task.due_date, lang)}`,
-    task.progress_pct != null && `${task.progress_pct}%`,
-    (task.time_estimate || task.time_spent) && `${t('share.project.time')} ${formatMinutes(task.time_spent || 0)}${task.time_estimate ? ` / ${t('share.project.estimate', { time: formatMinutes(task.time_estimate) })}` : ''}`,
-  ].filter(Boolean)
-  const names = list => list.map(d => d.title || d.id).join(', ')
-  return (
-    <div className={s.details}>
-      {task.description && <p>{task.description}</p>}
-      {facts.length > 0 && <p className={s.quiet}>{facts.join('   ')}</p>}
-      {task.blocked_by?.length > 0 && <p className={s.quiet}>{t('share.project.blockedBy', { list: names(task.blocked_by) })}</p>}
-      {task.blocking?.length > 0 && <p className={s.quiet}>{t('share.project.blocking', { list: names(task.blocking) })}</p>}
-      {task.subtasks?.length > 0 && (
-        <ul>
-          {task.subtasks.map(sub => (
-            <li key={sub.id}><span className={sub.status === 'done' ? s.done : undefined}>{sub.title}</span><em>{statusWord(sub.status, t)}</em></li>
-          ))}
-        </ul>
-      )}
-      {share.enabled && <GuestNotes token={share.token} projectId={share.projectId} taskId={task.id} notes={task.comments} />}
-    </div>
-  )
-}
-
 function Row({ task, share }) {
   const { t } = useShareT()
   const [open, setOpen] = useState(false)
-  const has = share.enabled || task.description || task.start_date || task.time_estimate || task.time_spent ||
-    task.progress_pct != null || task.subtasks?.length || task.blocked_by?.length || task.blocking?.length
   const about = [
     statusWord(task.status, t),
     task.priority === 'high' && t('share.project.priorityHigh'),
@@ -73,10 +34,10 @@ function Row({ task, share }) {
   )
   return (
     <li className={s.row}>
-      {has
+      {share.enabled || hasDetails(task)
         ? <button type="button" className={s.line} aria-expanded={open} onClick={() => setOpen(v => !v)}>{line}</button>
         : <div className={s.line}>{line}</div>}
-      {open && <Details task={task} share={share} />}
+      {open && <TaskDetails task={task} share={share} />}
     </li>
   )
 }

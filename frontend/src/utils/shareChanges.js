@@ -42,3 +42,16 @@ export function daysFor(days, screens) {
   }
   return n
 }
+
+/** Every task a link carries, by id: `{ task, parent }`. A subtask is sent under the task it is
+ * part of, with its name and its status and no more. */
+export function tasksOnLink(projects) {
+  const found = new Map()
+  for (const { tasks } of projects) {
+    for (const task of tasks || []) {
+      found.set(task.id, { task, parent: null })
+      for (const sub of task.subtasks || []) found.set(sub.id, { task: sub, parent: task })
+    }
+  }
+  return found
+}

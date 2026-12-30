@@ -704,3 +704,18 @@ def test_summary_counts_failed_work(client, db, sample_identity):
     summary = client.get(f"/share/node/{sample_identity.share_token}").json()["summary"]
     assert summary["failed_tasks"] == 1
     assert summary["overdue_tasks"] == 0
+
+
+def test_a_task_outside_the_project_is_not_named(client, db, sample_project):
+    """A dependency can reach out of what is shared: the page is not told what is there."""
+    other = make_project(db, name="Private")
+    here = make_task(db, project_id=sample_project.id, title="Here")
+    near = make_task(db, project_id=sample_project.id, title="Near")
+    away = make_task(db, project_id=other.id, title="Secret plan")
+    for blocker in (near, away):
+        graph.add_edge(db, here.id, blocker.id, graph.REL_DEPENDS_ON)
+    db.commit()
+    res = client.get(f"/share/node/{sample_project.share_token}")
+    task = next(t for p in res.json()["projects"] for t in p["tasks"] if t["id"] == here.id)
+    assert {d["title"] for d in task["blocked_by"]} == {"Near", None}
+    assert "Secret plan" not in res.text

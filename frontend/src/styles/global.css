@@ -766,6 +766,18 @@ html:has(.kt-share-page) body {
   flex: none;
   width: 130px;
 }
+/* The note goes under the name where there is no room to write one beside it. */
+.kt-share-notes {
+  container-type: inline-size;
+}
+@container (max-width: 300px) {
+  .kt-share-note-form {
+    flex-wrap: wrap;
+  }
+  .kt-share-note-form input:first-child {
+    flex: 1 0 100%;
+  }
+}
 .kt-share-note-form button,
 .kt-share-chat-form button {
   padding: 9px 14px;

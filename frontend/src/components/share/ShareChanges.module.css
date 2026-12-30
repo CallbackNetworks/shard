@@ -35,22 +35,65 @@
 .group[data-kind='failed'] dt {
   color: var(--kt-failed);
 }
-.group li {
+/* The gap between two rows is inside them, so that all of it can be pressed. */
+.group > dd > ul {
+  --pad: 4px;
+  margin: calc(-1 * var(--pad)) 0;
+}
+.changes .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 220px);
   column-gap: 24px;
+  width: 100%;
+  padding: var(--pad) 0;
+  border: 0;
+  background: none;
   color: var(--kt-ink);
+  font: inherit;
   font-size: 16px;
   line-height: 24px;
+  text-align: left;
 }
-.group[data-alone] li {
+.changes .group[data-alone] .row {
   grid-template-columns: minmax(0, 1fr);
 }
-.group li + li {
-  margin-top: 8px;
-}
-.group li span {
+.row span {
   overflow-wrap: anywhere;
+}
+button.row {
+  scroll-margin: 72px 0;
+  /* A button has its own, which sets the letters a pixel lower. */
+  text-rendering: inherit;
+  cursor: pointer;
+}
+/* A row with more to read is told from one without before it is pointed at. */
+button.row span {
+  text-decoration: underline;
+  text-decoration-color: var(--kt-faint);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+button.row:hover span,
+button.row[aria-expanded='true'] span {
+  text-decoration-color: var(--kt-ink);
+}
+/* What a row opens to: clear of the outline of the row above, and at the end of a day no
+   further from the line than a shut row. */
+button.row + div {
+  padding: 6px 0 14px;
+}
+.group:last-child li:last-child > button.row + div {
+  padding-bottom: var(--pad);
+}
+button.row + div > p:last-child {
+  margin-bottom: 0;
+}
+/* Whole, and still broken where it is longer than the line. */
+.mark {
+  display: inline-block;
+}
+.late {
+  color: var(--kt-late);
 }
 .group small {
   color: var(--kt-muted);
@@ -58,13 +101,14 @@
   line-height: 24px;
   overflow-wrap: anywhere;
 }
-.changes p {
+.changes > p {
   margin: 18px 0 8px;
   color: var(--kt-muted);
   font-size: 15px;
   line-height: 24px;
 }
-.changes button {
+.changes > button,
+.changes dd > button {
   padding: 10px 0;
   border: 0;
   background: none;
@@ -77,12 +121,13 @@
   scroll-margin: 72px 0;
   cursor: pointer;
 }
-.changes dd button {
+.changes dd > button {
   margin-top: 6px;
   padding: 4px 0;
   color: var(--kt-muted);
 }
-.changes button:hover {
+.changes > button:hover,
+.changes dd > button:hover {
   color: var(--kt-ink);
 }
 .changes h3:focus-visible,
@@ -92,8 +137,16 @@
 }
 
 @media (pointer: coarse) {
-  .changes button {
+  .changes > button,
+  .changes dd > button {
     min-height: 44px;
+  }
+  .group > dd > ul,
+  .group[data-alone] > dd > ul {
+    --pad: 10px;
+  }
+  .changes dd > button {
+    margin-top: 10px;
   }
 }
 @media (max-width: 720px) {
@@ -104,11 +157,11 @@
   .group {
     grid-template-columns: 88px minmax(0, 1fr);
   }
-  .group li {
+  .changes .row {
     grid-template-columns: minmax(0, 1fr);
   }
-  .group li + li {
-    margin-top: 10px;
+  .group > dd > ul {
+    --pad: 5px;
   }
   .group small {
     line-height: 20px;

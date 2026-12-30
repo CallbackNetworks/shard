@@ -60,8 +60,7 @@ button.line:hover span {
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
 }
-.line em,
-.details em {
+.line em {
   font-size: 14.5px;
   font-style: normal;
   color: var(--kt-muted);
@@ -73,30 +72,6 @@ button.line:hover span {
 }
 .done {
   color: var(--kt-faint);
-}
-.details {
-  padding: 0 0 18px;
-  font-size: 15px;
-  line-height: 1.55;
-  color: var(--kt-soft);
-}
-.details p {
-  margin: 0 0 8px;
-  white-space: pre-wrap;
-}
-.details .quiet {
-  color: var(--kt-muted);
-}
-.details ul {
-  margin: 10px 0;
-  padding: 0;
-  list-style: none;
-}
-.details li {
-  display: flex;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 4px 0;
 }
 .notes {
   margin-top: 40px;
