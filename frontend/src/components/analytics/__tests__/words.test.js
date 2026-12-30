@@ -15,7 +15,7 @@ describe('a sentence that never breaks inside a number', () => {
   it('holds a unit of two or three characters together in Chinese', () => {
     expect(shown('之後 5 個月內大約每 46 件才做完 1 件。')).toBe('之後~5~個+月內大+約每~46~件才做+完~1~件。')
     expect(shown('估 37 小時 45 分')).toBe('估~37~小+時~45~分')
-    expect(shown('估 3 小時以上的任務')).toBe('估~3~小+時+以+上的任務')
+    expect(shown('估 3 小時以上的任務')).toBe('估~3~小+時+以+上+的任務')
   })
 
   it('leaves a sentence without a number alone', () => {
