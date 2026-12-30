@@ -43,7 +43,9 @@ function open(path = '/analytics', props = {}) {
     </QueryClientProvider>,
   )
 }
-const headline = name => screen.findByRole('heading', { level: 1, name })
+// A number is held to its unit by a space that does not break.
+const plain = said => said.replaceAll('\u00a0', ' ')
+const headline = name => screen.findByRole('heading', { level: 1, name: said => (name instanceof RegExp ? name.test(plain(said)) : plain(said) === name) })
 const where = () => screen.getByTestId('where').textContent
 
 beforeEach(() => {

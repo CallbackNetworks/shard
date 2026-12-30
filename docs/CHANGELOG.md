@@ -151,6 +151,9 @@ which `docker compose up -d --build` on its own does not — see
   `/api/v1/projects/{id}/tasks?assigned_to=`.
 
 ### Fixed
+- **Analytics.** A line no longer ends between a number and its unit ("5 / months"), and the
+  keyboard outline of a chart in a window about 1000 wide stands round its words instead of on
+  them.
 - **The Overview on a phone held sideways.** The land takes a strip instead of the whole
   height, so the task that needs you is on the first screen; everything along the top is one
   line, and no mountain's name stands behind it. The same goes for any window under 500px high.
