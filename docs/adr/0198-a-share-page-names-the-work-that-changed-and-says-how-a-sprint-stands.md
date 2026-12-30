@@ -82,4 +82,7 @@ date. It used to say that nothing was overdue above a sprint that had run over.
   about that task in its project (`TaskDetails`), and how it stands where that is no longer
   what the row says. A row with nothing more behind it is not a button. A subtask says which
   task it is part of, and no more of it is sent than before.
+- The page reads its data again every half minute. The list stands still while one of its rows
+  is open or the keyboard is in it, and takes the news after that, so nothing moves under
+  somebody who reads or writes there. A note not sent yet is kept while the page is open.
 - Follows ADR-0179 (whose hand an `actor` is), ADR-0184, ADR-0195 and ADR-0197.
