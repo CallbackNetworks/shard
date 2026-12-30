@@ -32,8 +32,8 @@ which `docker compose up -d --build` on its own does not — see
   the log, some of them an event's internal name. An underlined task opens in place, to what
   the link says about it. What a task needs first and what it is needed for are said in
   those words, and a task the link does not show is left out rather than called "Unknown".
-  **The page's data no longer carries who made
-  a change**, which could name an API key or an agent.
+  **The page's data no longer carries who made a change**, which could name an API key or an
+  agent.
 - **Sprints on a share page say how they stand** (ADR-0198): how much is done, the days left
   and how many tasks behind, over a line of what was left each day. One that ran past its end
   is shown up to today with the work finished late. The sprints before it are a dash a task.
