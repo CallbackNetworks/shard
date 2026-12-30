@@ -191,10 +191,9 @@ button.row + div > p:last-child {
   .day h3 {
     flex: none;
   }
-  /* Its room to press is above it: the first row's begins right below. */
   .day button {
-    margin: -22px 0 -2px;
-    padding: 22px 0 2px;
+    margin: -2px 0;
+    padding: 2px 0;
   }
   .changes section {
     grid-template-columns: minmax(0, 1fr);
@@ -211,5 +210,12 @@ button.row + div > p:last-child {
   }
   .group small {
     line-height: 20px;
+  }
+}
+/* Its room to press is above it: the first row's begins right below. */
+@media (max-width: 720px) and (pointer: coarse) {
+  .day button {
+    margin: -22px 0 -2px;
+    padding: 22px 0 2px;
   }
 }
