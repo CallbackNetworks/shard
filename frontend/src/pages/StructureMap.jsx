@@ -148,7 +148,8 @@ export default function StructureMap() {
   // `at` is what is picked out once it is done. The router changes the address after this
   // state, so until then the page is still laid out for what was picked before.
   const [hold, setHold] = useState(null), held = useRef(null)
-  // Room kept over the list where the words shrank and there is nothing left to scroll back.
+  // Room kept over the list where the words shrank and there is nothing left to scroll back:
+  // only while something is picked out, and given up first when there is.
   const spot = `${view} ${at}`, [short, setShort] = useState({ spot, by: 0 })
   const spare = short.spot === spot && !beside ? short.by : 0
   useLayoutEffect(() => {
@@ -165,8 +166,9 @@ export default function StructureMap() {
     // Not pressed but named by the address: only brought in when it is out of sight.
     if (hold.y == null && top >= clear && bottom <= window.innerHeight - 60) return
     const to = box.scrollTop + top - Math.max(Math.min(hold.y ?? window.innerHeight * 0.45, window.innerHeight - 120), clear)
-    box.scrollTop = to
-    if (to < 0) setShort({ spot, by: spare - to })
+    const by = at && !beside ? Math.max(0, spare - to) : 0
+    box.scrollTop = to - spare + by
+    if (by || short.by) setShort({ spot, by })
   // Only once for each press: what the page does afterwards is not this one's to undo.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hold, at])

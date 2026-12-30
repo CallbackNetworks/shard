@@ -283,10 +283,10 @@ describe('where there is no room for a picture', () => {
   it('keeps the row that is pressed under the finger, though the words over it shrink', async () => {
     const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(358)
     // The words are 300 high, and 40 less once something is picked out; the list is under them.
-    let scrolled = 0
+    let scrolled = 0, grown = 0
     const picked = () => !!document.querySelector('[aria-pressed="true"]')
     const spare = () => parseFloat(document.querySelector('[data-tour="structure-answer"]').parentElement.style.marginBottom) || 0
-    const at = () => 500 - (picked() ? 40 : 0) + spare() - scrolled
+    const at = () => 500 - (picked() ? 40 - grown : 0) + spare() - scrolled
     const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
       const top = this.dataset.row ? at() : 0, height = this.dataset.row ? 44 : picked() ? 260 : 300
       return { top, bottom: top + height, height, left: 0, right: 300, width: 300 }
@@ -309,6 +309,14 @@ describe('where there is no room for a picture', () => {
         await headline(/More than half/)
         expect([at(), spare()]).toEqual([before, 0])
       }
+      // Let go of after going back up, where the words were longer than they are now: nothing
+      // is picked out, so no room is left behind.
+      press(/^Website/)
+      await headline('Website is under Ann')
+      grown = 90
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      await headline(/More than half/)
+      expect(spare()).toBe(0)
     } finally { width.mockRestore(); rect.mockRestore() }
   })
 })
