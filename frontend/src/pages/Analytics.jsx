@@ -224,7 +224,7 @@ export default function Analytics({ onNewTask }) {
         {drawn && (
           <>
             <button type="button" className={s.file} onClick={download} data-tour="analytics-csv">{t('analytics.download')}</button>
-            <span className={view !== 'guess' && data.left_out > 0 ? undefined : s.note}>{note()}</span>
+            <span className={view !== 'guess' && data.left_out > 0 ? undefined : s.note}>{inClauses(note())}</span>
           </>
         )}
       </Foot>
