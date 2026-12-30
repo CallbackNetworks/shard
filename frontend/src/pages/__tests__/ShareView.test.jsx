@@ -217,7 +217,7 @@ describe('the Activity door', () => {
       // And back to the day it was picked from, with the list as short as before.
       await settle(() => screen.getByRole('button', { name: 'Back to Analytics' }).click())
       expect(document.activeElement).toBe(strip)
-      expect(strip.getAttribute('aria-valuetext')).toMatch(/: 1 update\.$/)
+      expect(strip.getAttribute('aria-valuetext')).toMatch(/:\s1\supdate\.$/)
       expect(screen.queryByRole('button', { name: 'Back to Analytics' })).toBeNull()
     })
 
