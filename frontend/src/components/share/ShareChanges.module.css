@@ -164,6 +164,10 @@ button.row + div > p:last-child {
 }
 
 @media (pointer: coarse) {
+  .day button {
+    margin: -4px 0 -12px;
+    padding: 12px 0;
+  }
   .changes > button,
   .changes dd > button {
     min-height: 44px;
@@ -177,14 +181,20 @@ button.row + div > p:last-child {
   }
 }
 @media (max-width: 720px) {
+  /* Under the date where the reader's letters leave no room beside it. */
   .day {
-    flex-direction: row;
+    flex-flow: row wrap;
+    align-items: baseline;
     justify-content: space-between;
     column-gap: 16px;
   }
+  .day h3 {
+    flex: none;
+  }
+  /* Its room to press is above it: the first row's begins right below. */
   .day button {
-    margin: -12px 0;
-    padding: 14px 0;
+    margin: -22px 0 -2px;
+    padding: 22px 0 2px;
   }
   .changes section {
     grid-template-columns: minmax(0, 1fr);
