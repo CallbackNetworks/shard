@@ -1592,6 +1592,7 @@
   "share.changes.others_other": "{{count}} more",
   "share.changes.unnumbered": "Show more",
   "share.changes.more": "Show earlier",
+  "share.changes.back": "Back to Analytics",
   "share.changes.failedLoad": "Not loaded. Try again",
   "share.changes.now": "Now: {{status}}",
   "share.changes.partOf": "Part of: {{title}}",

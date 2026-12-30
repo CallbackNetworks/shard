@@ -6,9 +6,9 @@ import { useCallback, useEffect, useRef } from 'react'
  * null at rest, which is one past the last step. Where the steps stand in columns of `rows`,
  * left and right go a column and up and down a step, as they are drawn. Where something
  * beside the curve goes on from a reading, `around` holds the two: a step that was pressed or
- * reached with the keyboard stays read (`onKept`) while the mouse or Tab goes over to it.
+ * reached with the keyboard stays read (`kept`) while the mouse or Tab goes over to it.
  */
-export default function useSlide({ at, steps, rows = 1, onAt, name, words, find, around, onKept }) {
+export default function useSlide({ at, steps, rows = 1, onAt, name, words, find, around, kept = false, onKept }) {
   const now = at ?? steps
   const go = useCallback(next => { if (next !== at) onAt(next) }, [at, onAt])
   const read = e => {
@@ -19,11 +19,8 @@ export default function useSlide({ at, steps, rows = 1, onAt, name, words, find,
   // finger or a mouse that read the curve never gave it the keyboard to lose.
   const box = useRef(null), drop = useRef(onAt), held = at != null
   drop.current = onAt
-  const kept = useRef(false)
   const keep = yes => {
-    if (!around || kept.current === yes) return
-    kept.current = yes
-    onKept(yes)
+    if (around && kept !== yes) onKept(yes)
   }
   useEffect(() => { if (!held) keep(false) })
   useEffect(() => {
@@ -60,9 +57,9 @@ export default function useSlide({ at, steps, rows = 1, onAt, name, words, find,
       keep(true)
       read(e)
     },
-    onPointerMove: e => { if (!kept.current || e.buttons || e.pointerType === 'touch') read(e) },
+    onPointerMove: e => { if (!kept || e.buttons || e.pointerType === 'touch') read(e) },
     // A finger that lifts leaves its reading on screen; it goes when something else is pressed.
-    onPointerLeave: e => { if (e.pointerType !== 'touch' && !kept.current) go(null) },
+    onPointerLeave: e => { if (e.pointerType !== 'touch' && !kept) go(null) },
     // Unless it was a finger on its way to scroll the page, which read this by accident.
     onPointerCancel: () => go(null),
   }

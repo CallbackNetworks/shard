@@ -55,8 +55,9 @@ function Panel({ title, wide, children }) {
 
 // The analytics page's charts, drawn from the share payload rather than fetched:
 // a guest has no session, and the numbers come from the same service either way.
-// `reach` fetches a day of Activity's list where it has to, and `onDay` goes to it.
-export default function ShareAnalytics({ analytics, bp, reach, onDay }) {
+// `reach` fetches a day of Activity's list where it has to, and `onDay` goes to it;
+// `back` is the day a reader comes back from.
+export default function ShareAnalytics({ analytics, bp, reach, onDay, back, onBack }) {
   const { t } = useShareT()
   const mobile = bp === 'mobile'
   const { heatmap, pile, count, sprints, projects } = charted(analytics)
@@ -77,7 +78,7 @@ export default function ShareAnalytics({ analytics, bp, reach, onDay }) {
 
       {heatmap.length > 0 && (
         <Panel title={t('share.analytics.activity')} wide>
-          <ActivityStrip data={heatmap} width={mobile ? 380 : 720} reach={reach} onDay={onDay} />
+          <ActivityStrip data={heatmap} width={mobile ? 380 : 720} reach={reach} onDay={onDay} back={back} onBack={onBack} />
         </Panel>
       )}
 

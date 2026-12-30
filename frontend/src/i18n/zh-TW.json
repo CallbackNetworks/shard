@@ -1589,6 +1589,7 @@
   "share.changes.others": "另外 {{count}} 項",
   "share.changes.unnumbered": "顯示更多",
   "share.changes.more": "顯示更早的",
+  "share.changes.back": "回到分析",
   "share.changes.failedLoad": "載入失敗，再試一次",
   "share.changes.now": "目前：{{status}}",
   "share.changes.partOf": "屬於：{{title}}",

@@ -193,7 +193,8 @@ describe('the Activity door', () => {
       const near = event(ago(1), 'Near'), far = event(ago(8), 'Far')
       const come = {}
       getShareChanges.mockImplementation((_, to) => new Promise(yes => { come[to] = yes }))
-      getShareData.mockResolvedValue({ ...payload, changes: { events: [near], cut: true, split: false }, analytics: { heatmap: [{ date: ago(8), count: 1 }], by_project: [], pile: null, sprints: [], velocity: [] } })
+      const page = { ...payload, changes: { events: [near], cut: true, split: false }, analytics: { heatmap: [{ date: ago(8), count: 1 }], by_project: [], pile: null, sprints: [], velocity: [] } }
+      getShareData.mockResolvedValue(page)
       open()
       const settle = doIt => act(async () => { doIt(); await new Promise(r => setTimeout(r, 20)) })
       const more = await screen.findByRole('button', { name: 'Show earlier' })
@@ -210,9 +211,14 @@ describe('the Activity door', () => {
       expect(document.activeElement).toBe(at)
       // With the keyboard out of it, the list takes what the page has.
       await settle(() => at.blur())
-      getShareData.mockResolvedValue({ ...payload, changes: { events: [near], cut: true, split: false }, meta: { generated_at: 'later' } })
+      getShareData.mockResolvedValue({ ...page, meta: { generated_at: 'later' } })
       await again()
       expect(screen.getByText('Far')).toBeTruthy()
+      // And back to the day it was picked from, with the list as short as before.
+      await settle(() => screen.getByRole('button', { name: 'Back to Analytics' }).click())
+      expect(document.activeElement).toBe(strip)
+      expect(strip.getAttribute('aria-valuetext')).toMatch(/:\s1\supdate\.$/)
+      expect(screen.queryByRole('button', { name: 'Back to Analytics' })).toBeNull()
     })
 
     it('asks for the PIN again where it was given too long ago', async () => {
