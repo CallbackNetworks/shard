@@ -605,11 +605,12 @@ html:has(.kt-share-page) body {
   top: var(--strip);
 }
 /* The paper is behind the words and not the room kept for a longer sentence. Under them it
-   takes as much as is empty there at rest, so what goes under does not touch them. */
+   takes as much as is empty there at rest, so what goes under does not touch them, and at
+   the sides the frame of a chart that has the keyboard. */
 .kt-share-page [data-reading] > span {
   align-self: start;
   background: var(--kt-bg);
-  box-shadow: 0 6px var(--kt-bg);
+  box-shadow: -8px 0 var(--kt-bg), 8px 0 var(--kt-bg), -8px 6px var(--kt-bg), 8px 6px var(--kt-bg);
 }
 .kt-share-names {
   display: flex;
