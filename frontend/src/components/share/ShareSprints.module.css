@@ -43,6 +43,7 @@
   grid-area: 1 / 1;
 }
 .slide {
+  position: relative;
   /* Brought into view with its sentence, clear of the strip at the top. */
   scroll-margin: 150px 0 60px;
   cursor: ew-resize;
@@ -50,8 +51,15 @@
   user-select: none;
 }
 .slide:focus-visible {
-  outline: 2px solid var(--kt-ink);
-  outline-offset: 6px;
+  outline: none;
+}
+/* Its top is where the drawing's is, clear of the sentence above. */
+.slide:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 0 -8px -8px;
+  border: 2px solid var(--kt-ink);
+  pointer-events: none;
 }
 .slide svg {
   display: block;

@@ -43,7 +43,7 @@ function Current({ name, sprint, narrow }) {
   const height = narrow ? 186 : 216
   return (
     <>
-      <p className={s.said} data-rest={rest}><span>{said}</span></p>
+      <p className={s.said} data-reading={at != null || undefined} data-rest={rest}><span>{said}</span></p>
       {sprint.moved && (
         <>
           <div ref={box} style={{ height }}>

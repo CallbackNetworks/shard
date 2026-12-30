@@ -513,6 +513,7 @@ html:has(.kt-share-page) body {
   color: var(--kt-ink);
 }
 .kt-share-peek {
+  --strip: 68px;
   position: fixed;
   z-index: 40;
   top: 0;
@@ -538,18 +539,20 @@ html:has(.kt-share-page) body {
   z-index: 2;
   /* The strip and the fade under it take the room the panel's top padding had, so
      what is in the panel starts where it did and the fade lies over none of it. */
-  height: 68px;
+  height: var(--strip);
   margin: 0 -48px 16px;
   background: var(--kt-bg);
 }
-/* A row going under the strip fades out and is not sliced by its edge. */
-.kt-share-peek-top::after {
+/* A row going under the strip fades out and is not sliced by its edge. The fade is a layer of
+   its own, under the strip: a chart's sentence that stays there is over it. */
+.kt-share-peek::before {
   content: '';
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
+  position: sticky;
+  z-index: 1;
+  top: var(--strip);
+  display: block;
   height: 16px;
+  margin: 0 -48px -16px;
   background: linear-gradient(var(--kt-bg), transparent);
   pointer-events: none;
 }
@@ -588,6 +591,26 @@ html:has(.kt-share-page) body {
   /* A drawing's marks and frames may stand a few pixels past the column: they go under
      the bar with the rest of it. */
   box-shadow: -16px 0 var(--kt-bg), 16px 0 var(--kt-bg);
+}
+/* What a chart says of the place that is read off it stays in sight, under the bar or under
+   a panel's strip, where the screen is too low for the line and the chart together. */
+.kt-share-page [data-reading] {
+  position: sticky;
+  z-index: 1;
+  top: 48px;
+  /* It may stand over the chart: the pointer is still on what it reads. */
+  pointer-events: none;
+}
+.kt-share-peek [data-reading] {
+  top: var(--strip);
+}
+/* The paper is behind the words and not the room kept for a longer sentence. Under them it
+   takes as much as is empty there at rest, so what goes under does not touch them, and at
+   the sides the frame of a chart that has the keyboard. */
+.kt-share-page p[data-reading] > span {
+  align-self: start;
+  background: var(--kt-bg);
+  box-shadow: -8px 0 var(--kt-bg), 8px 0 var(--kt-bg), -8px 6px var(--kt-bg), 8px 6px var(--kt-bg);
 }
 .kt-share-names {
   display: flex;
@@ -838,15 +861,16 @@ html:has(.kt-share-page) body {
   }
   .kt-share-peek,
   .kt-share-peek.is-wide {
+    --strip: 52px;
     width: 100vw;
     padding: 0 16px 88px;
   }
   .kt-share-peek-top {
-    height: 52px;
     margin: 0 -16px 12px;
   }
-  .kt-share-peek-top::after {
+  .kt-share-peek::before {
     height: 12px;
+    margin: 0 -16px -12px;
   }
   /* On the page's own top line, beside Ask as on the single screen. */
   .kt-share-peek-close {

@@ -12,6 +12,32 @@
   line-height: 20px;
   color: var(--mut);
 }
+.kicker {
+  flex: 1;
+  min-width: 0;
+  container-type: inline-size;
+  white-space: nowrap;
+}
+.kicker > :last-child {
+  display: none;
+}
+/* What it says in full takes this much; with less it says the half that matters. */
+@container (max-width: 8.2em) {
+  .kicker > :first-child {
+    display: none;
+  }
+  .kicker > :last-child {
+    display: inline;
+  }
+}
+@container (max-width: 11.3em) {
+  .kicker:lang(en) > :first-child {
+    display: none;
+  }
+  .kicker:lang(en) > :last-child {
+    display: inline;
+  }
+}
 .end {
   display: flex;
   white-space: nowrap;

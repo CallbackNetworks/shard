@@ -21,7 +21,7 @@ export default function SharePile({ pile, narrow }) {
   const longest = weeks.reduce((a, b) => (b.length > a.length ? b : a), '')
   return (
     <>
-      <p className={s.said} data-rest={rest} data-read={longest}><span>{at == null ? rest : weeks[at]}</span></p>
+      <p className={s.said} data-reading={at != null || undefined} data-rest={rest} data-read={longest}><span>{at == null ? rest : weeks[at]}</span></p>
       <div ref={box} className={s.pile} style={{ height }}>
         {width > 0 && <Pile pile={pile} width={width} height={height} narrow={narrow} at={at} onAt={setAt} />}
       </div>

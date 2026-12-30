@@ -119,6 +119,21 @@
   font-size: 14px;
   line-height: 20px;
 }
+/* While it stays under the bar, the numbers at the end of the rows go under it too. The paper
+   for them starts past the frame the picture has with the keyboard. */
+.axis[data-reading] {
+  background: var(--kt-bg);
+  box-shadow: 0 6px var(--kt-bg);
+}
+.axis[data-reading]::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: -6px;
+  left: calc(100% + 9px);
+  width: calc(var(--ago) + var(--gap) - 9px);
+  background: var(--kt-bg);
+}
 .axis span {
   position: absolute;
   white-space: nowrap;

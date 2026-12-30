@@ -54,7 +54,7 @@ export default function ShareScene({ identity, projects, range, summary, now, do
       <svg className={s.lines} ref={svg} aria-hidden="true" />
       <div className={s.tags} ref={tags} />
       <div className={own.top}>
-        <span>{t('share.hero.kicker')}</span>
+        <span className={own.kicker}><span>{t('share.hero.kicker')}</span><span>{t('share.hero.kickerShort')}</span></span>
         <span className={own.end}><span className={own.when}>{when}</span><ShareLangSwitch /></span>
       </div>
       <div className={`${s.band} ${own.band}`} data-band>

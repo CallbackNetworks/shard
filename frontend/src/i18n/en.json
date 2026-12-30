@@ -1525,6 +1525,7 @@
   "share.section.activity": "Activity",
   "share.section.activityBlurb": "What changed lately, newest first.",
   "share.hero.kicker": "Shared status, read only",
+  "share.hero.kickerShort": "Read only",
   "share.hero.done_one": "{{done}} of {{count}} task done",
   "share.hero.done_other": "{{done}} of {{count}} tasks done",
   "share.hero.across_one": " across {{count}} project.",

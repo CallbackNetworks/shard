@@ -154,6 +154,9 @@ which `docker compose up -d --build` on its own does not — see
   `/api/v1/projects/{id}/tasks?assigned_to=`.
 
 ### Fixed
+- **A share page zoomed in or on a small screen.** What a chart says of the week or day being
+  read stays in sight while the chart is scrolled. The line at the top is "Read only" where
+  the whole of it would take two lines.
 - **Analytics.** A line no longer ends between a number and its unit ("5 / months"), and the
   keyboard outline of a chart in a window about 1000 wide stands round its words instead of on
   them.
