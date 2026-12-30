@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -219,6 +220,24 @@ describe('ActivityStrip', () => {
       fireEvent.keyDown(strip(), { key: 'ArrowUp' })
       expect(way().textContent).toBe('See this day in Activity')
     })
+  })
+
+  it('reads the day a reader comes back from, with the way to it, until they go on', () => {
+    const data = [{ date: at(0), count: 2 }, { date: at(9), count: 1 }]
+    function Page() {
+      const [back, setBack] = useState({ day: readerDay(at(9)), going: 'auto' })
+      const cameBack = useCallback(() => setBack(null), [])
+      return <ActivityStrip data={data} onDay={() => {}} back={back} onBack={cameBack} />
+    }
+    render(<Page />)
+    expect(document.activeElement).toBe(strip())
+    expect(said()).toBe(`${dated(9)}: 1 update.`)
+    expect(screen.getByRole('button', { name: 'See this day in Activity' })).toBeTruthy()
+    fireEvent.pointerLeave(strip(), { pointerType: 'mouse' })
+    expect(said()).toBe(`${dated(9)}: 1 update.`)
+    fireEvent.keyDown(strip(), { key: 'Escape' })
+    expect(said()).toMatch(/^3 updates/)
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('draws a day tall enough for a finger on a phone', () => {

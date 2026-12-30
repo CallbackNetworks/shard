@@ -40,6 +40,10 @@
   /* Clear of the days written beside it. */
   outline-offset: 1px;
 }
+/* In a panel its name stands clear of the strip along the top. */
+[role='dialog'] .slide {
+  scroll-margin-top: calc(var(--strip) + 112px);
+}
 .foot {
   display: flex;
   align-items: center;

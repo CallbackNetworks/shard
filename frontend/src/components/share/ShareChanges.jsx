@@ -91,10 +91,11 @@ function Group({ kind, items, names, part, tasks, share, isOpen, toggle, close }
  * open is the page's to keep (`opened`, as `day/task`: a task is a row on every day that moved
  * it), since a resize takes this list out of a panel and puts it into the page. `aim`
  * is a day the reader asked for elsewhere, `{ day, going }`: the list goes there once, the
- * way `going` says, and goes on showing it. The page keeps that too. Where the list was cut,
+ * way `going` says, and goes on showing it, with the way back (`onBack(day)`). The page keeps
+ * that too. Where the list was cut,
  * `onEarlier(day)` brings one that goes further back than that day (ADR-0201).
  */
-export default function ShareChanges({ changes, projects, token, guestNotesEnabled, opened, setOpened, aim = null, setAim, onEarlier }) {
+export default function ShareChanges({ changes, projects, token, guestNotesEnabled, opened, setOpened, aim = null, setAim, onBack, onEarlier }) {
   const { t, lang } = useShareT()
   const [screens, setScreens] = useState(1)
   // The page reads its data again every half minute, and what is new can move any row. The
@@ -171,7 +172,10 @@ export default function ShareChanges({ changes, projects, token, guestNotesEnabl
     <div ref={root} className={s.changes}>
       {days.slice(0, shown).map(d => (
         <section key={d.day} data-day={`${d.day}`} data-came={d.day === aim?.day || undefined}>
-          <h3 tabIndex={-1}>{dayWord(d.day, t, lang)}</h3>
+          <div className={s.day}>
+            <h3 tabIndex={-1}>{dayWord(d.day, t, lang)}</h3>
+            {d.day === aim?.day && onBack && <button type="button" onClick={() => onBack(d.day)}>{t('share.changes.back')}</button>}
+          </div>
           <dl>{d.groups.map(g => <Group key={g.kind} kind={g.kind} items={g.items} names={names} part={d.part} tasks={tasks} share={share} isOpen={id => opened.has(`${d.day}/${id}`)} toggle={id => toggle(`${d.day}/${id}`)} close={ids => close(ids.map(id => `${d.day}/${id}`))} />)}</dl>
         </section>
       ))}

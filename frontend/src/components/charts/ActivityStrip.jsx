@@ -73,9 +73,10 @@ export function monthLabels(days, step, lang, wide = drawn) {
  * width. The line above it sums it up, and says a day's own number while one is read off.
  * Nothing on it moves by itself. `data` is `[{ date: 'YYYY-MM-DD', count }]`, in the
  * reader's own days. A day with updates, once it is pressed or reached with the keyboard,
- * offers to go to them: `reach(day)` has them fetched and `onDay(day)` goes there.
+ * offers to go to them: `reach(day)` has them fetched and `onDay(day)` goes there. `back` is
+ * the day a reader comes back from, `{ day, going }`: it is read again, once (`onBack`).
  */
-export default function ActivityStrip({ data = [], width: given = 720, reach, onDay }) {
+export default function ActivityStrip({ data = [], width: given = 720, reach, onDay, back, onBack }) {
   // The day and not its place: how many weeks are drawn goes with the width.
   const [read, setRead] = useState(null)
   // Drawn at the width it is given on the page, so a label is the size it says. `width`
@@ -137,9 +138,18 @@ export default function ActivityStrip({ data = [], width: given = 720, reach, on
     return Math.min(last, inside(across, model.weeks) * 7 + inside(down, 7))
   }
   const slide = useSlide({
-    around, onKept: setKept,
+    around, kept, onKept: setKept,
     at, steps: last + 1, rows: 7, onAt: i => setRead(i == null ? null : model.first + i), name: t('share.analytics.activity'), words: now, find,
   })
+  const days = slide.ref
+  useEffect(() => {
+    if (!back) return
+    onBack()
+    setRead(back.day)
+    setKept(true)
+    days.current.focus({ preventScroll: true })
+    days.current.scrollIntoView?.({ block: 'start', behavior: back.going })
+  }, [back, onBack, days])
   const frame = (c, held) => <rect className={held ? s.held : s.today} x={x(c.w) - 1.5} y={y(c.r) - 1.5} width={cell + 3} height={tall + 3} />
 
   const leads = !!onDay && held?.count > 0

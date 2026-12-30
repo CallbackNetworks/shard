@@ -40,6 +40,11 @@ day once it is there; reading another day or closing the panel meanwhile calls i
 put above somebody going down it (`goOn`); it comes in once the keyboard has left the list, as
 before.
 
+A day the reader was brought to says "Back to Analytics" beside its date. It goes back to the
+strip with that day still read, so that the next day is one press away, and it folds the list
+again: a day in summer had opened everything after it, over 100 days on the test data. It is on
+that day and on no other, and it goes when the list is folded.
+
 ## Consequences
 - Nothing more is public than before. The page already carried every task on the link; what is
   added is on which day something happened to it.

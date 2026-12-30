@@ -44,8 +44,8 @@ follow one another down the page):
   a layer in it for every day that had updates; each day's updates, up to a year back; how each
   sprint stands: what is done, the days left, how many tasks it is behind, and what the
   sprints before it finished. Point at or tap a chart to read a week or a day of it. Press a
-  day and **See this day in Activity** goes to its tasks. Each is shown only when it has
-  something to show.
+  day and **See this day in Activity** goes to its tasks, and
+  **Back to Analytics** returns. Each is shown only when it has something to show.
 - **Activity** — by day, which tasks were finished, failed, were started, were put back or
   are new, and which were commented on if you allow guest notes. It does not say who did it.
   An underlined task opens in place, to its description, dates and notes.

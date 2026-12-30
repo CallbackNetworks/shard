@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { readerDay } from '../../../utils/readerDay'
@@ -42,20 +42,26 @@ describe('ShareChanges', () => {
     const changes = { events: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].flatMap(d => many(d, 4)), cut: false }
     function Page() {
       const [aim, setAim] = useState({ day: readerDay(on(5)), going: 'auto' })
-      return <ShareChanges changes={changes} projects={one} aim={aim} setAim={setAim} />
+      return <ShareChanges changes={changes} projects={one} aim={aim} setAim={setAim} onBack={went} />
     }
+    const went = vi.fn()
     const { container } = render(<Page />)
     const days = () => [...container.querySelectorAll('section')]
     const at = () => days().findIndex(s => s.hasAttribute('data-came'))
     expect(at()).toBe(4)
     expect(document.activeElement).toBe(days()[4].querySelector('h3'))
     expect(days()).toHaveLength(10)
+    // The way back is on that day and on no other.
+    fireEvent.click(within(days()[4]).getByRole('button', { name: 'Back to Analytics' }))
+    expect(went).toHaveBeenCalledWith(readerDay(on(5)))
+    expect(screen.getAllByRole('button', { name: 'Back to Analytics' })).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: 'Show earlier' }))
     expect(days()).toHaveLength(12)
     expect(screen.getByRole('button', { name: 'Show less' }).getAttribute('aria-expanded')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'Show less' }))
     expect(days()).toHaveLength(3)
     expect(at()).toBe(-1)
+    expect(screen.queryByRole('button', { name: 'Back to Analytics' })).toBeNull()
   })
 
   it('gives no number where not everything was sent', () => {

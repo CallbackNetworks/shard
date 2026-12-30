@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getShareChanges, getShareData } from '../api/client'
@@ -47,6 +47,9 @@ function SharePage() {
   const [openChanges, setOpenChanges] = useState(() => new Set())
   // A day read in Analytics that the reader asks Activity for.
   const [aim, setAim] = useState(null)
+  // And the one they go back to Analytics from.
+  const [back, setBack] = useState(null)
+  const cameBack = useCallback(() => setBack(null), [])
   // One side panel at a time: a project (from a summit) or a section (from a door).
   // Whatever opened the side panel gets focus back when it closes; otherwise the
   // keyboard is left on <body>, at the top of the page (WCAG 2.4.3).
@@ -251,6 +254,11 @@ function SharePage() {
     setAim({ day, going: stage || stillNow() ? 'auto' : 'smooth' })
     if (stage) setPanel('activity')
   }
+  const toStrip = day => {
+    setAim(null)
+    setBack({ day, going: stage || stillNow() ? 'auto' : 'smooth' })
+    if (stage) setPanel('analytics')
+  }
   // Each section's body, once: the scrolling page lays them out one under another, the
   // single screen opens them one at a time in a panel.
   const bodies = {
@@ -260,7 +268,7 @@ function SharePage() {
     },
     analytics: hasAnalytics(analytics) && {
       title: t('share.section.analytics'), blurb: t('share.section.analyticsBlurb'),
-      body: <ShareAnalytics analytics={analytics} bp={bp} reach={reach} onDay={toDay} />,
+      body: <ShareAnalytics analytics={analytics} bp={bp} reach={reach} onDay={toDay} back={back} onBack={cameBack} />,
     },
     decisions: summary.total_decisions > 0 && {
       title: t('share.section.decisions'), count: summary.total_decisions, blurb: t('share.section.decisionsBlurb'),
@@ -268,7 +276,7 @@ function SharePage() {
     },
     activity: changes?.events.length > 0 && {
       title: t('share.section.activity'), blurb: t('share.section.activityBlurb'),
-      body: <ShareChanges changes={changes} projects={projects} token={token} guestNotesEnabled={guestNotes} opened={openChanges} setOpened={setOpenChanges} aim={aim} setAim={setAim} onEarlier={goBack} />,
+      body: <ShareChanges changes={changes} projects={projects} token={token} guestNotesEnabled={guestNotes} opened={openChanges} setOpened={setOpenChanges} aim={aim} setAim={setAim} onBack={toStrip} onEarlier={goBack} />,
     },
   }
   const order = ['decisions', 'graph', 'analytics', 'activity'].filter(k => bodies[k])
