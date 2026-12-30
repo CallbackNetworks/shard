@@ -1530,6 +1530,7 @@
   "share.section.activity": "動態",
   "share.section.activityBlurb": "最近的變化，新的在前。",
   "share.hero.kicker": "共享的進度，唯讀",
+  "share.hero.kickerShort": "唯讀",
   "share.hero.done": "已完成 {{done}} / {{count}} 項任務",
   "share.hero.across": "，分布在 {{count}} 個專案。",
   "share.hero.overdue": "{{count}} 項逾期。",

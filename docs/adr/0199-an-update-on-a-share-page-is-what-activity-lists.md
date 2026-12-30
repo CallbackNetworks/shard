@@ -82,7 +82,8 @@ to about 480 wide with every section there, Chinese below about 310.
   names subtasks, and a task again on another day. A task written down and finished on one day
   is one that came in and one finished here, and stands only under Done there.
 - A day in the strip does not lead to its rows in Activity. A row opens its task (ADR-0198).
-- At 400% zoom the sentence over the first pictures stands under the bar when they get the
-  keyboard: picture and sentence are taller than the room there is.
+- At 400% zoom a picture and its sentence are taller than the room there is, and the sentence
+  used to go under the bar. While a place is read off a picture (`data-reading`) its sentence
+  stays in sight under the bar, or under the strip of the side panel.
 - Replaces the fading name (`is-over`) of ADR-0196, section 5 of ADR-0197 and the fold of
   ADR-0198.

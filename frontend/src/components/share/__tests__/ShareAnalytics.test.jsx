@@ -31,9 +31,12 @@ describe('ShareAnalytics', () => {
     const picture = screen.getByRole('slider')
     fireEvent.keyDown(picture, { key: 'ArrowLeft' })
     // A count and what it counts stay on one line.
+    // Marked, so that it stays in sight while the picture is scrolled.
+    expect(said.parentElement.hasAttribute('data-reading')).toBe(true)
     expect(said.textContent).toMatch(/^The week to .*5\u00a0came\u00a0in, 3\u00a0finished, 1\u00a0failed, 4\u00a0left\u00a0unfinished/)
     fireEvent.keyDown(picture, { key: 'Escape' })
     expect(said.textContent).toMatch(/^Since /)
+    expect(said.parentElement.hasAttribute('data-reading')).toBe(false)
     vi.restoreAllMocks()
   })
 

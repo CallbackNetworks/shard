@@ -46,7 +46,7 @@ export default function ProjectWeeks({ projects, count = WEEKS, narrow }) {
   const place = time => (time - from) / (end - from) * width
   return (
     <div className={s.weeks} style={{ '--of': roomFor(count, narrow) }}>
-      <div ref={axis} className={s.axis} aria-hidden="true">
+      <div ref={axis} className={s.axis} data-reading={at != null || undefined} aria-hidden="true">
         {at == null
           ? monthStarts(from, end, narrow ? 3 : 7).filter(time => place(time) < width - 30).map(time => <span key={time} style={{ left: place(time) }}>{new Date(time).toLocaleDateString(lang, { month: 'short' })}</span>)
           : <span className={s.week} style={at < count / 2 ? { left: `${at / count * 100}%` } : { right: `${100 - (at + 1) / count * 100}%` }}>{span(at)}</span>}

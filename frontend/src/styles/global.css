@@ -589,6 +589,21 @@ html:has(.kt-share-page) body {
      the bar with the rest of it. */
   box-shadow: -16px 0 var(--kt-bg), 16px 0 var(--kt-bg);
 }
+/* What a chart says of the place that is read off it stays in sight, under the bar or under
+   a panel's strip, where the screen is too low for the line and the chart together. */
+.kt-share-page [data-reading] {
+  position: sticky;
+  z-index: 1;
+  top: 48px;
+  background: var(--kt-bg);
+  /* It may stand over the chart: the pointer is still on what it reads. */
+  pointer-events: none;
+}
+/* Clear of the fade under the strip as well. */
+.kt-share-peek [data-reading] {
+  top: 84px;
+  box-shadow: 0 -16px var(--kt-bg);
+}
 .kt-share-names {
   display: flex;
   gap: 24px;

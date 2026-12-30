@@ -137,7 +137,7 @@ export default function ActivityStrip({ data = [], width: given = 720 }) {
 
   return (
     <div>
-      <p className={said.said} data-rest={readout} data-read={dayRead(model.cells.reduce((a, b) => (b.count > a.count ? b : a)))}><span>{now}</span></p>
+      <p className={said.said} data-reading={held ? true : undefined} data-rest={readout} data-read={dayRead(model.cells.reduce((a, b) => (b.count > a.count ? b : a)))}><span>{now}</span></p>
       <div ref={box} className={s.strip}>
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" aria-hidden="true">
           {months.map(m => (
