@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import useWidth from '../../hooks/useWidth'
 import { DAY, dateOf, readerDay } from '../../utils/readerDay'
 import useSlide from '../analytics/useSlide'
@@ -71,9 +71,10 @@ export function monthLabels(days, step, lang, wide = drawn) {
  * When the work was updated, a cell a day and more ink for a busier one, sized to fill its
  * width. The line above it sums it up, and says a day's own number while one is read off.
  * Nothing on it moves by itself. `data` is `[{ date: 'YYYY-MM-DD', count }]`, in the
- * reader's own days.
+ * reader's own days. `listed` holds the days (`readerDay`) that have rows elsewhere on the
+ * page: one of them, once it is pressed or reached with the keyboard, offers to go there.
  */
-export default function ActivityStrip({ data = [], width: given = 720 }) {
+export default function ActivityStrip({ data = [], width: given = 720, listed, onDay }) {
   // The day and not its place: how many weeks are drawn goes with the width.
   const [read, setRead] = useState(null)
   // Drawn at the width it is given on the page, so a label is the size it says. `width`
@@ -126,17 +127,24 @@ export default function ActivityStrip({ data = [], width: given = 720 }) {
   const at = read != null && read >= model.first ? read - model.first : null
   const held = at == null ? null : model.cells[at]
   const now = held ? dayRead(held) : readout
+  const around = useRef(null)
+  const [kept, setKept] = useState(false)
+  // The day under the mouse, which need not be the one that is kept.
+  const [over, setOver] = useState(null)
+  const find = (across, down) => {
+    const inside = (v, of) => Math.min(of - 1, Math.max(0, Math.floor(v * of)))
+    return Math.min(last, inside(across, model.weeks) * 7 + inside(down, 7))
+  }
   const slide = useSlide({
-    at, steps: last + 1, rows: 7, onAt: i => setRead(i == null ? null : model.first + i), name: t('share.analytics.activity'), words: now,
-    find: (across, down) => {
-      const inside = (v, of) => Math.min(of - 1, Math.max(0, Math.floor(v * of)))
-      return Math.min(last, inside(across, model.weeks) * 7 + inside(down, 7))
-    },
+    around, onKept: setKept,
+    at, steps: last + 1, rows: 7, onAt: i => setRead(i == null ? null : model.first + i), name: t('share.analytics.activity'), words: now, find,
   })
   const frame = (c, held) => <rect className={held ? s.held : s.today} x={x(c.w) - 1.5} y={y(c.r) - 1.5} width={cell + 3} height={tall + 3} />
 
+  const leads = held != null && !!listed?.has(read), early = !leads && held?.count > 0 && listed?.size > 0
+
   return (
-    <div>
+    <div ref={around}>
       <p className={said.said} data-reading={held ? true : undefined} data-rest={readout} data-read={dayRead(model.cells.reduce((a, b) => (b.count > a.count ? b : a)))}><span>{now}</span></p>
       <div ref={box} className={s.strip}>
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" aria-hidden="true">
@@ -151,12 +159,35 @@ export default function ActivityStrip({ data = [], width: given = 720 }) {
           {frame(model.cells[last])}
           {held && frame(held, true)}
         </svg>
-        <div className={s.slide} style={{ left, top }} {...slide} />
+        <div
+          className={s.slide} style={{ left, top, cursor: listed?.has(over) ? 'pointer' : undefined }} {...slide}
+          onPointerMove={e => {
+            slide.onPointerMove(e)
+            const box = e.currentTarget.getBoundingClientRect()
+            if (box.width) setOver(model.first + find((e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height))
+          }}
+        />
       </div>
-      <div className={s.legend} aria-hidden="true">
-        {t('share.chart.less')}
-        {[0.05, 0.3, 0.55, 0.8, 1].map(o => <i key={o} style={{ opacity: o }} />)}
-        {t('share.chart.more')}
+      <div className={s.foot}>
+        {kept && leads && (
+          <button
+            type="button"
+            onClick={() => onDay(read)}
+            // The keyboard stays on the days: some browsers give a pressed button none, and
+            // the reading would be let go before the press is over.
+            onMouseDown={e => e.preventDefault()}
+            onBlur={e => { if (!around.current?.contains(e.relatedTarget)) setRead(null) }}
+            onKeyDown={e => { if (e.key === 'Escape') slide.ref.current?.focus() }}
+          >
+            {t('share.chart.seeDay')}
+          </button>
+        )}
+        {kept && early && <p>{t('share.chart.unlisted', { date: dateOf(Math.min(...listed), lang) })}</p>}
+        <div className={s.legend} aria-hidden="true">
+          {t('share.chart.less')}
+          {[0.05, 0.3, 0.55, 0.8, 1].map(o => <i key={o} style={{ opacity: o }} />)}
+          {t('share.chart.more')}
+        </div>
       </div>
     </div>
   )

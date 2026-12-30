@@ -15,6 +15,8 @@ which `docker compose up -d --build` on its own does not — see
 ## [Unreleased]
 
 ### Changed
+- **From a day in "Updates by day" to its work.** On a share page, press a day in the strip,
+  or reach it with the arrow keys, and "See this day in Activity" goes to what was updated.
 - **The mountains stand on a plain** (ADR-0200), on the Overview and on a share page. The
   lines that draw a mountain run on across the flat ground, fainter, and fade out at the
   edges.

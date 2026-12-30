@@ -16,7 +16,9 @@ import ShareChatWidget from '../components/share/ShareChatWidget'
 import ShareFooter from '../components/share/ShareFooter'
 import ShareAnalytics, { hasAnalytics } from '../components/share/ShareAnalytics'
 import ShareSection from '../components/share/ShareSection'
+import { stillNow } from '../hooks/useStillMotion'
 import useBreakpoint from '../components/share/useBreakpoint'
+import { changeDays } from '../utils/shareChanges'
 import { ShareLangProvider, ShareLangSwitch, useShareT } from '../components/share/shareLang'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -43,6 +45,8 @@ function SharePage() {
   const [peek, setPeek] = useState(null)
   const [panel, setPanel] = useState(null)
   const [openChanges, setOpenChanges] = useState(() => new Set())
+  // A day read in Analytics that the reader asks Activity for.
+  const [aim, setAim] = useState(null)
   // One side panel at a time: a project (from a summit) or a section (from a door).
   // Whatever opened the side panel gets focus back when it closes; otherwise the
   // keyboard is left on <body>, at the top of the page (WCAG 2.4.3).
@@ -52,6 +56,7 @@ function SharePage() {
   const openPanel = key => {
     remember()
     setPeek(null)
+    setAim(null)
     setPanel(p => (p === key ? null : key))
   }
   const closeSide = () => {
@@ -76,7 +81,10 @@ function SharePage() {
         .flatMap(el => [...(el.matches(FOCUSABLE) ? [el] : []), ...el.querySelectorAll(FOCUSABLE)])
         .filter(el => el.getClientRects().length)
       if (!stops.length) return undefined
-      const i = stops.indexOf(document.activeElement), last = stops.length - 1
+      const on = document.activeElement, i = stops.indexOf(on), last = stops.length - 1
+      // On a heading the reader was brought to, which is no stop: the next one is the browser's to find.
+      const way = e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING
+      if (i < 0 && on.closest('.kt-share-peek') && stops.some(el => on.compareDocumentPosition(el) & way)) return undefined
       if (i >= 0 && !(e.shiftKey ? i === 0 : i === last)) return undefined
       e.preventDefault()
       return stops[e.shiftKey ? last : 0].focus()
@@ -102,6 +110,7 @@ function SharePage() {
     setPanel(null)
     const was = panel
     opener.current = null
+    if (was === 'activity' && aim) return setAim({ day: aim.day, going: 'auto' })
     // The reader stays at what they were reading, now a section of the page, and so does
     // the keyboard: its door is far up the page from there.
     setTimeout(() => {
@@ -166,6 +175,7 @@ function SharePage() {
     overdue_tasks: 0, overall_progress: 0, total_decisions: 0, accepted_decisions: 0,
   }
   const changes = effectiveData?.changes
+  const listed = useMemo(() => new Set(changeDays(changes).map(d => d.day)), [changes])
   const analytics = effectiveData?.analytics
   const meta = effectiveData?.meta || {}
   const color = identity?.color || 'var(--kt-hit, #f5f6f7)'
@@ -205,6 +215,11 @@ function SharePage() {
   if (isLoading && !effectiveData) return <div className="kt-share-page kt-share-wait" lang={lang} role="status">{t('share.loading')}</div>
 
   const guestNotes = meta.guest_notes_enabled === true
+  const toDay = day => {
+    // A panel opens at the day; the page goes there from where the reader was.
+    setAim({ day, going: stage || stillNow() ? 'auto' : 'smooth' })
+    if (stage) setPanel('activity')
+  }
   // Each section's body, once: the scrolling page lays them out one under another, the
   // single screen opens them one at a time in a panel.
   const bodies = {
@@ -214,7 +229,7 @@ function SharePage() {
     },
     analytics: hasAnalytics(analytics) && {
       title: t('share.section.analytics'), blurb: t('share.section.analyticsBlurb'),
-      body: <ShareAnalytics analytics={analytics} bp={bp} />,
+      body: <ShareAnalytics analytics={analytics} bp={bp} listed={listed} onDay={toDay} />,
     },
     decisions: summary.total_decisions > 0 && {
       title: t('share.section.decisions'), count: summary.total_decisions, blurb: t('share.section.decisionsBlurb'),
@@ -222,7 +237,7 @@ function SharePage() {
     },
     activity: changes?.events.length > 0 && {
       title: t('share.section.activity'), blurb: t('share.section.activityBlurb'),
-      body: <ShareChanges changes={changes} projects={projects} token={token} guestNotesEnabled={guestNotes} opened={openChanges} setOpened={setOpenChanges} />,
+      body: <ShareChanges changes={changes} projects={projects} token={token} guestNotesEnabled={guestNotes} opened={openChanges} setOpened={setOpenChanges} aim={aim} setAim={setAim} />,
     },
   }
   const order = ['decisions', 'graph', 'analytics', 'activity'].filter(k => bodies[k])

@@ -31,6 +31,8 @@
   /* Brought into view with its sentence, clear of the strip at the top. */
   scroll-margin: 150px 0 60px;
   touch-action: pan-y;
+  /* The day that was tapped is framed; a browser would tint the whole strip. */
+  -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
 .slide:focus-visible {
@@ -38,12 +40,43 @@
   /* Clear of the days written beside it. */
   outline-offset: 1px;
 }
-.legend {
+.foot {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
   margin-top: 10px;
+}
+/* As the ones in Activity. It is no taller to the page than the legend beside it, so nothing
+   moves as it comes and goes. */
+.foot button {
+  margin: -16px -8px;
+  padding: 12px 8px;
+  border: 0;
+  background: none;
+  color: var(--kt-ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.foot button:focus-visible {
+  outline: 2px solid var(--kt-ink);
+  outline-offset: -6px;
+}
+.foot p {
+  margin: -4px 0;
+  color: var(--kt-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+.legend {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
   color: var(--kt-muted);
   font-size: 13px;
 }

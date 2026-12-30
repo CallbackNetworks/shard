@@ -1635,6 +1635,8 @@
   "share.chart.read": "{{date}}：{{count}} 次更新",
   "share.chart.streak": "連續 {{n}} 天",
   "share.chart.last30": "近 30 天 {{n}} 次",
+  "share.chart.seeDay": "查看這天的動態",
+  "share.chart.unlisted": "動態最早列到 {{date}}",
   "share.chart.less": "少",
   "share.chart.more": "多",
   "share.chart.mon": "一",

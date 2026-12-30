@@ -55,7 +55,8 @@ function Panel({ title, wide, children }) {
 
 // The analytics page's charts, drawn from the share payload rather than fetched:
 // a guest has no session, and the numbers come from the same service either way.
-export default function ShareAnalytics({ analytics, bp }) {
+// `listed` are the days Activity has rows for, and `onDay` goes to one.
+export default function ShareAnalytics({ analytics, bp, listed, onDay }) {
   const { t } = useShareT()
   const mobile = bp === 'mobile'
   const { heatmap, pile, count, sprints, projects } = charted(analytics)
@@ -76,7 +77,7 @@ export default function ShareAnalytics({ analytics, bp }) {
 
       {heatmap.length > 0 && (
         <Panel title={t('share.analytics.activity')} wide>
-          <ActivityStrip data={heatmap} width={mobile ? 380 : 720} />
+          <ActivityStrip data={heatmap} width={mobile ? 380 : 720} listed={listed} onDay={onDay} />
         </Panel>
       )}
 
