@@ -145,9 +145,16 @@ export default function StructureMap() {
   }, [view])
   const buttons = useCallback(id => [...(root.current?.querySelectorAll('[data-id]') || [])].filter(el => el.dataset.id === id), [])
   // What was pressed stays where it was pressed, clear of the words, whatever they grew to.
-  const [hold, setHold] = useState(null)
+  // `at` is what is picked out once it is done. The router changes the address after this
+  // state, so until then the page is still laid out for what was picked before.
+  const [hold, setHold] = useState(null), held = useRef(null)
+  // Room kept over the list where the words shrank and there is nothing left to scroll back:
+  // only while something is picked out, and given up first when there is.
+  const spot = `${view} ${at}`, [short, setShort] = useState({ spot, by: 0 })
+  const spare = short.spot === spot && !beside ? short.by : 0
   useLayoutEffect(() => {
-    if (!hold) return
+    if (!hold || held.current === hold || hold.at !== at) return
+    held.current = hold
     const all = buttons(hold.id), el = all[hold.copy] || all[0] || (hold.group && root.current.querySelector(`[data-open="${CSS.escape(hold.group)}"]`))
     if (!el) { root.current.querySelector('h1')?.focus({ preventScroll: true }); return }
     el.focus({ preventScroll: true })
@@ -158,10 +165,13 @@ export default function StructureMap() {
     const { top, bottom } = el.getBoundingClientRect()
     // Not pressed but named by the address: only brought in when it is out of sight.
     if (hold.y == null && top >= clear && bottom <= window.innerHeight - 60) return
-    box.scrollTop += top - Math.max(Math.min(hold.y ?? window.innerHeight * 0.45, window.innerHeight - 120), clear)
+    const to = box.scrollTop + top - Math.max(Math.min(hold.y ?? window.innerHeight * 0.45, window.innerHeight - 120), clear)
+    const by = at && !beside ? Math.max(0, spare - to) : 0
+    box.scrollTop = to - spare + by
+    if (by || short.by) setShort({ spot, by })
   // Only once for each press: what the page does afterwards is not this one's to undo.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hold])
+  }, [hold, at])
   // What was filed, and the way back from it, until something else is chosen.
   const [did, setDid] = useState(null)
   const go = useCallback(next => { setDid(null); setParams(address(next)) }, [address, setParams])
@@ -169,29 +179,29 @@ export default function StructureMap() {
     const all = at ? buttons(at) : [], from = all[copy] || all[0]
     setAside({ place, open: null, page })
     if (at) go({})
-    setHold({ id: at, group: open, copy: Math.max(0, all.indexOf(from)), y: from?.getBoundingClientRect().top })
+    setHold({ id: at, at: null, group: open, copy: Math.max(0, all.indexOf(from)), y: from?.getBoundingClientRect().top })
   }, [at, copy, open, page, place, buttons, go])
   const pick = useCallback((id, el, nth = 0) => {
     if (id === at && nth === copy) return release()
     setCopy(nth)
     go({ at: id })
-    return setHold({ id, copy: buttons(id).indexOf(el), y: el.getBoundingClientRect().top })
+    return setHold({ id, at: id, copy: buttons(id).indexOf(el), y: el.getBoundingClientRect().top })
   }, [at, copy, buttons, go, release])
   // A fold opens in place, with what it is under picked out when it is under something.
   const unfold = useCallback((row, el) => {
     const over = row.path.at(-1) || null
     setAside({ place, open: over || 'loose', page })
     go({ at: over })
-    setHold({ id: over || (row.fold[0].row || row.fold[0]).id, copy: 0, y: el.getBoundingClientRect().top })
+    setHold({ id: over || (row.fold[0].row || row.fold[0]).id, at: over, copy: 0, y: el.getBoundingClientRect().top })
   }, [place, page, go])
 
   // Back puts the keyboard on what the address now names, or on what it left, and so does
   // coming back to this page from another.
-  const spot = `${view} ${at}`, was = useRef({ spot: null, at: null }), how = useNavigationType()
+  const was = useRef({ spot: null, at: null }), how = useNavigationType()
   useEffect(() => {
     const before = was.current
     was.current = { spot, at }
-    if (before.spot !== spot && how === 'POP' && (at || before.at)) setHold({ id: at || before.at, copy: 0 })
+    if (before.spot !== spot && how === 'POP' && (at || before.at)) setHold({ id: at || before.at, at, copy: 0 })
   }, [spot, at, how])
 
   useEffect(() => {
@@ -211,13 +221,13 @@ export default function StructureMap() {
   }, [])
 
   // While the words are held at the top of a phone, a row reached by keyboard stops below them.
-  const held = list && !beside && !!at && room.tall >= 600
+  const stuck = list && !beside && !!at && room.tall >= 600
   useEffect(() => {
     const box = document.getElementById('main-content'), el = root.current?.querySelector('[data-tour="structure-answer"]')
-    if (!held || !box || !el) return undefined
+    if (!stuck || !box || !el) return undefined
     box.style.scrollPaddingTop = `${Math.ceil(el.getBoundingClientRect().height) + 68}px`
     return () => { box.style.scrollPaddingTop = '' }
-  }, [held, at, spoken?.title])
+  }, [stuck, at, spoken?.title])
 
   // ---- filing something where it already belongs, and back ----
   const [busy, setBusy] = useState(false)
@@ -237,7 +247,7 @@ export default function StructureMap() {
     setBusy(false)
     setDid(undo ? null : { said: t('hierarchy.file.did', names), back: { id, under }, other: names.other })
     // The button that did this is gone with what it said.
-    setHold({ id, copy: 0 })
+    setHold({ id, at, copy: 0 })
   }
 
   // Asking again takes the button away, so the answer takes the keyboard.
@@ -253,7 +263,7 @@ export default function StructureMap() {
   const onEmpty = e => { if ((at || open) && !e.target.closest('button, a, nav, section, footer')) release() }
   const everything = focusTarget ? focusTarget.name : t('hierarchy.everything')
   return (
-    <div className={`${b.scene} ${s.page} ${list ? s.list : ''} ${list && beside ? s.beside : ''} ${held ? s.held : ''} ${bare || broken ? s.bare : ''}`} style={{ '--plate-w': `${plate}px` }} ref={root} data-segment={view} onClick={onEmpty}>
+    <div className={`${b.scene} ${s.page} ${list ? s.list : ''} ${list && beside ? s.beside : ''} ${stuck ? s.held : ''} ${bare || broken ? s.bare : ''}`} style={{ '--plate-w': `${plate}px` }} ref={root} data-segment={view} onClick={onEmpty}>
       <div className={`${b.shade} ${b.studio}`} />
       <div className={s.field} ref={field} aria-hidden="true" />
       <nav className={b.tabs} aria-label={t('hierarchy.questions')} data-tour="structure-questions">
@@ -267,7 +277,7 @@ export default function StructureMap() {
         </div>
       )}
       {spoken && (
-        <div className={s.desk}>
+        <div className={s.desk} style={spare ? { marginBottom: spare } : undefined}>
           <Plate words={spoken} everything={bare && !focusTarget ? null : view === 'waits' && spoken.path ? spoken.path : everything} onAll={at && !bare ? release : null} onFile={file} busy={busy} />
         </div>
       )}
