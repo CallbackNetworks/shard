@@ -122,7 +122,8 @@
 /* While it stays under the bar, the numbers at the end of the rows go under it too. */
 .weeks .axis[data-reading] {
   --end: calc(var(--ago) + var(--gap));
-  box-shadow: var(--end) 0 var(--kt-bg), 0 -16px var(--kt-bg), var(--end) -16px var(--kt-bg);
+  background: var(--kt-bg);
+  box-shadow: 0 6px var(--kt-bg), var(--end) 0 var(--kt-bg), var(--end) 6px var(--kt-bg);
 }
 .axis span {
   position: absolute;
