@@ -458,11 +458,18 @@
   .page > nav span {
     display: none;
   }
-  .page footer div > span {
-    align-self: center;
-    padding: 0;
+  .page footer div {
+    align-items: center;
+    gap: 24px;
+    padding-right: 0;
     line-height: 1.25;
+  }
+  .page footer div > span {
+    padding: 0;
     white-space: normal;
+  }
+  .page .file {
+    line-height: inherit;
   }
 }
 @media (max-width: 900px) {
