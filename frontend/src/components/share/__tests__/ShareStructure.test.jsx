@@ -53,8 +53,11 @@ describe('ShareStructure', () => {
     expect(screen.getByText('Each line is one unfinished task. An orange end is a late one.')).toBeTruthy()
     expect(screen.getByText('Pick a row to follow it.')).toBeTruthy()
     // Two open in Billing (the failed one is said apart), one in Reports; three under the person.
-    expect(within(row('Billing')).getByText('2')).toBeTruthy()
     expect(row('Billing').textContent).toContain('1 failed')
+    // The number is the row's own, at its end; the rest goes with the name.
+    expect([...row('Billing').querySelectorAll(':scope > em')].map(x => x.textContent)).toEqual(['2'])
+    // Read out, it still comes first, and once.
+    expect(row('Billing')).toHaveAccessibleName(/Billing 2 unfinished ?1 late ?also 1 failed$/)
     expect(within(row('Reports')).getByText('1')).toBeTruthy()
     expect(row('Alex Chen').textContent).toContain('3 unfinished')
   })
