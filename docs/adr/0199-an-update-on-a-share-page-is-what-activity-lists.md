@@ -81,7 +81,10 @@ to about 480 wide with every section there, Chinese below about 310.
   project's own size (ADR-0068), and a task once, by when it was last finished. Activity also
   names subtasks, and a task again on another day. A task written down and finished on one day
   is one that came in and one finished here, and stands only under Done there.
-- A day in the strip does not lead to its rows in Activity. A row opens its task (ADR-0198).
+- A day in the strip leads to its rows in Activity. A day that is pressed, or reached with the
+  keyboard, stays read and offers "See this day in Activity" under the strip; a mouse passing
+  over reads and offers nothing, or the button would go as the mouse went for it. Activity
+  lists the newest 80, so an older day says "Not listed in Activity".
 - At 400% zoom a picture and its sentence are taller than the room there is, and the sentence
   used to go under the bar. While a place is read off a picture (`data-reading`) its sentence
   stays in sight under the bar, or under the strip of the side panel.

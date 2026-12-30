@@ -38,6 +38,23 @@ describe('ShareChanges', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(9)
   })
 
+  it('goes to a day that was asked for, with later days under it, and is not kept there', () => {
+    const changes = { events: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].flatMap(d => many(d, 4)), cut: false }
+    const list = goTo => <ShareChanges changes={changes} projects={one} goTo={goTo} onGone={() => {}} />
+    const { container, rerender } = render(list(readerDay(on(5))))
+    const days = () => [...container.querySelectorAll('section')]
+    const at = () => days().findIndex(s => s.hasAttribute('data-came'))
+    expect(at()).toBe(4)
+    expect(document.activeElement).toBe(days()[4].querySelector('h3'))
+    expect(days()).toHaveLength(10)
+    rerender(list(null))
+    fireEvent.click(screen.getByRole('button', { name: 'Show earlier' }))
+    expect(days()).toHaveLength(12)
+    fireEvent.click(screen.getByRole('button', { name: 'Show less' }))
+    expect(days()).toHaveLength(3)
+    expect(at()).toBe(-1)
+  })
+
   it('gives no number where not everything was sent', () => {
     show(many(0, 80), { cut: true })
     fireEvent.click(screen.getByRole('button', { name: 'Show more' }))

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { getShareData } from '../api/client'
@@ -17,6 +17,7 @@ import ShareFooter from '../components/share/ShareFooter'
 import ShareAnalytics, { hasAnalytics } from '../components/share/ShareAnalytics'
 import ShareSection from '../components/share/ShareSection'
 import useBreakpoint from '../components/share/useBreakpoint'
+import { changeDays } from '../utils/shareChanges'
 import { ShareLangProvider, ShareLangSwitch, useShareT } from '../components/share/shareLang'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -43,6 +44,9 @@ function SharePage() {
   const [peek, setPeek] = useState(null)
   const [panel, setPanel] = useState(null)
   const [openChanges, setOpenChanges] = useState(() => new Set())
+  // A day read in Analytics that the reader asks Activity for.
+  const [goTo, setGoTo] = useState(null)
+  const gone = useCallback(() => setGoTo(null), [])
   // One side panel at a time: a project (from a summit) or a section (from a door).
   // Whatever opened the side panel gets focus back when it closes; otherwise the
   // keyboard is left on <body>, at the top of the page (WCAG 2.4.3).
@@ -166,6 +170,7 @@ function SharePage() {
     overdue_tasks: 0, overall_progress: 0, total_decisions: 0, accepted_decisions: 0,
   }
   const changes = effectiveData?.changes
+  const listed = useMemo(() => new Set(changeDays(changes).map(d => d.day)), [changes])
   const analytics = effectiveData?.analytics
   const meta = effectiveData?.meta || {}
   const color = identity?.color || 'var(--kt-hit, #f5f6f7)'
@@ -205,6 +210,10 @@ function SharePage() {
   if (isLoading && !effectiveData) return <div className="kt-share-page kt-share-wait" lang={lang} role="status">{t('share.loading')}</div>
 
   const guestNotes = meta.guest_notes_enabled === true
+  const toDay = day => {
+    setGoTo(day)
+    if (stage) setPanel('activity')
+  }
   // Each section's body, once: the scrolling page lays them out one under another, the
   // single screen opens them one at a time in a panel.
   const bodies = {
@@ -214,7 +223,7 @@ function SharePage() {
     },
     analytics: hasAnalytics(analytics) && {
       title: t('share.section.analytics'), blurb: t('share.section.analyticsBlurb'),
-      body: <ShareAnalytics analytics={analytics} bp={bp} />,
+      body: <ShareAnalytics analytics={analytics} bp={bp} listed={listed} onDay={toDay} />,
     },
     decisions: summary.total_decisions > 0 && {
       title: t('share.section.decisions'), count: summary.total_decisions, blurb: t('share.section.decisionsBlurb'),
@@ -222,7 +231,7 @@ function SharePage() {
     },
     activity: changes?.events.length > 0 && {
       title: t('share.section.activity'), blurb: t('share.section.activityBlurb'),
-      body: <ShareChanges changes={changes} projects={projects} token={token} guestNotesEnabled={guestNotes} opened={openChanges} setOpened={setOpenChanges} />,
+      body: <ShareChanges changes={changes} projects={projects} token={token} guestNotesEnabled={guestNotes} opened={openChanges} setOpened={setOpenChanges} goTo={goTo} onGone={gone} />,
     },
   }
   const order = ['decisions', 'graph', 'analytics', 'activity'].filter(k => bodies[k])

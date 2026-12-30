@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { readerDay } from '../../../utils/readerDay'
 import ActivityStrip, { monthLabels, streak, stripWeeks } from '../ActivityStrip'
@@ -133,6 +133,68 @@ describe('ActivityStrip', () => {
     expect(said()).toMatch(/: 0 updates\.$/)
     rerender(<ActivityStrip data={data} width={380} />)
     expect(said()).toMatch(/^3 updates/)
+  })
+
+  describe('the way to a day in Activity', () => {
+    const way = () => screen.queryByRole('button')
+    const went = vi.fn()
+    // Today has rows there, yesterday is not listed.
+    const show = () => render(<ActivityStrip data={[{ date: at(0), count: 2 }, { date: at(1), count: 1 }]} listed={new Set([readerDay(at(0))])} onDay={went} />)
+    const today = { clientX: 699, clientY: 0 }
+    const point = (type, more = {}) => {
+      strip().getBoundingClientRect = () => ({ left: 0, top: 0, width: 700, height: 700 })
+      const row = (new Date(`${at(0)}T00:00:00Z`).getUTCDay() + 6) % 7
+      fireEvent[type](strip(), { ...today, clientY: row * 100 + 50, pointerType: 'mouse', ...more })
+    }
+
+    it('is there once a day is pressed, and not while a mouse passes over it', () => {
+      show()
+      point('pointerMove')
+      expect(said()).toBe(`${dated(0)}: 2 updates.`)
+      expect(way()).toBeNull()
+      point('pointerDown')
+      // On the way to it the mouse crosses other days and leaves the strip.
+      point('pointerMove', { clientX: 300 })
+      fireEvent.pointerLeave(strip(), { pointerType: 'mouse' })
+      expect(said()).toBe(`${dated(0)}: 2 updates.`)
+      fireEvent.pointerDown(way())
+      fireEvent.click(way())
+      expect(went).toHaveBeenCalledWith(readerDay(at(0)))
+    })
+
+    it('keeps the day while the keyboard goes on to it, and lets go beyond it', () => {
+      show()
+      strip().focus()
+      point('pointerDown')
+      fireEvent.blur(strip(), { relatedTarget: way() })
+      expect(said()).toBe(`${dated(0)}: 2 updates.`)
+      fireEvent.blur(way(), { relatedTarget: document.body })
+      expect(said()).toMatch(/^3 updates/)
+      expect(way()).toBeNull()
+    })
+
+    it('gives the keyboard back to the days on Escape', () => {
+      show()
+      point('pointerDown')
+      way().focus()
+      fireEvent.keyDown(way(), { key: 'Escape' })
+      expect(document.activeElement).toBe(strip())
+      expect(said()).toMatch(/^3 updates/)
+    })
+
+    it('says so where the day is not listed, and nothing of a day without updates', () => {
+      show()
+      for (const key of ['Home', 'End', 'ArrowLeft']) fireEvent.keyDown(strip(), { key })
+      expect(screen.queryByText('Not listed in Activity')).toBeNull()
+      const steps = Number(strip().getAttribute('aria-valuemax'))
+      fireEvent.keyDown(strip(), { key: 'End' })
+      point('pointerDown')
+      fireEvent.keyDown(strip(), { key: 'ArrowUp' })
+      expect(Number(strip().getAttribute('aria-valuenow'))).toBe(steps - 2)
+      expect(said()).toBe(`${dated(1)}: 1 update.`)
+      expect(way()).toBeNull()
+      expect(screen.getByText('Not listed in Activity')).toBeTruthy()
+    })
   })
 
   it('draws a day tall enough for a finger on a phone', () => {

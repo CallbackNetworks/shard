@@ -4,6 +4,15 @@
   grid-template-columns: 140px minmax(0, 1fr);
   padding: 18px 0;
   border-top: 1px solid var(--kt-line);
+  /* The page keeps clear of its bar already, and a panel is told of its strip here. */
+  scroll-margin: 8px 0 0;
+}
+[role='dialog'] .changes section {
+  scroll-margin-top: calc(var(--strip) + 16px);
+}
+/* The day a reader came to: near the end of the list it cannot stand at the top. */
+.changes section[data-came] {
+  border-top-color: var(--kt-ink);
 }
 .changes h3 {
   place-self: start;

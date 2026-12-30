@@ -38,12 +38,42 @@
   /* Clear of the days written beside it. */
   outline-offset: 1px;
 }
-.legend {
+.foot {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
   margin-top: 10px;
+}
+/* As the ones in Activity. Its room to be pressed takes none from the page. */
+.foot button {
+  margin: -12px -8px;
+  padding: 12px 8px;
+  border: 0;
+  background: none;
+  color: var(--kt-ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.foot button:focus-visible {
+  outline: 2px solid var(--kt-ink);
+  outline-offset: -6px;
+}
+.foot p {
+  margin: 0;
+  color: var(--kt-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+.legend {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
   color: var(--kt-muted);
   font-size: 13px;
 }
