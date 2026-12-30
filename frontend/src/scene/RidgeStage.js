@@ -155,7 +155,10 @@ export class RidgeStage {
   setCover(cover) {
     if (cover === this.cover) return
     this.cover = cover
-    if (this.ready) this.kick()
+    if (!this.ready) return
+    // Measured beside a panel, the band is as tall as words that were short of room.
+    if (!cover && this.band?.beside) { this.band = null; this.resize() }
+    this.kick()
   }
 
   setLabels(labels) {
@@ -245,7 +248,7 @@ export class RidgeStage {
     if (!el) return 0
     if (this.band?.width !== rect.width || this.band.height !== rect.height) {
       el.style.minHeight = ''
-      this.band = { width: rect.width, height: rect.height, rest: el.offsetHeight, tall: 0 }
+      this.band = { width: rect.width, height: rect.height, rest: el.offsetHeight, tall: 0, beside: !!this.cover }
     }
     this.band.tall = Math.max(this.band.tall, el.offsetHeight)
     el.style.minHeight = `${this.band.tall}px`
@@ -256,10 +259,11 @@ export class RidgeStage {
     return this.band.tall
   }
 
-  // The words need more room than any before them: the mountains go up with the edge.
+  // The words need more room than any before them: the mountains go up with the edge. Not
+  // for words that wrap beside a panel: they have their room back when it closes.
   grow() {
     const { box, band } = this
-    if (this.dead || !this.ready || !box || box.small || box.short || this.mode !== 'range') return
+    if (this.dead || this.cover || !this.ready || !box || box.small || box.short || this.mode !== 'range') return
     const { width, height } = this.host.getBoundingClientRect()
     if (width !== band.width || height !== band.height || this.bandEl.offsetHeight <= band.tall) return
     box.foot = box.h - this.bandHeight(band)

@@ -73,6 +73,29 @@
 .band em {
   color: var(--mut);
 }
+/* Beside an open panel the words wrap in what it leaves of the page, clear of its shadow
+   by as much as the names in the picture are. Where that is no room for a sentence they
+   are not drawn, like a name the panel's edge would cut in two. */
+@media (min-width: 936px) {
+  .beside .statement,
+  .beside .kicker {
+    max-width: calc(100vw - var(--cover) - 96px);
+  }
+  .beside .band h1 {
+    overflow-wrap: anywhere;
+  }
+  /* Lines this short break after a clause and not inside a Chinese word. */
+  .beside .lede {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 935px) {
+  .beside .statement,
+  .beside .kicker {
+    opacity: 0;
+  }
+}
 
 @media (max-width: 768px) {
   .scene {

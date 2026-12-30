@@ -119,6 +119,20 @@ describe('the Structure door', () => {
       expect(screen.queryByRole('dialog')).toBeNull()
     })
 
+    it('tells the words under the mountains how much of the page a panel takes', async () => {
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+        return this.matches('.kt-share-peek') ? { left: 400, right: 1440, width: 1040 } : { left: 0, right: 0, width: 0 }
+      })
+      getShareData.mockResolvedValueOnce(waiting())
+      open()
+      const top = (await screen.findByRole('heading', { name: 'Relay' })).closest('header')
+      expect(top.style.getPropertyValue('--cover')).toBe('')
+      fireEvent.click(door())
+      expect(top.style.getPropertyValue('--cover')).toBe('1040px')
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(top.style.getPropertyValue('--cover')).toBe('')
+    })
+
     it('keeps the keyboard in an open panel and on Ask beside it', async () => {
       // jsdom lays nothing out: every element counts as on screen.
       vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}])

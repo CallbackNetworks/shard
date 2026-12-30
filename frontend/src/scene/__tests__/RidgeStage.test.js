@@ -141,6 +141,31 @@ describe('the band of words under the picture', () => {
     expect(s.edgeFrom).toBe(foot)
     expect(s.span).toBeGreaterThanOrEqual(600)
   })
+
+  it('leaves the mountains where they are for words that wrap beside a panel', () => {
+    const { s, now, band } = banded(282)
+    const { foot } = s.box
+    s.setCover(500)
+    now.words = 379
+    s.grow()
+    expect(s.box.foot).toBe(foot)
+    now.words = 282
+    s.setCover(0)
+    s.grow()
+    expect(s.box.foot).toBe(foot)
+    expect(band.offsetHeight).toBe(282)
+  })
+
+  it('is measured again when a panel closes over a window that changed size meanwhile', () => {
+    const { s, now, band } = banded(282)
+    s.setCover(500)
+    Object.assign(now, { words: 379, width: 1100 })
+    s.bandHeight(now)
+    s.resize = () => s.bandHeight(now)
+    now.words = 282
+    s.setCover(0)
+    expect(band.offsetHeight).toBe(282)
+  })
 })
 
 describe('a frame', () => {
