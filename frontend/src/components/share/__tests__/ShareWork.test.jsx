@@ -29,7 +29,20 @@ describe('ShareWork', () => {
     expect(screen.queryByText('Why it matters')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Moving/ }))
     expect(screen.getByText('Why it matters')).toBeTruthy()
-    expect(screen.getByText('Blocked by: Gate')).toBeTruthy()
+    expect(screen.getByText('Needed first: Gate')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Shipped/ })).toBeNull()
+  })
+
+  it('names only the tasks the link names, and says the time in words', () => {
+    const tasks = [
+      { id: 'd', title: 'Elsewhere', status: 'todo', blocking: [{ id: 'x', title: null }] },
+      { id: 'e', title: 'Timed', status: 'todo', blocking: [{ id: 'x', title: null }, { id: 'y', title: 'Next' }], time_spent: 130, time_estimate: 90 },
+    ]
+    render(<ShareWork project={{ ...project, tasks }} token="t" />)
+    expect(screen.queryByRole('button', { name: /Elsewhere/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Timed/ }))
+    expect(screen.getByText('Needed for: Next')).toBeTruthy()
+    expect(screen.getByText('2h 10m spent')).toBeTruthy()
+    expect(screen.getByText('1h 30m estimated')).toBeTruthy()
   })
 })

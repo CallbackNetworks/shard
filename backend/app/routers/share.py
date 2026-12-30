@@ -223,8 +223,9 @@ def _serialize_project(p: graph.ProjectView, db: Session, include_notes: bool):
         subtask_details = [
             {"id": s.id, "title": s.title, "status": s.status, "priority": s.priority} for s in t_subtasks
         ]
-        blocked_by = [{"id": bid, "title": task_map.get(bid, "Unknown")} for bid in blocked_by_map.get(t.id, [])]
-        blocking = [{"id": bid, "title": task_map.get(bid, "Unknown")} for bid in blocking_map.get(t.id, [])]
+        # A task that is not in this project has no title here, and the page leaves it out.
+        blocked_by = [{"id": bid, "title": task_map.get(bid)} for bid in blocked_by_map.get(t.id, [])]
+        blocking = [{"id": bid, "title": task_map.get(bid)} for bid in blocking_map.get(t.id, [])]
         task_list.append(
             {
                 "id": t.id,

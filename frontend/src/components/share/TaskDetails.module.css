@@ -11,6 +11,12 @@
 .details .quiet {
   color: var(--kt-muted);
 }
+/* A line ends between two of them and not inside one. */
+.details .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
 .details ul {
   margin: 10px 0;
   padding: 0;

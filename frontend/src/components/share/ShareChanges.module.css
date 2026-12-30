@@ -62,6 +62,8 @@
 }
 button.row {
   scroll-margin: 72px 0;
+  /* A button has its own, which sets the letters a pixel lower. */
+  text-rendering: inherit;
   cursor: pointer;
 }
 /* A row with more to read is told from one without before it is pointed at. */
@@ -75,9 +77,13 @@ button.row:hover span,
 button.row[aria-expanded='true'] span {
   text-decoration-color: var(--kt-ink);
 }
-/* What a row opens to: the next row, or the end of the day, brings room of its own. */
+/* What a row opens to: clear of the outline of the row above, and at the end of a day no
+   further from the line than a shut row. */
 button.row + div {
-  padding: 2px 0 14px;
+  padding: 6px 0 14px;
+}
+.group:last-child li:last-child > button.row + div {
+  padding-bottom: var(--pad);
 }
 button.row + div > p:last-child {
   margin-bottom: 0;
