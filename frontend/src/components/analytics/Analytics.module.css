@@ -49,6 +49,9 @@
 .clause {
   display: inline-block;
 }
+.whole {
+  white-space: nowrap;
+}
 .desk h1:focus {
   outline: none;
 }

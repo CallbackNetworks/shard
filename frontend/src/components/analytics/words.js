@@ -4,7 +4,7 @@
 import { ageOf, hoursOf } from '../../utils/workHistory'
 
 // Chinese may break between any two characters: these are read as one.
-const JOINED = /(個月|小時)(以[上內])?|個專案/g
+const JOINED = /(個月|小時)(以[上內])?|個專案|未完成|還有|做完|大約|放得比這更久/g
 /**
  * A sentence that breaks between its numbers and never inside one: "5 months", "15% longer"
  * and "37h 45m" stay on a line, with the word before them.
@@ -13,6 +13,16 @@ export const kept = said => said
   .replace(/(\p{L}) (?=\d)/gu, '$1\u00a0')
   .replace(/(\d[hm%]?) (?=\p{L})/gu, '$1\u00a0')
   .replace(JOINED, unit => [...unit].join('\u2060'))
+/**
+ * Chinese has no spaces to break at, so a line ends where a clause does. Each clause of a
+ * sentence, and whether it is short enough to stay whole on the narrowest phone.
+ */
+export const clausesOf = said => kept(said).split(/(?<=[，。：])/).map(text => {
+  const han = text.match(/[\p{Script=Han}，。：]/gu)?.length || 0
+  return { text, whole: han > 0 && han + (text.length - han) * 0.55 <= 13 }
+})
+/** The same sentence as plain text that breaks at the same places. */
+export const plainly = said => clausesOf(said).map(({ text, whole }) => (whole ? text.replace(/(\p{Script=Han})(?=\p{Script=Han})/gu, '$1\u2060') : text)).join('')
 
 const said = ({ unit, count }, t) => t(`analytics.span.${unit}`, { count })
 export const span = (days, t) => said(ageOf(days), t)

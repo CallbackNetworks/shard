@@ -15,7 +15,7 @@ import { Plan, Projects } from '../components/analytics/Beside'
 import Guess from '../components/analytics/Guess'
 import Pile from '../components/analytics/Pile'
 import Time from '../components/analytics/Time'
-import { ageSaid, guessWords, kept, pileWords, soFar, span, timeWords, weekSaid } from '../components/analytics/words'
+import { ageSaid, clausesOf, guessWords, kept, pileWords, plainly, soFar, span, timeWords, weekSaid } from '../components/analytics/words'
 import b from '../components/bulletin/Bulletin.module.css'
 import s from '../components/analytics/Analytics.module.css'
 
@@ -53,6 +53,12 @@ function useRoom() {
 
 /** A headline whose clauses stay whole: a line ends at a Chinese comma, not inside a word. */
 const clauses = title => (title.includes('\uff0c') ? <span>{title.split(/(?<=\uff0c)/).map(part => <span key={part} className={s.clause}>{part}</span>)}</span> : title)
+
+/** The line under it: a short clause is not broken, a long one is broken like any text. */
+const inClauses = said => {
+  const parts = clausesOf(said)
+  return parts.some(p => p.whole) ? parts.map((p, i) => <span key={i} className={p.whole ? s.whole : undefined}>{p.text}</span>) : kept(said)
+}
 
 /**
  * Analytics (ADR-0184): is work piling up, how long does it take, are the estimates right.
@@ -123,15 +129,15 @@ export default function Analytics({ onNewTask }) {
     time: () => timeWords(time, { t }),
     guess: () => guessWords(guess, { t, name }),
   }[view]()
-  const words = say && { ...say, title: kept(say.title), line: kept(say.line) }
+  const words = say && { ...say, title: kept(say.title) }
   // Reading the curve changes the line under the headline, never the headline, and the line
   // keeps room for the longest of them: a picture that moves under the pointer cannot be read.
   const readings = useMemo(() => {
-    if (view === 'pile') return pile?.weeks.map(week => kept(weekSaid(week, t, lang))) || []
-    return view === 'time' && time?.curve ? ageStops(time.curve).map(point => kept(ageSaid(point, t))) : []
+    if (view === 'pile') return pile?.weeks.map(week => weekSaid(week, t, lang)) || []
+    return view === 'time' && time?.curve ? ageStops(time.curve).map(point => ageSaid(point, t)) : []
   }, [view, pile, time, t, lang])
-  const line = !drawn || !readings.length ? words?.line : (
-    <span className={s.hold} data-rest={words.line} data-read={readings.reduce((a, c) => (c.length > a.length ? c : a), '')}><span>{at == null ? words.line : readings[at]}</span></span>
+  const line = !drawn || !readings.length ? words && inClauses(words.line) : (
+    <span className={s.hold} data-rest={plainly(words.line)} data-read={plainly(readings.reduce((a, c) => (c.length > a.length ? c : a), ''))}><span>{inClauses(at == null ? words.line : readings[at])}</span></span>
   )
   const live = data?.projects.some(p => p.id === data.project?.id)
   const tasks = only => (!data.project ? `/?tab=tasks&only=${only}` : live ? `/?tab=tasks&only=${only}&project=${data.project.id}` : nodeHref({ id: data.project.id, type: 'project' }))
