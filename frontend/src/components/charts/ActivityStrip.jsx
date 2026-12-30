@@ -129,13 +129,15 @@ export default function ActivityStrip({ data = [], width: given = 720, listed, o
   const now = held ? dayRead(held) : readout
   const around = useRef(null)
   const [kept, setKept] = useState(false)
+  // The day under the mouse, which need not be the one that is kept.
+  const [over, setOver] = useState(null)
+  const find = (across, down) => {
+    const inside = (v, of) => Math.min(of - 1, Math.max(0, Math.floor(v * of)))
+    return Math.min(last, inside(across, model.weeks) * 7 + inside(down, 7))
+  }
   const slide = useSlide({
     around, onKept: setKept,
-    at, steps: last + 1, rows: 7, onAt: i => setRead(i == null ? null : model.first + i), name: t('share.analytics.activity'), words: now,
-    find: (across, down) => {
-      const inside = (v, of) => Math.min(of - 1, Math.max(0, Math.floor(v * of)))
-      return Math.min(last, inside(across, model.weeks) * 7 + inside(down, 7))
-    },
+    at, steps: last + 1, rows: 7, onAt: i => setRead(i == null ? null : model.first + i), name: t('share.analytics.activity'), words: now, find,
   })
   const frame = (c, held) => <rect className={held ? s.held : s.today} x={x(c.w) - 1.5} y={y(c.r) - 1.5} width={cell + 3} height={tall + 3} />
 
@@ -157,7 +159,14 @@ export default function ActivityStrip({ data = [], width: given = 720, listed, o
           {frame(model.cells[last])}
           {held && frame(held, true)}
         </svg>
-        <div className={s.slide} style={{ left, top, cursor: leads ? 'pointer' : undefined }} {...slide} />
+        <div
+          className={s.slide} style={{ left, top, cursor: listed?.has(over) ? 'pointer' : undefined }} {...slide}
+          onPointerMove={e => {
+            slide.onPointerMove(e)
+            const box = e.currentTarget.getBoundingClientRect()
+            if (box.width) setOver(model.first + find((e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height))
+          }}
+        />
       </div>
       <div className={s.foot}>
         {kept && leads && (

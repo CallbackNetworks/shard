@@ -1650,7 +1650,7 @@
   "share.chart.streak": "{{n}} days in a row",
   "share.chart.last30": "{{n}} in the last 30 days",
   "share.chart.seeDay": "See this day in Activity",
-  "share.chart.unlisted": "Activity goes back to {{date}}",
+  "share.chart.unlisted": "Activity starts {{date}}",
   "share.chart.less": "Less",
   "share.chart.more": "More",
   "share.chart.mon": "Mon",

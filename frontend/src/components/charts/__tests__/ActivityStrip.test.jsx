@@ -153,8 +153,10 @@ describe('ActivityStrip', () => {
       expect(said()).toBe(`${dated(0)}: 2 updates.`)
       expect(way()).toBeNull()
       point('pointerDown')
+      expect(strip().style.cursor).toBe('pointer')
       // On the way to it the mouse crosses other days and leaves the strip.
       point('pointerMove', { clientX: 300 })
+      expect(strip().style.cursor).toBe('')
       fireEvent.pointerLeave(strip(), { pointerType: 'mouse' })
       expect(said()).toBe(`${dated(0)}: 2 updates.`)
       fireEvent.pointerDown(way())
@@ -185,7 +187,7 @@ describe('ActivityStrip', () => {
     it('says so where the day is not listed, and nothing of a day without updates', () => {
       show()
       for (const key of ['Home', 'End', 'ArrowLeft']) fireEvent.keyDown(strip(), { key })
-      expect(screen.queryByText(/^Activity goes back to/)).toBeNull()
+      expect(screen.queryByText(/^Activity starts/)).toBeNull()
       const steps = Number(strip().getAttribute('aria-valuemax'))
       fireEvent.keyDown(strip(), { key: 'End' })
       point('pointerDown')
@@ -193,7 +195,7 @@ describe('ActivityStrip', () => {
       expect(Number(strip().getAttribute('aria-valuenow'))).toBe(steps - 2)
       expect(said()).toBe(`${dated(1)}: 1 update.`)
       expect(way()).toBeNull()
-      expect(screen.getByText(`Activity goes back to ${dated(0)}`)).toBeTruthy()
+      expect(screen.getByText(`Activity starts ${dated(0)}`)).toBeTruthy()
     })
   })
 
