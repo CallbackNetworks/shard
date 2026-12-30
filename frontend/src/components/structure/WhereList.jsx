@@ -6,27 +6,31 @@ import s from './Structure.module.css'
 const f2 = n => +n.toFixed(2)
 const tone = task => (task.late != null ? 'var(--late)' : task.failed ? 'var(--fail-ink)' : 'var(--ink)')
 
-/** The most lines there are side by side, and for how many rows. */
-function crowd(rows) {
-  const most = new Map()
-  for (const { path, tasks } of rows) if (path.length && tasks.length) { const was = most.get(path[0]) || [0, 0]; most.set(path[0], [was[0] + tasks.length, was[1] + 1]) }
-  return [...most.values()].reduce((a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1])], [8, 1])
+/** How many lines each row sends into the bundle it belongs to, one list for each bundle. */
+function bundles(rows) {
+  const all = new Map()
+  for (const { path, tasks } of rows) if (path.length && tasks.length) all.set(path[0], [...(all.get(path[0]) || []), tasks.length])
+  return [...all.values()]
 }
 
 /**
- * How far apart the lines run, in whole pixels of the screen (`px` of ours each): a line
- * between two of them is drawn as both, and a bundle of those has no gaps left in it. Where
- * a pixel and a gap for every line is too much, only the rows' own lines are kept apart.
+ * How far apart the lines run, in whole pixels of the screen: a line between two of them is
+ * drawn as both, and a bundle of those has no gaps left in it. Where a pixel and a gap for
+ * every line is too much, a row's lines share a band (`share` of a pixel for each line) and
+ * only the bands are kept apart.
  */
-function weave([lines, groups], room, px) {
-  const each = Math.min(4, room / lines)
-  if (each >= 2 * px - 1e-6) return { pitch: Math.floor(each / px + 1e-6) * px, apart: 0 }
-  const close = Math.min(px, room / (lines + groups))
-  return { pitch: close, apart: close }
+function weave(all, room) {
+  const most = Math.max(8, ...all.map(ns => ns.reduce((a, b) => a + b, 0)))
+  if (room >= most * 2) return { pitch: Math.floor(room / most), share: 0, apart: 0, fit: 1 }
+  const wide = (share, apart) => Math.max(...all.map(ns => ns.reduce((sum, n) => sum + Math.max(1, Math.floor(n * share)) + apart, 0)))
+  for (const apart of [1, 0]) for (let share = 1; share > 0.02; share -= 0.02) if (wide(share, apart) <= room) return { pitch: 1, share, apart, fit: 1 }
+  // More rows than there are pixels: some of them share one.
+  return { pitch: 1, share: 0.01, apart: 0, fit: room / Math.max(...all.map(ns => ns.length)) }
 }
 
 /** How the lines leave the bundle at the side, one group of them for each row. */
-function loom(rows, at, gutter, px, { pitch, apart }) {
+function loom(rows, at, gutter, px, { pitch: apiece, share, apart, fit }) {
+  const pitch = Math.min(apiece, Math.floor(4 / px)) * px
   const thick = Math.max(px, Math.round(Math.min(1.1, pitch * 0.45) / px) * px)
   // The middle of a line of this thickness, so that both its sides are on the edge of a pixel.
   const on = (n, wide) => Math.round((n - wide / 2) / px) * px + wide / 2
@@ -34,16 +38,18 @@ function loom(rows, at, gutter, px, { pitch, apart }) {
   for (const row of rows) {
     const mid = at.rows.get(row.key), top = row.path.length ? at.stops.get(row.path[0]) : null, tip = gutter - 12, n = row.tasks.length
     if (mid == null || !n) continue
-    const before = used.get(row.path[0]) || 0, room = Math.min(Math.max(pitch, 2), 28 / n), step = room < px ? room : Math.floor(room / px + 1e-6) * px
+    const before = used.get(row.path[0]) || 0, band = share ? Math.max(1, Math.floor(n * share)) : n, room = Math.min(Math.max(pitch, 2), 28 / n), step = room < px ? room : Math.floor(room / px + 1e-6) * px
     const bold = Math.max(px, Math.min(Math.round(1.5 / px) * px, step - px))
-    const first = on(mid - (n - 1) / 2 * step, bold), side = on(gutter - 22, thick) - before
+    const first = on(mid - (n - 1) / 2 * step, bold), side = on(gutter - 22, thick) - Math.floor(before * fit) * px
     const paths = row.tasks.map((task, k) => {
-      const y = first + k * step, x = side - k * pitch
-      const d = top == null ? `M${gutter - 42} ${f2(y)}H${tip}` : `M${f2(x)} ${f2(top)}V${f2(y - 12)}C${f2(x)} ${f2(y - 3)} ${f2(x + 4)} ${f2(y)} ${f2(Math.min(tip - 5, x + 12))} ${f2(y)}H${tip}`
-      return { d, end: `M${tip - 7} ${f2(y)}H${tip}`, tone: tone(task) }
+      const y = first + (step < px ? Math.floor(k * step / px) * px : k * step), x = side - (share ? Math.floor(k * band / n) * px : k * pitch)
+      const d = top == null ? `M${gutter - 42} ${f2(y)}H${tip}` : `M${f2(x)} ${f2(y - 12)}C${f2(x)} ${f2(y - 3)} ${f2(x + 4)} ${f2(y)} ${f2(Math.min(tip - 5, x + 12))} ${f2(y)}H${tip}`
+      return { x, y, d, stem: top == null ? '' : `M${f2(x)} ${f2(top)}V${f2(y - 12)}`, end: `M${tip - 7} ${f2(y)}H${tip}`, tone: tone(task) }
     })
-    if (top != null) used.set(row.path[0], before + n * pitch + apart)
-    strands.push({ row, bold, d: paths.map(p => p.d).join(''), ends: ['var(--ink)', 'var(--fail-ink)', 'var(--late)'].map(color => ({ color, d: paths.filter(p => p.tone === color).map(p => p.end).join('') })).filter(x => x.d) })
+    if (top != null) used.set(row.path[0], before + (share ? band + apart : n * pitch / px))
+    // Lines on the same pixels are drawn once: twice, they would stand out from the rest.
+    const once = (some, way) => some.filter((p, k) => p[way] !== some[k + 1]?.[way])
+    strands.push({ row, bold, tight: step < 2 * px - 1e-6, stem: once(paths, 'x').map(p => p.stem).join(''), d: once(paths, 'y').map(p => p.d).join(''), ends: ['var(--ink)', 'var(--fail-ink)', 'var(--late)'].map(color => ({ color, d: once(paths.filter(p => p.tone === color), 'y').map(p => p.end).join('') })).filter(x => x.d) })
   }
   return { strands, thick }
 }
@@ -58,11 +64,11 @@ export default function WhereList({ rows, work, lit, chosen, copy, unit = false,
   const { t } = useTranslation()
   const list = useRef(null)
   const [at, setAt] = useState({ rows: new Map(), stops: new Map(), width: 0, px: 1 })
-  const most = useMemo(() => crowd(rows), [rows])
+  const all = useMemo(() => bundles(rows), [rows])
   // More than its usual room only where that gives every line a pixel and a gap.
-  const sharp = most[0] * 2 * at.px + 26
+  const sharp = Math.max(8, ...all.map(ns => ns.reduce((a, b) => a + b, 0))) * 2 * at.px + 26
   const gutter = Math.max(Math.min(92, Math.max(40, work.total * 2 + 26)), sharp <= at.width * 0.31 ? Math.ceil(sharp) : 0)
-  const run = useMemo(() => weave(most, gutter - 26, at.px), [most, gutter, at.px])
+  const run = useMemo(() => weave(all, Math.floor((gutter - 26) / at.px + 1e-6)), [all, gutter, at.px])
   useLayoutEffect(() => {
     const el = list.current
     const read = () => {
@@ -79,13 +85,16 @@ export default function WhereList({ rows, work, lit, chosen, copy, unit = false,
     return () => watch.disconnect()
   }, [rows, gutter])
   const { strands, thick } = useMemo(() => loom(rows, at, gutter, at.px, run), [rows, at, gutter, run])
+  // Side by side with no gap they are a surface, and a surface is quieter than a line.
+  const ink = (row, solid) => (!solid ? '.4' : lit?.way(row, row.path) ? '.28' : '.15')
   const dim = on => (lit && !on ? s.dim : '')
   return (
     <div className={s.map} ref={list} style={{ '--gut': `${gutter}px` }} data-tour="structure-map">
       <svg aria-hidden="true">
-        {strands.map(({ row, d, ends, bold }) => (
+        {strands.map(({ row, stem, d, ends, bold, tight }) => (
           <g key={row.key} className={dim(lit?.way(row, row.path))}>
-            <path d={d} stroke="var(--sc-top, #fff)" strokeOpacity={run.apart ? '.24' : '.45'} strokeWidth={f2(thick)} />
+            {stem && <path d={stem} stroke="var(--sc-top, #fff)" strokeOpacity={ink(row, run.share)} strokeWidth={f2(thick)} />}
+            <path d={d} stroke="var(--sc-top, #fff)" strokeOpacity={tight ? ink(row, true) : run.share ? '.3' : '.4'} strokeWidth={f2(thick)} />
             {ends.map(end => <path key={end.color} d={end.d} stroke={end.color} strokeWidth={f2(bold)} />)}
           </g>
         ))}

@@ -72,6 +72,19 @@ describe('ShareStructure', () => {
     expect(lines.slice(1).every((x, i) => x - lines[i] >= 2)).toBe(true)
   })
 
+  it('gives each project one band with a gap beside it where its lines do not fit, and brings out the one that is held', () => {
+    const many = n => Array.from({ length: n }, (_, i) => task(`${n}-${i}`, `T${i}`))
+    const { container } = show(person([project('p1', 'Billing', many(90)), project('p2', 'Reports', many(60))]))
+    const stems = () => [...container.querySelectorAll('[data-tour="structure-map"] svg g > path:first-child')]
+    const bands = stems().map(p => [...p.getAttribute('d').matchAll(/M([\d.]+) [\d.]+V/g)].map(m => +m[1]).sort((a, b) => a - b))
+    // Every pixel of a band is drawn once: one drawn twice stands out as a stripe.
+    for (const xs of bands) expect(xs.slice(1).every((x, i) => x - xs[i] === 1)).toBe(true)
+    expect(bands[0][0] - bands[1].at(-1)).toBe(2)
+    expect(stems().every(p => p.getAttribute('stroke-opacity') === '.15')).toBe(true)
+    fireEvent.click(container.querySelector('[data-id="p2"]'))
+    expect(stems().map(p => p.getAttribute('stroke-opacity')).sort()).toEqual(['.15', '.28'])
+  })
+
   it('leaves the orange out of the words when nothing is late', () => {
     show(person([project('p1', 'Billing', [task('t1', 'A')]), project('p2', 'Reports', [task('t4', 'B')])]))
     expect(screen.getByText('Each line is one unfinished task.')).toBeTruthy()
