@@ -34,7 +34,8 @@ other does not.
   commented on where the page shows comments. A new title or date is not one.
 - The fold used to be the page's (`utils/shareChanges.js`), after the server had cut the list
   at 80 changes: one restless task could use them all up. It is now done before the cut.
-- When the list was cut, its end says "Earlier changes are not listed."
+- When the list was cut, its end says "Earlier changes are not listed." (Since ADR-0201 it
+  fetches them.)
 
 ### 2. The server counts in the reader's days
 The page sends the name of its time zone (`?tz=Asia/Taipei`) and each change comes back with
@@ -83,8 +84,8 @@ to about 480 wide with every section there, Chinese below about 310.
   is one that came in and one finished here, and stands only under Done there.
 - A day in the strip leads to its rows in Activity. A day that is pressed, or reached with the
   keyboard, stays read and offers "See this day in Activity" under the strip; a mouse passing
-  over reads and offers nothing, or the button would go as the mouse went for it. Activity
-  lists the newest 80, so an older day says how far it goes back.
+  over reads and offers nothing, or the button would go as the mouse went for it. A day
+  older than the list is fetched first (ADR-0201).
 - At 400% zoom a picture and its sentence are taller than the room there is, and the sentence
   used to go under the bar. While a place is read off a picture (`data-reading`) its sentence
   stays in sight under the bar, or under the strip of the side panel.

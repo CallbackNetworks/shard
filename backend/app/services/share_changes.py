@@ -9,7 +9,7 @@ comment — and hands over a task, what happened to it and when. The words are t
 """
 
 from collections import Counter
-from datetime import UTC, datetime, timedelta, tzinfo
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import NamedTuple
 
 from sqlalchemy.orm import Session
@@ -19,7 +19,8 @@ from app.services import graph
 from app.services.bulletin import new_status
 from app.services.goal_outlook import closed_at
 
-# Weeks of news for most links. The share assistant reads this as text too, so not a log.
+# Weeks of news for most links, and as much again each time a reader asks for earlier. The
+# share assistant reads the first of it as text too, so not a log.
 MOST = 80
 
 _STATUS_ACTIONS = ("task.status_changed", "task.done", "task.failed")
@@ -94,13 +95,24 @@ def read(db: Session, project_ids: list[str], *, comments: bool, zone: tzinfo) -
     return news
 
 
-def newest(news: list[News]) -> dict:
-    """What Activity lists: ``{"events": [...], "cut": bool}``."""
+def newest(news: list[News], back_to: date | None = None) -> dict:
+    """What Activity lists: ``{"events": [...], "cut": bool, "split": bool}``. ``cut`` says
+    there is more, and ``split`` that the last day listed is not all of that day.
+
+    ``back_to`` is a day the reader asked for: the list then goes back through it and as many
+    again after it, and ends where a day does."""
+    end = MOST
+    if back_to:
+        day = back_to.isoformat()
+        end += sum(n.day >= day for n in news)
+        while end < len(news) and news[end].day == news[end - 1].day:
+            end += 1
+    cut = end < len(news)
     events = [
         {"at": n.at.isoformat(), "day": n.day, "kind": n.kind, "id": n.id, "title": n.title, "project_id": n.project_id}
-        for n in news[:MOST]
+        for n in news[:end]
     ]
-    return {"events": events, "cut": len(news) > MOST}
+    return {"events": events, "cut": cut, "split": cut and news[end].day == news[end - 1].day}
 
 
 def per_day(news: list[News], zone: tzinfo, *, days: int) -> Counter[tuple[str, str]]:

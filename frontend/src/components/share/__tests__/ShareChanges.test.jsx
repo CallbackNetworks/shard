@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { readerDay } from '../../../utils/readerDay'
 import List from '../ShareChanges'
 
@@ -15,7 +15,7 @@ const on = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.get
 const event = (ago, kind, title, project_id = 'p1') => ({ day: on(ago), kind, id: `${ago}-${title}`, title, project_id })
 const many = (ago, n, kind = 'created') => Array.from({ length: n }, (_, i) => event(ago, kind, `Task ${ago}-${i}`))
 const one = [{ id: 'p1', name: 'Relay' }], two = [...one, { id: 'p2', name: 'Beacon' }]
-const show = (events, { cut = false, projects = one } = {}) => render(<ShareChanges changes={{ events, cut }} projects={projects} />)
+const show = (events, { cut = false, projects = one } = {}) => render(<ShareChanges changes={{ events, cut, split: cut }} projects={projects} />)
 
 describe('ShareChanges', () => {
   it('says what became of which task, by day', () => {
@@ -77,16 +77,56 @@ describe('ShareChanges', () => {
     expect(days()).toHaveLength(3)
   })
 
-  it('says that there is more only at the end of a list that was cut', () => {
-    const news = [1, 2, 3, 4, 5].flatMap(d => many(d, 4)), more = 'Earlier changes are not listed.'
-    const { unmount } = show(news, { cut: true })
-    expect(screen.queryByText(more)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Show earlier' }))
-    expect(screen.getByText(more)).toBeTruthy()
-    unmount()
-    show(news)
-    fireEvent.click(screen.getByRole('button', { name: 'Show earlier' }))
-    expect(screen.queryByText(more)).toBeNull()
+  describe('at the end of a list that was cut', () => {
+    const near = [1, 2, 3].flatMap(d => many(d, 4)), far = [4, 5, 6, 7].flatMap(d => many(d, 4))
+    const days = () => screen.getAllByRole('heading', { level: 3 })
+    const more = () => screen.getByRole('button', { name: 'Show earlier' })
+    const brings = (told, got) => {
+      const onEarlier = vi.fn(got)
+      render(<ShareChanges changes={{ events: told, cut: true, split: false }} projects={one} onEarlier={onEarlier} />)
+      return onEarlier
+    }
+
+    it('fetches what came before and puts the reader at the first day of it', async () => {
+      const onEarlier = brings(near, async () => ({ events: [event(0, 'done', 'Since then'), ...near, ...far], cut: false, split: false }))
+      expect(days()).toHaveLength(3)
+      await act(async () => fireEvent.click(more()))
+      expect(onEarlier).toHaveBeenCalledWith(on(3))
+      expect(days()).toHaveLength(6)
+      expect(document.activeElement).toBe(days()[3])
+      // What came in since is not put above somebody going down.
+      expect(screen.queryByText('Since then')).toBeNull()
+      fireEvent.click(more())
+      expect(days()).toHaveLength(7)
+      expect(onEarlier).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('button', { name: 'Show less' })).toBeTruthy()
+    })
+
+    it('stays with the last day where the rest of it was all there was', async () => {
+      render(<ShareChanges changes={{ events: many(0, 8), cut: true, split: true }} projects={one} onEarlier={async () => ({ events: many(0, 12), cut: false, split: false })} />)
+      expect(screen.getByRole('button', { name: 'Show more' })).toBeTruthy()
+      await act(async () => fireEvent.click(more()))
+      expect(screen.getByRole('button', { name: '7 more' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Show earlier' })).toBeNull()
+      expect(document.activeElement).toBe(days()[0])
+    })
+
+    it('says that it waits, asks once, and offers to try again', async () => {
+      vi.useFakeTimers()
+      let fail
+      const onEarlier = brings(near, () => new Promise((_, no) => { fail = no }))
+      fireEvent.click(more())
+      fireEvent.click(more())
+      expect(onEarlier).toHaveBeenCalledTimes(1)
+      await act(async () => vi.advanceTimersByTime(400))
+      expect(screen.getByRole('button', { name: 'Loading…' })).toBeTruthy()
+      await act(async () => fail(new Error('offline')))
+      vi.useRealTimers()
+      expect(screen.getByRole('status').textContent).toBe('Not loaded. Try again')
+      expect(days()).toHaveLength(3)
+      fireEvent.click(screen.getByRole('button', { name: 'Not loaded. Try again' }))
+      expect(onEarlier).toHaveBeenCalledTimes(2)
+    })
   })
 })
 

@@ -46,7 +46,8 @@ of a kind and then a number, and about a screen of days at a time. There is no p
 it was busy is the strip of days in Analytics.
 
 A list that was cut short ends in the middle of a day. That day is left out when the days
-after it fill a screen. Otherwise it stays, and its button gives no number.
+after it fill a screen. Otherwise it stays, and its button gives no number. What
+is before the cut is fetched when it is asked for (ADR-0201).
 
 ### 2. Sprints say how they stand
 The server sends facts, not days: `analytics.sprints` is what the sprint took on and when each

@@ -131,6 +131,74 @@ def test_says_when_the_list_was_cut_short(db, sample_project, monkeypatch):
     assert [e["title"] for e in found["events"]] == ["T0", "T1", "T2"]
 
 
+def test_says_when_the_last_day_listed_is_not_all_of_it(db, sample_project, monkeypatch):
+    monkeypatch.setattr(share_changes, "MOST", 2)
+    for i, days_ago in enumerate((1, 2, 3, 3, 3, 9)):
+        _task(db, sample_project, f"T{i}", days_ago=days_ago)
+    news = _read(db, sample_project)
+
+    def listed(*back_to):
+        found = share_changes.newest(news, *back_to)
+        return len(found["events"]), found["cut"], found["split"]
+
+    assert listed() == (2, True, False)
+    monkeypatch.setattr(share_changes, "MOST", 3)
+    assert listed() == (3, True, True)
+    # Asked for a day: back through it, as many again after it, and never part of a day.
+    monkeypatch.setattr(share_changes, "MOST", 1)
+    day = (NOW - timedelta(days=2)).date()
+    assert listed(day) == (5, True, False)
+    assert listed(day - timedelta(days=1)) == (6, False, False)
+    assert listed(day - timedelta(days=4000)) == (6, False, False)
+
+
+def test_a_reader_can_ask_for_what_came_before(client, db, sample_project, monkeypatch):
+    monkeypatch.setattr(share_changes, "MOST", 1)
+    for i in range(4):
+        _task(db, sample_project, f"T{i}", days_ago=i * 3)
+    commented = _task(db, sample_project, "Said", days_ago=20)
+    db.add(Comment(task_id=commented.id, body="Hello", author="Ada", created_at=NOW - timedelta(days=10)))
+    db.commit()
+    link = f"/share/node/{sample_project.share_token}"
+    assert [e["title"] for e in client.get(link).json()["changes"]["events"]] == ["T0"]
+    day = (NOW - timedelta(days=3)).date().isoformat()
+    page = client.get(f"{link}/changes", params={"back_to": day}).json()
+    assert [e["title"] for e in page["events"]] == ["T0", "T1", "T2"]
+    assert (page["cut"], page["split"]) == (True, False)
+    every = client.get(f"{link}/changes", params={"back_to": "2001-01-01"}).json()
+    # What the page does not show is not listed here either.
+    assert [e["title"] for e in every["events"]] == ["T0", "T1", "T2", "T3", "Said"]
+    assert {e["kind"] for e in every["events"]} == {"created"}
+    assert client.get(f"{link}/changes", params={"back_to": "yesterday"}).status_code == 422
+
+
+def test_what_came_before_is_behind_the_same_gates(client, db, sample_project):
+    _task(db, sample_project, "A")
+    db.commit()
+    link, ask = f"/share/node/{sample_project.share_token}", {"back_to": "2001-01-01"}
+    owner = f"/api/nodes/{sample_project.id}/share"
+    assert client.get("/share/node/nobody/changes", params=ask).status_code == 404
+    assert client.post(f"{owner}/set-pin", json={"pin": "4321"}).status_code == 200
+    assert client.get(f"{link}/changes", params=ask).status_code == 403
+    assert client.post(f"{link}/verify", json={"pin": "4321"}).status_code == 200
+    assert len(client.get(f"{link}/changes", params=ask).json()["events"]) == 1
+    gone = (NOW - timedelta(days=1)).isoformat()
+    assert client.post(f"{owner}/set-expiry", json={"expires_at": gone}).status_code == 200
+    assert client.get(f"{link}/changes", params=ask).status_code == 410
+
+
+def test_what_came_before_follows_every_project_of_an_identity(client, db, sample_identity):
+    for name, status in (("One", "active"), ("Two", "active"), ("Put away", "archived")):
+        project = make_project(db, name=name, status=status)
+        graph.add_edge(db, sample_identity.id, project.id, "owns")
+        _task(db, project, f"In {name}")
+    db.commit()
+    link = f"/share/node/{sample_identity.share_token}"
+    page = client.get(link).json()["changes"]
+    assert sorted(e["title"] for e in page["events"]) == ["In One", "In Two"]
+    assert client.get(f"{link}/changes", params={"back_to": "2001-01-01"}).json() == page
+
+
 @pytest.mark.parametrize(
     ("moves", "told"),
     [

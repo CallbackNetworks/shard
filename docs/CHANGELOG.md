@@ -17,6 +17,9 @@ which `docker compose up -d --build` on its own does not — see
 ### Changed
 - **From a day in "Updates by day" to its work.** On a share page, press a day in the strip,
   or reach it with the arrow keys, and "See this day in Activity" goes to what was updated.
+- **Activity on a share page goes back further** (ADR-0201). "Show earlier" fetches what was
+  updated before the newest 80, and every day with updates in "Updates by day" leads to its
+  tasks.
 - **The mountains stand on a plain** (ADR-0200), on the Overview and on a share page. The
   lines that draw a mountain run on across the flat ground, fainter, and fade out at the
   edges.

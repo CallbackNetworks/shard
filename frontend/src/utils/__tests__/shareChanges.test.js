@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { changeDays, cutTo, daysFor } from '../shareChanges'
+import { changeDays, cutTo, daysFor, goOn } from '../shareChanges'
 
 const event = (day, kind, id) => ({ day: `2026-06-0${day}`, kind, id, title: id, project_id: 'p' })
 const date = d => new Date(d.day * 86400000).getUTCDate()
@@ -18,13 +18,13 @@ describe('changeDays', () => {
 
   it('leaves out the day the list was cut in, where the days after it fill a screen', () => {
     const events = [...many(9, 6, 'done'), ...many(8, 6), ...many(7, 3)]
-    expect(changeDays({ events, cut: true }).map(date)).toEqual([9, 8])
-    expect(changeDays({ events, cut: false })).toHaveLength(3)
+    expect(changeDays({ events, cut: true, split: true }).map(date)).toEqual([9, 8])
+    expect(changeDays({ events, cut: true, split: false })).toHaveLength(3)
   })
 
   it('keeps that day, marked, where there is little else to read', () => {
-    expect(changeDays({ events: [...many(9, 1), ...many(8, 79)], cut: true }).map(d => d.part)).toEqual([false, true])
-    expect(changeDays({ events: many(9, 80), cut: true }).map(d => d.part)).toEqual([true])
+    expect(changeDays({ events: [...many(9, 1), ...many(8, 79)], cut: true, split: true }).map(d => d.part)).toEqual([false, true])
+    expect(changeDays({ events: many(9, 80), cut: true, split: true }).map(d => d.part)).toEqual([true])
   })
 
   it('has nothing to say of nothing', () => {
@@ -42,5 +42,14 @@ describe('how much is shown', () => {
   it('opens whole days, about a screen of them at a time', () => {
     const days = changeDays({ events: [9, 8, 7, 6, 5].flatMap(d => many(d, 4)) })
     expect([1, 2, 3].map(n => daysFor(days, n))).toEqual([3, 5, 5])
+  })
+})
+
+describe('goOn', () => {
+  it('goes on from the last day told, all of it, and leaves what is above as it was', () => {
+    const got = { events: [...many(9, 2), ...many(8, 3), ...many(7, 4), ...many(5, 1)], cut: true, split: false }
+    const longer = goOn({ events: [...many(8, 1), ...many(7, 2)], cut: true, split: true }, got)
+    expect(longer.events.map(e => e.id)).toEqual(['8-0', '7-0', '7-1', '7-2', '7-3', '5-0'])
+    expect([longer.cut, longer.split]).toEqual([true, false])
   })
 })

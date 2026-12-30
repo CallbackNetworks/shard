@@ -110,12 +110,6 @@ button.row + div > p:last-child {
   line-height: 24px;
   overflow-wrap: anywhere;
 }
-.changes > p {
-  margin: 18px 0 8px;
-  color: var(--kt-muted);
-  font-size: 15px;
-  line-height: 24px;
-}
 .changes > button,
 .changes dd > button {
   padding: 10px 0;

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
-import { getShareData } from '../api/client'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getShareChanges, getShareData } from '../api/client'
 import { qk } from '../api/queryKeys'
 
 import GateScene from '../components/GateScene'
@@ -18,7 +18,7 @@ import ShareAnalytics, { hasAnalytics } from '../components/share/ShareAnalytics
 import ShareSection from '../components/share/ShareSection'
 import { stillNow } from '../hooks/useStillMotion'
 import useBreakpoint from '../components/share/useBreakpoint'
-import { changeDays } from '../utils/shareChanges'
+import { writtenDay } from '../utils/readerDay'
 import { ShareLangProvider, ShareLangSwitch, useShareT } from '../components/share/shareLang'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -127,13 +127,39 @@ function SharePage() {
     return () => clearInterval(id)
   }, [])
 
-  const { data, isLoading, error, errorUpdateCount } = useQuery({
+  const { data, isLoading, error, errorUpdateCount, refetch } = useQuery({
     queryKey: qk.share(token),
     queryFn: () => getShareData(token),
     // A link that never opened is not asked about again every half minute.
     refetchInterval: query => (pinData || (!query.state.data && query.state.errorUpdateCount > 0) ? false : 30000),
     retry: false,
   })
+
+  // How far back Activity's list was asked to go, and the list that goes there: the page's
+  // own holds the newest of it.
+  const [backTo, setBackTo] = useState(null)
+  const client = useQueryClient()
+  const older = to => ({ queryKey: qk.shareChanges(token, to), queryFn: () => getShareChanges(token, to), retry: false })
+  const { data: earlier } = useQuery({
+    ...older(backTo),
+    enabled: backTo != null,
+    refetchInterval: pinData ? false : 30000,
+    placeholderData: keepPreviousData,
+  })
+  const goBack = async to => {
+    try {
+      const got = await client.fetchQuery(older(to))
+      setBackTo(to)
+      return got
+    } catch (refusal) {
+      // The PIN was given too long ago: the page asks for it again.
+      if (refusal.response?.status === 403) {
+        setPinData(null)
+        refetch()
+      }
+      throw refusal
+    }
+  }
 
   // Section tracking via IntersectionObserver.
   //
@@ -174,8 +200,7 @@ function SharePage() {
     total_projects: 0, total_tasks: 0, done_tasks: 0,
     overdue_tasks: 0, overall_progress: 0, total_decisions: 0, accepted_decisions: 0,
   }
-  const changes = effectiveData?.changes
-  const listed = useMemo(() => new Set(changeDays(changes).map(d => d.day)), [changes])
+  const changes = earlier || effectiveData?.changes
   const analytics = effectiveData?.analytics
   const meta = effectiveData?.meta || {}
   const color = identity?.color || 'var(--kt-hit, #f5f6f7)'
@@ -215,6 +240,11 @@ function SharePage() {
   if (isLoading && !effectiveData) return <div className="kt-share-page kt-share-wait" lang={lang} role="status">{t('share.loading')}</div>
 
   const guestNotes = meta.guest_notes_enabled === true
+  // The last day of a list that was cut may not be all there.
+  const reach = async day => {
+    const to = writtenDay(day)
+    if (changes.cut && to <= changes.events.at(-1).day) await goBack(to)
+  }
   const toDay = day => {
     // A panel opens at the day; the page goes there from where the reader was.
     setAim({ day, going: stage || stillNow() ? 'auto' : 'smooth' })
@@ -229,7 +259,7 @@ function SharePage() {
     },
     analytics: hasAnalytics(analytics) && {
       title: t('share.section.analytics'), blurb: t('share.section.analyticsBlurb'),
-      body: <ShareAnalytics analytics={analytics} bp={bp} listed={listed} onDay={toDay} />,
+      body: <ShareAnalytics analytics={analytics} bp={bp} reach={reach} onDay={toDay} />,
     },
     decisions: summary.total_decisions > 0 && {
       title: t('share.section.decisions'), count: summary.total_decisions, blurb: t('share.section.decisionsBlurb'),
@@ -237,7 +267,7 @@ function SharePage() {
     },
     activity: changes?.events.length > 0 && {
       title: t('share.section.activity'), blurb: t('share.section.activityBlurb'),
-      body: <ShareChanges changes={changes} projects={projects} token={token} guestNotesEnabled={guestNotes} opened={openChanges} setOpened={setOpenChanges} aim={aim} setAim={setAim} />,
+      body: <ShareChanges changes={changes} projects={projects} token={token} guestNotesEnabled={guestNotes} opened={openChanges} setOpened={setOpenChanges} aim={aim} setAim={setAim} onEarlier={goBack} />,
     },
   }
   const order = ['decisions', 'graph', 'analytics', 'activity'].filter(k => bodies[k])
