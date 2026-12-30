@@ -279,4 +279,36 @@ describe('where there is no room for a picture', () => {
       expect(list.getAllByRole('button', { name: /^Website/ })[1]).toHaveFocus()
     } finally { width.mockRestore() }
   })
+
+  it('keeps the row that is pressed under the finger, though the words over it shrink', async () => {
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(358)
+    // The words are 300 high, and 40 less once something is picked out; the list is under them.
+    let scrolled = 0
+    const picked = () => !!document.querySelector('[aria-pressed="true"]')
+    const spare = () => parseFloat(document.querySelector('[data-tour="structure-answer"]').parentElement.style.marginBottom) || 0
+    const at = () => 500 - (picked() ? 40 : 0) + spare() - scrolled
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      const top = this.dataset.row ? at() : 0, height = this.dataset.row ? 44 : picked() ? 260 : 300
+      return { top, bottom: top + height, height, left: 0, right: 300, width: 300 }
+    })
+    try {
+      const { container } = open()
+      const box = container.appendChild(document.createElement('div'))
+      box.id = 'main-content'
+      Object.defineProperty(box, 'scrollTop', { get: () => scrolled, set: to => { scrolled = Math.max(0, to) } })
+      await headline(/More than half/)
+      for (const start of [100, 0]) {
+        scrolled = start
+        const before = at()
+        press(/^Website/)
+        await headline('Website is under Ann')
+        expect(at()).toBe(before)
+        // At the top there is nothing to scroll back, so the room is kept over the list.
+        expect(spare()).toBe(start ? 0 : 40)
+        fireEvent.keyDown(document.body, { key: 'Escape' })
+        await headline(/More than half/)
+        expect([at(), spare()]).toEqual([before, 0])
+      }
+    } finally { width.mockRestore(); rect.mockRestore() }
+  })
 })
