@@ -55,6 +55,8 @@ describe('ShareStructure', () => {
     // Two open in Billing (the failed one is said apart), one in Reports; three under the person.
     expect(within(row('Billing')).getByText('2')).toBeTruthy()
     expect(row('Billing').textContent).toContain('1 failed')
+    // The number is the row's own, at its end; the rest goes with the name.
+    expect([...row('Billing').querySelectorAll(':scope > em')].map(x => x.firstChild.data)).toEqual(['2'])
     expect(within(row('Reports')).getByText('1')).toBeTruthy()
     expect(row('Alex Chen').textContent).toContain('3 unfinished')
   })

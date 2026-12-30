@@ -476,39 +476,45 @@
   margin: auto 0 0 var(--rail-w);
   background: var(--sc-bg, #090a0c);
 }
-/* What has failed as well as what is late is too much for one line of a phone. */
-.list:not(.beside) .at:has(.failed) {
-  display: block;
+/* The number is at the end of every row. What is late or failed besides is under the name,
+   and after it wherever the list, not the window, has the room. */
+.list .map {
+  container-type: inline-size;
 }
-.list:not(.beside) .at:has(.failed) b {
-  display: block;
-  width: fit-content;
+.page.list .at[data-row] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 0;
 }
-.list:not(.beside) .at:has(.failed) em {
-  margin: 0 8px 0 0;
+.besides {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0 8px;
+}
+@container (min-width: 440px) {
+  .page.list .at[data-row] {
+    display: flex;
+  }
+  .list .at[data-row] b {
+    margin-right: 0;
+  }
+  .list .at[data-row] > em {
+    order: 1;
+    margin-left: auto;
+  }
+  .besides {
+    flex: none;
+  }
 }
 /* The list in a panel of somebody else's page (a share page, ADR-0195): it is as tall as
-   its rows, and a row keeps its numbers at its end wherever the panel, not the window,
-   has the room. */
+   its rows. */
 .page.list.panel {
   display: block;
   min-height: 0;
-  container-type: inline-size;
 }
 .page.list.panel .map {
   margin: 0;
-}
-@container (min-width: 440px) {
-  .page.list.panel .at:has(.failed) {
-    display: flex;
-  }
-  .page.list.panel .at:has(.failed) b {
-    display: inline;
-    width: auto;
-  }
-  .page.list.panel .at:has(.failed) em {
-    margin: 0;
-  }
 }
 .page.beside {
   display: grid;
@@ -535,16 +541,6 @@
 @media (max-width: 1279px) {
   .beside .at b small {
     display: block;
-  }
-  .beside .at:has(.failed) {
-    display: block;
-  }
-  .beside .at:has(.failed) b {
-    display: block;
-    width: fit-content;
-  }
-  .beside .at:has(.failed) em {
-    margin: 0 8px 0 0;
   }
 }
 @media (max-width: 900px) {

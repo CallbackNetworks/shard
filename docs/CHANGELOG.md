@@ -20,6 +20,8 @@ which `docker compose up -d --build` on its own does not — see
 - **Activity on a share page goes back further** (ADR-0201). "Show earlier" fetches what was
   updated before the newest 80, and every day with updates in "Updates by day" leads to its
   tasks. "Back to Analytics" beside that day goes back to the strip.
+- **The numbers in the Hierarchy list line up.** Every row, on a share page too, ends with its
+  number; what is late or failed besides is said with the name.
 - **The mountains stand on a plain** (ADR-0200), on the Overview and on a share page. The
   lines that draw a mountain run on across the flat ground, fainter, and fade out at the
   edges.
