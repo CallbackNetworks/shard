@@ -50,6 +50,10 @@
 .whole {
   display: inline-block;
 }
+/* The bar gives its spans room; the clauses in one have none of their own. */
+.page footer span span {
+  padding: 0;
+}
 .desk h1:focus {
   outline: none;
 }
