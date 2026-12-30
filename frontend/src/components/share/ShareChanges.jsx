@@ -63,7 +63,7 @@ function Row({ item, name, found, share, open, onToggle }) {
 function Group({ kind, items, names, part, tasks, share, isOpen, toggle, close }) {
   const { t } = useShareT()
   const [all, setAll] = useState(false)
-  // A row that is open is not put away behind the number when more of its kind come in.
+  // Nor is an open row put away behind the number, where more of its kind have come in.
   const cut = cutTo(items), few = items.slice(0, Math.max(cut.length, items.findLastIndex(e => isOpen(e.id)) + 1))
   const shown = all ? items : few
   const press = () => {
@@ -93,12 +93,12 @@ function Group({ kind, items, names, part, tasks, share, isOpen, toggle, close }
 export default function ShareChanges({ changes, projects, token, guestNotesEnabled, opened, setOpened }) {
   const { t, lang } = useShareT()
   const [screens, setScreens] = useState(1)
-  // While somebody writes a note the list stands still, however the task they write about moves.
-  const [held, setHeld] = useState(null)
-  const inForm = el => !!el?.closest?.('form')
-  const told = held || changes, days = changeDays(told)
-  // The page reads its data again every half minute. News of today must not push out a day
-  // that somebody is reading, or writing a note in.
+  // The page reads its data again every half minute, and what is new can move any row. The
+  // list stands still while a row is open or the keyboard is in it, and takes the news with
+  // the first render after that: the page has one a minute at least.
+  const [told, setTold] = useState(changes)
+  const days = changeDays(told)
+  // A day with an open row is shown wherever the list is laid out anew, as after a resize.
   const read = days.findLastIndex(d => d.groups.some(g => g.items.some(e => opened.has(`${d.day}/${e.id}`))))
   const shown = Math.max(daysFor(days, screens), read + 1), all = shown === days.length
   const tasks = useMemo(() => tasksOnLink(projects), [projects])
@@ -118,19 +118,17 @@ export default function ShareChanges({ changes, projects, token, guestNotesEnabl
     pressed.current = null
   }, [screens])
   const close = keys => setOpened(was => new Set([...was].filter(key => !keys.includes(key))))
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- asked after every render on purpose
+  useEffect(() => {
+    if (told !== changes && read < 0 && !root.current?.contains(document.activeElement)) setTold(changes)
+  })
   const press = () => {
     pressed.current = all ? 'less' : shown
     if (all) setOpened(new Set())
     setScreens(all ? 1 : screens + 1)
   }
   return (
-    <div
-      ref={root}
-      className={s.changes}
-      onFocus={e => inForm(e.target) && setHeld(was => was || changes)}
-      onBlur={e => !inForm(e.relatedTarget) && setHeld(null)}
-      onSubmit={() => setHeld(null)}
-    >
+    <div ref={root} className={s.changes}>
       {days.slice(0, shown).map(d => (
         <section key={d.day}>
           <h3 tabIndex={-1}>{dayWord(d.day, t, lang)}</h3>

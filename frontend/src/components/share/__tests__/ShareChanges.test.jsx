@@ -1,11 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
+import { readerDay } from '../../../utils/readerDay'
 import List from '../ShareChanges'
 
 // The page keeps which rows are open.
-function ShareChanges(props) {
-  const [opened, setOpened] = useState(() => new Set())
+function ShareChanges({ open = [], ...props }) {
+  const [opened, setOpened] = useState(() => new Set(open))
   return <List {...props} opened={opened} setOpened={setOpened} />
 }
 
@@ -125,21 +126,19 @@ describe('a row and its task', () => {
     expect(screen.getAllByRole('textbox').length).toBeGreaterThan(0)
   })
 
-  it('keeps a day that is being read when news of today comes in', () => {
-    const before = [...many(1, 5), ...many(2, 4), event(3, 'done', 'Back again')]
+  it('shows the day of an open row wherever the list is laid out anew', () => {
+    const news = [...many(0, 5), ...many(1, 5), ...many(2, 4), event(3, 'done', 'Back again')]
     const at = [{ ...one[0], tasks: [{ ...tasks[2], id: '3-Back again' }] }]
-    const { rerender } = render(<ShareChanges changes={{ events: before, cut: false }} projects={at} token="t" />)
-    press('Back again')
-    rerender(<ShareChanges changes={{ events: [...many(0, 5), ...before], cut: false }} projects={at} token="t" />)
+    render(<ShareChanges open={[`${readerDay(on(3))}/3-Back again`]} changes={{ events: news, cut: false }} projects={at} token="t" />)
     expect(screen.getByRole('button', { name: 'Back again' }).getAttribute('aria-expanded')).toBe('true')
   })
 
   describe('while the page reads its data again', () => {
-    const list = news => <ShareChanges changes={{ events: news, cut: false }} projects={[{ ...one[0], tasks }]} token="t" guestNotesEnabled />
+    const list = (news, more) => <ShareChanges {...more} changes={{ events: news, cut: false }} projects={[{ ...one[0], tasks }]} token="t" guestNotesEnabled />
     const note = () => screen.getByRole('textbox', { name: 'Note' })
     const started = [event(0, 'in_progress', 'Ship it')]
 
-    it('stands still under somebody who is writing, and keeps what they wrote', () => {
+    it('stands still while a row is open or the keyboard is in it, and then takes the news', () => {
       const { container, rerender } = render(list([event(0, 'done', 'Ship it')]))
       press('Ship it')
       note().focus()
@@ -149,16 +148,28 @@ describe('a row and its task', () => {
       expect(note()).toBe(writing)
       expect(document.activeElement).toBe(writing)
       expect(container.querySelector('dt').textContent).toBe('Done')
-      fireEvent.blur(writing)
+      fireEvent.submit(writing.closest('form'))
+      writing.blur()
+      rerender(list(started))
+      expect(note()).toBe(writing)
+      const row = screen.getByRole('button', { name: 'Ship it' })
+      row.focus()
+      fireEvent.click(row)
+      rerender(list(started))
+      expect(document.activeElement).toBe(row)
+      expect(container.querySelector('dt').textContent).toBe('Done')
+      row.blur()
+      rerender(list(started))
       expect(container.querySelector('dt').textContent).toBe('Started')
+      press('Ship it')
       expect(note().value).toBe('Half a')
     })
 
     it('does not put an open row behind the number, and closes it with the rest', () => {
       const four = Array.from({ length: 4 }, (_, i) => event(0, 'done', `Older ${i}`))
-      const { rerender } = render(list([...four, event(0, 'done', 'Plain')]))
-      press('Plain')
-      rerender(list([event(0, 'done', 'New 1'), event(0, 'done', 'New 2'), event(0, 'done', 'New 3'), ...four, event(0, 'done', 'Plain'), event(0, 'done', 'Last')]))
+      // Laid out anew, as after a resize, with the row still open.
+      const open = [`${readerDay(on(0))}/0-Plain`]
+      render(list([event(0, 'done', 'New 1'), event(0, 'done', 'New 2'), event(0, 'done', 'New 3'), ...four, event(0, 'done', 'Plain'), event(0, 'done', 'Last')], { open }))
       expect(screen.getByRole('button', { name: 'Plain' }).getAttribute('aria-expanded')).toBe('true')
       press('1 more')
       press('Show less')
