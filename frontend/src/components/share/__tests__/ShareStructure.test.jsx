@@ -171,12 +171,12 @@ describe('ShareStructure', () => {
   it('keeps the room the words have needed, so no row moves up under a finger', () => {
     // A stand-in for layout: the sentence is as wide and as tall as it is long, and the
     // room it stands in is always 300 wide.
-    const said = el => el.getAttribute('role') === 'status'
+    const said = el => el.firstChild?.getAttribute?.('role') === 'status'
     const wide = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function () { return said(this) ? this.textContent.length : 300 })
     const tall = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () { return { height: said(this) ? this.textContent.length : 0 } })
     try {
       show(person())
-      const words = screen.getByRole('status').parentElement, kept = () => parseFloat(words.style.minHeight)
+      const words = screen.getByRole('status').parentElement.parentElement, kept = () => parseFloat(words.style.minHeight)
       const first = kept(), lengths = [screen.getByRole('status').textContent.length]
       for (const name of ['Billing', 'Reports', 'Alex Chen']) {
         fireEvent.click(row(name))
@@ -191,7 +191,8 @@ describe('ShareStructure', () => {
 
   describe('with work the link does not show', () => {
     const out = (waits_for = [], waited_by = []) => ({ unshared: { waits_for, waited_by } })
-    const said = () => screen.getByRole('status').textContent
+    // Numbers are bound to their nouns with a space that does not break.
+    const said = () => screen.getByRole('status').textContent.replaceAll('\u00a0', ' ')
 
     it('is there when every wait leads out, and never says such a task can start', () => {
       show(alone([task('t1', 'Write it', out([1]))]))
@@ -208,7 +209,7 @@ describe('ShareStructure', () => {
       expect(said()).toContain('2 of the 3 are not shared here.')
       fireEvent.click(row('Then'))
       expect(said()).toContain('“Then” waits for 2 other tasks')
-      expect(said()).toContain('The one to start with is “First”. One of the 2 is not shared here. 2 tasks wait for it in turn.')
+      expect(said()).toContain('2 tasks wait for it in turn. The one to start with is “First”. One of the 2 is not shared here.')
     })
 
     it('does not send anybody to a beginning that is held up itself', () => {
@@ -222,6 +223,17 @@ describe('ShareStructure', () => {
       show(alone([task('t1', 'First', out([], [1, 2]))]))
       expect(said()).toContain('“First” is holding up 2 tasks not shared here')
     })
+  })
+
+  it('sets every sentence about a wait out of sight, so the longest decides the room', () => {
+    show(alone([task('t1', 'First'), task('t2', 'Then', { blocked_by: [{ id: 't1', title: 'First' }] })]))
+    const room = screen.getByRole('status').parentElement
+    const unsaid = [...room.querySelectorAll(':scope > [aria-hidden]')].map(x => x.textContent)
+    expect(unsaid).toHaveLength(2)
+    for (const name of ['First', 'Then']) {
+      fireEvent.click(row(name))
+      expect(unsaid).toContain(screen.getByRole('status').textContent)
+    }
   })
 
   it('lets go by itself when what was held is no longer in the data', () => {
