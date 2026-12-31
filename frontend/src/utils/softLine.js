@@ -61,3 +61,17 @@ export function softLayers(lines, floor) {
     return draw(points, lean, i => gap(i) < 0.01)
   })
 }
+
+/**
+ * The same `lines`, without the ones there is no room for: where a line comes within `apart`
+ * of the one drawn above it, or of the `floor`, it takes that one's place and is not drawn.
+ */
+export function clearLayers(lines, floor, apart) {
+  const near = apart - 0.01
+  let above = null
+  return lines.map(points => {
+    const over = above
+    above = over ? points.map(([x, y], i) => [x, y - over[i][1] < near || floor - y < near ? over[i][1] : y]) : points
+    return above
+  })
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { softLayers, softLine } from '../softLine'
+import { clearLayers, softLayers, softLine } from '../softLine'
 
 const numbers = path => path.split(/[MLC]/).filter(Boolean).map(part => part.trim().split(' ').map(Number))
 
@@ -48,5 +48,18 @@ describe('softLayers', () => {
     expect(softLayers([across([5, 2, 5]), across([5, 2, 5])], 9)[1]).toBe('')
     // Two hills with rest between them are two strokes.
     expect(softLayers([across([5, 9, 9, 5])], 9)[0].match(/M/g)).toHaveLength(2)
+  })
+})
+
+describe('clearLayers', () => {
+  const across = ys => ys.map((y, i) => [i * 10, y]), ys = lines => lines.map(line => line.map(p => p[1]))
+
+  it('keeps what has room, and puts a line without it on the one drawn above', () => {
+    const lines = [across([0, 0, 0]), across([2, 1, 1]), across([4, 1.5, 3])]
+    expect(ys(clearLayers(lines, 9, 2))).toEqual([[0, 0, 0], [2, 0, 0], [4, 0, 3]])
+  })
+
+  it('leaves no line right over the floor, and never moves the top one', () => {
+    expect(ys(clearLayers([across([8, 5, 0]), across([8.5, 8, 7])], 9, 2))).toEqual([[8, 5, 0], [8, 5, 7]])
   })
 })

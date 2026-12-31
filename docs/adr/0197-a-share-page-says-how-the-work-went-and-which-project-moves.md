@@ -51,6 +51,12 @@ a week worked through, an empty hill is everything on one day.
   for nothing.
 - A week with anything in it is drawn at least 2.5px high, however busy another project is,
   and its days share that height. The words say the number.
+- An update is 2px high, and a row is as tall as its busiest week needs, 20px at the least. Where
+  no week has ten updates the busiest fills those 20px; past 28 it stops at 56px and the rest give
+  way. Rows used to be 20px whatever they held, and one busy project pressed all the others flat.
+- A day that would lie within 2px of the line above it or of the ground gets no line and shares
+  the layer above (`clearLayers`). A low hill without lines can so be several days; the words say
+  how many.
 - A week without updates is the ground line and nothing else, so a quiet project looks quiet.
 - `softLayers` (`utils/softLine.js`) draws stacked soft lines that never cross on the way
   from one point to the next.
@@ -82,8 +88,7 @@ what Activity lists, which holds neither.
   names it while anything on the link is unfinished.
 - The Activity section still lists escalations: it lists events, not updates, so its newest
   line can be later than a row's "3 days ago".
-- With more than about ten updates in one project's busiest week the day layers of a slower
-  project close into a band on an ordinary screen. Heights and words stay right.
+- Beside a project with a hundred updates a week, one with a few is a low line without layers.
 - A single empty week between two active ones touches the ground without a visible gap.
 - Left as they were: tapping a day in the strip on a phone shows nothing (ADR-0199); the
   burndown and velocity charts keep their old look (ADR-0198).
