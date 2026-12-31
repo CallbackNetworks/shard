@@ -33,15 +33,18 @@ describe('ShareWork', () => {
     expect(screen.queryByRole('button', { name: /Shipped/ })).toBeNull()
   })
 
-  it('names only the tasks the link names, and says the time in words', () => {
+  it('names the tasks the link shows, counts the others, and says the time in words', () => {
     const tasks = [
-      { id: 'd', title: 'Elsewhere', status: 'todo', blocking: [{ id: 'x', title: null }] },
-      { id: 'e', title: 'Timed', status: 'todo', blocking: [{ id: 'x', title: null }, { id: 'y', title: 'Next' }], time_spent: 130, time_estimate: 90 },
+      { id: 'c', title: 'Alone', status: 'todo', blocking: [], blocked_by: [] },
+      { id: 'd', title: 'Elsewhere', status: 'todo', blocked_by: [], unshared: { waits_for: [1, 2], waited_by: [] } },
+      { id: 'e', title: 'Timed', status: 'todo', blocking: [{ id: 'y', title: 'Next' }], unshared: { waits_for: [], waited_by: [3] }, time_spent: 130, time_estimate: 90 },
     ]
     render(<ShareWork project={{ ...project, tasks }} token="t" />)
-    expect(screen.queryByRole('button', { name: /Elsewhere/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Alone/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Elsewhere/ }))
+    expect(screen.getByText('Needed first: 2 tasks not shared here')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Timed/ }))
-    expect(screen.getByText('Needed for: Next')).toBeTruthy()
+    expect(screen.getByText('Needed for: Next, 1 task not shared here')).toBeTruthy()
     expect(screen.getByText('2h 10m spent')).toBeTruthy()
     expect(screen.getByText('1h 30m estimated')).toBeTruthy()
   })

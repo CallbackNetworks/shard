@@ -87,6 +87,23 @@ describe('buildShareSlice', () => {
     expect(relTypes(slice, 'depends_on')).toHaveLength(0)
   })
 
+  it('hands on what a subtask waits for, and what waits across the edge of the link', () => {
+    const slice = buildShareSlice({
+      meta: { scope: 'project' },
+      identity: { id: 'p1' },
+      projects: [{
+        id: 'p1', name: 'One', status: 'active', decisions: [],
+        tasks: [
+          { id: 't1', title: 'A', status: 'todo', blocked_by: [], subtasks: [{ id: 's1', title: 'Step', status: 'todo', blocked_by: [{ id: 't2', title: 'B' }], unshared: { waits_for: [1], waited_by: [] } }] },
+          { id: 't2', title: 'B', status: 'todo', blocked_by: [], subtasks: [], unshared: { waits_for: [], waited_by: [2] } },
+        ],
+      }],
+    })
+    expect(relTypes(slice, 'depends_on')).toEqual([expect.objectContaining({ source_id: 's1', target_id: 't2' })])
+    const of = id => slice.nodes.find(n => n.id === id).unshared
+    expect([of('t1'), of('s1').waits_for, of('t2').waited_by]).toEqual([undefined, [1], [2]])
+  })
+
   it('leaves out a project the payload marks inactive', () => {
     const slice = buildShareSlice({
       meta: { scope: 'identity' },

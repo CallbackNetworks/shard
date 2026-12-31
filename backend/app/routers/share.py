@@ -20,7 +20,7 @@ from app.models import (
     Comment,
     ShareChatLog,
 )
-from app.services import analytics_admin, graph, land, share_changes, work_history, work_units
+from app.services import analytics_admin, graph, land, share_changes, share_waits, work_history, work_units
 from app.services.activity import log_activity
 from app.services.llm import get_provider
 from app.services.pin_utils import check_pin, hash_pin, needs_rehash
@@ -206,10 +206,8 @@ def _serialize_project(p: graph.ProjectView, db: Session, include_notes: bool):
 
     comment_count = sum(len(t.comments) for t in tasks)
 
-    task_map = {t.id: t.title for t in tasks}
     tasks_by_id = {t.id: t for t in tasks}
-    _ids = list(task_map.keys())
-    blocked_by_map, blocking_map = graph.dependency_maps(db, _ids)
+    _ids = list(tasks_by_id)
     labels_by_task = graph.labels_map(db, _ids)
     subtask_set = graph.subtask_ids_among(db, _ids)
     children_map = graph.child_task_ids_map(db, _ids)
@@ -223,9 +221,6 @@ def _serialize_project(p: graph.ProjectView, db: Session, include_notes: bool):
         subtask_details = [
             {"id": s.id, "title": s.title, "status": s.status, "priority": s.priority} for s in t_subtasks
         ]
-        # A task that is not in this project has no title here, and the page leaves it out.
-        blocked_by = [{"id": bid, "title": task_map.get(bid)} for bid in blocked_by_map.get(t.id, [])]
-        blocking = [{"id": bid, "title": task_map.get(bid)} for bid in blocking_map.get(t.id, [])]
         task_list.append(
             {
                 "id": t.id,
@@ -249,8 +244,6 @@ def _serialize_project(p: graph.ProjectView, db: Session, include_notes: bool):
                     if include_notes
                     else []
                 ),
-                "blocked_by": blocked_by,
-                "blocking": blocking,
             }
         )
 
@@ -331,6 +324,9 @@ def _build_payload(
             continue
         project_ids.append(p.id)
         projects.append(_serialize_project(p, db, include_notes))
+
+    # Asked over the whole link: a task may wait on one in another project it shows.
+    share_waits.fill(db, projects)
 
     # A premise or a conflict may sit in a project this link does not share. Its far end
     # is then somebody else's decision, and naming it here would publish its title.

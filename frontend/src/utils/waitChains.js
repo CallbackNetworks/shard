@@ -13,6 +13,10 @@ const push = (map, key, value) => { const list = map.get(key); if (list) list.pu
 /**
  * `keep`, when given, is a set of project ids: whole chains that touch one of them stay,
  * because half a chain would hide the reason a task is waiting.
+ *
+ * A node may say `unshared: {waits_for, waited_by}`, numbers standing for tasks that a share
+ * link does not show (ADR-0202). They are counted and are no rows: `needs` and `needed` say
+ * which ones a task, and everything before or after it, waits across the edge of the link.
  */
 export function readWaits(slice, typeByKey, { now = new Date(), keep = null } = {}) {
   const nodes = new Map((slice?.nodes || []).map(n => [n.id, n]))
@@ -51,6 +55,7 @@ export function readWaits(slice, typeByKey, { now = new Date(), keep = null } = 
         project_id: project?.id || null,
         nested: !!home && home.id !== project?.id,
         held_in: home && { id: home.id, type: home.type },
+        needs: isOpen(n) ? n.unshared?.waits_for || [] : [], needed: n.unshared?.waited_by || [],
       })
     }
   }
@@ -65,10 +70,17 @@ export function readWaits(slice, typeByKey, { now = new Date(), keep = null } = 
     take(first); take(then)
     push(next, first.id, then.id); push(prev, then.id, first.id)
   }
+  for (const n of nodes.values()) {
+    if (!isTask(n) || n.status === 'done' || !up(n.id)) continue
+    if ((isOpen(n) && n.unshared?.waits_for?.length) || n.unshared?.waited_by?.length) take(n)
+  }
   const far = (map, id, got = new Set()) => { for (const x of map.get(id) || []) if (!got.has(x)) { got.add(x); far(map, x, got) } return got }
   const memo = map => { const kept = new Map(); return id => { if (!kept.has(id)) kept.set(id, far(map, id)); return kept.get(id) } }
   const after = memo(next), before = memo(prev)
-  const byWeight = (a, b) => after(b).size - after(a).size || (tasks.get(b).late || 0) - (tasks.get(a).late || 0) || tasks.get(a).title.localeCompare(tasks.get(b).title)
+  const across = (which, id, others) => new Set([id, ...others].flatMap(x => tasks.get(x)[which]))
+  const needs = id => across('needs', id, before(id)), needed = id => across('needed', id, after(id))
+  const held = id => after(id).size + needed(id).size
+  const byWeight = (a, b) => held(b) - held(a) || (tasks.get(b).late || 0) - (tasks.get(a).late || 0) || tasks.get(a).title.localeCompare(tasks.get(b).title)
   let first = [...tasks.keys()].filter(id => !prev.has(id)).sort(byWeight)
 
   // A chain is everything that hangs together, named after its heaviest beginning.
@@ -83,13 +95,13 @@ export function readWaits(slice, typeByKey, { now = new Date(), keep = null } = 
   const depth = new Map()
   const depthOf = id => { if (!depth.has(id)) depth.set(id, prev.has(id) ? 1 + Math.max(...prev.get(id).map(depthOf)) : 0); return depth.get(id) }
   return {
-    tasks, first, after, before, depthOf,
+    tasks, first, after, before, needs, needed, depthOf,
     next: id => next.get(id) || [],
     prev: id => prev.get(id) || [],
     chainOf: id => chainOf.get(id),
     chains: [...new Set(first.map(id => chainOf.get(id)))],
     // Finishing this one alone sets these free.
-    frees: id => (next.get(id) || []).filter(x => prev.get(x).length === 1),
+    frees: id => (next.get(id) || []).filter(x => prev.get(x).length === 1 && !tasks.get(x).needs.length),
   }
 }
 

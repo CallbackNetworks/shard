@@ -188,23 +188,32 @@ export const isBare = work => !work.total || (work.rows.length === 1 && !work.ho
 /** The plate over the second picture: the task picked out, or the one that holds up most. */
 export function waitWords(waits, id, chosen, { t }) {
   if (!waits.tasks.size) return { tag: t('hierarchy.tag.none'), title: t('hierarchy.wait.none'), line: t('hierarchy.wait.noneLine') }
-  const task = waits.tasks.get(id), [name] = fit(task.title), held = waits.after(id).size, wait = waits.before(id), free = waits.frees(id).length
+  const task = waits.tasks.get(id), [name] = fit(task.title), wait = waits.before(id), free = waits.frees(id).length
   const actions = [{ to: taskHref(task), label: t('hierarchy.wait.open') }], where = task.project?.name
-  if (wait.size) {
-    const firsts = waits.first.filter(x => wait.has(x)), titles = firsts.map(x => brief(waits.tasks.get(x).title))
+  // Tasks that a share link does not show count with the rest, and are said apart.
+  const needs = waits.needs(id).size, needed = waits.needed(id).size, waiting = wait.size + needs, held = waits.after(id).size + needed
+  const apart = (count, total) => count > 0 && count < total && t('hierarchy.wait.unshared', { count, total })
+  if (waiting) {
+    // One that itself waits for something out there is not where to start.
+    const firsts = waits.first.filter(x => wait.has(x) && !waits.tasks.get(x).needs.length), titles = firsts.map(x => brief(waits.tasks.get(x).title))
+    // A failed one is where to begin again, and is not one that can just be started.
+    const ready = firsts.filter(x => !waits.tasks.get(x).failed).length
     return {
-      tag: t('hierarchy.tag.waits'), path: where, title: t('hierarchy.wait.for', { name, count: wait.size }),
+      tag: t('hierarchy.tag.waits'), path: where, title: t(needs === waiting ? 'hierarchy.wait.forUnshared' : 'hierarchy.wait.for', { name, count: waiting }),
+      // First, so that "it" can only be the task in the headline.
       line: together(t,
-        firsts.length === 1 ? t('hierarchy.wait.first', { name: titles[0] }) : firsts.length === 2 ? t('hierarchy.wait.either', { first: titles[0], second: titles[1] }) : t('hierarchy.wait.several', { count: firsts.length }),
-        held > 0 && t('hierarchy.wait.also', { count: held })),
+        held > 0 && t('hierarchy.wait.also', { count: held }),
+        !firsts.length ? null : firsts.length === 1 ? t('hierarchy.wait.first', { name: titles[0] }) : firsts.length === 2 ? t('hierarchy.wait.either', { first: titles[0], second: titles[1] }) : ready > 0 && t('hierarchy.wait.several', { count: ready }),
+        apart(needs, waiting)),
       actions,
     }
   }
   return {
-    tag: t(chosen && !task.failed ? 'hierarchy.tag.free' : 'hierarchy.tag.held'), path: where, title: t('hierarchy.wait.holds', { name, count: held }),
+    tag: t(chosen && !task.failed ? 'hierarchy.tag.free' : 'hierarchy.tag.held'), path: where, title: t(needed && needed === held ? 'hierarchy.wait.holdsUnshared' : 'hierarchy.wait.holds', { name, count: held }),
     line: together(t,
       task.failed ? t('hierarchy.wait.failed') : task.late ? t('hierarchy.wait.startLate', { days: t('hierarchy.days', { count: task.late }) }) : t('hierarchy.wait.start'),
-      free > 0 && t('hierarchy.wait.frees', { count: free })),
+      free > 0 && t('hierarchy.wait.frees', { count: free }),
+      apart(needed, held)),
     actions,
   }
 }

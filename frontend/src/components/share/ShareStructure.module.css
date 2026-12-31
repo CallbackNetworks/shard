@@ -67,6 +67,17 @@
      the page to a line of it, or the rows move by the difference. */
   overflow-anchor: none;
 }
+.said {
+  display: grid;
+  width: 100%;
+}
+.said > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.unsaid {
+  visibility: hidden;
+}
 .words > :last-child {
   margin-top: auto;
 }

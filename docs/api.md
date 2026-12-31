@@ -1110,7 +1110,10 @@ If the share link has expired, returns `410 Gone`.
       "comment_count": 15,
       "tasks": [
         { "id": "uuid", "title": "string", "status": "todo", "priority": "high", "assignee": "string",
-          "due_date": "ISO 8601", "labels": [...], "subtask_count": 2, "comment_count": 1 }
+          "due_date": "ISO 8601", "labels": [...], "subtask_count": 2, "comment_count": 1,
+          "subtasks": [{ "id": "uuid", "title": "string", "status": "todo", "priority": "low", "blocked_by": [], "blocking": [] }],
+          "blocked_by": [{ "id": "uuid", "title": "string" }], "blocking": [],
+          "unshared": { "waits_for": [1], "waited_by": [2, 3] } }
       ],
       "decisions": [
         { "id": "uuid", "name": "string", "decision_status": "accepted", "description": "markdown",
@@ -1147,6 +1150,11 @@ guest notes are on. It names tasks still on the link, and never who made the cha
 days, `[{ "date", "count" }]`) count that same list before it is cut, so a day in them is the
 day Activity shows (ADR-0199).
 A sprint's `start` is a date, or a moment when no date was set; `end` may be `null`.
+
+`blocked_by` and `blocking`, on tasks and subtasks, name tasks this link shows. `unshared` is
+there only when a task waits for unfinished work the link does not show (`waits_for`), or such
+work waits for it (`waited_by`): numbers that stand for a task within this one answer, the same
+number for the same task, and nothing else about it (ADR-0202).
 
 `decisions` carries the project's decision records with their supersession chain and the
 work each governs (ADR-0120). The share assistant (ADR-0098) is fed this payload verbatim,

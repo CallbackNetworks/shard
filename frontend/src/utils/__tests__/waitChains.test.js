@@ -82,6 +82,41 @@ describe('waitList', () => {
   })
 })
 
+describe('waits that lead out of a share link', () => {
+  const across = (waits, unshared, more) => {
+    const slice = graph(waits, more)
+    for (const node of slice.nodes) if (unshared[node.id]) node.unshared = { waits_for: [], waited_by: [], ...unshared[node.id] }
+    return readWaits(slice, TYPES, { now: NOW })
+  }
+  const done = { x: 'done', y: 'done' }
+
+  it('takes in a task that waits only for something out there, or holds only that up', () => {
+    const w = across('x<y a<a b<b', { a: { waits_for: [1] }, b: { waited_by: [2, 3] } }, { status: done })
+    expect(w.tasks.size).toBe(2)
+    // The one that holds up more comes first, as with work that is shown.
+    expect(w.first).toEqual(['b', 'a'])
+    expect([w.needs('a').size, w.needed('a').size, w.needs('b').size, w.needed('b').size]).toEqual([1, 0, 0, 2])
+  })
+
+  it('counts one task out there once, however many of a chain wait for it', () => {
+    const w = across('a<b b<c', { a: { waits_for: [1] }, b: { waits_for: [1, 2] }, c: { waited_by: [3] } })
+    expect(w.needs('a').size).toBe(1)
+    expect(w.needs('c').size).toBe(2)
+    expect(w.needed('a').size).toBe(1)
+  })
+
+  it('sets nothing free that something out there still holds', () => {
+    expect(across('a<b a<c', { b: { waits_for: [1] } }).frees('a')).toEqual(['c'])
+  })
+
+  it('asks nothing of finished work, and lets failed work wait for nothing', () => {
+    expect(across('x<y', { x: { waited_by: [1] }, y: { waits_for: [2] } }, { status: done }).tasks.size).toBe(0)
+    expect(across('x<y a<a', { a: { waits_for: [1] } }, { status: { ...done, a: 'failed' } }).tasks.size).toBe(0)
+    expect(across('x<y a<a', { a: { waited_by: [1] } }, { status: { ...done, a: 'failed' } }).tasks.size).toBe(1)
+    expect(across('x<y a<a', { a: { waits_for: [1] } }, { status: done, projects: ['p:archived'] }).tasks.size).toBe(0)
+  })
+})
+
 describe('layoutWaits', () => {
   const lay = (w, more = {}) => {
     const col = waitColumns(w, 1150)

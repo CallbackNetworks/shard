@@ -171,12 +171,12 @@ describe('ShareStructure', () => {
   it('keeps the room the words have needed, so no row moves up under a finger', () => {
     // A stand-in for layout: the sentence is as wide and as tall as it is long, and the
     // room it stands in is always 300 wide.
-    const said = el => el.getAttribute('role') === 'status'
+    const said = el => el.firstChild?.getAttribute?.('role') === 'status'
     const wide = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function () { return said(this) ? this.textContent.length : 300 })
     const tall = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () { return { height: said(this) ? this.textContent.length : 0 } })
     try {
       show(person())
-      const words = screen.getByRole('status').parentElement, kept = () => parseFloat(words.style.minHeight)
+      const words = screen.getByRole('status').parentElement.parentElement, kept = () => parseFloat(words.style.minHeight)
       const first = kept(), lengths = [screen.getByRole('status').textContent.length]
       for (const name of ['Billing', 'Reports', 'Alex Chen']) {
         fireEvent.click(row(name))
@@ -187,6 +187,62 @@ describe('ShareStructure', () => {
       expect(lengths.at(-1) < Math.max(...lengths) || lengths[0] > Math.min(...lengths)).toBe(true)
       expect(kept()).toBeGreaterThanOrEqual(first)
     } finally { wide.mockRestore(); tall.mockRestore() }
+  })
+
+  describe('with work the link does not show', () => {
+    const out = (waits_for = [], waited_by = []) => ({ unshared: { waits_for, waited_by } })
+    // Numbers are bound to their nouns with a space that does not break.
+    const said = () => screen.getByRole('status').textContent.replaceAll('\u00a0', ' ')
+
+    it('is there when every wait leads out, and never says such a task can start', () => {
+      show(alone([task('t1', 'Write it', out([1]))]))
+      expect(said()).toBe('“Write it” waits for 1 task not shared here')
+      expect(row('Write it').textContent).toContain('waits for 1 task not shared here')
+      expect(row('Write it').textContent).not.toContain('can start now')
+    })
+
+    it('counts it with the rest and says how many are not shown', () => {
+      show(alone([task('t1', 'First'), task('t2', 'Then', { blocked_by: [{ id: 't1', title: 'First' }], ...out([1], [2, 3]) })]))
+      expect(said()).toContain('“First” is holding up 3 tasks')
+      // It would not start with First done: something out there holds it too.
+      expect(said()).not.toContain('lets the next one start')
+      expect(said()).toContain('2 of the 3 are not shared here.')
+      fireEvent.click(row('Then'))
+      expect(said()).toContain('“Then” waits for 2 other tasks')
+      expect(said()).toContain('2 tasks wait for it in turn. The one to start with is “First”. One of the 2 is not shared here.')
+    })
+
+    it('does not send anybody to a beginning that is held up itself', () => {
+      show(alone([task('t1', 'First', out([1])), task('t2', 'Then', { blocked_by: [{ id: 't1', title: 'First' }] })]))
+      fireEvent.click(row('Then'))
+      expect(said()).not.toContain('start with')
+      expect(said()).toContain('One of the 2 is not shared here.')
+    })
+
+    it('says it is only holding up work that is not shown', () => {
+      show(alone([task('t1', 'First', out([], [1, 2]))]))
+      expect(said()).toContain('“First” is holding up 2 tasks not shared here')
+    })
+  })
+
+  it('sets every sentence about a wait out of sight, so the longest decides the room', () => {
+    show(alone([task('t1', 'First'), task('t2', 'Then', { blocked_by: [{ id: 't1', title: 'First' }] })]))
+    const room = screen.getByRole('status').parentElement
+    const unsaid = [...room.querySelectorAll(':scope > [aria-hidden]')].map(x => x.textContent)
+    expect(unsaid).toHaveLength(2)
+    for (const name of ['First', 'Then']) {
+      fireEvent.click(row(name))
+      expect(unsaid).toContain(screen.getByRole('status').textContent)
+    }
+  })
+
+  it('never says that failed work can start now', () => {
+    const first = ['a', 'b', 'c'].map((id, i) => task(id, `First ${id}`, i ? {} : { status: 'failed' }))
+    show(alone([...first, task('z', 'Then', { blocked_by: first.map(x => ({ id: x.id, title: x.title })) })]))
+    expect(row('First a').textContent).not.toContain('can start now')
+    expect(row('First b').textContent).toContain('can start now')
+    fireEvent.click(row('Then'))
+    expect(screen.getByRole('status').textContent).toContain('2 of them can be started now.')
   })
 
   it('lets go by itself when what was held is no longer in the data', () => {

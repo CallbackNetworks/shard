@@ -28,6 +28,8 @@ export function readStructure(payload, now = new Date()) {
   return { work, waits, top, name: payload?.identity?.name, views: VIEWS.filter(view => (view === 'where' ? !isBare(work) : waits.tasks.size > 0)) }
 }
 
+const Said = ({ title, line }) => <><h3>{title}</h3>{line && <p>{line}</p>}</>
+
 /**
  * The Structure section of a share page (ADR-0195): the owner's two pictures, as the
  * lists they become where there is no room for a drawing. A visitor has nowhere to go
@@ -71,6 +73,13 @@ export default function ShareStructure({ read }) {
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [at])
+  const say = { t, types: TYPES, focusId: top, name }
+  // Every sentence about a wait, to be set out of sight in the same place: the longest one
+  // decides the room from the start, and no press moves a row.
+  const unsaid = useMemo(() => {
+    const all = view === 'waits' ? [...waits.tasks.keys()].map(id => waitWords(waits, id, true, { t })) : []
+    return [...new Map(all.map(x => [`${x.title} ${x.line}`, x]))]
+  }, [view, waits, t])
   // The words keep the most room they have needed in this view, so the rows under them
   // move down at most once and never back up under a finger. A new width starts over.
   const said = useRef(null)
@@ -88,7 +97,6 @@ export default function ShareStructure({ read }) {
   })
   if (!view) return null
 
-  const say = { t, types: TYPES, focusId: top, name }
   const words = view === 'where' ? whereWords(work, at, say) : waitWords(waits, at || waits.first[0], !!at, say)
   // Whose a project is, the page has said at its top: a project picked out is named, and
   // the sentence under it says how it stands. With nothing picked, the line under the
@@ -107,9 +115,9 @@ export default function ShareStructure({ read }) {
         </nav>
       )}
       <div className={s.words} data-view={view} style={{ minHeight: room.view === view ? room.height : undefined }}>
-        <div role="status" ref={said}>
-          <h3>{spoken.title}</h3>
-          {spoken.line && <p>{spoken.line}</p>}
+        <div className={s.said} ref={said}>
+          <div role="status"><Said {...spoken} /></div>
+          {unsaid.map(([key, x]) => <div key={key} className={s.unsaid} aria-hidden="true"><Said {...x} /></div>)}
         </div>
         {at ? <button type="button" onClick={release}>{t('hierarchy.showAll')}</button> : <span>{t('share.reading.pick')}</span>}
       </div>
