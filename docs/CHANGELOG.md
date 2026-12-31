@@ -35,6 +35,8 @@ which `docker compose up -d --build` on its own does not — see
   another project looked free to start on a link to one project. It now says "waits for 1 task
   not shared here", and one that work elsewhere needs says that too. What a subtask waits for
   is counted as well. Nothing about the work outside is named, and its ids are no longer sent.
+- **Failed work is no longer said to be ready to start**, in what waits for what, on your own
+  Hierarchy page and on a share page.
 - **A panel on a share page no longer covers the sentence under the mountains.** The name and the
   words wrap in what the panel leaves of the page; where that is too narrow for them, they are not
   drawn. A name longer than three lines no longer shows the top of a fourth.

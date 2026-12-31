@@ -14,10 +14,10 @@ function TaskWords({ id, waits, also }) {
   return (
     <>
       <b>{task.title}</b>
-      <span className={s.sr}> {before.length ? t('hierarchy.wait.waitsFor', { names: names(before) }) : !task.needs.length && t('hierarchy.wait.canStart')} </span>
+      <span className={s.sr}> {before.length ? t('hierarchy.wait.waitsFor', { names: names(before) }) : !task.needs.length && !task.failed && t('hierarchy.wait.canStart')} </span>
       {(late || task.failed || where) && <small>{late && <em className={s.late}>{late}</em>}{task.failed && <em className={s.failed}>{t('hierarchy.wait.didFail')}</em>}{(late || task.failed) && where && t('hierarchy.comma')}{where}</small>}
-      {task.needs.length > 0 && <small>{t('hierarchy.wait.needsUnshared', { count: task.needs.length })}</small>}
-      {task.needed.length > 0 && <small>{t('hierarchy.wait.neededUnshared', { count: task.needed.length })}</small>}
+      {task.needs.length > 0 && <small><span className={s.sr}>{t('hierarchy.comma')}</span>{t('hierarchy.wait.needsUnshared', { count: task.needs.length })}</small>}
+      {task.needed.length > 0 && <small><span className={s.sr}>{t('hierarchy.comma')}</span>{t('hierarchy.wait.neededUnshared', { count: task.needed.length })}</small>}
       {also?.length > 0 && <small>{t('hierarchy.wait.then', { names: names(also) })}</small>}
     </>
   )

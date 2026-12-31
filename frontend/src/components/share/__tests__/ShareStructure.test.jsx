@@ -236,6 +236,15 @@ describe('ShareStructure', () => {
     }
   })
 
+  it('never says that failed work can start now', () => {
+    const first = ['a', 'b', 'c'].map((id, i) => task(id, `First ${id}`, i ? {} : { status: 'failed' }))
+    show(alone([...first, task('z', 'Then', { blocked_by: first.map(x => ({ id: x.id, title: x.title })) })]))
+    expect(row('First a').textContent).not.toContain('can start now')
+    expect(row('First b').textContent).toContain('can start now')
+    fireEvent.click(row('Then'))
+    expect(screen.getByRole('status').textContent).toContain('2 of them can be started now.')
+  })
+
   it('lets go by itself when what was held is no longer in the data', () => {
     // The page reads its data again every half minute.
     const { rerender } = show(person())

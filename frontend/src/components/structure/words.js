@@ -196,12 +196,14 @@ export function waitWords(waits, id, chosen, { t }) {
   if (waiting) {
     // One that itself waits for something out there is not where to start.
     const firsts = waits.first.filter(x => wait.has(x) && !waits.tasks.get(x).needs.length), titles = firsts.map(x => brief(waits.tasks.get(x).title))
+    // A failed one is where to begin again, and is not one that can just be started.
+    const ready = firsts.filter(x => !waits.tasks.get(x).failed).length
     return {
       tag: t('hierarchy.tag.waits'), path: where, title: t(needs === waiting ? 'hierarchy.wait.forUnshared' : 'hierarchy.wait.for', { name, count: waiting }),
       // First, so that "it" can only be the task in the headline.
       line: together(t,
         held > 0 && t('hierarchy.wait.also', { count: held }),
-        !firsts.length ? null : firsts.length === 1 ? t('hierarchy.wait.first', { name: titles[0] }) : firsts.length === 2 ? t('hierarchy.wait.either', { first: titles[0], second: titles[1] }) : t('hierarchy.wait.several', { count: firsts.length }),
+        !firsts.length ? null : firsts.length === 1 ? t('hierarchy.wait.first', { name: titles[0] }) : firsts.length === 2 ? t('hierarchy.wait.either', { first: titles[0], second: titles[1] }) : ready > 0 && t('hierarchy.wait.several', { count: ready }),
         apart(needs, waiting)),
       actions,
     }
