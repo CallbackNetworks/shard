@@ -75,6 +75,10 @@ describe('markOf', () => {
     expect(mark({ 33: 1, 34: 2, 35: 9, 36: 9 }, 4)).toBe(mid(34))
   })
 
+  it('takes the higher of two days as busy', () => {
+    expect(mark({ 33: 2, 34: 2, 35: 9, 36: 9 }, 4)).toBe(mid(34))
+  })
+
   it('is nowhere in a week without an update', () => {
     expect(mark({ 35: 9 }, 4)).toBeNull()
   })

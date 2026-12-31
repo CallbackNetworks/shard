@@ -79,7 +79,7 @@ export function presence(lines) {
 
 /**
  * Where to mark week `at` on `line`, the highest of `daily`'s lines: on the highest top inside
- * it, or on its busiest day where it has none. Its highest point may be the side of a hill that
+ * it, or on its busiest day where it has none (the higher of two alike). Its highest point may be the side of a hill that
  * belongs to the week beside it. Null in a week without an update.
  */
 export function markOf(line, daily, at) {
@@ -90,5 +90,7 @@ export function markOf(line, daily, at) {
   for (let x = Math.max(1, Math.ceil(at * 7 * px)); x <= Math.min(width - 1, (at * 7 + 7) * px); x++) {
     if (line[x] > line[x - 1] && line[x] >= line[x + 1] && !(best !== null && line[best] >= line[x])) best = x
   }
-  return best ?? Math.round((at * 7 + days.indexOf(most) + 0.5) * px)
+  if (best !== null) return best
+  const busiest = days.flatMap((n, d) => (n === most ? Math.round((at * 7 + d + 0.5) * px) : []))
+  return busiest.reduce((a, b) => (line[b] > line[a] ? b : a))
 }
