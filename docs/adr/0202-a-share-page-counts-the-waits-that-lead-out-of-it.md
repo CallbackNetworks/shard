@@ -36,6 +36,10 @@ The wait is counted and never named.
   many of them are not shared.
 - A task held up from outside is never said to be ready to start, nor offered as the one to
   start with, nor as one that finishing another sets free.
+- Failed work is not said to be ready to start either, here or on the Hierarchy page. It is
+  still named as where to begin, because that is where the chain is stuck.
+- These sentences are longer, so every one of them is set out of sight in the same place, and the
+  longest decides the room over the rows from the start (ADR-0195 let it grow with each press).
 - "Needed first" and "Needed for" under an opened task end with the same count.
 
 ## Consequences
