@@ -11,27 +11,22 @@ export const WEEKS = 26
  * `[{ id, name, days: [{ date, count }] }]` as rows, the one updated last first. `weeks` is
  * oldest first, `count` of them, and `ago` the days since its last update; a project with
  * none in those weeks is left out.
- * `active` is how many days of each week had any, and `layers` the same weeks built up one
- * such day at a time: `layers[0]` holds what each week's first one brought, `layers[1]` its
- * first two together, and the last is `weeks`. Counting only the days with something in them
- * keeps two weeks of one day each alike, whichever weekday it was.
+ * `daily` is the same weeks a day at a time, and `active` how many days of each had any.
  */
 export function projectWeeks(projects, now = Date.now(), count = WEEKS) {
   const today = readerDay(now)
   const rows = projects.map(({ id, name, days = [] }) => {
-    const each = Array.from({ length: 7 }, () => new Array(count).fill(0))
+    const daily = new Array(count * 7).fill(0)
     let ago = Infinity
     for (const d of days) {
       const age = Math.max(0, today - readerDay(d.date))
-      const week = count - 1 - Math.floor(age / 7)
-      if (week < 0 || !d.count) continue
-      each[6 - age % 7][week] += d.count
+      if (age >= daily.length || !d.count) continue
+      daily[daily.length - 1 - age] += d.count
       ago = Math.min(ago, age)
     }
-    const busy = each[0].map((_, w) => each.map(day => day[w]).filter(Boolean))
-    const layers = each.map((_, k) => busy.map(days => days.slice(0, k + 1).reduce((a, b) => a + b, 0)))
-    const weeks = layers.at(-1), active = busy.map(days => days.length)
-    return { id, name, weeks, layers, active, ago, total: weeks.reduce((a, b) => a + b, 0) }
+    const byWeek = Array.from({ length: count }, (_, w) => daily.slice(w * 7, w * 7 + 7))
+    const weeks = byWeek.map(days => days.reduce((a, b) => a + b, 0)), active = byWeek.map(days => days.filter(Boolean).length)
+    return { id, name, daily, weeks, active, ago, total: weeks.reduce((a, b) => a + b, 0) }
   }).filter(r => r.total)
   rows.sort((a, b) => a.ago - b.ago || b.total - a.total || a.name.localeCompare(b.name))
   return { rows, most: Math.max(1, ...rows.flatMap(r => r.weeks)) }

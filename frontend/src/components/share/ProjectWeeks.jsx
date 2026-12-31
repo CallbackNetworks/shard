@@ -4,8 +4,8 @@ import useWidth from '../../hooks/useWidth'
 import { monthStarts, roomFor } from '../../utils/workHistory'
 import { DAY } from '../../utils/readerDay'
 import { WEEKS, agoSaid, projectWeeks, weekSpan } from '../../utils/projectWeeks'
+import DayHills from './DayHills'
 import { useShareT } from './shareLang'
-import WeekLayers from './WeekLayers'
 import s from './ProjectWeeks.module.css'
 
 /** More rows than this wait behind one line. */
@@ -13,7 +13,7 @@ const ROWS = 8
 
 /**
  * Which projects are moving and which have gone quiet (ADR-0197): a row each, the one
- * updated last first, how often it was updated week by week, and how long ago the last one
+ * updated last first, how often it was updated and when, and how long ago the last one
  * was. All the rows are on one scale, and they cover the `count` weeks the pile above does,
  * each under its own. A week read off says in every row how many updates it had and over how many days.
  */
@@ -56,8 +56,8 @@ export default function ProjectWeeks({ projects, count = WEEKS, narrow }) {
           {shown.map(r => (
             <li key={r.id}>
               <b>{r.name}</b>
-              <WeekLayers row={r} most={most} width={width} at={at} />
-              <span className={at != null ? s.read : s.ago} data-rest={agoSaid(r.ago, lang)} data-read={r.weeks.map((_, week) => said(r, week)).reduce((a, b) => (b.length > a.length ? b : a))}><span>{at == null ? agoSaid(r.ago, lang) : r.weeks[at] ? said(r, at) : ''}</span></span>
+              <DayHills row={r} most={most} width={width} at={at} />
+              <span className={at != null && r.weeks[at] ? s.read : s.ago} data-rest={agoSaid(r.ago, lang)} data-read={r.weeks.map((_, week) => said(r, week)).reduce((a, b) => (b.length > a.length ? b : a))}><span>{at == null ? agoSaid(r.ago, lang) : said(r, at)}</span></span>
             </li>
           ))}
         </ul>

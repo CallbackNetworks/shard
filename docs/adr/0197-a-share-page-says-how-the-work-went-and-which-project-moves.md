@@ -35,31 +35,44 @@ server works it out (`work_history.pile_of`, the sum `read` gives a project) and
 the share payload as `analytics.pile`. `status_trend` is gone from that payload; the
 analytics API still has it.
 
-### 2. Updates by project: a line made of its days
+### 2. Updates by project: hills made of days
 `ProjectWeeks` gives a row to each project updated in the weeks shown, the one updated last
 first, with how long ago that was. It is there only when two or more have one; past nine,
 eight are shown and a button opens the rest. All rows are on one scale. They cover the weeks
 the picture above covers, which starts where the work does, and take the same width, so every
 week stands under the same week of it.
 
-A row (`WeekLayers`) is a line through what each week really had. Under it lie the days of
-that week that had updates, stacked, each as thick as what it brought: many even layers are
-a week worked through, an empty hill is everything on one day.
+A row (`DayHills`, its sums in `utils/dayHills.js`) stands on one ground line. An update is a
+small hill on its own day, updates close together pile up, and where there are none only the
+ground is left: when a project was busy, had a gap or stopped is seen without reading.
 
-- Only days with updates are stacked, by their order and not by weekday. By weekday, two
-  neighbouring weeks of one update each on different days had a line between them that stood
-  for nothing.
-- A week with anything in it is drawn at least 2.5px high, however busy another project is,
-  and its days share that height. The words say the number.
-- A week without updates is the ground line and nothing else, so a quiet project looks quiet.
-- `softLayers` (`utils/softLine.js`) draws stacked soft lines that never cross on the way
-  from one point to the next.
+- The height is how often it was updated around that day, in updates a week. It counts the days
+  near by, less the further they are, so a top stands higher than its week's number would; the
+  words say the number.
+- A hill has a narrow top and long sides. A round bell looked like a wave, and a point a day
+  joined by straight lines looked broken.
+- The lines inside build it up a weekday at a time. Many of them are work on many days; a hill
+  without any is work that fell on one. Where two run too near each other one
+  fades out (`presence`).
+- Lines are thin, brighter where they climb and dimmer where they fall, as on the mountains.
+- An update a week is 2px high, and a row is as tall as it needs, 20px at the least. The busiest
+  week of all is 30px high at the least and 60px at the most, and then the rest give way. A first
+  update adds up to 1.5px, so a quiet project beside a very busy one does not look stopped.
+
+It is drawn on a canvas, since a line changes its shade along the way.
+
+This replaces the first version, a smooth line through each week's number with the days stacked
+under it. The owner found it a cartoon, and one busy project pressed all the others flat. Two
+others were tried and turned down: bars a day, and seven slices set back in depth like the
+mountains, which covered the empty weeks with lines and no longer said how often.
 
 ### 3. Reading a week
 Both pictures are read by pointing, tapping or the arrow keys (`useSlide`, shared with the
 owner's page). A reading lets go on a press anywhere else and on Escape, wherever the
 keyboard is; a finger or a mouse never gave the picture the keyboard to lose. Only a second
-Escape closes the panel. A row says how many updates the week had and over how many days.
+Escape closes the panel. A row says how many updates
+the week had and over how many days. A square marks its highest top, or its busiest day where it
+only leads up to a hill of the week beside it (`markOf`). A week without any says 0 and has none.
 
 ### 4. Updates by day
 The strip of days comes after the two pictures and is called what it is. Nothing in it moves, month names keep
@@ -82,9 +95,10 @@ what Activity lists, which holds neither.
   names it while anything on the link is unfinished.
 - The Activity section still lists escalations: it lists events, not updates, so its newest
   line can be later than a row's "3 days ago".
-- With more than about ten updates in one project's busiest week the day layers of a slower
-  project close into a band on an ordinary screen. Heights and words stay right.
-- A single empty week between two active ones touches the ground without a visible gap.
+- Beside a project with a hundred updates a week, one with a few is a low line with nothing inside.
+- The rows on one scale are not quite in proportion: what the first update adds makes low hills a
+  little higher than their share.
+- A single empty week between two active ones may not reach the ground.
 - Left as they were: tapping a day in the strip on a phone shows nothing (ADR-0199); the
   burndown and velocity charts keep their old look (ADR-0198).
 - Follows ADR-0184 (the pile), ADR-0195 and ADR-0196 (the share page).

@@ -27,6 +27,10 @@ which `docker compose up -d --build` on its own does not — see
 - **The lines beside the Hierarchy list are lines on an ordinary screen too.** A bundle of them ran
   together into a grey block; each now has a pixel and a gap of its own, on a share page as well.
   Where there are too many for that, a project's lines are one band.
+- **"Updates by project" on a share page shows when each project was updated.** An update is a small
+  hill on its own day, updates close together pile up, and where there were none only the ground is
+  left. The lines are thin and lit like the mountains. A busy project's row is taller and no longer
+  presses the others flat, and a week without updates says so when it is read.
 - **A panel on a share page no longer covers the sentence under the mountains.** The name and the
   words wrap in what the panel leaves of the page; where that is too narrow for them, they are not
   drawn. A name longer than three lines no longer shows the top of a fourth.
