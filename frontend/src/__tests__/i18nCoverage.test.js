@@ -51,7 +51,7 @@ const NO_PROSE = new Set([
   // A goal's chart: lines, a face and two squares. Its words are drawn by whoever mounts it.
   'components/goals/GoalClimb.jsx',
   // One row's lines on the share page: its name and its numbers stand beside them.
-  'components/share/WeekLayers.jsx',
+  'components/share/DayHills.jsx',
   'App.jsx',
 ])
 
