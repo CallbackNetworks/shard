@@ -13,9 +13,10 @@ const LEAST = 2.5
 /**
  * One project's weeks as a line, and under it the days that make each of them up
  * (ADR-0197): a layer is as thick as what its day brought, so many even layers are a week
- * worked through and an empty hill is everything on a single day. A week without an update
- * is the ground and nothing else. All rows are on one scale, so a busy project's is the
- * taller one, and a day too thin for a line of its own shares the layer above it.
+ * worked through, and a high hill without any is everything on a single day. A day too thin
+ * for a line of its own shares the layer above it, so a low hill may be several. A week
+ * without an update is the ground and nothing else. All rows are on one scale, so a busy
+ * project's is the taller one.
  */
 export default function WeekLayers({ row, most, width, at }) {
   const x = week => (week + 0.5) / row.weeks.length * width

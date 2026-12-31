@@ -44,7 +44,7 @@ week stands under the same week of it.
 
 A row (`WeekLayers`) is a line through what each week really had. Under it lie the days of
 that week that had updates, stacked, each as thick as what it brought: many even layers are
-a week worked through, an empty hill is everything on one day.
+a week worked through, a high hill without any is everything on one day.
 
 - Only days with updates are stacked, by their order and not by weekday. By weekday, two
   neighbouring weeks of one update each on different days had a line between them that stood
