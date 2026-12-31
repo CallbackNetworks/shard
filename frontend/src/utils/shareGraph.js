@@ -22,8 +22,9 @@ export const SHARE_NODE_TYPES = [
 /**
  * @param payload the body of `GET /share/node/{token}`
  * @returns `{nodes, edges}` in the `/graph/map` shape, holding only what the payload
- *          already shows. An edge whose far end is not in the payload is dropped: a task
- *          waiting on work that was not shared must not point at nothing.
+ *          already shows. An edge whose far end is not in the payload is dropped, because
+ *          it would point at nothing; what waits across the edge of the link is counted in
+ *          a task's `unshared` instead, which names nothing (ADR-0202).
  */
 export function buildShareSlice(payload) {
   const nodes = []
@@ -73,12 +74,13 @@ export function buildShareSlice(payload) {
         status: task.status,
         priority: task.priority,
         due_date: task.due_date,
+        unshared: task.unshared,
       })
       addEdge(project.id, task.id, 'contains')
       // A subtask is work (ADR-0094) and a node here; the readers fold it into its
       // parent (ADR-0183), so a task and everything under it count once.
       for (const sub of task.subtasks || []) {
-        addNode({ id: sub.id, type: 'task', title: sub.title, status: sub.status, priority: sub.priority })
+        addNode({ id: sub.id, type: 'task', title: sub.title, status: sub.status, priority: sub.priority, unshared: sub.unshared })
         addEdge(task.id, sub.id, 'contains')
       }
     }
@@ -98,7 +100,7 @@ export function buildShareSlice(payload) {
 
   // Once every node exists: a task may wait on one listed under a later project.
   for (const project of projects) {
-    for (const task of project.tasks || []) {
+    for (const task of (project.tasks || []).flatMap(row => [row, ...(row.subtasks || [])])) {
       // `blocked_by` and `blocking` are the same row read from two ends; taking one
       // direction keeps a dependency from being counted twice.
       for (const dep of task.blocked_by || []) addEdge(task.id, dep.id, 'depends_on')

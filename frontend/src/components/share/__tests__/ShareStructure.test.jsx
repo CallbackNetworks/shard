@@ -189,6 +189,41 @@ describe('ShareStructure', () => {
     } finally { wide.mockRestore(); tall.mockRestore() }
   })
 
+  describe('with work the link does not show', () => {
+    const out = (waits_for = [], waited_by = []) => ({ unshared: { waits_for, waited_by } })
+    const said = () => screen.getByRole('status').textContent
+
+    it('is there when every wait leads out, and never says such a task can start', () => {
+      show(alone([task('t1', 'Write it', out([1]))]))
+      expect(said()).toBe('“Write it” waits for 1 task not shared here')
+      expect(row('Write it').textContent).toContain('waits for 1 task not shared here')
+      expect(row('Write it').textContent).not.toContain('can start now')
+    })
+
+    it('counts it with the rest and says how many are not shown', () => {
+      show(alone([task('t1', 'First'), task('t2', 'Then', { blocked_by: [{ id: 't1', title: 'First' }], ...out([1], [2, 3]) })]))
+      expect(said()).toContain('“First” is holding up 3 tasks')
+      // It would not start with First done: something out there holds it too.
+      expect(said()).not.toContain('lets the next one start')
+      expect(said()).toContain('2 of the 3 are not shared here.')
+      fireEvent.click(row('Then'))
+      expect(said()).toContain('“Then” waits for 2 other tasks')
+      expect(said()).toContain('The one to start with is “First”. One of the 2 is not shared here. 2 tasks wait for it in turn.')
+    })
+
+    it('does not send anybody to a beginning that is held up itself', () => {
+      show(alone([task('t1', 'First', out([1])), task('t2', 'Then', { blocked_by: [{ id: 't1', title: 'First' }] })]))
+      fireEvent.click(row('Then'))
+      expect(said()).not.toContain('start with')
+      expect(said()).toContain('One of the 2 is not shared here.')
+    })
+
+    it('says it is only holding up work that is not shown', () => {
+      show(alone([task('t1', 'First', out([], [1, 2]))]))
+      expect(said()).toContain('“First” is holding up 2 tasks not shared here')
+    })
+  })
+
   it('lets go by itself when what was held is no longer in the data', () => {
     // The page reads its data again every half minute.
     const { rerender } = show(person())

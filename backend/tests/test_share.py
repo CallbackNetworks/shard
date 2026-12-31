@@ -706,16 +706,64 @@ def test_summary_counts_failed_work(client, db, sample_identity):
     assert summary["overdue_tasks"] == 0
 
 
-def test_a_task_outside_the_project_is_not_named(client, db, sample_project):
-    """A dependency can reach out of what is shared: the page is not told what is there."""
-    other = make_project(db, name="Private")
+def _rows(res) -> dict:
+    return {r["title"]: r for p in res.json()["projects"] for t in p["tasks"] for r in (t, *t["subtasks"])}
+
+
+def test_a_task_outside_the_link_is_counted_and_not_named(client, db, sample_project):
+    """A dependency can reach out of what is shared: the page is told of it and not what is there."""
+    other = make_project(db, name="Hidden place")
     here = make_task(db, project_id=sample_project.id, title="Here")
+    also = make_task(db, project_id=sample_project.id, title="Also")
     near = make_task(db, project_id=sample_project.id, title="Near")
     away = make_task(db, project_id=other.id, title="Secret plan")
-    for blocker in (near, away):
-        graph.add_edge(db, here.id, blocker.id, graph.REL_DEPENDS_ON)
+    later = make_task(db, project_id=other.id, title="Secret sequel")
+    for waiting, first in ((here, near), (here, away), (also, away), (later, near)):
+        graph.add_edge(db, waiting.id, first.id, graph.REL_DEPENDS_ON)
     db.commit()
     res = client.get(f"/share/node/{sample_project.share_token}")
-    task = next(t for p in res.json()["projects"] for t in p["tasks"] if t["id"] == here.id)
-    assert {d["title"] for d in task["blocked_by"]} == {"Near", None}
-    assert "Secret plan" not in res.text
+    rows = _rows(res)
+    assert rows["Here"]["blocked_by"] == [{"id": near.id, "title": "Near"}]
+    assert rows["Near"]["blocking"] == [{"id": here.id, "title": "Here"}]
+    # The same task out there is the same number, so it can be counted once.
+    held = rows["Here"]["unshared"]["waits_for"]
+    assert len(held) == 1 and rows["Also"]["unshared"] == {"waits_for": held, "waited_by": []}
+    waited_by = rows["Near"]["unshared"]["waited_by"]
+    assert len(waited_by) == 1 and waited_by != held
+    for private in ("Secret", "Hidden place", away.id, later.id, other.id):
+        assert private not in res.text
+
+
+def test_only_unfinished_work_outside_the_link_holds_anything_up(client, db, sample_project):
+    other, shelved = make_project(db, name="Private"), make_project(db, name="Shelved", status="archived")
+    here = make_task(db, project_id=sample_project.id, title="Here")
+    for project, status in ((other, "done"), (shelved, "todo")):
+        far = make_task(db, project_id=project.id, title="Far", status=status)
+        graph.add_edge(db, here.id, far.id, graph.REL_DEPENDS_ON)
+    db.commit()
+    assert "unshared" not in _rows(client.get(f"/share/node/{sample_project.share_token}"))["Here"]
+
+    # One that failed still holds up what needs it, and waits for nothing itself.
+    failed = make_task(db, project_id=other.id, title="Far", status="failed")
+    before = make_task(db, project_id=sample_project.id, title="Before")
+    graph.add_edge(db, here.id, failed.id, graph.REL_DEPENDS_ON)
+    graph.add_edge(db, failed.id, before.id, graph.REL_DEPENDS_ON)
+    db.commit()
+    rows = _rows(client.get(f"/share/node/{sample_project.share_token}"))
+    assert len(rows["Here"]["unshared"]["waits_for"]) == 1
+    assert "unshared" not in rows["Before"]
+
+
+def test_a_subtask_waits_and_another_shared_project_is_named(client, db, sample_identity):
+    one, two = make_project(db, name="One"), make_project(db, name="Two")
+    for project in (one, two):
+        graph.link_membership(db, sample_identity.id, project.id)
+    parent = make_task(db, project_id=one.id, title="Parent")
+    step = make_task(db, project_id=one.id, title="Step", parent_id=parent.id)
+    first = make_task(db, project_id=two.id, title="First")
+    graph.add_edge(db, step.id, first.id, graph.REL_DEPENDS_ON)
+    db.commit()
+    rows = _rows(client.get(f"/share/node/{sample_identity.share_token}"))
+    assert rows["Step"]["blocked_by"] == [{"id": first.id, "title": "First"}]
+    assert rows["First"]["blocking"] == [{"id": step.id, "title": "Step"}]
+    assert "unshared" not in rows["Step"]

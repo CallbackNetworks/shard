@@ -15,12 +15,15 @@ export function statusWord(status, t) {
   }
 }
 
-// Only the tasks that the link names.
-const named = list => (list || []).filter(d => d.title)
+/** The tasks on one side of `task`, by name, and how many more this link does not show. */
+const sides = (task, t) => {
+  const line = (list, unshared) => [...(list || []).map(d => d.title), unshared?.length && t('share.project.unshared', { count: unshared.length })].filter(Boolean)
+  return { first: line(task.blocked_by, task.status !== 'done' && task.unshared?.waits_for), after: line(task.blocking, task.status !== 'done' && task.unshared?.waited_by) }
+}
 
 /** Whether a task says more than its row does. */
 export const hasDetails = task => !!(task.description || task.start_date || task.time_estimate || task.time_spent ||
-  task.progress_pct != null || task.subtasks?.length || named(task.blocked_by).length || named(task.blocking).length)
+  task.progress_pct != null || task.subtasks?.length || Object.values(sides(task, key => key)).some(line => line.length))
 
 /** The rest of what a link says about a task, under the row that names it. The lines of `lead` come first. */
 export default function TaskDetails({ task, share, lead = [] }) {
@@ -32,8 +35,8 @@ export default function TaskDetails({ task, share, lead = [] }) {
     task.time_spent && t('share.project.spent', { time: duration(task.time_spent, t) }),
     task.time_estimate && t('share.project.estimate', { time: duration(task.time_estimate, t) }),
   ].filter(Boolean)
-  const first = named(task.blocked_by), after = named(task.blocking)
-  const names = list => list.map(d => d.title).join(t('scene.comma'))
+  const { first, after } = sides(task, t)
+  const names = list => list.join(t('scene.comma'))
   return (
     <div className={s.details}>
       {lead.map((line, i) => <p key={i} className={s.quiet}>{line}</p>)}

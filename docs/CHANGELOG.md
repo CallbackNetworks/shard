@@ -31,6 +31,10 @@ which `docker compose up -d --build` on its own does not — see
   hill on its own day, updates close together pile up, and where there were none only the ground is
   left. The lines are thin and lit like the mountains. A busy project's row is taller and no longer
   presses the others flat, and a week without updates says so when it is read.
+- **A share page counts what waits for work it does not show** (ADR-0202). A task held up by
+  another project looked free to start on a link to one project. It now says "waits for 1 task
+  not shared here", and one that work elsewhere needs says that too. What a subtask waits for
+  is counted as well. Nothing about the work outside is named, and its ids are no longer sent.
 - **A panel on a share page no longer covers the sentence under the mountains.** The name and the
   words wrap in what the panel leaves of the page; where that is too narrow for them, they are not
   drawn. A name longer than three lines no longer shows the top of a fourth.

@@ -203,3 +203,4 @@
 | [0199](0199-an-update-on-a-share-page-is-what-activity-lists.md) | 分享頁的更新次數和「動態」讀同一份清單：連結上還在的任務，一天算一次，按訪客的日期；每天的更新可以用手指和鍵盤讀；分段列放不下時只寫目前這一段，按下去列出全部 | Accepted | 2026-12-28 |
 | [0200](0200-lines-make-the-plain-and-the-lit-name-stands-clear.md) | 首頁和分享頁的平地也有淡線，和山的線是同一條；被選的專案名稱抬到後面的山之上，用細線連回山頂 | Accepted | 2026-12-29 |
 | [0201](0201-activity-goes-back-as-far-as-the-reader-asks.md) | 分享頁的「動態」先列最近 80 筆，更早的按下去才向伺服器拿；每天的更新裡有更新的每一天都能跳過去 | Accepted | 2026-12-30 |
+| [0202](0202-a-share-page-counts-the-waits-that-lead-out-of-it.md) | 分享頁也算進和未分享任務之間的等待，只給數量，不給名稱、專案或 id；子任務的等待也算；被外面卡住的任務不再說成可以開始 | Accepted | 2026-12-31 |
