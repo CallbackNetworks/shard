@@ -163,7 +163,8 @@ the rules themselves rather than stored (ADR-0048). Event validation therefore n
 and lives in the routers; source validation is a closed set and stays in the schema layer.
 1. Select integrations scoped to the project **or** unscoped (`project_id IS NULL`, meaning
    all projects) whose `events` array contains the event type
-2. Webhook integrations: async `httpx.post` with JSON payload + HMAC-SHA256 signature
+2. Webhook integrations: async `httpx.post` with JSON payload + HMAC-SHA256 signature, and the
+   delivery row's id in `X-Shard-Delivery`, the same on every attempt
 3. Email integrations: HTML template via SMTP
 4. If all project tasks are `done`: also fire `project.complete`
 5. Creates a `WebhookDelivery` log row per attempt
@@ -205,7 +206,8 @@ the actions bypassed the write surfaces entirely.
 **`scheduler.py`** — asyncio background loop, ticks every 3600 seconds. Seven jobs:
 1. Due-date reminders (`task.due_soon` / `task.overdue`)
 2. Recurring task generation from `RecurrenceRule` templates
-3. Failed webhook delivery retries (whatever is due at each hourly tick; five attempts in all)
+3. Failed webhook delivery retries (whatever is due at each hourly tick; five attempts in all).
+   Before the first tick, once per start: webhooks the last process was cut off from (ADR-0203)
 4. Daily summary email at `SUMMARY_HOUR` UTC
 5. Weekly digest email on `DIGEST_DAY`
 6. SLA aging checks on stalled tasks

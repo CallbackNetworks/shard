@@ -8,7 +8,7 @@ import httpx
 import pytest
 
 from app.models import Integration, WebhookDelivery
-from app.services import delivery_admin
+from app.services import delivery_admin, notifier, scheduler
 from app.services.delivery_admin import reason_of, said_of, state_of
 from app.services.errors import Invalid
 
@@ -236,6 +236,103 @@ class TestSendingAgain:
         _delivery(db, place, hours=0.01, status="pending")
         got = await delivery_admin.retry_all(db, place.id)
         assert got["retried"] == 0
+
+
+class TestCutOffByARestart:
+    """What a restart cut off goes out once more by itself (ADR-0203)."""
+
+    @staticmethod
+    async def _start(db, *answers):
+        """A process starting now, against a target that answers (or raises) in turn."""
+        client = AsyncMock()
+        client.post = AsyncMock(
+            side_effect=[
+                a if isinstance(a, Exception) else MagicMock(status_code=a, text="", is_success=a < 300)
+                for a in answers
+            ]
+        )
+        with patch("app.services.notifier.httpx.AsyncClient") as made:
+            made.return_value.__aenter__ = AsyncMock(return_value=client)
+            made.return_value.__aexit__ = AsyncMock(return_value=False)
+            sent = await notifier.resend_cut(db, before=datetime.now(UTC))
+        assert client.post.await_count == sent == len(answers)
+        return client.post.await_args_list
+
+    @pytest.mark.asyncio
+    async def test_it_is_sent_again_under_the_same_id(self, db):
+        row = _delivery(db, _integration(db), status="pending", hours=0.01, payload={"event": "task.done"})
+        (call,) = await self._start(db, 200)
+        db.refresh(row)
+        assert call.kwargs["headers"]["X-Shard-Delivery"] == row.id
+        assert call.kwargs["content"] == b'{"event":"task.done"}'
+        assert (row.status, row.attempt, row.error) == ("success", 2, None)
+
+    @pytest.mark.asyncio
+    async def test_one_that_fails_waits_for_the_hourly_retry(self, db):
+        row = _delivery(db, _integration(db), status="pending", hours=0.01)
+        await self._start(db, 500)
+        db.refresh(row)
+        assert (row.status, state_of(row), reason_of(row)) == ("failed", "again", "down")
+
+    @pytest.mark.asyncio
+    async def test_cut_off_a_second_time_it_waits_for_a_person(self, db):
+        row = _delivery(db, _integration(db), status="pending", hours=1)
+
+        class Killed(BaseException):
+            pass
+
+        with patch("app.services.notifier._dispatch_webhook", AsyncMock(side_effect=Killed)):
+            with pytest.raises(Killed):
+                await notifier.resend_cut(db, before=datetime.now(UTC))
+        db.rollback()
+        await self._start(db)
+        db.refresh(row)
+        assert (state_of(row), row.attempt) == ("cut", 2)
+        made = _target(200)
+        try:
+            assert (await delivery_admin.retry(db, row.id)).status == "success"
+        finally:
+            made.stop()
+
+    @pytest.mark.asyncio
+    async def test_one_that_cannot_be_sent_does_not_stop_the_rest(self, db):
+        place = _integration(db)
+        bad = _delivery(db, place, status="pending", hours=2)
+        good = _delivery(db, place, status="pending", hours=1)
+        await self._start(db, httpx.InvalidURL("no host"), 200)
+        db.refresh(bad), db.refresh(good)
+        assert (state_of(bad), state_of(good)) == ("cut", "ok")
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("place", "row"),
+        [
+            ({}, {"hours": 25}),
+            ({}, {"hours": -0.01}),
+            ({}, {"hours": 1, "event": "test"}),
+            ({}, {"hours": 1, "status": "failed"}),
+            ({"active": False}, {"hours": 1}),
+            ({"type": "email", "url": "", "email_to": "a@example.invalid"}, {"hours": 1}),
+        ],
+        ids=["older than a day", "this process's own", "a test", "not cut off", "switched off", "an email"],
+    )
+    async def test_what_is_left_alone(self, db, place, row):
+        _delivery(db, _integration(db, **place), **{"status": "pending", **row})
+        await self._start(db)
+
+    @pytest.mark.asyncio
+    async def test_the_scheduler_does_it_once_as_it_starts(self):
+        class Stop(Exception):
+            pass
+
+        with (
+            patch.object(scheduler, "resend_cut", AsyncMock(side_effect=RuntimeError("no database"))) as resend,
+            patch.object(scheduler, "_run_tick", AsyncMock()) as tick,
+            patch.object(scheduler.asyncio, "sleep", AsyncMock(side_effect=[None, None, Stop])),
+            pytest.raises(Stop),
+        ):
+            await scheduler.due_date_reminder_loop()
+        assert (resend.await_count, tick.await_count) == (1, 2)
 
 
 class TestATestIsNotANotification:

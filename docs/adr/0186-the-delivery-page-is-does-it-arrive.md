@@ -78,6 +78,8 @@ page refreshes itself) and the detail dialog.
   from the page.
 - Email integrations write no delivery rows, so the page can only say that it does not know
   about them. (Superseded by ADR-0188: an email is logged as a delivery.)
+- A delivery cut off by a restart waits for a person. (Superseded by ADR-0203: a webhook is sent
+  again once by itself, and carries an id.)
 - `retry-all` changes its result shape: `stopped`, `remaining` and `why` are new, and it no
   longer sends everything when the place is still down.
 - The docs now say what the scheduler does: about once an hour, five attempts in all.

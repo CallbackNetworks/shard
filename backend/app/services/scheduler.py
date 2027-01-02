@@ -18,7 +18,7 @@ from app.services import email_sender, graph
 from app.services.activity import log_activity
 from app.services.datetimes import ensure_aware
 from app.services.delivery_admin import TEST_EVENT
-from app.services.notifier import fire_notifications, retry_delivery
+from app.services.notifier import fire_notifications, resend_cut, retry_delivery
 from app.services.runtime_settings import get_system_settings
 from app.services.task_mutations import AgentKeyError, finalize_task_create, validate_agent_key
 
@@ -611,11 +611,21 @@ def get_scheduler_health() -> dict:
     return {"alive": age < CHECK_INTERVAL_SECONDS * 2, "last_tick_at": _last_tick_at.isoformat()}
 
 
+async def _resend_cut_webhooks(started: datetime) -> None:
+    """What the last process was sending when it stopped, sent again as this one starts."""
+    try:
+        with SessionLocal() as db:
+            await resend_cut(db, before=started)
+    except Exception as exc:
+        logger.error("Could not send again what a restart cut off: %s", exc)
+
+
 async def due_date_reminder_loop() -> None:
     """Long-running asyncio task. Ticks every hour for reminders, recurring tasks, webhook retries, and daily summary."""
     global _last_tick_at
     _last_tick_at = now_utc()  # startup counts as the first heartbeat
     logger.info("Scheduler started (interval=%ds)", CHECK_INTERVAL_SECONDS)
+    await _resend_cut_webhooks(_last_tick_at)
     while True:
         await asyncio.sleep(CHECK_INTERVAL_SECONDS)
         db: Session = SessionLocal()

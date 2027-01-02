@@ -32,8 +32,15 @@ WINDOW_DAYS = 14
 # tried again, and sending a place's misses again leaves it alone (ADR-0190).
 TEST_EVENT = "test"
 # A request is given ten seconds. A row still pending well after that was cut off by a
-# restart: nobody knows whether it arrived, and nothing will try it again by itself.
+# restart: nobody knows whether it arrived. A webhook is sent again once when Shard is back
+# (ADR-0203); what still reads as cut after that waits for a person.
 STALE_AFTER = timedelta(minutes=2)
+# How old a cut delivery may be and still be sent again by itself. Later than this its news
+# is no longer news, and whoever still wants it there can say so on the page.
+RESEND_CUT_WITHIN = timedelta(days=1)
+# Written on the row before that one send, so a second restart in the middle of it finds
+# the row already had its turn.
+CUT_RESENT = "Interrupted by a restart and sent again"
 
 
 def _aware(moment: datetime | None) -> datetime | None:

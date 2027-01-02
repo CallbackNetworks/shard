@@ -233,6 +233,9 @@ class TestDispatchWebhook:
         assert delivery.status == "success"
         assert delivery.status_code == 200
         assert delivery.delivered_at is not None
+        # The id a receiver can tell a repeat by is the row's own, and the log shows it.
+        sent = mock_instance.post.await_args.kwargs["headers"]
+        assert sent["X-Shard-Delivery"] == delivery.id == delivery.request_headers["X-Shard-Delivery"]
 
     @pytest.mark.asyncio
     async def test_failure_creates_failed_delivery_with_retry(self, db, integration):

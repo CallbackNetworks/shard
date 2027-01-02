@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import logging
+import uuid
 from datetime import UTC, datetime, timedelta
 from functools import partial
 
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Integration, Notification, WebhookDelivery
 from app.services import graph
-from app.services.delivery_admin import TEST_EVENT, said_of, why_of
+from app.services.delivery_admin import CUT_RESENT, RESEND_CUT_WITHIN, TEST_EVENT, said_of, why_of
 from app.services.email_sender import build_notification_email, send_email
 from app.services.email_sender import is_configured as smtp_configured
 from app.services.ws_manager import ws_manager
@@ -172,7 +173,9 @@ def _compute_progress(project: "graph.ProjectView", db: Session) -> tuple[int, i
     return total, done, progress
 
 
-def _build_headers(integration: Integration, body_bytes: bytes | None = None) -> dict[str, str]:
+def _build_headers(
+    integration: Integration, body_bytes: bytes | None = None, delivery_id: str | None = None
+) -> dict[str, str]:
     headers = {"Content-Type": "application/json"}
 
     # Authentication based on auth_type (new) or legacy type-based logic
@@ -230,6 +233,10 @@ def _build_headers(integration: Integration, body_bytes: bytes | None = None) ->
             headers[str(key)] = str(value)
 
     headers["X-Shard-Event"] = "notification"
+    if delivery_id:
+        # The same on every attempt at one notification, so a receiver that was sent it
+        # twice can tell (ADR-0203).
+        headers["X-Shard-Delivery"] = delivery_id
     return headers
 
 
@@ -411,10 +418,13 @@ async def _dispatch_webhook(
     its own DB session, so the caller's request is not blocked by slow targets.
     """
     body_bytes = json.dumps(payload, separators=(",", ":")).encode()
-    headers = _build_headers(integration, body_bytes)
+    # Named before the row is written: the id goes out with the request it logs.
+    delivery_id = delivery.id if delivery is not None else str(uuid.uuid4())
+    headers = _build_headers(integration, body_bytes, delivery_id)
 
     if delivery is None:
         delivery = WebhookDelivery(
+            id=delivery_id,
             integration_id=integration.id,
             event=event,
             payload=payload,
@@ -525,6 +535,7 @@ async def _send_webhook_inline(
         if resp.is_success:
             delivery.status = "success"
             delivery.delivered_at = now
+            delivery.error = None
             delivery.next_retry_at = None
             db.commit()
             logger.info("Notified %s [%s] → %s", integration.name, integration.type, resp.status_code)
@@ -756,6 +767,64 @@ async def retry_delivery(db: Session, delivery: WebhookDelivery) -> bool:
     if integration.type == "email":
         return await _dispatch_email(db, integration, delivery.event, delivery.payload, delivery)
     return await _dispatch_webhook(db, integration, delivery.event, delivery.payload, delivery)
+
+
+async def resend_cut(db: Session, *, before: datetime) -> int:
+    """Send again, once, each webhook a restart cut off (ADR-0203). Returns how many.
+
+    ``before`` is when this process started: a row still pending from earlier belongs to a
+    process that is gone. Nobody knows whether those arrived, so a receiver may get one
+    twice, and ``X-Shard-Delivery`` is how it can tell. From here on it is an ordinary
+    attempt: one that fails waits for the hourly retry like any other.
+
+    Left for a person: an email, which carries nothing a reader could tell a second copy
+    by, a test, a place switched off, and anything older than a day.
+    """
+    cut = (
+        db.query(WebhookDelivery.id)
+        .join(Integration, Integration.id == WebhookDelivery.integration_id)
+        .filter(
+            WebhookDelivery.status == "pending",
+            WebhookDelivery.error.is_(None),
+            WebhookDelivery.event != TEST_EVENT,
+            WebhookDelivery.created_at < before,
+            WebhookDelivery.created_at >= before - RESEND_CUT_WITHIN,
+            Integration.active == True,
+            Integration.type != "email",
+        )
+        .order_by(WebhookDelivery.created_at, WebhookDelivery.id)
+        .all()
+    )
+    sent = 0
+    for (delivery_id,) in cut:
+        # Claimed and committed before the send: whoever gets here second finds it taken,
+        # and no write lock is held while a slow target answers.
+        claimed = (
+            db.query(WebhookDelivery)
+            .filter(
+                WebhookDelivery.id == delivery_id,
+                WebhookDelivery.status == "pending",
+                WebhookDelivery.error.is_(None),
+            )
+            .update(
+                {WebhookDelivery.error: CUT_RESENT, WebhookDelivery.attempt: WebhookDelivery.attempt + 1},
+                synchronize_session=False,
+            )
+        )
+        db.commit()
+        if not claimed:
+            continue
+        sent += 1
+        try:
+            delivery = db.get(WebhookDelivery, delivery_id)
+            integration = db.get(Integration, delivery.integration_id)
+            await _dispatch_webhook(db, integration, delivery.event, delivery.payload, delivery)
+        except Exception:
+            db.rollback()
+            logger.exception("Could not send delivery %s again", delivery_id)
+    if sent:
+        logger.info("Sent again %d webhook deliveries a restart had cut off", sent)
+    return sent
 
 
 async def fire_test_notification(integration: Integration, db: Session | None = None) -> dict:

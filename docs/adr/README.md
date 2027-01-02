@@ -204,3 +204,4 @@
 | [0200](0200-lines-make-the-plain-and-the-lit-name-stands-clear.md) | 首頁和分享頁的平地也有淡線，和山的線是同一條；被選的專案名稱抬到後面的山之上，用細線連回山頂 | Accepted | 2026-12-29 |
 | [0201](0201-activity-goes-back-as-far-as-the-reader-asks.md) | 分享頁的「動態」先列最近 80 筆，更早的按下去才向伺服器拿；每天的更新裡有更新的每一天都能跳過去 | Accepted | 2026-12-30 |
 | [0202](0202-a-share-page-counts-the-waits-that-lead-out-of-it.md) | 分享頁也算進和未分享任務之間的等待，只給數量，不給名稱、專案或 id；子任務的等待也算；被外面卡住的任務不再說成可以開始 | Accepted | 2026-12-31 |
+| [0203](0203-a-webhook-a-restart-cut-off-is-sent-again-once.md) | 送到一半被重新啟動中斷的 Webhook，Shard 啟動後自動重送一次；每則通知帶固定編號 `X-Shard-Delivery`，收的一方認得重複；Email、測試、超過一天的仍由人決定 | Accepted | 2027-01-02 |

@@ -361,7 +361,8 @@ you tell scheduled work apart from a task somebody just typed. Deliveries are HM
 
 **A retry can wake the same agent twice for the same task.** If your work has a side effect
 that must not happen twice (sending mail, opening a PR), make that action idempotent on your
-side — Shard has no claim or lease mechanism, and would not help here if it did, since both
+side: `X-Shard-Delivery` is the same id each time one notification is sent, so remember the
+ones you have handled. Shard has no claim or lease mechanism, and would not help here if it did, since both
 sessions hold the same key.
 
 Then have the agent ask what is waiting for it. **There is no server-side filter on

@@ -318,6 +318,11 @@ GET /integrations/templates/{id}      # Get full template with setup instruction
 | **None** | No auth headers |
 | **HMAC (webhook type)** | `X-Signature: sha256=...`, `X-Hub-Signature-256: sha256=...` |
 
+Every request also carries `X-Shard-Event: notification` and `X-Shard-Delivery: {id}`. The id
+is the notification's own and does not change when it is sent again, whether by the hourly
+retry, by hand, or after a restart that cut it off (ADR-0203). A receiver that must not act
+twice keeps the ids it has seen.
+
 ### Custom Headers
 
 Add arbitrary HTTP headers to outbound requests. Useful for:

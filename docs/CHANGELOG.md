@@ -15,6 +15,11 @@ which `docker compose up -d --build` on its own does not — see
 ## [Unreleased]
 
 ### Changed
+- **A webhook cut off by a restart is sent again by itself, once** (ADR-0203), as Shard starts.
+  It used to wait for somebody to press Resend. Emails, tests, and anything older than a day
+  still do.
+- **Every webhook carries an id**, in `X-Shard-Delivery`. It is the same when the notification is
+  sent again, so a receiver can tell a repeat from a new one.
 - **From a day in "Updates by day" to its work.** On a share page, press a day in the strip,
   or reach it with the arrow keys, and "See this day in Activity" goes to what was updated.
 - **Activity on a share page goes back further** (ADR-0201). "Show earlier" fetches what was

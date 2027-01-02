@@ -25,6 +25,9 @@ Every outbound webhook is signed with HMAC-SHA256, in both an `X-Signature` and 
 `X-Hub-Signature-256` header. The receiving end can verify the message really came
 from your Shard and was not altered.
 
+Each one also carries an id in `X-Shard-Delivery`. It stays the same when the notification
+is sent again, so a receiver that gets it twice can tell.
+
 ### Credentials never come back
 
 A secret or token you enter here is stored and then **never sent back to the
@@ -52,8 +55,11 @@ exact request.
 
 A failed notification is retried about once an hour, five attempts in all. After that it
 is given up. **Resend** sends with the original content, oldest first, and stops at the
-first failure. A notification interrupted by a restart is shown as unconfirmed; resending
-it may deliver it twice.
+first failure.
+
+A webhook interrupted by a restart is sent again once, as Shard starts. If that is
+interrupted too, or it is an email, it is shown as unconfirmed; resending it may deliver it
+twice.
 
 This log exists because **a webhook's failure mode is silence**. Nothing goes wrong
 on your screen when a webhook stops arriving somewhere else, so it has to be written
