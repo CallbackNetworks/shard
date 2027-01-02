@@ -27,6 +27,8 @@ function stage(hills, { shown = hills[0].id, small = false, short = false, namel
       ? { w: 644, h: 252, small: false, short, project: false, inset: 0, foot: 238 }
       : { w: 1440, h: 900, small: false, project: false, inset: 43, foot: 640 },
     nameWidths: {},
+    // A Chinese character is twice as wide as a letter.
+    textWidth: e => [...e.textContent].reduce((sum, ch) => sum + (ch > '\u2e80' ? 14 : 7), 0),
     tag: Object.fromEntries(rows.map(r => {
       const b = document.createElement('button')
       Object.defineProperty(b, 'offsetWidth', { value: r.name.length * 11 + 17 })
@@ -82,6 +84,33 @@ describe('the other names', () => {
     const s = stage([{ ...front, name: 'A name as long as they come' }, behind, beside, far])
     expect(s.open.far).toBe('after')
     expect(s.open.beside).toBe('before')
+  })
+
+  it('leave room for how wide a name is, not for how many characters it has', () => {
+    const lit = { id: 'lit', x: 11, z: 5, top: 0.6 }, next = { id: 'next', x: 4, z: 1, top: 1.4, n: 2 }, first = { id: 'first', x: 2, z: 1, top: 1.4, n: 3 }
+    const letters = stage([lit, { ...first, name: 'Ten letter' }, next])
+    expect([letters.open.first, letters.open.next]).toEqual(['after', 'after'])
+    const s = stage([lit, { ...first, name: '電商後台改版與會員整合專案' }, { ...next, name: '內部工具整理' }])
+    const wide = id => s.nameWidths[id] + 11, x = id => s.at(...s.land.rows.find(r => r.id === id).peak)[0]
+    const span = id => (s.open[id] === 'after' ? [x(id), x(id) + wide(id)] : [x(id) - wide(id), x(id)])
+    const [a, b] = ['first', 'next'].filter(id => s.open[id]).map(span)
+    expect(!b || a[1] <= b[0] || b[1] <= a[0]).toBe(true)
+  })
+
+  it('stand clear of the corners of the frame around the lit mountain', () => {
+    const s = stage([{ ...front, x: 8, top: 1.2 }, { id: 'small', x: 1, z: 3, top: 0.3 }]), small = s.land.rows[1]
+    const { left, right, top } = s.frameAt(camera(s.to, s.box), s.footTo), room = s.nameWidths.small + 11
+    const hits = (from, y) => [left, right - 15].some(c => from < c + 15 && from + room > c) && y - 24 < top + 15 && y > top
+    // Its summit carried past the frame at every height: the name would meet a corner somewhere.
+    let met = 0, kept = 0
+    for (let x = 4; x < 12; x += 0.1) for (let y = 0.6; y < 2; y += 0.1) {
+      small.peak = [x, y, 3]
+      const [px, py] = s.at(x, y, 3), side = s.chooseLabels().small
+      if (hits(px, py) || hits(px - room, py)) met++
+      if (side) { kept++; expect(hits(side === 'before' ? px - room : px, py)).toBe(false) }
+    }
+    expect(met).toBeGreaterThan(20)
+    expect(kept).toBeGreaterThan(20)
   })
 })
 

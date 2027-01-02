@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { hang } from '../../utils/hang'
 import { buildShareSlice, SHARE_NODE_TYPES } from '../../utils/shareGraph'
 import { readWaits } from '../../utils/waitChains'
 import { listRows } from '../../utils/whereLayout'
@@ -28,7 +29,7 @@ export function readStructure(payload, now = new Date()) {
   return { work, waits, top, name: payload?.identity?.name, views: VIEWS.filter(view => (view === 'where' ? !isBare(work) : waits.tasks.size > 0)) }
 }
 
-const Said = ({ title, line }) => <><h3>{title}</h3>{line && <p>{line}</p>}</>
+const Said = ({ title, line }) => <><h3 style={hang(title)}>{title}</h3>{line && <p>{line}</p>}</>
 
 /**
  * The Structure section of a share page (ADR-0195): the owner's two pictures, as the

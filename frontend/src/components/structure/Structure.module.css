@@ -96,9 +96,6 @@
 .desk .head h1.long {
   font-size: 28px;
 }
-.desk .head h1.quoted {
-  text-indent: -0.5em;
-}
 .desk .more {
   display: block;
   min-height: 0;
