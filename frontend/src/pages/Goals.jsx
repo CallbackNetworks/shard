@@ -9,6 +9,7 @@ import useClock from '../hooks/useClock'
 import { useNodeTypeMap } from '../hooks/useNodeTypeMap'
 import useRidge, { landFor, useWarmLands } from '../scene/useRidge'
 import { nextDate, openGoals, readGoal } from '../utils/goalOutlook'
+import { hang } from '../utils/hang'
 import { nodeHref } from '../utils/nodeHref'
 import { refreshInterval, useUiPrefs } from '../utils/uiPrefs'
 import Foot from '../components/bulletin/Foot'
@@ -229,7 +230,7 @@ export default function Goals() {
 
       {did && (
         <div className={s.undo} role="status" onPointerEnter={hold} onPointerLeave={arm} onFocus={hold} onBlur={arm}>
-          <span>{did.said}</span>
+          <span style={hang(did.said)}>{did.said}</span>
           {did.back && <button type="button" data-undo aria-disabled={busy || undefined} onClick={busy ? undefined : undo}>{did.again ? t('goals.did.again') : t('goals.did.undo')}</button>}
         </div>
       )}

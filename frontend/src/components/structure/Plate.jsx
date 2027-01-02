@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { hang } from '../../utils/hang'
 import b from '../bulletin/Bulletin.module.css'
 import s from './Structure.module.css'
 
@@ -51,7 +52,7 @@ export default function Plate({ words, everything, onAll, onFile, busy }) {
         {onAll ? <button type="button" className={`${b.where} ${s.back}`} onClick={onAll}>{t('hierarchy.showAll')}</button> : everything && <span className={b.where}>{everything}</span>}
       </div>
       <div className={`${b.head} ${s.head}`}>
-        <h1 tabIndex={-1} aria-live="polite" className={`${words.title[0] === '\u300c' ? s.quoted : ''} ${wide > 60 ? s.long : ''}`}>{i18n.language.startsWith('zh') ? whole(words.title) : words.title}</h1>
+        <h1 tabIndex={-1} aria-live="polite" className={wide > 60 ? s.long : ''} style={hang(words.title)}>{i18n.language.startsWith('zh') ? whole(words.title) : words.title}</h1>
       </div>
       <div className={`${b.more} ${s.more}`}>
         {words.line && <p>{words.line}</p>}

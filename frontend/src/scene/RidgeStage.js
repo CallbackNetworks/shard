@@ -8,6 +8,8 @@ const SMALL = '(max-width: 768px)'
 const PLAIN = { from: -1.6, to: AXIS + 1.6, far: -1.5, near: AXIS_Z }
 // How far down the line along the top reaches where the picture is a strip.
 const STRIP_TOP = 54
+// How long the two arms of a corner of the frame around the lit mountain are.
+const CORNER = 15
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
 
@@ -509,6 +511,13 @@ export class RidgeStage {
     return [left, foot - this.liftTo - name.offsetHeight, right, sy - 14]
   }
 
+  // The frame around the lit mountain: only its four corners are drawn.
+  frameAt(c, [x0, x1, z, summit]) {
+    const a = toScreen(c, x0, 0, z), d = toScreen(c, x1, 0, z)
+    const top = Math.min(toScreen(c, (x0 + x1) / 2, summit, z)[1] - 26, toScreen(c, ...this.shown.peak)[1] - 14)
+    return { left: a[0], right: d[0], top, bottom: Math.max(a[1], d[1]) + 14 }
+  }
+
   // Names go up only where there is sky behind them and no other name in the way.
   chooseLabels() {
     const { box } = this, c = camera(this.to, box), open = {}, taken = []
@@ -538,6 +547,9 @@ export class RidgeStage {
     if (this.lit) {
       open[this.lit.id] = true
       taken.push(this.placeName(c, columns))
+      // The marks at the corners of the lit mountain are lines too.
+      const { left, right, top, bottom } = this.frameAt(c, this.footTo)
+      for (const x of [left, right - CORNER]) for (const y of [top, bottom - CORNER]) taken.push([x, y, x + CORNER, y + CORNER])
     }
     // A phone has room for the lit name alone, or for two small ones.
     if (box.small && this.lit) return open
@@ -545,7 +557,7 @@ export class RidgeStage {
     let n = 0
     for (const r of [...this.land.rows].sort((a, b) => b.xs.length - a.xs.length)) {
       if (r === this.lit || n >= most) continue
-      const [x, y] = toScreen(c, ...r.peak), wide = r.name.length * 7.1 + 34
+      const [x, y] = toScreen(c, ...r.peak), wide = this.nameWidths[r.id] + 11
       const fits = (a, b, from, to) => a >= edge + 10 && b <= box.w - 10 && clear(from, to, y - 4)
         && !taken.some(o => a < o[2] + 8 && b + 8 > o[0] && y - 24 < o[3] + 4 && y + 4 > o[1])
       // After its summit, or before it where something stands in the way.
@@ -655,11 +667,9 @@ export class RidgeStage {
     if (!this.lit) { this.svg.innerHTML = g; return }
     // A mountain on its own needs no pointing out.
     const alone = this.land.rows.length === 1
-    const [x0, x1, z, top] = this.foot, a = toScreen(c, x0, 0, z), d = toScreen(c, x1, 0, z)
-    const y0 = Math.min(toScreen(c, (x0 + x1) / 2, top, z)[1] - 26, toScreen(c, ...this.shown.peak)[1] - 14)
-    const y1 = Math.max(a[1], d[1]) + 14
-    if (!alone) for (const [x, s] of [[a[0], 1], [d[0], -1]]) for (const [y, v] of [[y0, 1], [y1, -1]]) {
-      g += `<path d="M${x},${y + 15 * v}V${y}H${x + 15 * s}" fill="none" stroke="var(--sc-top, #fff)" stroke-opacity=".8"/>`
+    const { left, right, top, bottom } = this.frameAt(c, this.foot)
+    if (!alone) for (const [x, s] of [[left, 1], [right, -1]]) for (const [y, v] of [[top, 1], [bottom, -1]]) {
+      g += `<path d="M${x},${y + CORNER * v}V${y}H${x + CORNER * s}" fill="none" stroke="var(--sc-top, #fff)" stroke-opacity=".8"/>`
     }
     const from = this.shown.xs[0], to = this.shown.xs[this.shown.xs.length - 1], m = (from + to) / 2, w = (to - from) / 2 * grow + 0.01
     line(toScreen(c, m - w, 0, AXIS_Z), toScreen(c, m + w, 0, AXIS_Z), `stroke="${mark}" stroke-width="2"`)

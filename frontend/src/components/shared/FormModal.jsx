@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { X } from 'lucide-react'
 import useFocusTrap from '../../hooks/useFocusTrap'
+import { hang } from '../../utils/hang'
 
 /**
  * Shared form-modal shell: backdrop + panel + header + form stack + footer.
@@ -42,7 +43,7 @@ export default function FormModal({
         style={width ? { width, maxWidth: '95vw' } : undefined}
       >
         <div className="kt-modal-header">
-          <span className="kt-modal-title">{title}</span>
+          <span className="kt-modal-title" style={hang(title)}>{title}</span>
           <button onClick={onClose} className="kt-icon-btn" aria-label={t('close', { defaultValue: 'Close' })}>
             <X size={16} />
           </button>
