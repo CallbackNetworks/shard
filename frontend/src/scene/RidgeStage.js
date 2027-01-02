@@ -82,6 +82,9 @@ export class RidgeStage {
       this.lead.to[0] = -(e.clientX / window.innerWidth - 0.5) * 0.05
       this.kick()
     }
+    // Names are placed by how wide they are, and that changes when their own typeface is in.
+    this.onType = () => this.reset()
+    document.fonts?.addEventListener?.('loadingdone', this.onType)
     window.addEventListener('resize', this.onResize)
     this.drawSky()
     if (window.matchMedia?.('(hover: hover)').matches) window.addEventListener('pointermove', this.onPointer, { passive: true })
@@ -100,6 +103,7 @@ export class RidgeStage {
   destroy() {
     window.removeEventListener('resize', this.onResize)
     window.removeEventListener('pointermove', this.onPointer)
+    document.fonts?.removeEventListener?.('loadingdone', this.onType)
     cancelAnimationFrame(this.raf)
     clearTimeout(this.soon)
     this.worker?.stop()
@@ -152,6 +156,13 @@ export class RidgeStage {
   setLook(look) {
     this.look = look
     if (this.ready) this.resize()
+  }
+
+  // Type that was still loading has arrived.
+  reset() {
+    if (!this.ready || !this.box || this.mode !== 'range') return
+    this.aim()
+    this.settle()
   }
 
   /** How much of the picture's right side a panel stands over, in pixels. */

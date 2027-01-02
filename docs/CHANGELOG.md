@@ -181,7 +181,7 @@ which `docker compose up -d --build` on its own does not — see
 ### Fixed
 - **Names over the mountains keep clear of each other.** A name in Chinese was taken for half as wide
   as it is, and could run into the next name or the mark of a summit. Small names also keep clear of
-  the corners around the mountain that is lit.
+  the corners around the mountain that is lit, and are placed again when their typeface arrives late.
 - **A Chinese headline that begins with a quoted name starts at the left edge** with the lines under
   it, on a share page and in dialogs too.
 - **A share page zoomed in or on a small screen.** What a chart says of the week or day being

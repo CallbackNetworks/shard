@@ -5,6 +5,8 @@ import { landing, spanOf } from '../../utils/goalOutlook'
 
 const day = (t, lang) => new Date(t).toLocaleDateString(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' })
 export const dateOf = day
+/** A date inside a sentence that may wrap: it stays on one line. */
+export const wholeDate = (t, lang) => day(t, lang).replace(/ /g, '\u00a0').replace(/(?<=\d)(?=\p{Script=Han})|(?<=\p{Script=Han})(?=\d)/gu, '\u2060')
 export const longDate = (t, lang) => new Date(t).toLocaleDateString(lang, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 
 function span(msDiff, t) {

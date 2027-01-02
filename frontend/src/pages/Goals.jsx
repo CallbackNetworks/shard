@@ -19,7 +19,7 @@ import { ClimbDefs } from '../components/goals/GoalClimb'
 import GoalSheet from '../components/goals/GoalSheet'
 import Landing from '../components/goals/Landing'
 import Story from '../components/goals/Story'
-import { dateOf, nextSeason } from '../components/goals/words'
+import { dateOf, nextSeason, wholeDate } from '../components/goals/words'
 import b from '../components/bulletin/Bulletin.module.css'
 import s from '../components/goals/Goals.module.css'
 
@@ -180,7 +180,7 @@ export default function Goals() {
   }
 
   const act = useCallback((key, goal, pressed) => {
-    if (key === 'move') return change(goal, { target_date: new Date(goal.move).toISOString() }, 'moved', { name: goal.name, date: dateOf(goal.move, lang) }, pressed)
+    if (key === 'move') return change(goal, { target_date: new Date(goal.move).toISOString() }, 'moved', { name: goal.name, date: wholeDate(goal.move, lang) }, pressed)
     if (key === 'drop') return change(goal, { status: 'cancelled' }, 'dropped', { name: goal.name }, pressed)
     if (key === 'reached') return change(goal, { status: 'completed' }, 'reached', { name: goal.name }, pressed)
     return setSheet({ id: goal.id, want: key === 'setDate' ? 'date' : key === 'attach' ? 'attach' : null })

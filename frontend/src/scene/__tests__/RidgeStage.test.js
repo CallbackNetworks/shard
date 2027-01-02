@@ -97,6 +97,19 @@ describe('the other names', () => {
     expect(!b || a[1] <= b[0] || b[1] <= a[0]).toBe(true)
   })
 
+  it('are placed again when their own typeface arrives', () => {
+    const s = stage([front, { id: 'far', name: 'Far away', x: 2.5, z: 1, top: 1.4 }]), narrow = s.textWidth
+    s.kick = () => {}
+    expect(s.open.far).toBe('after')
+    // The one that stood in for it was so wide that there was no room.
+    s.textWidth = e => narrow(e) * 30
+    s.reset()
+    expect(s.open.far).toBeUndefined()
+    s.textWidth = narrow
+    s.reset()
+    expect(s.open.far).toBe('after')
+  })
+
   it('stand clear of the corners of the frame around the lit mountain', () => {
     const s = stage([{ ...front, x: 8, top: 1.2 }, { id: 'small', x: 1, z: 3, top: 0.3 }]), small = s.land.rows[1]
     const { left, right, top } = s.frameAt(camera(s.to, s.box), s.footTo), room = s.nameWidths.small + 11
